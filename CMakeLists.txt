@@ -1,0 +1,158 @@
+cmake_minimum_required(VERSION 3.16)
+project(inotia_pc_native VERSION 0.1.0 LANGUAGES C CXX)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING "Build type" FORCE)
+endif()
+
+option(INOTIA_SANITIZE      "Build with AddressSanitizer + UndefinedBehaviorSanitizer" OFF)
+option(INOTIA_WERROR        "Treat warnings as errors" OFF)
+option(INOTIA_FETCH_SDL2    "Always download/build SDL2 instead of using a system copy" OFF)
+option(INOTIA_STATIC_SDL2   "Link SDL2 statically when it is built from source" ON)
+option(INOTIA_WIN32_CONSOLE "Keep a console window on Windows (log output)" ON)
+
+# ---------------------------------------------------------------------------
+# SDL2: system package first, FetchContent fallback
+# ---------------------------------------------------------------------------
+if(NOT INOTIA_FETCH_SDL2)
+  find_package(SDL2 CONFIG QUIET)
+  if(NOT SDL2_FOUND)
+    find_package(SDL2 MODULE QUIET)
+  endif()
+endif()
+
+if(TARGET SDL2::SDL2 OR TARGET SDL2::SDL2-static)
+  message(STATUS "inotia: using system SDL2 ${SDL2_VERSION}")
+  set(INOTIA_SDL2_FETCHED OFF)
+else()
+  message(STATUS "inotia: SDL2 not found -> fetching SDL2 source")
+  include(FetchContent)
+  FetchContent_Declare(SDL2
+    URL https://github.com/libsdl-org/SDL/releases/download/release-2.30.10/SDL2-2.30.10.tar.gz
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+  if(INOTIA_STATIC_SDL2)
+    set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+    set(SDL_STATIC ON CACHE BOOL "" FORCE)
+  else()
+    set(SDL_SHARED ON CACHE BOOL "" FORCE)
+    set(SDL_STATIC OFF CACHE BOOL "" FORCE)
+  endif()
+  set(SDL_TEST OFF CACHE BOOL "" FORCE)
+  set(SDL2_DISABLE_INSTALL ON CACHE BOOL "" FORCE)
+  FetchContent_MakeAvailable(SDL2)
+  set(INOTIA_SDL2_FETCHED ON)
+endif()
+
+if(TARGET SDL2::SDL2-static AND (INOTIA_SDL2_FETCHED AND INOTIA_STATIC_SDL2 OR NOT TARGET SDL2::SDL2))
+  set(INOTIA_SDL2_LIB SDL2::SDL2-static)
+else()
+  set(INOTIA_SDL2_LIB SDL2::SDL2)
+endif()
+
+# ---------------------------------------------------------------------------
+# Warnings / sanitizers (applied per target, never to SDL)
+# ---------------------------------------------------------------------------
+function(inotia_target_flags tgt)
+  if(MSVC)
+    target_compile_options(${tgt} PRIVATE /W4 /utf-8)
+    target_compile_definitions(${tgt} PRIVATE _CRT_SECURE_NO_WARNINGS)
+    if(INOTIA_WERROR)
+      target_compile_options(${tgt} PRIVATE /WX)
+    endif()
+    if(INOTIA_SANITIZE)
+      target_compile_options(${tgt} PRIVATE /fsanitize=address)
+    endif()
+  else()
+    target_compile_options(${tgt} PRIVATE -Wall -Wextra)
+    if(INOTIA_WERROR)
+      target_compile_options(${tgt} PRIVATE -Werror)
+    endif()
+    if(INOTIA_SANITIZE)
+      target_compile_options(${tgt} PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+      target_link_options(${tgt} PRIVATE -fsanitize=address,undefined)
+    endif()
+  endif()
+endfunction()
+
+# ---------------------------------------------------------------------------
+# Platform layer (SDL2 + GLES1 shim). No OpenGL import library is linked:
+# every GL entry point is resolved at runtime via SDL_GL_GetProcAddress.
+# ---------------------------------------------------------------------------
+add_library(inotia_platform STATIC
+  src/platform/platform.c
+  src/platform/input.c
+  src/platform/vfs.c
+  src/platform/log.c
+  src/platform/screenshot.c
+  src/platform/gles1_compat.c
+  src/platform/gles1_texdecode.c
+  src/platform/wrapper_kernel.c)
+target_include_directories(inotia_platform
+  PUBLIC  ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/src/compat_include
+  PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/platform)
+target_link_libraries(inotia_platform PUBLIC ${INOTIA_SDL2_LIB})
+if(NOT WIN32)
+  target_link_libraries(inotia_platform PUBLIC m)
+endif()
+inotia_target_flags(inotia_platform)
+
+# ---------------------------------------------------------------------------
+# Decompiled game code: everything under src/game/ is compiled in.
+# ---------------------------------------------------------------------------
+file(GLOB_RECURSE INOTIA_GAME_SOURCES CONFIGURE_DEPENDS
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/game/*.c
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/game/*.cpp)
+
+add_executable(inotia4 src/main.c ${INOTIA_GAME_SOURCES})
+target_link_libraries(inotia4 PRIVATE inotia_platform)
+if(INOTIA_GAME_SOURCES)
+  target_compile_definitions(inotia4 PRIVATE INOTIA_HAVE_GAME=1)
+endif()
+if(TARGET SDL2::SDL2main)
+  target_link_libraries(inotia4 PRIVATE SDL2::SDL2main)
+endif()
+if(WIN32 AND NOT INOTIA_WIN32_CONSOLE)
+  set_target_properties(inotia4 PROPERTIES WIN32_EXECUTABLE ON)
+endif()
+if(MINGW)
+  # Self-contained exe: no libgcc/libstdc++/winpthread DLLs to ship.
+  target_link_options(inotia4 PRIVATE -static -static-libgcc -static-libstdc++)
+endif()
+inotia_target_flags(inotia4)
+
+# Ship SDL2.dll next to the exe when SDL is dynamic on Windows.
+if(WIN32 AND TARGET SDL2::SDL2 AND NOT INOTIA_SDL2_LIB STREQUAL "SDL2::SDL2-static")
+  add_custom_command(TARGET inotia4 POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:SDL2::SDL2> $<TARGET_FILE_DIR:inotia4>
+    VERBATIM)
+endif()
+
+install(TARGETS inotia4 RUNTIME DESTINATION .)
+
+# ---------------------------------------------------------------------------
+# Tests (no GL/window needed)
+# ---------------------------------------------------------------------------
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(test_texdecode tests/test_texdecode.c src/platform/gles1_texdecode.c)
+  target_include_directories(test_texdecode PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+  inotia_target_flags(test_texdecode)
+  add_test(NAME texdecode COMMAND test_texdecode)
+endif()
+
+# ---------------------------------------------------------------------------
+# Asset extraction/conversion tools (developed separately).
+# ---------------------------------------------------------------------------
+if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tools/assetx/CMakeLists.txt)
+  add_subdirectory(tools/assetx)
+endif()
+
+message(STATUS "inotia: game sources: ${INOTIA_GAME_SOURCES}")
+message(STATUS "inotia: sanitizers=${INOTIA_SANITIZE} sdl=${INOTIA_SDL2_LIB}")

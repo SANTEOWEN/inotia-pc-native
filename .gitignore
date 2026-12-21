@@ -1,0 +1,33 @@
+# build output
+build/
+build-*/
+out/
+cmake-build-*/
+CMakeUserPresets.json
+.vs/
+.vscode/
+.idea/
+*.o
+*.obj
+*.exe
+*.pdb
+*.ilk
+
+# game files: never commit them (bring your own APK)
+data/
+save/
+*.apk
+*.xapk
+*.obb
+*.dat
+*.so
+extracted/
+assets_extracted/
+recovered/
+lib/arm*/
+lib/x86*/
+
+# screenshots / dumps from local runs
+*.ppm
+shot*.png
+*_shot.png

@@ -1,0 +1,55 @@
+/* platform.h - window, GL context, main loop, config.
+ *
+ * The loop runs `update` at a fixed rate (default 30 Hz, what most GLES1-era
+ * Android titles ticked at) decoupled from rendering. If the app supplies no
+ * `render` callback, `update` is expected to draw (the original game's
+ * process() both simulates and renders); the platform then re-presents the
+ * offscreen ES framebuffer every display frame. */
+#ifndef INOTIA_PLATFORM_H
+#define INOTIA_PLATFORM_H
+
+#include "input.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct {
+    const char *data_dir;        /* --data DIR, env INOTIA_DATA_DIR, default "data" */
+    const char *save_dir;        /* --save DIR, default SDL_GetPrefPath */
+    const char *screenshot_path; /* --screenshot FILE (.png or .ppm) */
+    int  max_frames;             /* --frames N: quit after N rendered frames (0 = run) */
+    int  window_w, window_h;     /* --window WxH */
+    int  logical_w, logical_h;   /* --logical WxH (game resolution) */
+    int  fullscreen;             /* --fullscreen */
+    int  vsync;                  /* --no-vsync clears */
+    int  linear_filter;          /* --nearest clears */
+    int  update_hz;              /* --hz N */
+    int  verbose;                /* -v */
+} plat_config;
+
+typedef struct {
+    const char *title;
+    void *user;
+    int  (*init)(void *user);                       /* GL ready; return 0 on success */
+    void (*update)(void *user, double dt);          /* fixed step */
+    void (*render)(void *user, double alpha);       /* optional, per display frame */
+    void (*input)(void *user, const plat_input_event *ev);
+    void (*pause)(void *user, int paused);          /* focus lost / minimised */
+    void (*shutdown)(void *user);
+} plat_app;
+
+void plat_config_defaults(plat_config *cfg);
+/* Returns 0 to continue, 1 if --help was printed, -1 on bad args. */
+int  plat_parse_args(plat_config *cfg, int argc, char **argv);
+/* Runs the app until quit; returns process exit code. */
+int  plat_run(const plat_app *app, const plat_config *cfg);
+void plat_request_quit(void);
+/* Seconds since start (monotonic). */
+double plat_time(void);
+void plat_get_logical_size(int *w, int *h);
+
+#ifdef __cplusplus
+}
+#endif
+#endif

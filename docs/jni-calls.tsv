@@ -1,0 +1,252 @@
+native_caller	java_class	java_method	signature	jni_ops	pc_replacement
+AchievementOnEnterEvent	wrapper.WrapperUserDefined	UnlockAchievement	(Ljava/lang/String;)V	FindClass,GetStaticMethodID,NewStringUTF	no-op / return false
+AchievementOnKillEnemy	wrapper.WrapperUserDefined	UnlockAchievement	(Ljava/lang/String;)V	FindClass,GetStaticMethodID,NewStringUTF	no-op / return false
+AchievementOnKillEnemy	wrapper.WrapperUserDefined	IncrementAchievement	(Ljava/lang/String;I)V	FindClass,GetStaticMethodID,NewStringUTF	no-op / return false
+CS_ActiveUserGetAgeRange	module.activeuser.ActiveUser	jniGetAgeRange	(J)V	FindClass,GetMethodID,CallVoidMethod	stub: immediate success callback / no-op
+CS_ActiveUserGetAgeRangeEx	module.activeuser.ActiveUser	jniGetAgeRangeEx	(J)V	FindClass,GetMethodID,CallVoidMethod	stub: immediate success callback / no-op
+CS_ActiveUserGetDID	module.activeuser.ActiveUser	getDID	()Ljava/lang/String;	FindClass,GetStaticMethodID,CallStaticObjectMethod	stub: immediate success callback / no-op
+CS_ActiveUserGetLegalGuardianConsentAgree	module.activeuser.ActiveUser	getLegalGuardianConsentAgree	()I	FindClass,GetMethodID,CallIntMethod	stub: immediate success callback / no-op
+CS_ActiveUserGetPermissionViewData	module.activeuser.ActiveUser	jniRequestPermissionViewData	(J)V	FindClass,GetMethodID,CallVoidMethod	stub: immediate success callback / no-op
+CS_ActiveUserGetUseGoogleCredentialSignIn	module.activeuser.ActiveUser	getUseGoogleCredentialSignIn	()I	FindClass,GetMethodID,CallIntMethod	stub: immediate success callback / no-op
+CS_ActiveUserGetVersion	module.activeuser.ActiveUser	getVersion	()Ljava/lang/String;	FindClass,GetMethodID,CallObjectMethod	stub: immediate success callback / no-op
+CS_ActiveUserRequestUserPermissions	module.activeuser.ActiveUser	jniRequestUserPermissions	(Ljava/lang/String;J)V	FindClass,GetMethodID,NewStringUTF,CallVoidMethod	stub: immediate success callback / no-op
+CS_ActiveUserSendFunnelsLogs	module.activeuser.ActiveUser	sendFunnelsLogs	(Ljava/lang/String;Ljava/lang/String;)V	FindClass,GetMethodID,NewStringUTF,CallVoidMethod	stub: immediate success callback / no-op
+CS_ActiveUserSetAuthV1Agreement	module.activeuser.ActiveUser	setAuthV1Agreement	(I)V	FindClass,GetMethodID,CallVoidMethod	stub: immediate success callback / no-op
+CS_ActiveUserSetCallback	module.activeuser.ActiveUser	setJNIActiveUserNotifier	(J)V	FindClass,GetMethodID,CallVoidMethod	stub: immediate success callback / no-op
+CS_ActiveUserSetEnableRequestStoragePermission	module.activeuser.ActiveUser	setEnableRequestStoragePermission	()V	FindClass,GetMethodID,CallVoidMethod	stub: immediate success callback / no-op
+CS_ActiveUserSetGameLanguage	module.activeuser.ActiveUser	setGameLanguage	(Ljava/lang/String;)V	FindClass,GetMethodID,NewStringUTF,CallVoidMethod	stub: immediate success callback / no-op
+CS_ActiveUserSetLogged	module.activeuser.ActiveUser	setLogged	(Z)V	FindClass,GetMethodID,CallVoidMethod	stub: immediate success callback / no-op
+CS_ActiveUserSetPermissionViewState	module.activeuser.ActiveUser	setIsShowPermissionView	(Z)V	FindClass,GetMethodID,CallVoidMethod	stub: immediate success callback / no-op
+CS_ActiveUserSetServerId	module.activeuser.ActiveUser	setServerId	(Ljava/lang/String;)V	FindClass,GetMethodID,NewStringUTF,CallVoidMethod	stub: immediate success callback / no-op
+CS_ActiveUserSetUseGoogleCredentialSignIn	module.activeuser.ActiveUser	setUseGoogleCredentialSignIn	(Z)V	FindClass,GetMethodID,CallVoidMethod	stub: immediate success callback / no-op
+CS_ActiveUserShowAgeRangeUpdatePermission	module.activeuser.ActiveUser	jniShowAgeRangeUpdatePermission	(Ljava/lang/String;J)V	FindClass,GetMethodID,NewStringUTF,CallVoidMethod	stub: immediate success callback / no-op
+CS_ActiveUserShowAgeRangeUpdatePermissionEx	module.activeuser.ActiveUser	jniShowAgeRangeUpdatePermissionEx	(Ljava/lang/String;J)V	FindClass,GetMethodID,NewStringUTF,CallVoidMethod	stub: immediate success callback / no-op
+CS_ActiveUserStart	module.activeuser.ActiveUser	start	()V	FindClass,GetMethodID,CallVoidMethod	stub: immediate success callback / no-op
+CS_ActiveUserStartEx	module.activeuser.ActiveUser	start	(Lcom/com2us/module/manager/ModuleManager$SERVER_STATE;)V	FindClass,GetMethodID,GetStaticFieldID,GetStaticObjectField,CallVoidMethod	stub: immediate success callback / no-op
+CS_ActiveUserStartWithoutNotice	module.activeuser.ActiveUser	start	(Lcom/com2us/module/manager/ModuleManager$SERVER_STATE;Z)V	FindClass,GetMethodID,GetStaticFieldID,GetStaticObjectField,CallVoidMethod	stub: immediate success callback / no-op
+CS_ActiveUserUpdateGameLanguage	module.activeuser.ActiveUser	updateGameLanguage	(Ljava/lang/String;)V	FindClass,GetMethodID,NewStringUTF,CallVoidMethod	stub: immediate success callback / no-op
+CS_ActiveUserUpdateServerId	module.activeuser.ActiveUser	updateServerId	(Ljava/lang/String;)V	FindClass,GetMethodID,NewStringUTF,CallVoidMethod	stub: immediate success callback / no-op
+CS_GetChannel	module.activeuser.ActiveUser	getChannel	()Ljava/lang/String;	FindClass,GetMethodID,CallObjectMethod	stub: immediate success callback / no-op
+CS_GetHiveCountry	module.activeuser.ActiveUser	getHiveCountry	()Ljava/lang/String;	FindClass,GetMethodID,CallObjectMethod	stub: immediate success callback / no-op
+CS_IapV4CheckPromotePurchase	module.inappv4.InAppV4	checkPromotePurchase	(J)V	FindClass,GetMethodID,CallVoidMethod	stub: IAP unavailable (error callback)
+CS_IapV4GetAccountUuid	module.inappv4.InAppV4	getAccountUuid	()Ljava/lang/String;	FindClass,GetMethodID,CallObjectMethod	stub: IAP unavailable (error callback)
+CS_IapV4GetBalanceInfo	module.inappv4.InAppV4	getBalanceInfo	(J)V	FindClass,GetMethodID,CallVoidMethod	stub: IAP unavailable (error callback)
+CS_IapV4GetMarketProductInfo	module.inappv4.InAppV4	getMarketProductInfo	([Ljava/lang/String;J)V	FindClass,GetMethodID,NewStringUTF,CallVoidMethod	stub: IAP unavailable (error callback)
+CS_IapV4GetProductInfo	module.inappv4.InAppV4	getProductInfo	(J)V	FindClass,GetMethodID,CallVoidMethod	stub: IAP unavailable (error callback)
+CS_IapV4GetSelectedMarket	module.inappv4.InAppV4	getSelectedMarket	()I	FindClass,GetMethodID,CallIntMethod	stub: IAP unavailable (error callback)
+CS_IapV4GetSubscriptionProductInfo	module.inappv4.InAppV4	getSubscriptionProductInfo	(J)V	FindClass,GetMethodID,CallVoidMethod	stub: IAP unavailable (error callback)
+CS_IapV4GetVersion	module.inappv4.InAppV4	getVersion	()Ljava/lang/String;	FindClass,GetStaticMethodID,CallStaticObjectMethod	stub: IAP unavailable (error callback)
+CS_IapV4MarketConnect	module.inappv4.InAppV4	marketConnect	(J)V	FindClass,GetMethodID,CallVoidMethod	stub: IAP unavailable (error callback)
+CS_IapV4Purchase	module.inappv4.InAppV4	purchase	(Ljava/lang/String;Ljava/lang/String;J)V	FindClass,GetMethodID,NewStringUTF,CallVoidMethod	stub: IAP unavailable (error callback)
+CS_IapV4PurchaseSubscription	module.inappv4.InAppV4	purchaseSubscription	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;J)V	FindClass,GetMethodID,NewStringUTF,CallVoidMethod	stub: IAP unavailable (error callback)
+CS_IapV4PurchaseWithQuantity	module.inappv4.InAppV4	purchase	(Ljava/lang/String;Ljava/lang/String;IJ)V	FindClass,GetMethodID,NewStringUTF,CallVoidMethod	stub: IAP unavailable (error callback)
+CS_IapV4Restore	module.inappv4.InAppV4	restore	(J)V	FindClass,GetMethodID,CallVoidMethod	stub: IAP unavailable (error callback)
+CS_IapV4RestoreSubscription	module.inappv4.InAppV4	restoreSubscription	(J)V	FindClass,GetMethodID,CallVoidMethod	stub: IAP unavailable (error callback)
+CS_IapV4SetLifecycleCB	module.inappv4.InAppV4	setIapV4LifecycleListener	(J)V	FindClass,GetMethodID,CallVoidMethod	stub: IAP unavailable (error callback)
+CS_IapV4SetMarketSelection	module.inappv4.InAppV4	setMarketSelection	(I)V	FindClass,GetMethodID,CallVoidMethod	stub: IAP unavailable (error callback)
+CS_IapV4ShowCharge	module.inappv4.InAppV4	showCharge	(J)V	FindClass,GetMethodID,CallVoidMethod	stub: IAP unavailable (error callback)
+CS_IapV4ShowInAppMessages	module.inappv4.InAppV4	showInAppMessages	(IJ)V	FindClass,GetMethodID,CallVoidMethod	stub: IAP unavailable (error callback)
+CS_IapV4ShowMarketSelection	module.inappv4.InAppV4	showMarketSelection	(J)V	FindClass,GetMethodID,CallVoidMethod	stub: IAP unavailable (error callback)
+CS_IapV4TransactionFinish	module.inappv4.InAppV4	transactionFinish	(Ljava/lang/String;J)V	FindClass,GetMethodID,NewStringUTF,CallVoidMethod	stub: IAP unavailable (error callback)
+CS_MercuryGetBadge	module.mercury.Mercury	mercuryGetBadge	(I)V	FindClass,GetMethodID,CallVoidMethod	stub: no-op, return 0
+CS_MercuryGetBannerInfo	module.mercury.Mercury	mercuryNativeGetBannerInfo	(Ljava/lang/String;Ljava/lang/String;J)I	FindClass,GetMethodID,NewStringUTF,CallIntMethod	stub: no-op, return 0
+CS_MercuryGetCrossPromotionBannerShowing	module.mercury.Mercury	getCrossPromotionBannerShowing	()I	FindClass,GetMethodID,CallIntMethod	stub: no-op, return 0
+CS_MercuryGetCustomViewInfo	module.mercury.Mercury	mercuryNativeGetCustomViewInfo	(Ljava/lang/String;IJ)I	FindClass,GetMethodID,NewStringUTF,CallIntMethod	stub: no-op, return 0
+CS_MercuryGetVersion	module.mercury.Mercury	getVersion	()Ljava/lang/String;	FindClass,GetMethodID,CallObjectMethod	stub: no-op, return 0
+CS_MercuryInitImageLoader	module.mercury.Mercury	initImageLoader	()V	FindClass,GetMethodID,CallVoidMethod	stub: no-op, return 0
+CS_MercuryRequestUAInfo	module.mercury.Mercury	mercuryNativeRequestUAInfo	(Ljava/lang/String;Ljava/lang/String;J)I	FindClass,GetMethodID,NewStringUTF,CallIntMethod	stub: no-op, return 0
+CS_MercuryRequestUALinkShare	module.mercury.Mercury	mercuryRequestUALinkShare	(Ljava/lang/String;Ljava/lang/String;)I	FindClass,GetMethodID,NewStringUTF,CallIntMethod	stub: no-op, return 0
+CS_MercurySetBannerOnGameWindow	module.mercury.Mercury	setBannerOnGameWindow	(I)I	FindClass,GetMethodID,CallIntMethod	stub: no-op, return 0
+CS_MercurySetCallBack	module.mercury.Mercury	setNativeCallBack	(J)V	FindClass,GetMethodID,CallVoidMethod	stub: no-op, return 0
+CS_MercurySetCrossPromotionBannerShowing	module.mercury.Mercury	setCrossPromotionBannerShowing	(I)V	FindClass,GetMethodID,CallVoidMethod	stub: no-op, return 0
+CS_MercuryShowEx	module.mercury.Mercury	mercuryShowEx	(Ljava/lang/String;ILjava/lang/String;)V	FindClass,GetMethodID,NewStringUTF,CallVoidMethod	stub: no-op, return 0
+CS_MercuryShowMoregamesPopup	module.mercury.Mercury	showMoregamesPopup	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I	FindClass,GetMethodID,NewStringUTF,CallIntMethod	stub: no-op, return 0
+CS_MercuryShowNativeReviewPopup	module.mercury.Mercury	showNativeReviewPopup	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I	FindClass,GetMethodID,NewStringUTF,CallIntMethod	stub: no-op, return 0
+CS_MercuryShowReviewPopup	module.mercury.Mercury	showReviewPopup	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I	FindClass,GetMethodID,NewStringUTF,CallIntMethod	stub: no-op, return 0
+CS_SendAnalyticsLog	module.activeuser.ActiveUser	sendAnalyticsLog	(Ljava/lang/String;)I	FindClass,GetMethodID,NewStringUTF,CallIntMethod	stub: immediate success callback / no-op
+CS_SetAnalyticsLogSettings	module.activeuser.ActiveUser	setAnalyticsLogSettings	(III)V	FindClass,GetMethodID,CallVoidMethod	stub: immediate success callback / no-op
+CS_SetChannel	module.activeuser.ActiveUser	setChannel	(Ljava/lang/String;)V	FindClass,GetMethodID,NewStringUTF,CallVoidMethod	stub: immediate success callback / no-op
+CS_SetEmergencyModeWithUid	module.activeuser.ActiveUser	setEmergencyModeWithUid	(Ljava/lang/String;)I	FindClass,GetMethodID,NewStringUTF,CallIntMethod	stub: immediate success callback / no-op
+CS_SetMinTimeoutSeconds	module.activeuser.ActiveUser	setNetworkTimeoutSeconds	(I)V	FindClass,GetMethodID,CallVoidMethod	stub: immediate success callback / no-op
+CS_SetModuleOrientation	module.activeuser.ActiveUser	setModuleOrientation	(I)V	FindClass,GetMethodID,CallVoidMethod	stub: immediate success callback / no-op
+CS_SetUseHercules	module.activeuser.ActiveUser	setUseHercules	(Z)V	FindClass,GetMethodID,CallVoidMethod	stub: immediate success callback / no-op
+CS_UpdateNoticeGetPopupInfo	module.activeuser.ActiveUser	jniGetNoticePopupInfo	(J)V	FindClass,GetMethodID,CallVoidMethod	stub: immediate success callback / no-op
+CS_UpdateNoticeShowPopup	module.activeuser.ActiveUser	jniShowNoticePopup	(J)V	FindClass,GetMethodID,CallVoidMethod	stub: immediate success callback / no-op
+CS_UserAgreeSetCallback	module.activeuser.ActiveUser	setJNIUserAgreeNotifier	(J)V	FindClass,GetMethodID,CallVoidMethod	stub: immediate success callback / no-op
+CS_UserAgreeShowTermsUI	module.activeuser.ActiveUser	showUserAgreeTerms	()V	FindClass,GetMethodID,CallVoidMethod	stub: immediate success callback / no-op
+CS_UserAgreeShowTermsUIEx	module.activeuser.ActiveUser	showUserAgreeTerms	(Ljava/lang/String;)V	FindClass,GetMethodID,NewStringUTF,CallVoidMethod	stub: immediate success callback / no-op
+IncrementAchievement	wrapper.WrapperUserDefined	IncrementAchievement	(Ljava/lang/String;I)V	FindClass,GetStaticMethodID,NewStringUTF	no-op / return false
+IsGooglePlaySignedIn	(not present in this APK's Java; call fails at runtime)	IsGooglePlaySignedIn	()Z	FindClass,GetStaticMethodID	no-op / return false
+Java_com_com2us_wrapper_kernel_CWrapperKernel_nativeCheckQueueEvent	wrapper.kernel.CWrapperKernel	confirmQueueEvent	()V	GetStaticMethodID	host loop bookkeeping / SDL_QUIT
+ShowAchievements	wrapper.WrapperUserDefined	ShowAchievements	()V	FindClass,GetStaticMethodID	no-op / return false
+ShowAllLeaderboards	(not present in this APK's Java; call fails at runtime)	ShowAllLeaderboards	()V	FindClass,GetStaticMethodID	no-op / return false
+ShowLeaderboard	(not present in this APK's Java; call fails at runtime)	ShowLeaderboard	(Ljava/lang/String;)V	FindClass,GetStaticMethodID,NewStringUTF	no-op / return false
+SubmitLeaderboardScore	(not present in this APK's Java; call fails at runtime)	SubmitLeaderboardScore	(Ljava/lang/String;J)V	FindClass,GetStaticMethodID,NewStringUTF	no-op / return false
+UnlockAchievement	wrapper.WrapperUserDefined	UnlockAchievement	(Ljava/lang/String;)V	FindClass,GetStaticMethodID,NewStringUTF	no-op / return false
+_Z11jAlertPopupPcS_i	wrapper.WrapperUserDefined	AndroidPopupOpen	(Ljava/lang/String;Ljava/lang/String;I)V	NewStringUTF,GetStaticMethodID	SDL_ShowMessageBox / in-game overlay / no-op
+_Z12jGetSerialNoPc	wrapper.WrapperUserDefined	GetSerialno	()Ljava/lang/Object;	GetStaticMethodID	PC impl (see platform-layer.md)
+_Z14jRequestNoticePc	wrapper.WrapperUserDefined	GetNoticeHttp	(Ljava/lang/String;)Ljava/lang/Object;	NewStringUTF,GetStaticMethodID	PC impl (see platform-layer.md)
+_Z14sns_alertPopupPhS_	wrapper.WrapperUserDefined	alertPopup	([B[B)V	GetStaticMethodID	SDL_ShowMessageBox / in-game overlay / no-op
+_Z18jGetAppPackageNamePc	wrapper.WrapperUserDefined	GetPackageName	()Ljava/lang/Object;	GetStaticMethodID	PC impl (see platform-layer.md)
+_Z21jMemory_getFreeMemoryv	wrapper.WrapperUserDefined	getFreeMemory	()J	GetStaticMethodID	return constants
+_Z22jMemory_getAllocMemoryv	wrapper.WrapperUserDefined	getAllocMemory	()J	GetStaticMethodID	return constants
+_Z22jMemory_getTotalMemoryv	wrapper.WrapperUserDefined	getTotalMemory	()J	GetStaticMethodID	return constants
+_Z26jMemory_getNativeMaxMemoryv	wrapper.WrapperUserDefined	getNativeMaxMemory	()J	GetStaticMethodID	return constants
+_Z27jMemory_getNativeFreeMemoryv	wrapper.WrapperUserDefined	getNativeFreeMemory	()J	GetStaticMethodID	return constants
+_Z28jMemory_getNativeAllocMemoryv	wrapper.WrapperUserDefined	getNativeAllocMemory	()J	GetStaticMethodID	return constants
+_Z28jMemory_getNativeTotalMemoryv	wrapper.WrapperUserDefined	getNativeTotalMemory	()J	GetStaticMethodID	return constants
+asyncRequest	peppermint.HubBridge	asyncRequest	(Ljava/lang/String;Ljava/lang/String;JJ)I	FindClass,GetStaticMethodID,NewStringUTF,CallStaticIntMethod	stub: call cb(json) with offline guest result
+auth	peppermint.HubBridge	auth	(JJ)I	FindClass,GetStaticMethodID,CallStaticIntMethod	stub: call cb(json) with offline guest result
+authWithParam	peppermint.HubBridge	authWithParam	(Ljava/lang/String;JJ)I	FindClass,GetStaticMethodID,NewStringUTF,CallStaticIntMethod	stub: call cb(json) with offline guest result
+authWithStoredUserId	peppermint.HubBridge	authWithStoredUserId	(Ljava/lang/String;ZJJ)I	FindClass,NewStringUTF,GetStaticMethodID,CallStaticIntMethod	stub: call cb(json) with offline guest result
+deleteStoredUserId	peppermint.HubBridge	deleteStoredUserId	(Ljava/lang/String;JJ)I	FindClass,GetStaticMethodID,NewStringUTF,CallStaticIntMethod	stub: call cb(json) with offline guest result
+getOAuthAccessToken	peppermint.HubBridge	getOAuthAccessToken	(J)I	FindClass,GetStaticMethodID,CallStaticIntMethod	stub: call cb(json) with offline guest result
+getStoredUserIdInfoList	peppermint.HubBridge	getStoredUserIdInfoList	(JJ)I	FindClass,GetStaticMethodID,CallStaticIntMethod	stub: call cb(json) with offline guest result
+guestAcquireUid	peppermint.HubBridge	guestAcquireUid	(JJ)I	FindClass,GetStaticMethodID,CallStaticIntMethod	stub: call cb(json) with offline guest result
+guestBind	peppermint.HubBridge	guestBind	(Ljava/lang/String;Ljava/lang/String;JJ)I	FindClass,NewStringUTF,GetStaticMethodID,CallStaticIntMethod	stub: call cb(json) with offline guest result
+initializeEx	peppermint.HubBridge	initializeEx	(Ljava/lang/String;I)I	FindClass,GetStaticMethodID,NewStringUTF,CallStaticIntMethod	stub: call cb(json) with offline guest result
+jCloseActivity	wrapper.WrapperUserDefined	ActivityIndicatorClose	()V	GetStaticMethodID	SDL_ShowMessageBox / in-game overlay / no-op
+jCloseFileDescriptor	wrapper.function.CResource	closeFileDescriptor	(Ljava/lang/String;)V	NewStringUTF,GetStaticMethodID	std::fopen on extracted assets dir
+jCloseFileDescriptorAll	wrapper.function.CResource	closeFileDescriptorAll	()V	GetStaticMethodID	std::fopen on extracted assets dir
+jCreateUserInput	wrapper.ui.CUserInput	createUserInput	(I)V	GetMethodID	SDL_StartTextInput + in-game overlay
+jCreateUserInputEx	wrapper.ui.CUserInput	createUserInput	(I[B)V	GetMethodID	SDL_StartTextInput + in-game overlay
+jDestroyUserInput	wrapper.ui.CUserInput	destroyUserInput	()V	GetMethodID	SDL_StartTextInput + in-game overlay
+jDismissLoadDialog	wrapper.WrapperUserDefined	ProgressDialogDismiss	()V	GetStaticMethodID	SDL_ShowMessageBox / in-game overlay / no-op
+jDrawTextEx	wrapper.font.CFont	drawText	([BII[I)I	GetMethodID	FreeType/stb_truetype rasterizer into ARGB buffer
+jFlurryEnd	wrapper.WrapperStatistics (absent in APK)	FlurryEnd	()V	GetStaticMethodID	no-op
+jFlurrySend	wrapper.WrapperStatistics (absent in APK)	FlurrySend	(Ljava/lang/String;I[Ljava/lang/String;)V	GetStaticMethodID,NewStringUTF	no-op
+jFlurrySetAge	wrapper.WrapperStatistics (absent in APK)	FlurrySetAge	(I)V	GetStaticMethodID	no-op
+jFlurrySetGender	wrapper.WrapperStatistics (absent in APK)	FlurrySetGender	(B)V	GetStaticMethodID	no-op
+jFlurryStart	wrapper.WrapperStatistics (absent in APK)	FlurryStart	(Ljava/lang/String;Z)V	GetStaticMethodID,NewStringUTF	no-op
+jFontInitialize	wrapper.font.CFont	drawText	([BII[I)I	GetMethodID	FreeType/stb_truetype rasterizer into ARGB buffer
+jFontInitialize	wrapper.font.CSGLFont	getStringWidthHeightInRect	([BIIII[I)I	GetMethodID	PC impl (see platform-layer.md)
+jFontInitialize	wrapper.font.CSGLFont	drawTextInRect	([BIIIII)I	GetMethodID	PC impl (see platform-layer.md)
+jFunctionTaskRunnerInitialize	wrapper.function.CResource	getFileDescriptorFromAsset	(Ljava/lang/String;[I)Ljava/io/FileDescriptor;	FindClass,GetStaticMethodID	std::fopen on extracted assets dir
+jGenerateHash	wrapper.common.CCommonAPI	generateHash	([BLjava/lang/String;)[B	GetStaticMethodID,NewStringUTF	PC impl (see platform-layer.md)
+jGetActiveAirplaneMode	wrapper.function.CFunction	getActiveAirplaneMode	()Z	GetStaticMethodID	PC impl (see platform-layer.md)
+jGetActiveNetwork	wrapper.common.CCommonAPI	getActiveNetwork	()I	GetStaticMethodID	PC impl (see platform-layer.md)
+jGetApkFilePath	wrapper.function.CFunction	getApkFilePath	()Ljava/lang/String;	GetStaticMethodID	PC impl (see platform-layer.md)
+jGetAppProperty	wrapper.utility.CUtility	getAppProperty	([B)[B	GetMethodID	key/value file in SDL_GetPrefPath
+jGetCC_MD5	wrapper.WrapperUserDefined	CC_MD5	(Ljava/lang/String;)Ljava/lang/String;	NewStringUTF,GetStaticMethodID	PC impl (see platform-layer.md)
+jGetCom2usUDID	wrapper.function.CFunction	getCom2usUniqueId	()Ljava/lang/String;	GetStaticMethodID	PC impl (see platform-layer.md)
+jGetCountry	wrapper.function.CFunction	getCountry	(Ljava/lang/String;)Ljava/lang/String;	GetStaticMethodID,NewStringUTF	PC impl (see platform-layer.md)
+jGetCurrentPlaying	wrapper.media.CSoundManager	getCurrentPlaying	(Z)I	GetMethodID	SDL audio mixer + stb_vorbis (Ogg)
+jGetDeviceId	wrapper.function.CFunction	getDeviceId	(Ljava/lang/String;)Ljava/lang/String;	GetStaticMethodID,NewStringUTF	PC impl (see platform-layer.md)
+jGetDeviceModel	wrapper.function.CFunction	getDeviceModel	()Ljava/lang/String;	GetStaticMethodID	PC impl (see platform-layer.md)
+jGetFileDescriptorFromAsset	wrapper.function.CResource	closeFileDescriptor	(Ljava/lang/String;)V	NewStringUTF,GetFieldID,GetStaticMethodID	std::fopen on extracted assets dir
+jGetInitialCountry	wrapper.function.CFunction	getInitialCountry	()Ljava/lang/String;	GetStaticMethodID	PC impl (see platform-layer.md)
+jGetInitialLanguage	wrapper.function.CFunction	getInitialLanguage	()Ljava/lang/String;	GetStaticMethodID	PC impl (see platform-layer.md)
+jGetLanguage	wrapper.function.CFunction	getLanguage	(Ljava/lang/String;)Ljava/lang/String;	GetStaticMethodID,NewStringUTF	PC impl (see platform-layer.md)
+jGetMIN	wrapper.function.CFunction	getMIN	(Ljava/lang/String;)Ljava/lang/String;	GetStaticMethodID,NewStringUTF	PC impl (see platform-layer.md)
+jGetMacAddress	wrapper.common.CCommonAPI	getMacAddress	()Ljava/lang/String;	GetStaticMethodID	PC impl (see platform-layer.md)
+jGetNativeAvailableMemory	wrapper.function.CFunction	getNativeAvailableMemory	()J	GetStaticMethodID	return constants
+jGetNonModifiedMacAddress	wrapper.common.CCommonAPI	getNonModifiedMacAddress	()Ljava/lang/String;	GetStaticMethodID	PC impl (see platform-layer.md)
+jGetPackageName	wrapper.function.CFunction	getPackageName	()Ljava/lang/String;	GetStaticMethodID	PC impl (see platform-layer.md)
+jGetPhoneNumber	wrapper.function.CFunction	getPhoneNumber	(Ljava/lang/String;)Ljava/lang/String;	GetStaticMethodID,NewStringUTF	PC impl (see platform-layer.md)
+jGetRoaming	wrapper.function.CFunction	getRoaming	()Z	GetStaticMethodID	PC impl (see platform-layer.md)
+jGetSHA256Hash	wrapper.WrapperUserDefined	GetSHA256Hash	(Ljava/lang/String;)Ljava/lang/String;	NewStringUTF,GetStaticMethodID	PC impl (see platform-layer.md)
+jGetStringFromXml	wrapper.WrapperUserDefined	GetStringFromXml	(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/Object;	NewStringUTF,GetStaticMethodID	PC impl (see platform-layer.md)
+jGetStringFromXmlEx	wrapper.WrapperUserDefined	GetStringFromXmlEx	(Ljava/lang/String;Ljava/lang/String;I)Ljava/lang/Object;	NewStringUTF,GetStaticMethodID	PC impl (see platform-layer.md)
+jGetSystemVersion	wrapper.function.CFunction	getSystemVersion	()Ljava/lang/String;	GetStaticMethodID	PC impl (see platform-layer.md)
+jGetUserDir	wrapper.function.CFunction	getUserDir	()Ljava/lang/String;	GetStaticMethodID	PC impl (see platform-layer.md)
+jGetVolume	wrapper.media.CSoundManager	getVolume	(Z)I	GetMethodID	SDL audio mixer + stb_vorbis (Ogg)
+jGotoPLUS	wrapper.WrapperUserDefined	GotoPLUS	(I)V	GetStaticMethodID	PC impl (see platform-layer.md)
+jGotoURL	wrapper.WrapperUserDefined	GotoURL	(Ljava/lang/String;)V	GetStaticMethodID,NewStringUTF	PC impl (see platform-layer.md)
+jIsActiveUsim	wrapper.function.CFunction	isActiveUsim	()Z	GetStaticMethodID	PC impl (see platform-layer.md)
+jIsGooglePlayGamesPC	wrapper.WrapperUserDefined	IsGooglePlayGamesPC	()Z	GetStaticMethodID	no-op / return false
+jMemory_getMaxMemory	wrapper.WrapperUserDefined	getMaxMemory	()J	GetStaticMethodID	return constants
+jOnExitApplication	wrapper.kernel.CWrapperKernel	onExitApplication	()V	GetStaticMethodID	host loop bookkeeping / SDL_QUIT
+jOpenActivity	wrapper.WrapperUserDefined	ActivityIndicatorOpen	()V	GetStaticMethodID	SDL_ShowMessageBox / in-game overlay / no-op
+jRemoveAppProperty	wrapper.utility.CUtility	removeAppProperty	([B)V	GetMethodID	key/value file in SDL_GetPrefPath
+jRequestRender	wrapper.game.CGameManager	requestRender	()V	GetMethodID	SDL_GL_SwapWindow at end of frame
+jSetAppProperty	wrapper.utility.CUtility	setAppProperty	([B[B)V	GetMethodID	key/value file in SDL_GetPrefPath
+jSetDataFromNative	wrapper.kernel.CWrapperData	setDataFromNative	(Ljava/lang/String;Ljava/lang/String;IIZZZIIILjava/lang/String;Ljava/lang/String;ZIIZI)V	GetMethodID,NewStringUTF	PC impl (see platform-layer.md)
+jSetDisplay	wrapper.game.CGameManager	setDisplay	(IIII)Z	GetMethodID	PC impl (see platform-layer.md)
+jSetVolume	wrapper.media.CSoundManager	setVolume	(IZ)Z	GetMethodID	SDL audio mixer + stb_vorbis (Ogg)
+jShortcut	wrapper.utility.CUtility	Shortcut	(ILjava/lang/String;)I	GetMethodID,NewStringUTF	PC impl (see platform-layer.md)
+jShowDialogAndExit	wrapper.utility.CUtility	showDialogAndExit	(I)V	GetMethodID	SDL_ShowMessageBox / in-game overlay / no-op
+jShowLoadDialog	wrapper.WrapperUserDefined	ProgressDialogShow	(I)V	GetStaticMethodID	SDL_ShowMessageBox / in-game overlay / no-op
+jSoundCreate	wrapper.media.CSoundManager	soundCreate	(Ljava/lang/String;Z)I	GetMethodID,NewStringUTF	SDL audio mixer + stb_vorbis (Ogg)
+jSoundDestroy	wrapper.media.CSoundManager	soundDestroy	(I)Z	GetMethodID	SDL audio mixer + stb_vorbis (Ogg)
+jSoundGetVolume	wrapper.media.CSoundManager	soundGetVolume	(I)I	GetMethodID	SDL audio mixer + stb_vorbis (Ogg)
+jSoundManagerInitialize	wrapper.media.CSoundManager	soundPlay	(IZ)Z	GetMethodID	SDL audio mixer + stb_vorbis (Ogg)
+jSoundPause	wrapper.media.CSoundManager	soundPause	(I)Z	GetMethodID	SDL audio mixer + stb_vorbis (Ogg)
+jSoundPrepare	wrapper.media.CSoundManager	soundPrepare	(I)Z	GetMethodID	SDL audio mixer + stb_vorbis (Ogg)
+jSoundResume	wrapper.media.CSoundManager	soundResume	(I)Z	GetMethodID	SDL audio mixer + stb_vorbis (Ogg)
+jSoundSetVolume	wrapper.media.CSoundManager	soundSetVolume	(II)Z	GetMethodID	SDL audio mixer + stb_vorbis (Ogg)
+jSoundStop	wrapper.media.CSoundManager	soundStop	(I)Z	GetMethodID	SDL audio mixer + stb_vorbis (Ogg)
+jStartVibrate	wrapper.function.CFunction	startVibrate	(J)V	GetStaticMethodID	PC impl (see platform-layer.md)
+jStopAll	wrapper.media.CSoundManager	stopAll	(Z)V	GetMethodID	SDL audio mixer + stb_vorbis (Ogg)
+jStopCurrent	wrapper.media.CSoundManager	stopCurrent	(Z)V	GetMethodID	SDL audio mixer + stb_vorbis (Ogg)
+jStopVibrate	wrapper.function.CFunction	stopVibrate	()V	GetStaticMethodID	PC impl (see platform-layer.md)
+jWebView	wrapper.utility.CUtility	makeWebView	(Ljava/lang/String;II)I	GetMethodID,NewStringUTF	PC impl (see platform-layer.md)
+jgetMediaPath	wrapper.WrapperUserDefined	getMediaPath	()Ljava/lang/String;	GetStaticMethodID	PC impl (see platform-layer.md)
+jnetHttpCloseEx	wrapper.network.CHttpManager	netHttpCloseEx	(I)I	GetMethodID	stub: fail (offline) or libcurl if ever needed
+jnetHttpConnectEx	wrapper.network.CHttpManager	netHttpConnectEx	(I)I	GetMethodID	stub: fail (offline) or libcurl if ever needed
+jnetHttpGetEncodingEx	wrapper.network.CHttpManager	netHttpGetEncodingEx	(I[BI)I	GetMethodID	stub: fail (offline) or libcurl if ever needed
+jnetHttpGetHeaderFieldEx	wrapper.network.CHttpManager	netHttpGetHeaderFieldEx	(ILjava/lang/String;[BI)I	GetMethodID,NewStringUTF	stub: fail (offline) or libcurl if ever needed
+jnetHttpGetLengthEx	wrapper.network.CHttpManager	netHttpGetLengthEx	(I)I	GetMethodID	stub: fail (offline) or libcurl if ever needed
+jnetHttpGetProperty	wrapper.network.CHttpManager	netHttpGetProperty	(I)I	GetMethodID	stub: fail (offline) or libcurl if ever needed
+jnetHttpGetRequestMethodEx	wrapper.network.CHttpManager	netHttpGetRequestMethodEx	(I[BI)I	GetMethodID	stub: fail (offline) or libcurl if ever needed
+jnetHttpGetRequestPropertyEx	wrapper.network.CHttpManager	netHttpGetRequestPropertyEx	(ILjava/lang/String;[BI)I	GetMethodID,NewStringUTF	stub: fail (offline) or libcurl if ever needed
+jnetHttpGetResponseBody	wrapper.network.CHttpManager	netHttpGetResponseBody	(I[BI)I	GetMethodID	stub: fail (offline) or libcurl if ever needed
+jnetHttpGetResponseBodyLength	wrapper.network.CHttpManager	netHttpGetResponseBodyLength	(I)I	GetMethodID	stub: fail (offline) or libcurl if ever needed
+jnetHttpGetResponseCodeEx	wrapper.network.CHttpManager	netHttpGetResponseCodeEx	(I)I	GetMethodID	stub: fail (offline) or libcurl if ever needed
+jnetHttpGetResponseMessageEx	wrapper.network.CHttpManager	netHttpGetResponseMessageEx	(I[BI)I	GetMethodID	stub: fail (offline) or libcurl if ever needed
+jnetHttpGetTypeEx	wrapper.network.CHttpManager	netHttpGetTypeEx	(I[BI)I	GetMethodID	stub: fail (offline) or libcurl if ever needed
+jnetHttpIsContains	wrapper.network.CHttpManager	netHttpIsContains	(I)I	GetMethodID	stub: fail (offline) or libcurl if ever needed
+jnetHttpOpenEx	wrapper.network.CHttpManager	netHttpOpenEx	(Ljava/lang/String;)I	GetMethodID,NewStringUTF	stub: fail (offline) or libcurl if ever needed
+jnetHttpSetProperty	wrapper.network.CHttpManager	netHttpSetProperty	(II)I	GetMethodID	stub: fail (offline) or libcurl if ever needed
+jnetHttpSetRequestMethodEx	wrapper.network.CHttpManager	netHttpSetRequestMethodEx	(ILjava/lang/String;Ljava/lang/String;)I	GetMethodID,NewStringUTF	stub: fail (offline) or libcurl if ever needed
+jnetHttpSetRequestPropertyEx	wrapper.network.CHttpManager	netHttpSetRequestPropertyEx	(ILjava/lang/String;Ljava/lang/String;)I	GetMethodID,NewStringUTF	stub: fail (offline) or libcurl if ever needed
+juicCreateTextInput	wrapper.ui.CTextInput	create	(IIIII)I	GetMethodID	SDL_StartTextInput + in-game overlay
+juicDestroyTextInput	wrapper.ui.CTextInput	destroy	(I)Z	GetMethodID	SDL_StartTextInput + in-game overlay
+juicGetTextInputPropertyAlignmentHorizontal	wrapper.ui.CTextInput	getPropertyTextAlignmentHorizontal	(I)I	GetMethodID	SDL_StartTextInput + in-game overlay
+juicGetTextInputPropertyAutoCapitalizationType	wrapper.ui.CTextInput	getPropertyAutoCapitalizationType	(I)I	GetMethodID	SDL_StartTextInput + in-game overlay
+juicGetTextInputPropertyBackColor	wrapper.ui.CTextInput	getPropertyBackColor	(I)I	GetMethodID	SDL_StartTextInput + in-game overlay
+juicGetTextInputPropertyFocus	wrapper.ui.CTextInput	getPropertyFocus	(I)I	GetMethodID	SDL_StartTextInput + in-game overlay
+juicGetTextInputPropertyFrame	wrapper.ui.CTextInput	getPropertyFrame	(I)[I	GetMethodID	SDL_StartTextInput + in-game overlay
+juicGetTextInputPropertyKeyboardAlwaysShow	wrapper.ui.CTextInput	getPropertyKeyboardAlwaysShow	(I)I	GetMethodID	SDL_StartTextInput + in-game overlay
+juicGetTextInputPropertyKeyboardType	wrapper.ui.CTextInput	getPropertyKeyboardType	(I)I	GetMethodID	SDL_StartTextInput + in-game overlay
+juicGetTextInputPropertyMaxTextLength	wrapper.ui.CTextInput	getPropertyMaxTextLength	(I)I	GetMethodID	SDL_StartTextInput + in-game overlay
+juicGetTextInputPropertyPlaceHolder	wrapper.ui.CTextInput	getPropertyPlaceHolder	(I)[B	GetMethodID	SDL_StartTextInput + in-game overlay
+juicGetTextInputPropertyReturnKeyType	wrapper.ui.CTextInput	getPropertyReturnKeyType	(I)I	GetMethodID	SDL_StartTextInput + in-game overlay
+juicGetTextInputPropertySecure	wrapper.ui.CTextInput	getPropertySecure	(I)I	GetMethodID	SDL_StartTextInput + in-game overlay
+juicGetTextInputPropertyText	wrapper.ui.CTextInput	getPropertyText	(I)[B	GetMethodID	SDL_StartTextInput + in-game overlay
+juicGetTextInputPropertyTextBytes	wrapper.ui.CTextInput	getPropertyTextBytes	(I)I	GetMethodID	SDL_StartTextInput + in-game overlay
+juicGetTextInputPropertyTextColor	wrapper.ui.CTextInput	getPropertyTextColor	(I)I	GetMethodID	SDL_StartTextInput + in-game overlay
+juicGetTextInputPropertyTextLength	wrapper.ui.CTextInput	getPropertyTextLength	(I)I	GetMethodID	SDL_StartTextInput + in-game overlay
+juicGetTextInputPropertyTextSize	wrapper.ui.CTextInput	getPropertyTextSize	(I)I	GetMethodID	SDL_StartTextInput + in-game overlay
+juicGetTextInputPropertyTextType	wrapper.ui.CTextInput	getPropertyTextType	(I)I	GetMethodID	SDL_StartTextInput + in-game overlay
+juicGetTextInputPropertyVertical	wrapper.ui.CTextInput	getPropertyTextAlignmentVertical	(I)I	GetMethodID	SDL_StartTextInput + in-game overlay
+juicSetTextInputPropertyAlignmentHorizontal	wrapper.ui.CTextInput	setPropertyTextAlignmentHorizontal	(II)Z	GetMethodID	SDL_StartTextInput + in-game overlay
+juicSetTextInputPropertyAutoCapitalizationType	wrapper.ui.CTextInput	setPropertyAutoCapitalizationType	(II)Z	GetMethodID	SDL_StartTextInput + in-game overlay
+juicSetTextInputPropertyBackColor	wrapper.ui.CTextInput	setPropertyBackColor	(II)Z	GetMethodID	SDL_StartTextInput + in-game overlay
+juicSetTextInputPropertyFocus	wrapper.ui.CTextInput	setPropertyFocus	(IZ)Z	GetMethodID	SDL_StartTextInput + in-game overlay
+juicSetTextInputPropertyFrame	wrapper.ui.CTextInput	setPropertyFrame	(I[I)Z	GetMethodID	SDL_StartTextInput + in-game overlay
+juicSetTextInputPropertyKeyboardAlwaysShow	wrapper.ui.CTextInput	setPropertyKeyboardAlwaysShow	(IZ)Z	GetMethodID	SDL_StartTextInput + in-game overlay
+juicSetTextInputPropertyKeyboardType	wrapper.ui.CTextInput	setPropertyKeyboardType	(II)Z	GetMethodID	SDL_StartTextInput + in-game overlay
+juicSetTextInputPropertyMaxTextLength	wrapper.ui.CTextInput	setPropertyMaxTextLength	(II)Z	GetMethodID	SDL_StartTextInput + in-game overlay
+juicSetTextInputPropertyPlaceHolder	wrapper.ui.CTextInput	setPropertyPlaceHolder	(I[B)Z	GetMethodID	SDL_StartTextInput + in-game overlay
+juicSetTextInputPropertyReturnKeyType	wrapper.ui.CTextInput	setPropertyReturnKeyType	(II)Z	GetMethodID	SDL_StartTextInput + in-game overlay
+juicSetTextInputPropertySecure	wrapper.ui.CTextInput	setPropertySecure	(IZ)Z	GetMethodID	SDL_StartTextInput + in-game overlay
+juicSetTextInputPropertyText	wrapper.ui.CTextInput	setPropertyText	(I[B)Z	GetMethodID	SDL_StartTextInput + in-game overlay
+juicSetTextInputPropertyTextColor	wrapper.ui.CTextInput	setPropertyTextColor	(II)Z	GetMethodID	SDL_StartTextInput + in-game overlay
+juicSetTextInputPropertyTextSize	wrapper.ui.CTextInput	setPropertyTextSize	(II)Z	GetMethodID	SDL_StartTextInput + in-game overlay
+juicSetTextInputPropertyVertical	wrapper.ui.CTextInput	setPropertyTextAlignmentVertical	(II)Z	GetMethodID	SDL_StartTextInput + in-game overlay
+juicTextInputRequestReturnEventForcedly	wrapper.ui.CTextInput	requestReturnEventForcedly	(I)I	GetMethodID	SDL_StartTextInput + in-game overlay
+logout	peppermint.HubBridge	logout	(JJ)I	FindClass,GetStaticMethodID,CallStaticIntMethod	stub: call cb(json) with offline guest result
+refreshOAuthAccessToken	peppermint.HubBridge	refreshOAuthAccessToken	(J)I	FindClass,GetStaticMethodID,CallStaticIntMethod	stub: call cb(json) with offline guest result
+setAuthDialogClear	peppermint.HubBridge	setAuthDialogClear	()I	FindClass,GetStaticMethodID,CallStaticIntMethod	stub: call cb(json) with offline guest result
+setPGSAutoLoginWithCB	peppermint.HubBridge	setPGSAutoLoginWithCB	(JJ)I	FindClass,GetStaticMethodID,CallStaticIntMethod	stub: call cb(json) with offline guest result
+showDialog	peppermint.HubBridge	showDialog	(Ljava/lang/String;JJ)I	FindClass,GetStaticMethodID,NewStringUTF,CallStaticIntMethod	stub: call cb(json) with offline guest result
+showDialogForChatbot	peppermint.HubBridge	showDialogForChatbot	(Ljava/lang/String;JJ)I	FindClass,GetStaticMethodID,NewStringUTF,CallStaticIntMethod	stub: call cb(json) with offline guest result
+socialRequestWithService	peppermint.HubBridge	socialRequest	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJ)I	FindClass,NewStringUTF,GetStaticMethodID,CallStaticIntMethod	stub: call cb(json) with offline guest result
+storeCurrentUserId	peppermint.HubBridge	storeCurrentUserId	(JJ)I	FindClass,GetStaticMethodID,CallStaticIntMethod	stub: call cb(json) with offline guest result
+userDelete	peppermint.HubBridge	userDelete	(JJ)I	FindClass,GetStaticMethodID,CallStaticIntMethod	stub: call cb(json) with offline guest result
+jExitPopup	wrapper.WrapperUserDefined	ExitPopup	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V	GetStaticMethodID,NewStringUTF	SDL_ShowMessageBox yes/no -> on yes call CS_knlExit (= nativeExitCB)
+jFontInitialize	wrapper.font.CSGLFont	getStringWidth	([BII)I	GetMethodID (cached; used by jGetStringWidth)	FreeType/stb_truetype text measure
+jFontInitialize	wrapper.font.CSGLFont	drawText	([BII[I)I	GetMethodID (cached; used by jDrawText/jDrawTextEx)	FreeType/stb_truetype rasterizer into ARGB buffer
+jFontInitialize	wrapper.font.CSGLFont	getStringWidthHeightInRect	([BIIII[I)I	GetMethodID (cached; used by jGetStringWidthHeightInRect)	FreeType/stb_truetype word-wrap measure
+jFontInitialize	wrapper.font.CSGLFont	drawTextInRect	([BIIIII)I	GetMethodID (cached; used by jDrawTextInRect)	FreeType/stb_truetype word-wrap rasterizer
+jSoundManagerInitialize	wrapper.media.CSoundManager	soundPlay	(IZ)Z	GetMethodID (cached; used by jSoundPlay)	SDL audio mixer + stb_vorbis (Ogg)

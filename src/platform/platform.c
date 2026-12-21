@@ -1,0 +1,238 @@
+/* platform.c - SDL2 window + desktop GL 2.1 context + fixed-timestep loop. */
+#include "platform.h"
+#include "gles1_compat.h"
+#include "log.h"
+#include "screenshot.h"
+#include "vfs.h"
+
+#include <SDL.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define TAG "platform"
+
+static struct {
+    SDL_Window   *win;
+    SDL_GLContext gl;
+    int quit;
+    int lw, lh;
+    Uint64 t0;
+} P;
+
+void plat_config_defaults(plat_config *c)
+{
+    memset(c, 0, sizeof *c);
+    c->data_dir = getenv("INOTIA_DATA_DIR");
+    if (!c->data_dir || !*c->data_dir) c->data_dir = "data";
+    c->window_w = 1280; c->window_h = 768;
+    c->logical_w = 800; c->logical_h = 480; /* TODO: confirm the game's native resolution */
+    c->vsync = 1;
+    c->linear_filter = 1;
+    c->update_hz = 30;
+}
+
+static void usage(const char *argv0)
+{
+    printf("usage: %s [options]\n"
+           "  --data DIR         decoded asset directory (default ./data, env INOTIA_DATA_DIR)\n"
+           "  --save DIR         save directory (default: per-user pref path)\n"
+           "  --window WxH       initial window size (default 1280x768)\n"
+           "  --logical WxH      game render resolution (default 800x480)\n"
+           "  --fullscreen       start fullscreen (toggle: F11 / Alt+Enter)\n"
+           "  --hz N             fixed update rate (default 30)\n"
+           "  --nearest          nearest-neighbour upscaling\n"
+           "  --no-vsync         disable vsync\n"
+           "  --frames N         quit after N frames (deterministic: one update per frame)\n"
+           "  --screenshot FILE  save the last frame (.png or .ppm) before quitting\n"
+           "  -v                 verbose logging\n", argv0);
+}
+
+static int parse_wh(const char *s, int *w, int *h)
+{
+    return sscanf(s, "%dx%d", w, h) == 2 && *w > 0 && *h > 0 ? 0 : -1;
+}
+
+int plat_parse_args(plat_config *c, int argc, char **argv)
+{
+    for (int i = 1; i < argc; i++) {
+        const char *a = argv[i];
+        const char *v = i + 1 < argc ? argv[i + 1] : NULL;
+#define NEED_ARG() do { if (!v) { fprintf(stderr, "%s needs a value\n", a); return -1; } i++; } while (0)
+        if (!strcmp(a, "-h") || !strcmp(a, "--help")) { usage(argv[0]); return 1; }
+        else if (!strcmp(a, "--data")) { NEED_ARG(); c->data_dir = v; }
+        else if (!strcmp(a, "--save")) { NEED_ARG(); c->save_dir = v; }
+        else if (!strcmp(a, "--screenshot")) { NEED_ARG(); c->screenshot_path = v; }
+        else if (!strcmp(a, "--frames")) { NEED_ARG(); c->max_frames = atoi(v); }
+        else if (!strcmp(a, "--hz")) { NEED_ARG(); c->update_hz = atoi(v); }
+        else if (!strcmp(a, "--window")) { NEED_ARG(); if (parse_wh(v, &c->window_w, &c->window_h)) return -1; }
+        else if (!strcmp(a, "--logical")) { NEED_ARG(); if (parse_wh(v, &c->logical_w, &c->logical_h)) return -1; }
+        else if (!strcmp(a, "--fullscreen")) c->fullscreen = 1;
+        else if (!strcmp(a, "--nearest")) c->linear_filter = 0;
+        else if (!strcmp(a, "--no-vsync")) c->vsync = 0;
+        else if (!strcmp(a, "-v")) c->verbose = 1;
+        else { fprintf(stderr, "unknown option %s\n", a); usage(argv[0]); return -1; }
+#undef NEED_ARG
+    }
+    if (c->update_hz <= 0) c->update_hz = 30;
+    return 0;
+}
+
+void plat_request_quit(void) { P.quit = 1; }
+double plat_time(void)
+{
+    return (double)(SDL_GetPerformanceCounter() - P.t0) / (double)SDL_GetPerformanceFrequency();
+}
+void plat_get_logical_size(int *w, int *h) { if (w) *w = P.lw; if (h) *h = P.lh; }
+
+static void *getproc(const char *name) { return SDL_GL_GetProcAddress(name); }
+
+static void toggle_fullscreen(void)
+{
+    Uint32 f = SDL_GetWindowFlags(P.win);
+    SDL_SetWindowFullscreen(P.win, (f & SDL_WINDOW_FULLSCREEN_DESKTOP) ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
+}
+
+static int save_screenshot(const char *path, int dw, int dh)
+{
+    unsigned char *px = (unsigned char *)malloc((size_t)dw * (size_t)dh * 4);
+    if (!px) return -1;
+    gles1_read_pixels_rgba(0, 0, dw, dh, px);
+    int rc = screenshot_write(path, px, dw, dh, 1);
+    free(px);
+    if (rc == 0) plat_log_info(TAG, "screenshot %dx%d -> %s", dw, dh, path);
+    else plat_log_error(TAG, "screenshot write failed: %s", path);
+    return rc;
+}
+
+static int create_window(const plat_app *app, const plat_config *cfg)
+{
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
+    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+    SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 8);
+    SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, 8);
+    SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, 8);
+    SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);   /* used only in no-FBO fallback */
+    SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
+
+    Uint32 flags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI;
+    if (cfg->fullscreen) flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
+    P.win = SDL_CreateWindow(app->title ? app->title : "inotia4", SDL_WINDOWPOS_CENTERED,
+                             SDL_WINDOWPOS_CENTERED, cfg->window_w, cfg->window_h, flags);
+    if (!P.win) { plat_log_error(TAG, "SDL_CreateWindow: %s", SDL_GetError()); return -1; }
+    P.gl = SDL_GL_CreateContext(P.win);
+    if (!P.gl) { plat_log_error(TAG, "SDL_GL_CreateContext: %s", SDL_GetError()); return -1; }
+    SDL_GL_MakeCurrent(P.win, P.gl);
+    if (SDL_GL_SetSwapInterval(cfg->vsync ? 1 : 0) != 0 && cfg->vsync)
+        plat_log_warn(TAG, "vsync unavailable: %s", SDL_GetError());
+    if (gles1_compat_init(getproc) != 0) return -1;
+    gles1_backbuffer_setup(cfg->logical_w, cfg->logical_h);
+    return 0;
+}
+
+int plat_run(const plat_app *app, const plat_config *cfg)
+{
+    memset(&P, 0, sizeof P);
+    plat_log_set_level(cfg->verbose ? PLAT_LOG_VERBOSE : PLAT_LOG_INFO);
+    SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "1");
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER | SDL_INIT_EVENTS | SDL_INIT_GAMECONTROLLER) != 0) {
+        plat_log_error(TAG, "SDL_Init: %s", SDL_GetError());
+        return 1;
+    }
+    P.t0 = SDL_GetPerformanceCounter();
+    P.lw = cfg->logical_w; P.lh = cfg->logical_h;
+    int rc = 1;
+
+    vfs_init(cfg->data_dir, cfg->save_dir);
+    if (create_window(app, cfg) != 0) goto done;
+    input_init();
+    if (app->init && app->init(app->user) != 0) { plat_log_error(TAG, "app init failed"); goto done_input; }
+
+    const double step = 1.0 / (double)cfg->update_hz;
+    const int deterministic = cfg->max_frames > 0;
+    double acc = 0.0, prev = plat_time();
+    int frames = 0, paused = 0;
+
+    while (!P.quit) {
+        SDL_Event ev;
+        while (SDL_PollEvent(&ev)) {
+            plat_input_event pe;
+            if (ev.type == SDL_QUIT) P.quit = 1;
+            else if (ev.type == SDL_WINDOWEVENT) {
+                int pause_now = -1;
+                switch (ev.window.event) {
+                case SDL_WINDOWEVENT_MINIMIZED: pause_now = 1; break;
+                case SDL_WINDOWEVENT_RESTORED: pause_now = 0; break;
+                default: break;
+                }
+                if (pause_now >= 0 && pause_now != paused && !deterministic) {
+                    paused = pause_now;
+                    if (app->pause) app->pause(app->user, paused);
+                    prev = plat_time();
+                    acc = 0;
+                }
+            } else if (ev.type == SDL_KEYDOWN &&
+                       (ev.key.keysym.sym == SDLK_F11 ||
+                        (ev.key.keysym.sym == SDLK_RETURN && (ev.key.keysym.mod & KMOD_ALT)))) {
+                toggle_fullscreen();
+                continue;
+            }
+            if (input_translate(&ev, &pe) && app->input) app->input(app->user, &pe);
+        }
+        if (P.quit) break;
+        if (paused) { SDL_WaitEventTimeout(NULL, 100); continue; }
+
+        int dw, dh, ww, wh;
+        SDL_GL_GetDrawableSize(P.win, &dw, &dh);
+        SDL_GetWindowSize(P.win, &ww, &wh);
+
+        /* --- fixed-timestep simulation --- */
+        gles1_backbuffer_bind();
+        if (deterministic) {
+            if (app->update) app->update(app->user, step);
+            acc = 0;
+        } else {
+            double now = plat_time();
+            double dt = now - prev;
+            prev = now;
+            if (dt > 0.25) dt = 0.25; /* breakpoint / stall: don't spiral */
+            acc += dt;
+            int steps = 0;
+            while (acc >= step && steps < 8) {
+                if (app->update) app->update(app->user, step);
+                acc -= step;
+                steps++;
+            }
+            if (steps == 8) acc = 0;
+        }
+
+        /* --- render + present --- */
+        if (app->render) app->render(app->user, acc / step);
+        gles1_backbuffer_present(dw, dh, cfg->linear_filter);
+        {
+            int lx, ly, lw2, lh2;
+            gles1_get_letterbox(&lx, &ly, &lw2, &lh2);
+            input_set_mapping(P.lw, P.lh, lx, ly, lw2, lh2, dh, ww > 0 ? (float)dw / (float)ww : 1.0f);
+        }
+        frames++;
+        int last = deterministic && frames >= cfg->max_frames;
+        if (last && cfg->screenshot_path) save_screenshot(cfg->screenshot_path, dw, dh);
+        SDL_GL_SwapWindow(P.win);
+        if (last) P.quit = 1;
+    }
+    rc = 0;
+    plat_log_info(TAG, "exiting after %d frames", frames);
+    if (app->shutdown) app->shutdown(app->user);
+
+done_input:
+    input_shutdown();
+done:
+    gles1_compat_shutdown();
+    if (P.gl) SDL_GL_DeleteContext(P.gl);
+    if (P.win) SDL_DestroyWindow(P.win);
+    vfs_shutdown();
+    SDL_Quit();
+    plat_log_shutdown();
+    return rc;
+}
