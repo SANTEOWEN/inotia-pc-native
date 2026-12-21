@@ -82,7 +82,7 @@ intptr_t CS_knlDecryptDataEx(void *out, intptr_t out_size, const void *in, intpt
 intptr_t CS_knlGetPrivateData(const void *in, void *a, intptr_t a_size, void *b, intptr_t b_size);
 intptr_t CS_knlGetErrorFromCryptoError(intptr_t err);
 
-void    *CS_GETDPTR(void);
+void    *CS_GETDPTR(void *handle);   /* memory handles are the pointers */
 intptr_t CS_knlPrintk(const char *fmt, ...);
 intptr_t CS_knlPrintk_Debug(const char *fmt, ...);
 intptr_t CS_knlSprintk(char *out, const char *fmt, ...);
@@ -151,7 +151,7 @@ intptr_t CS_fsTotalSpace(void);
 intptr_t CS_fsTotalSpace2(void);
 intptr_t CS_fsAvailable(void);
 intptr_t CS_fsAvailable2(void);
-intptr_t CS_fsGetFileDescriptor(const char *name, int64_t out_offset_length[2]);
+intptr_t CS_fsGetFileDescriptor(const char *name, int32_t out_offset_length[2], int close_after);
 intptr_t CS_fsOpenEx(const char *name, intptr_t mode, intptr_t unused, intptr_t access);
 intptr_t CS_fsFileAttributeEx(const char *name, CS_FileAttribute *attr, intptr_t unused, intptr_t access);
 intptr_t CS_fsRemoveEx(const char *name, intptr_t unused, intptr_t access);

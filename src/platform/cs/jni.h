@@ -119,8 +119,8 @@ const char *jGetStringFromXml(const char *file, const char *key);
 const char *jGetStringFromXmlEx(const char *file, const char *key, int index);
 
 /* ---- assets ---------------------------------------------------------------- */
-int  jGetFileDescriptorFromAsset(const char *name, int64_t out_offset_length[2], int close_previous);
-intptr_t jGetFileDescriptor(const char *name, int64_t out_offset_length[2]);
+int  jGetFileDescriptorFromAsset(const char *name, int32_t out_offset_length[2], int close_after);
+intptr_t jGetFileDescriptor(const char *name, int32_t out_offset_length[2]);
 void jCloseFileDescriptor(const char *name);
 void jCloseFileDescriptorAll(void);
 

@@ -104,6 +104,30 @@ endif()
 inotia_target_flags(inotia_platform)
 
 # ---------------------------------------------------------------------------
+# CS_* / j* platform layer (src/platform/cs, docs/platform-cs.md).
+#   inotia_cs      : self-contained (SDL2, vfs, stb), no game symbols.
+#   inotia_cs_game : the Clet lifecycle, event dispatch and C2S_* hub glue;
+#                    calls into the decompiled game (prototypes in
+#                    src/platform/cs/cs_extern.h), so it is linked only when
+#                    INOTIA_HAVE_GAME is on.
+# ---------------------------------------------------------------------------
+add_library(inotia_cs STATIC
+  src/platform/cs/cs_wrapper.c
+  src/platform/cs/cs_knl.c
+  src/platform/cs/tm.c
+  src/platform/cs/cs_fs.c
+  src/platform/cs/cs_prop.c
+  src/platform/cs/cs_hash.c
+  src/platform/cs/cs_grp.c)
+target_include_directories(inotia_cs PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/cs
+  ${CMAKE_CURRENT_SOURCE_DIR}/third_party/stb)
+target_link_libraries(inotia_cs PUBLIC inotia_platform)
+if(NOT WIN32)
+  target_compile_definitions(inotia_cs PRIVATE _DEFAULT_SOURCE _POSIX_C_SOURCE=200809L)
+endif()
+inotia_target_flags(inotia_cs)
+
+# ---------------------------------------------------------------------------
 # Decompiled game code: everything under src/game/ is compiled in.
 # ---------------------------------------------------------------------------
 file(GLOB_RECURSE INOTIA_GAME_SOURCES CONFIGURE_DEPENDS

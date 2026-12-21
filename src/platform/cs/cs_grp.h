@@ -8,8 +8,8 @@
  * i.e. the CSFB_* set.
  *
  * This header is the contract between the dispatcher (here) and whoever ports
- * CSFB_*/CSOGL_* and InitializeApp: the backend functions must have exactly
- * these types. Argument lists come from the CSFB_/CSOGL_ definitions and the
+ * CSFB_* / CSOGL_* and InitializeApp: the backend functions must have exactly
+ * these types. Argument lists come from the CSFB_ / CSOGL_ definitions and the
  * call sites in GRP.c, ERR.c and InitializeApp.c ("long" -> intptr_t).
  * A frame buffer is an opaque handle (intptr_t); a context is a pointer to the
  * game's context block (GRP_MainContext). */

@@ -329,7 +329,7 @@ static int mkdir_p(const char *path)
 
 int cs_platform_init(const cs_config *c)
 {
-    char pkg_dir[CS_PATH_MAX];
+    char pkg_dir[CS_PATH_MAX + 128];
     time_t now = time(NULL);
     struct tm lt, gt;
 

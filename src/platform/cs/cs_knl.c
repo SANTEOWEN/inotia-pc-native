@@ -100,19 +100,16 @@ intptr_t CS_knlGetCurProgramID(void) { return 0; }
 intptr_t CS_knlGetProgramName(void) { return CS_E_SHORTBUF; }
 
 /* ---- memory: every allocation is zeroed (calloc) in the original --------- */
-static void *g_lastAlloc;
-static void *remember(void *p) { g_lastAlloc = p; return p; }
-void *CS_knlAlloc_Internal(size_t n) { return remember(calloc(1, n)); }
-void *CS_knlCalloc(size_t n) { return remember(calloc(1, n)); }
-void *CS_knlAlloc(size_t n) { return remember(calloc(1, n)); }
-void *CS_knlCalloc_Internal(size_t n) { return remember(calloc(1, n)); }
+void *CS_knlAlloc_Internal(size_t n) { return calloc(1, n); }
+void *CS_knlCalloc(size_t n) { return calloc(1, n); }
+void *CS_knlAlloc(size_t n) { return calloc(1, n); }
+void *CS_knlCalloc_Internal(size_t n) { return calloc(1, n); }
 void CS_knlFree_Debug_Internal(void *p) { free(p); }
 void CS_knlFree_Internal(void *p) { if (p) free(p); }
 void CS_knlFree(void *p) { if (p) free(p); }
-/* The original's CS_GETDPTR is an empty function whose "result" is whatever
- * x0 held: the pointer the preceding CS_knl*Alloc call returned (the pattern
- * is `CS_knlAlloc(n); p = CS_GETDPTR();`). The PC version remembers it. */
-void *CS_GETDPTR(void) { return g_lastAlloc; }
+/* A memory handle is the allocation address: the original CS_GETDPTR is a
+ * bare `ret`, returning its argument unchanged. */
+void *CS_GETDPTR(void *handle) { return handle; }
 
 intptr_t CS_knlGetAccessLevel(void) { return 0xff; }
 intptr_t CS_knlGetTotalMemory(void) { return CS_E_NOTSUP; }
