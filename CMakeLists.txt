@@ -146,6 +146,18 @@ if(BUILD_TESTING)
   target_include_directories(test_texdecode PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
   inotia_target_flags(test_texdecode)
   add_test(NAME texdecode COMMAND test_texdecode)
+
+  # game.dat record structs vs. the real data (skipped when no decoded data is given).
+  set(INOTIA_TEST_DATA "" CACHE PATH "Decoded asset dir (tools/assetx output) for data tests")
+  add_executable(test_tables tests/test_tables.c)
+  target_include_directories(test_tables PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+  inotia_target_flags(test_tables)
+  if(INOTIA_TEST_DATA)
+    add_test(NAME tables COMMAND test_tables ${INOTIA_TEST_DATA}/game.dat)
+  else()
+    add_test(NAME tables COMMAND test_tables)
+  endif()
+  set_tests_properties(tables PROPERTIES SKIP_RETURN_CODE 77)
 endif()
 
 # ---------------------------------------------------------------------------
