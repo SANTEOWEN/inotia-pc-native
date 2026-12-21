@@ -32,6 +32,10 @@ int64_t  vfs_tell(VfsFile *f);
 int64_t  vfs_size(VfsFile *f);
 void     vfs_close(VfsFile *f);
 int      vfs_exists(const char *path);
+/* Host path of an existing asset (same lookup as vfs_open, including the
+ * case-insensitive fallback). Returns 0 on success. Used by the decompiled
+ * File::GetFullPathName, which opens files by host path. */
+int      vfs_resolve(const char *path, char *out, size_t out_size);
 /* Whole file, NUL-terminated (extra byte not counted in *size). free() it. */
 void    *vfs_read_all(const char *path, size_t *size);
 

@@ -3,7 +3,8 @@
 assetx extracts and decodes Inotia 4 game assets from the Android APK or XAPK, or from an extracted folder. It is
 portable C99 with these vendored dependencies:
 
-- `third_party/lzma`: LZMA SDK `LzmaDec` by Igor Pavlov (public domain)
+- `third_party/lzma` (at the repository root, shared with the game): LZMA SDK `LzmaDec` by Igor Pavlov
+  (public domain)
 - `third_party/miniz`: miniz 3.0.2 (MIT, see `third_party/miniz/LICENSE`), used to read ZIP files and write PNGs
 
 For the file formats, see `docs/formats.md`.
