@@ -123,8 +123,10 @@ add_library(inotia_cs STATIC
   src/platform/cs/cs_audio.c
   src/platform/cs/cs_asset.c
   src/platform/cs/cs_xml.c
+  src/platform/cs/cs_font.c
+  src/platform/cs/stb_impl.c
   third_party/stb/stb_vorbis.c)
-set_source_files_properties(third_party/stb/stb_vorbis.c PROPERTIES COMPILE_OPTIONS "$<IF:$<C_COMPILER_ID:MSVC>,/w,-w>")
+set_source_files_properties(third_party/stb/stb_vorbis.c src/platform/cs/stb_impl.c PROPERTIES COMPILE_OPTIONS "$<IF:$<C_COMPILER_ID:MSVC>,/w,-w>")
 target_include_directories(inotia_cs PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/cs
   ${CMAKE_CURRENT_SOURCE_DIR}/third_party/stb)
 target_link_libraries(inotia_cs PUBLIC inotia_platform)
