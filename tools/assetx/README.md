@@ -21,13 +21,15 @@ You can also use `add_subdirectory(tools/assetx)` from the top-level project.
 ## Usage
 
 ```
-assetx [-v] [--split] <input.apk | input.xapk | directory> <outdir>
+assetx [-v] [--split | --raw] <input.apk | input.xapk | directory> <outdir>
 ```
 
 - assetx writes every file under `assets/common/game_res/` to `<outdir>/` under its original name, with the
   `.jpg` suffix removed. Sound files have no extension, so they get `.ogg`.
 - assetx removes the `*.dat` resource wrapper and LZMA compression, so each `.dat` in `<outdir>` holds the plain
   payload.
+- `--raw` only strips the `.jpg` suffix: each `.dat` keeps its original wrapper and LZMA blob, the form the
+  game's own loaders (`EXCELDATA_LoadFullResource`, `RES_*`, `MAP_Load`) read. `--split` is ignored with `--raw`.
 - `--split` also writes `<outdir>/split/`:
   - `i_<pack>/NNNN.png`: every bitmap sprite as RGBA PNG. NNNN is the global entry id.
   - `i_<pack>/bin/NNNN_<cat>.bin`: every decoded pack entry.
