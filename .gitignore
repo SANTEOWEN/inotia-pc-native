@@ -15,6 +15,8 @@ CMakeUserPresets.json
 
 # game files: never commit them (bring your own APK)
 data/
+# ...except the decompiled table layouts (code, no game data)
+!/src/game/data/
 save/
 *.apk
 *.xapk

@@ -239,12 +239,11 @@ table i at base+off[i]:
     u8  records[record_count * record_size]   fixed-size, packed little-endian fields
 ```
 
-Field layouts are specific to each table and are only defined by the code that reads them. Mapping tables to the
-`XXXBASE` globals requires following `EXCELDATA_LoadGameData` (open). Known so far:
-
-- **table 83**: FILEPACK install list (§2.1)
-- **table 62**: 659 × 7 bytes, starting with a u16 text id
-- record fields are often 16-bit ids into `memorytext*.dat`
+Field layouts are specific to each table and are only defined by the code that reads them. `EXCELDATA_Create` loads
+table N into `<NAME>BASE_pData/_nRecordCount/_nRecordSize` via `EXCELDATA_CreateGameData(N, ...)` (`_nRecordCount` is
+a u16, `_nRecordSize` a u8; `pData` points into the loaded file). The table -> global map and every record layout
+are in `docs/tables.md` and `src/game/data/tables.h` (e.g. table 62 = `EFFECTINFOBASE`, table 83 = `INSTALLBASE`, the
+FILEPACK install list of §2.1). Record fields are often 16-bit ids into `memorytext*.dat`.
 
 ## 5. `eventdata.dat`: event script (*implemented: text dump*)
 
