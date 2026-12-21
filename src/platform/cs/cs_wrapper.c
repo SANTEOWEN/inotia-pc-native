@@ -314,7 +314,7 @@ unsigned jGetSHA256Hash(const char *text, char *out_hex65)
 
 static int mkdir_p(const char *path)
 {
-    char tmp[CS_PATH_MAX];
+    char tmp[CS_PATH_MAX + 128];
     snprintf(tmp, sizeof tmp, "%s", path);
     for (char *p = tmp + 1; *p; p++) {
         if (*p == '/' || *p == '\\') {
