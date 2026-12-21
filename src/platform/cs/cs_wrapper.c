@@ -231,10 +231,11 @@ int jGetSystemVersion(char *out, int out_size) { return copy_out(out, out_size, 
 int jGetSerialNo(char *out) { if (out) strcpy(out, "SERIALNOERROR"); return 13; }
 int jGetCarrier(void) { return 0; }
 int jGetCC(void) { return 0; }
-/* CCommonAPI.getActiveNetwork: 1 means "no network" to every caller
- * (C2S_HubMain, the gem buttons). With the local gem ledger enabled the PC
- * build reports a network (0) so those flows run against the ledger. */
-int jGetActiveNetwork(void) { return g_cfg.enable_gem_ledger ? 0 : 1; }
+/* CCommonAPI.getActiveNetwork: 1 none, 2 mobile, 3 Wi-Fi. 1 makes every
+ * online entry point (C2S_HubMain, the gem buttons) show "no network". With
+ * the local gem ledger enabled the PC build reports Wi-Fi so those flows can
+ * run against the ledger. */
+int jGetActiveNetwork(void) { return g_cfg.enable_gem_ledger ? 3 : 1; }
 int jGetActiveAirplaneMode(void) { return 0; }
 int jGetRoaming(void) { return 0; }
 int jIsActiveUsim(void) { return 0; }

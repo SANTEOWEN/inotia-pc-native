@@ -234,11 +234,12 @@ intptr_t CS_netBillSocketClose(void);
 void     CS_netBillClose(void);
 intptr_t CS_netBillSetWriteCB(void);
 intptr_t CS_netBillSetReadCB(void);
-/* HTTP: handles are positive ints, everything fails offline. */
+/* HTTP: handles are positive ints. done_cb(h, result, param) runs on a later
+ * tick; result 0 = response available. See cs_net.c for what is answered. */
 intptr_t CS_netHttpOpenEx(const char *url, intptr_t unused, void *cb, void *param);
 intptr_t CS_netHttpConnectEx(intptr_t h, void *done_cb, void *progress_cb, void *param);
 intptr_t CS_netHttpConnectEx2(intptr_t h, void *done_cb, void *progress_cb, void *param, intptr_t timeout);
-intptr_t CS_netHttpSetRequestMethodEx(intptr_t h, const char *method);
+intptr_t CS_netHttpSetRequestMethodEx(intptr_t h, const char *method, const char *body);
 intptr_t CS_netHttpGetRequestMethodEx(intptr_t h, char *out, intptr_t out_size);
 intptr_t CS_netHttpSetRequestPropertyEx(intptr_t h, const char *key, const char *value);
 intptr_t CS_netHttpGetRequestPropertyEx(intptr_t h, const char *key, char *out, intptr_t out_size);
@@ -252,7 +253,7 @@ intptr_t CS_netHttpGetResponseBody(intptr_t h, void *out, intptr_t out_size);
 intptr_t CS_netHttpGetResponseBodyLength(intptr_t h);
 intptr_t CS_netHttpCloseEx(intptr_t h);
 intptr_t CS_netHttpSetProperty(intptr_t h, intptr_t key, intptr_t value);
-intptr_t CS_netHttpGetProperty(intptr_t h, intptr_t key);
+intptr_t CS_netHttpGetProperty(intptr_t h, intptr_t key, intptr_t *out, uintptr_t out_size);
 
 /* ---- text input / UI controls -------------------------------------------- */
 typedef void (*CS_TextInputCB)(intptr_t id, intptr_t event, void *param);
