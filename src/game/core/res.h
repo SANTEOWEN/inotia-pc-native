@@ -8,7 +8,8 @@
 extern "C" {
 #endif
 
-/* RES_LoadToHeap errors (a handle is returned on success) */
+/* RES_LoadToHeap returns the CS_knlCalloc block holding the whole resource
+ * (free with CS_knlFree), or one of these small negative errors. */
 enum {
     RES_ERROR_NOT_FOUND = -1,
     RES_ERROR_READ      = -2,

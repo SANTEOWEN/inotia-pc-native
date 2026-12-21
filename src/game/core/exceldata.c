@@ -270,15 +270,15 @@ int EXCELDATA_LoadFullResource(const char *szName, uint8_t **ppData)
     int nDataSize;
     int nSize;
     intptr_t hRes;
-    const uint8_t *pRes;
+    uint8_t *pRes;
 
     hRes = RES_LoadToHeap(szName, &nSize);
     if (hRes < 0)
         return -1; /* PORT: the original dereferenced the error code */
-    pRes = (const uint8_t *)CS_GETDPTR(hRes);
+    pRes = (uint8_t *)hRes;
     if (pRes[0] == EXCELDATA_WRAP_LZMA) {
         if (LZMA_Decode(pRes + 1, nSize - 1, &pData, &nDataSize)) {
-            CS_knlFree(hRes);
+            CS_knlFree(pRes);
             *ppData = pData;
             return nDataSize;
         }
@@ -287,12 +287,12 @@ int EXCELDATA_LoadFullResource(const char *szName, uint8_t **ppData)
         pData = (uint8_t *)MEM_Malloc((size_t)nDataSize);
         if (pData != NULL) {
             memcpy(pData, pRes + 1, (size_t)nDataSize);
-            CS_knlFree(hRes);
+            CS_knlFree(pRes);
             *ppData = pData;
             return nDataSize;
         }
     }
-    CS_knlFree(hRes);
+    CS_knlFree(pRes);
     if (pData != NULL)
         MEM_Free(pData);
     return -1;

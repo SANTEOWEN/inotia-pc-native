@@ -19,13 +19,13 @@ static const ISzAlloc LZMA_allocPool = { LZMA_AllocFromPool, LZMA_FreeToPool };
 static void *LZMA_AllocFromKernel(ISzAllocPtr p, size_t nSize)
 {
     (void)p;
-    return CS_GETDPTR(CS_knlAlloc(nSize));
+    return CS_knlAlloc(nSize);
 }
 static void LZMA_FreeToKernel(ISzAllocPtr p, void *pAddress)
 {
     (void)p;
     if (pAddress != NULL)
-        CS_knlFree((intptr_t)pAddress);
+        CS_knlFree(pAddress);
 }
 static const ISzAlloc LZMA_allocKernel = { LZMA_AllocFromKernel, LZMA_FreeToKernel };
 
@@ -77,21 +77,20 @@ int LZMA_DecodeEx(const uint8_t *pBlob, int nBlobSize, uint8_t *pOut, int nOutSi
 }
 
 /* 0x001494cc size 276 */
-int LZMA_DecodeToHeap(const uint8_t *pBlob, int nBlobSize, intptr_t *phOut, int *pnOutSize)
+int LZMA_DecodeToHeap(const uint8_t *pBlob, int nBlobSize, uint8_t **ppOut, int *pnOutSize)
 {
     int nSize = LZMA_GetDecodeSize(pBlob);
-    intptr_t hOut = CS_knlCalloc((size_t)nSize);
+    uint8_t *pOut = (uint8_t *)CS_knlCalloc((size_t)nSize);
 
-    if (hOut == 0)
+    if (pOut == NULL)
         return 0;
-    if (LZMA_DecodeStream(pBlob, nBlobSize, (uint8_t *)CS_GETDPTR(hOut), nSize, &LZMA_allocPool)
-        && nSize >= 0) {
-        *phOut = hOut;
+    if (LZMA_DecodeStream(pBlob, nBlobSize, pOut, nSize, &LZMA_allocPool) && nSize >= 0) {
+        *ppOut = pOut;
         if (pnOutSize != NULL)
             *pnOutSize = nSize;
         return 1;
     }
-    CS_knlFree(hOut);
+    CS_knlFree(pOut);
     return 0;
 }
 
@@ -102,18 +101,18 @@ int LZMA_Compression_Encode(void)
 }
 
 /* 0x00267248 size 364 */
-int LZMA_Compression_Decode(const uint8_t *pBlob, int nBlobSize, intptr_t *phOut,
+int LZMA_Compression_Decode(const uint8_t *pBlob, int nBlobSize, uint8_t **ppOut,
                             uint32_t *pnOutSize)
 {
     if (nBlobSize < LZMA_BLOB_HEADER_SIZE + 1 || pBlob[LZMA_PROPS_OFFSET] > LZMA_MAX_PROPS_BYTE)
         return LZMA_COMPRESSION_BAD_HEADER;
     *pnOutSize = MEM_ReadUint32(pBlob + LZMA_SIZE_OFFSET);
-    *phOut = CS_knlAlloc(*pnOutSize);
-    if (*phOut == 0)
+    *ppOut = (uint8_t *)CS_knlAlloc(*pnOutSize);
+    if (*ppOut == NULL)
         return LZMA_COMPRESSION_NO_MEMORY;
-    if (!LZMA_DecodeStream(pBlob, nBlobSize, (uint8_t *)CS_GETDPTR(*phOut), (int)*pnOutSize,
+    if (!LZMA_DecodeStream(pBlob, nBlobSize, *ppOut, (int)*pnOutSize,
                            &LZMA_allocKernel)) {
-        CS_knlFree(*phOut);
+        CS_knlFree(*ppOut);
         return LZMA_COMPRESSION_BAD_DATA;
     }
     return LZMA_COMPRESSION_OK;
@@ -126,20 +125,20 @@ int LZMA_Compression_EncodeHeap(void)
 }
 
 /* 0x00267f30 size 404 */
-int LZMA_Compression_DecodeHeap(intptr_t hBlob, int nOffset, int nBlobSize, intptr_t *phOut,
+int LZMA_Compression_DecodeHeap(const uint8_t *pHeap, int nOffset, int nBlobSize, uint8_t **ppOut,
                                 uint32_t *pnOutSize)
 {
-    const uint8_t *pBlob = (const uint8_t *)CS_GETDPTR(hBlob) + nOffset;
+    const uint8_t *pBlob = pHeap + nOffset;
 
     if (nBlobSize < LZMA_BLOB_HEADER_SIZE + 1 || pBlob[LZMA_PROPS_OFFSET] > LZMA_MAX_PROPS_BYTE)
         return LZMA_COMPRESSION_BAD_HEADER;
     *pnOutSize = MEM_ReadUint32(pBlob + LZMA_SIZE_OFFSET);
-    *phOut = CS_knlAlloc(*pnOutSize);
-    if (*phOut == 0)
+    *ppOut = (uint8_t *)CS_knlAlloc(*pnOutSize);
+    if (*ppOut == NULL)
         return LZMA_COMPRESSION_NO_MEMORY;
-    if (!LZMA_DecodeStream(pBlob, nBlobSize, (uint8_t *)CS_GETDPTR(*phOut), (int)*pnOutSize,
+    if (!LZMA_DecodeStream(pBlob, nBlobSize, *ppOut, (int)*pnOutSize,
                            &LZMA_allocKernel)) {
-        CS_knlFree(*phOut);
+        CS_knlFree(*ppOut);
         return LZMA_COMPRESSION_BAD_DATA;
     }
     return LZMA_COMPRESSION_OK;

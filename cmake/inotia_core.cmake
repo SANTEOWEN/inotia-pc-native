@@ -64,7 +64,8 @@ set_source_files_properties(${INOTIA_FALLBACK_SOURCE} PROPERTIES
 if(BUILD_TESTING)
   file(GLOB INOTIA_CORE_SOURCES CONFIGURE_DEPENDS
     ${CMAKE_SOURCE_DIR}/src/game/core/*.c ${CMAKE_SOURCE_DIR}/src/game/core/*.cpp)
-  add_library(inotia_core_test STATIC ${INOTIA_CORE_SOURCES})
+  add_library(inotia_core_test STATIC ${INOTIA_CORE_SOURCES}
+    ${CMAKE_SOURCE_DIR}/src/game/data/tables.c)
   target_link_libraries(inotia_core_test PUBLIC inotia_platform inotia_lzma inotia_crypto_ref)
   inotia_target_flags(inotia_core_test)
 

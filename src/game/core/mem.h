@@ -24,10 +24,10 @@ typedef struct MEMCHAIN {
 #define MEM_CHAIN_COUNT 0x1400
 
 extern int64_t   MEM_nChainsCount;
-extern intptr_t  MEM_nChainsMemID;
+extern void     *MEM_nChainsMemID; /* CS_knlAlloc block (an id in the original) */
 extern int64_t   MEM_nCurChainCnt;
 extern int       MEM_nGapMemory;
-extern intptr_t  MEM_nPoolMemID;
+extern void     *MEM_nPoolMemID;
 extern size_t    MEM_nTotalPoolSize;
 extern size_t    MEM_nUsedPoolSize;
 extern uint8_t  *MEM_pBasePtr;

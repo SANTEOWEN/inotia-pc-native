@@ -6,10 +6,10 @@
 #include "game/core/core_extern.h"
 
 int64_t   MEM_nChainsCount;
-intptr_t  MEM_nChainsMemID;
+void     *MEM_nChainsMemID;
 int64_t   MEM_nCurChainCnt;
 int       MEM_nGapMemory;
-intptr_t  MEM_nPoolMemID;
+void     *MEM_nPoolMemID;
 size_t    MEM_nTotalPoolSize;
 size_t    MEM_nUsedPoolSize;
 uint8_t  *MEM_pBasePtr;
@@ -67,10 +67,10 @@ void MEM_Create(void)
     MEM_nTotalPoolSize = (nPool + 0x3ff) & 0x1fffc00;
     MEM_nPoolMemID = CS_knlAlloc(MEM_nTotalPoolSize);
     CS_knlGetFreeMemory();
-    MEM_pCurrentPool = (uint8_t *)CS_GETDPTR(MEM_nPoolMemID);
+    MEM_pCurrentPool = (uint8_t *)MEM_nPoolMemID;
     MEM_pBasePtr = MEM_pCurrentPool;
 
-    pChain = (MEMCHAIN *)CS_GETDPTR(MEM_nChainsMemID);
+    pChain = (MEMCHAIN *)MEM_nChainsMemID;
     for (i = 0; i < MEM_nChainsCount; i++)
         pChain[i].nNext = (int)(i + 1);
     pChain[MEM_nChainsCount - 1].nNext = -1;
@@ -81,9 +81,9 @@ void MEM_Create(void)
 void MEM_Destroy(void)
 {
     CS_knlFree(MEM_nPoolMemID);
-    MEM_nPoolMemID = 0;
+    MEM_nPoolMemID = NULL;
     CS_knlFree(MEM_nChainsMemID);
-    MEM_nChainsMemID = 0;
+    MEM_nChainsMemID = NULL;
 }
 
 /* 0x001499b8 size 380 */
@@ -100,7 +100,7 @@ void *MEM_Malloc(size_t nSize)
         return NULL;
     if (MEM_nTotalPoolSize - MEM_nUsedPoolSize < nSize)
         return NULL;
-    pChain = (MEMCHAIN *)CS_GETDPTR(MEM_nChainsMemID);
+    pChain = (MEMCHAIN *)MEM_nChainsMemID;
     nIndex = MEM_nChainEmpty;
     if (nIndex == -1)
         return NULL;
@@ -147,7 +147,7 @@ void MEM_Free(void *p)
 
     if (MEM_nChainsMemID == 0)
         return;
-    pChain = (MEMCHAIN *)CS_GETDPTR(MEM_nChainsMemID);
+    pChain = (MEMCHAIN *)MEM_nChainsMemID;
     if (pChain == NULL || MEM_nChainUsed == -1)
         return;
 

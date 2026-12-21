@@ -14,21 +14,21 @@
 /* 0x0014a6e8 size 172 */
 intptr_t RES_LoadToHeap(const char *szName, int *pnSize)
 {
-    size_t nSize;
-    int64_t nID;
-    intptr_t hData;
+    uintptr_t nSize;
+    intptr_t nID;
+    uint8_t *pData;
 
     nID = CS_knlGetResourceID(szName, &nSize);
-    if ((uint64_t)nID >= (uint64_t)-3)
+    if ((uintptr_t)nID >= (uintptr_t)-3)
         return RES_ERROR_NOT_FOUND;
-    hData = CS_knlCalloc(nSize);
-    if (hData == 0)
+    pData = (uint8_t *)CS_knlCalloc(nSize);
+    if (pData == NULL)
         return RES_ERROR_NO_MEMORY;
-    if (CS_knlGetResource(nID, CS_GETDPTR(hData), (int64_t)nSize) != 0)
+    if (CS_knlGetResource(nID, pData, (intptr_t)nSize) != 0)
         return RES_ERROR_READ; /* the buffer leaks, as in the original */
     if (pnSize != NULL)
         *pnSize = (int)nSize;
-    return hData;
+    return (intptr_t)pData;
 }
 
 /* 0x0014a794 size 264 */
@@ -45,11 +45,11 @@ int RES_LoadToPool(const char *szName, uint8_t **ppData, int *pnSize)
         return RES_ERROR_NO_MEMORY;
     pData = (uint8_t *)MEM_Malloc((size_t)nSize);
     if (pData == NULL) {
-        CS_knlFree(hData);
+        CS_knlFree((void *)hData);
         return RES_ERROR_NO_MEMORY;
     }
-    memcpy(pData, CS_GETDPTR(hData), (size_t)nSize);
-    CS_knlFree(hData);
+    memcpy(pData, (const void *)hData, (size_t)nSize);
+    CS_knlFree((void *)hData);
     if (pnSize != NULL)
         *pnSize = nSize;
     *ppData = pData;
@@ -70,13 +70,13 @@ int RES_MoveToFilePack(int hFile, const char *szName, int bUnwrap)
     hData = RES_LoadToHeap(szName, &nSize);
     if (hData < 0)
         return 0; /* PORT: see RES_LoadToPool */
-    pRes = (const uint8_t *)CS_GETDPTR(hData);
+    pRes = (const uint8_t *)hData;
     if (!bUnwrap) {
         pWrite = pRes;
         nWrite = nSize;
     } else if (pRes[0] == RES_WRAP_LZMA) {
         int bDecoded = LZMA_Decode(pRes + 1, nSize - 1, &pDecoded, &nWrite);
-        CS_knlFree(hData);
+        CS_knlFree((void *)hData);
         if (!bDecoded)
             return 0;
         hData = 0;
@@ -88,7 +88,7 @@ int RES_MoveToFilePack(int hFile, const char *szName, int bUnwrap)
     FILE_Seek(hFile, 0, SEEK_END);
     bOk = FILE_WriteAll(hFile, pWrite, nWrite);
     if (hData != 0)
-        CS_knlFree(hData);
+        CS_knlFree((void *)hData);
     if (pDecoded != NULL)
         MEM_Free(pDecoded);
     return bOk ? 1 : 0;

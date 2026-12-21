@@ -27,12 +27,12 @@ enum {
 int LZMA_GetDecodeSize(const uint8_t *pBlob);
 int LZMA_Decode(const uint8_t *pBlob, int nBlobSize, uint8_t **ppOut, int *pnOutSize);
 int LZMA_DecodeEx(const uint8_t *pBlob, int nBlobSize, uint8_t *pOut, int nOutSize);
-int LZMA_DecodeToHeap(const uint8_t *pBlob, int nBlobSize, intptr_t *phOut, int *pnOutSize);
+int LZMA_DecodeToHeap(const uint8_t *pBlob, int nBlobSize, uint8_t **ppOut, int *pnOutSize);
 int LZMA_Compression_Encode(void);
-int LZMA_Compression_Decode(const uint8_t *pBlob, int nBlobSize, intptr_t *phOut,
+int LZMA_Compression_Decode(const uint8_t *pBlob, int nBlobSize, uint8_t **ppOut,
                             uint32_t *pnOutSize);
 int LZMA_Compression_EncodeHeap(void);
-int LZMA_Compression_DecodeHeap(intptr_t hBlob, int nOffset, int nBlobSize, intptr_t *phOut,
+int LZMA_Compression_DecodeHeap(const uint8_t *pHeap, int nOffset, int nBlobSize, uint8_t **ppOut,
                                 uint32_t *pnOutSize);
 
 #ifdef __cplusplus
