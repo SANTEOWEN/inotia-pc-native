@@ -40,6 +40,38 @@ void UIOption_Draw(void);
 void UIOption_PressKey(int64_t nCode);
 void UIOption_ReleaseKey(int64_t nCode);
 
+/* ---- class selection --------------------------------------------------------- */
+struct CHAR;
+extern uint8_t MAINMENU_ui8SelectedClass;
+void         MAINMENU_CreateSelectCharList(void); /* a preview character for each class */
+struct CHAR *MAINMENU_GetCharSelectList(int64_t nClass);
+void         MAINMENU_ReleaseSelectCharList(void);
+
+/* ---- portraits ---------------------------------------------------------------- */
+enum { /* nMode (names invented) */
+    PORTRAIT_SMALL  = 0,
+    PORTRAIT_MEDIUM = 1,
+    PORTRAIT_3      = 2, /* DrawPortChar only */
+    PORTRAIT_SLOT   = 3  /* large, for the save slots */
+};
+int UIPortrait_GetNpcPortraitIndex(const struct CHAR *pChar); /* PORTRAITBASE row or -1 */
+int UIPortrait_GetPortChar(const struct CHAR *pChar, int nMode);  /* image or loc, or -1 */
+int UIPortrait_GetPortClass(int nClass, int nMode);
+int UIPortrait_GetWidth(int nPortrait, int nMode);
+int UIPortrait_GetHeight(int nPortrait, int nMode);
+int UIPortrait_DrawPortChar(const struct CHAR *pChar, int x, int y, int nMode, int nAlign);
+int UIPortrait_DrawPortClass(int nClass, int x, int y, int nMode, int nAlign);
+
+/* ---- starting a game ------------------------------------------------------------ */
+extern int64_t GAMEINFO_nStartTime;
+void GAMEINFO_Create(void);
+void GAME_Initialize(void);
+void GAME_ExitSaveSlotSelectCharacter(void); /* prepares the class selection */
+void GAME_ExitSelectCharacter(void);
+void GAME_StartNewGame(int nSlot, int nClass, const char *szName);
+void GAME_StartResumeGame(int nSlot);
+void GAME_Exit(void); /* unloads everything, back to the main menu */
+
 #ifdef __cplusplus
 }
 #endif

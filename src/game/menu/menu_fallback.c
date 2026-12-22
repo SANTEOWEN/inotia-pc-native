@@ -10,7 +10,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "game/core/map.h"
 #include "game/data/tables.h"
+#include "game/draw/map_draw.h"
 #include "game/todo.h"
 
 #if defined(__GNUC__) || defined(__clang__)
@@ -537,14 +539,16 @@ void MAP_Initialize(void) {}
 #ifndef INOTIA_HAVE_MAP_SetEffect
 void MAP_SetEffect(int nEffect) { (void)nEffect; }
 #endif
-#ifndef INOTIA_HAVE_MAPCHANGE_Set
-void MAPCHANGE_Set(int nMapID, int nX, int nY, int nParam4)
+#ifndef INOTIA_HAVE_MAPSYSTEM_ChangeMap
+void MAPSYSTEM_ChangeMap(int nMapID, int nX, int nY, int nDirection)
 {
-    INOTIA_TODO("MAPCHANGE_Set");
-    (void)nMapID;
-    (void)nX;
-    (void)nY;
-    (void)nParam4;
+    MAP_Load(nMapID, 1);
+    if (PLAYER_pActivePlayer != NULL) {
+        PLAYER_pActivePlayer->nX = (int16_t)(nX * 16 + 8);
+        PLAYER_pActivePlayer->nY = (int16_t)(nY * 16 + 8);
+        PLAYER_pActivePlayer->nDirection = (uint8_t)nDirection;
+        MAP_SetFocus(PLAYER_pActivePlayer->nX, PLAYER_pActivePlayer->nY);
+    }
 }
 #endif
 
@@ -587,6 +591,167 @@ void CHARSTATEPOOL_Initialize(void) {}
 #endif
 #ifndef INOTIA_HAVE_HATESYSTEM_Initialize
 void HATESYSTEM_Initialize(void) {}
+#endif
+
+/* ---- the running game ------------------------------------------------------ */
+#ifndef INOTIA_HAVE_SURFACE_nType
+int SURFACE_nType;
+#endif
+#ifndef INOTIA_HAVE_MAP_nBaseEffect
+uint8_t MAP_nBaseEffect;
+#endif
+#ifndef INOTIA_HAVE_GAMEPLAY_nFillTrans
+int GAMEPLAY_nFillTrans = 100;
+#endif
+#ifndef INOTIA_HAVE_GAMEPLAY_nFillColor
+int GAMEPLAY_nFillColor;
+#endif
+#ifndef INOTIA_HAVE_GENSYSTEM_nCheckTime
+int64_t GENSYSTEM_nCheckTime;
+#endif
+#ifndef INOTIA_HAVE_MAPITEMSYSTEM_bCheck
+uint8_t MAPITEMSYSTEM_bCheck;
+#endif
+#ifndef INOTIA_HAVE_EVTSYSTEM_nID
+int EVTSYSTEM_nID;
+#endif
+#ifndef INOTIA_HAVE_tutorialpotion
+uint8_t tutorialpotion;
+#endif
+#ifndef INOTIA_HAVE_SURFACE_CheckProcess
+int SURFACE_CheckProcess(void) { return 0; }
+#endif
+#ifndef INOTIA_HAVE_SURFACE_CheckPressKey
+int SURFACE_CheckPressKey(void) { return 0; }
+#endif
+#ifndef INOTIA_HAVE_EVTSYSTEM_PressKey
+void EVTSYSTEM_PressKey(int nCode) { (void)nCode; }
+#endif
+#ifndef INOTIA_HAVE_GAMESTATE_PressKeyPlay
+void GAMESTATE_PressKeyPlay(int nCode) { INOTIA_TODO("GAMESTATE_PressKeyPlay"); (void)nCode; }
+#endif
+#ifndef INOTIA_HAVE_INSTANTMSGSYSTEM_Add
+int INSTANTMSGSYSTEM_Add(int nType, const char *szText, int x, int y, int nParam5, int nParam6, int nParam7, int nParam8)
+{
+    INOTIA_TODO("INSTANTMSGSYSTEM_Add");
+    (void)nType;
+    (void)szText;
+    (void)x;
+    (void)y;
+    (void)nParam5;
+    (void)nParam6;
+    (void)nParam7;
+    (void)nParam8;
+    return 0;
+}
+#endif
+#ifndef INOTIA_HAVE_MAPITEMSYSTEM_MakeMsg
+void MAPITEMSYSTEM_MakeMsg(int nX, int nY) { (void)nX; (void)nY; }
+#endif
+#ifndef INOTIA_HAVE_UIGameMenu_GetShortcutMenuIndex
+int UIGameMenu_GetShortcutMenuIndex(int64_t nCode) { (void)nCode; return -1; }
+#endif
+#ifndef INOTIA_HAVE_UIGameMenu_OpenFromPlay
+int64_t UIGameMenu_OpenFromPlay(int64_t nMenu) { (void)nMenu; return 0; }
+#endif
+#ifndef INOTIA_HAVE_UIPlay_Create
+void UIPlay_Create(int bVirtualKey) { INOTIA_TODO("UIPlay_Create"); (void)bVirtualKey; }
+#endif
+#ifndef INOTIA_HAVE_UIPlay_CallMenu
+int64_t UIPlay_CallMenu(struct ControlObject *pControl) { INOTIA_TODO("UIPlay_CallMenu"); (void)pControl; return 1; }
+#endif
+#ifndef INOTIA_HAVE_SURFACEPorting_Process
+void SURFACEPorting_Process(void) {}
+#endif
+#ifndef INOTIA_HAVE_ACTTRANSSYSTEM_RemoveAll
+void ACTTRANSSYSTEM_RemoveAll(void) {}
+#endif
+#ifndef INOTIA_HAVE_ACTTRANSSYSTEM_Process
+void ACTTRANSSYSTEM_Process(void) {}
+#endif
+#ifndef INOTIA_HAVE_ACTTRANSSYSTEM_Draw
+void ACTTRANSSYSTEM_Draw(void) {}
+#endif
+#ifndef INOTIA_HAVE_DEALSYSTEM_UnloadAll
+void DEALSYSTEM_UnloadAll(void) {}
+#endif
+#ifndef INOTIA_HAVE_EVTSYSTEM_Process
+void EVTSYSTEM_Process(void) {}
+#endif
+#ifndef INOTIA_HAVE_EVTSYSTEMPorting_Draw
+void EVTSYSTEMPorting_Draw(void) {}
+#endif
+#ifndef INOTIA_HAVE_GENSYSTEM_Process
+void GENSYSTEM_Process(void) {}
+#endif
+#ifndef INOTIA_HAVE_GOBJSYSTEM_Process
+void GOBJSYSTEM_Process(void) {}
+#endif
+#ifndef INOTIA_HAVE_INSTANTMSGSYSTEM_Process
+void INSTANTMSGSYSTEM_Process(void) {}
+#endif
+#ifndef INOTIA_HAVE_INSTANTMSGSYSTEM_Draw
+void INSTANTMSGSYSTEM_Draw(void) {}
+#endif
+#ifndef INOTIA_HAVE_MAP_ApplySkillEffect
+void MAP_ApplySkillEffect(void) {}
+#endif
+#ifndef INOTIA_HAVE_MAP_ProcessSkillEffect
+void MAP_ProcessSkillEffect(void) {}
+#endif
+#ifndef INOTIA_HAVE_MAP_MoveFocus
+void MAP_MoveFocus(void) {}
+#endif
+#ifndef INOTIA_HAVE_MAP_ProcessShake
+void MAP_ProcessShake(void) {}
+#endif
+#ifndef INOTIA_HAVE_MAPITEMSYSTEM_ProcessMsg
+void MAPITEMSYSTEM_ProcessMsg(void) {}
+#endif
+#ifndef INOTIA_HAVE_MAPITEMSYSTEM_ProcessPickupMsg
+void MAPITEMSYSTEM_ProcessPickupMsg(void) {}
+#endif
+#ifndef INOTIA_HAVE_MAPITEMSYSTEM_ProcessDrop
+void MAPITEMSYSTEM_ProcessDrop(void) {}
+#endif
+#ifndef INOTIA_HAVE_UIPlay_Init
+void UIPlay_Init(void) {}
+#endif
+#ifndef INOTIA_HAVE_UIPlay_Draw
+void UIPlay_Draw(void) {}
+#endif
+#ifndef INOTIA_HAVE_UIPlayPorting_Draw
+void UIPlayPorting_Draw(void) {}
+#endif
+#ifndef INOTIA_HAVE_UIPortrait_UnloadEvent
+void UIPortrait_UnloadEvent(void) {}
+#endif
+#ifndef INOTIA_HAVE_WEATHERSYSTEM_Process
+void WEATHERSYSTEM_Process(void) {}
+#endif
+#ifndef INOTIA_HAVE_CHARSYSTEM_Process
+void CHARSYSTEM_Process(void) {}
+#endif
+#ifndef INOTIA_HAVE_CHAR_IsCurrentActionWalk
+int CHAR_IsCurrentActionWalk(CHAR *pChar) { (void)pChar; return 0; }
+#endif
+#ifndef INOTIA_HAVE_CHAR_SetActionID
+void CHAR_SetActionID(CHAR *pChar, int nActID, CHAR *pTarget) { (void)pChar; (void)nActID; (void)pTarget; }
+#endif
+#ifndef INOTIA_HAVE_CHAR_DrawEx
+void CHAR_DrawEx(CHAR *pChar, int x, int y, int nDirection, int nAnimation, int nFrame)
+{
+    INOTIA_TODO("CHAR_DrawEx");
+    (void)pChar;
+    (void)x;
+    (void)y;
+    (void)nDirection;
+    (void)nAnimation;
+    (void)nFrame;
+}
+#endif
+#ifndef INOTIA_HAVE_CHARSYSTEM_pHeroName
+char CHARSYSTEM_pHeroName[CHAR_NAME_SIZE];
 #endif
 
 /* ---- the tutorial ---------------------------------------------------------- */
