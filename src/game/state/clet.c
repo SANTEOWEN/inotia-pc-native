@@ -1,6 +1,9 @@
 /* The Clet: staged start-up, the frame loop, events, pause and resume. */
 #include "game/state/clet.h"
 
+#include <stdlib.h>
+#include <string.h>
+
 #include <stddef.h>
 #include <string.h>
 
@@ -32,9 +35,25 @@ EVENT_PARAM g_Pointer;
 void (*callback)(void *pParam);
 unsigned char NW_bResumeFlag;
 
-static int64_t s_nCallbackParam;          /* 0x2ea938 */
+static char *s_pCallbackParam;            /* 0x2ea938 */
 static unsigned char s_bAgeMessageShown;  /* 0x2ea94c */
 static uint8_t *s_pMiniMapMemory;         /* 0x2e8578 */
+
+/* 0x17f0e4 size 120: fpEvent runs in the next frame with a pointer to a copy of
+ * the data (NULL without data). A second event before that replaces the first. */
+void PushMainThreadEvent(void (*fpEvent)(void *pParam), const MAINTHREADDATA *pData)
+{
+    callback = fpEvent;
+    free(s_pCallbackParam);
+    s_pCallbackParam = NULL;
+    if (pData != NULL) {
+        s_pCallbackParam = malloc((size_t)pData->nSize + 1);
+        if (s_pCallbackParam != NULL) {
+            memcpy(s_pCallbackParam, pData->pData, (size_t)pData->nSize);
+            s_pCallbackParam[pData->nSize] = '\0';
+        }
+    }
+}
 
 /* ---- start-up --------------------------------------------------------------- */
 
@@ -195,7 +214,7 @@ void MainProcess(CS_Timer *pTimer, void *pParam)
     UI_PopupProcess();
     STATE_NextStartProcess();
     if (callback != NULL) {
-        callback(&s_nCallbackParam);
+        callback(&s_pCallbackParam);
         callback = NULL;
     }
     if (UIPopupMsg_bOn)
@@ -330,8 +349,10 @@ void handleCletEventImpl(int nType, intptr_t nParam1, intptr_t nParam2)
             break;
         KEY_bPressed = 0;
         KEY_bReleased = 1;
+        /* PORT: the original passes the Android code, so that Enter does nothing
+         * in the main menu (a gamepad's A button does, both codes are in KEYSET) */
         if (STATE_fpReleaseKey != NULL)
-            STATE_fpReleaseKey((int)nParam);
+            STATE_fpReleaseKey((int)KEY_SwaptoAndroid(nParam));
         break;
     case EVENT_POINTER_PRESS:
     case EVENT_POINTER_RELEASE:

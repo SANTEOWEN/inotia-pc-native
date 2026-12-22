@@ -79,6 +79,8 @@ const uint8_t *MAP_LoadBase(int nX, int nY, int nW, int nH, const uint8_t *p);
 const uint8_t *MAP_LoadLayer(int nX, int nY, const uint8_t *p);
 int          MAP_LoadTile(const int16_t *pTileID, int nCount);
 void         MAP_UnloadTile(void);
+void         MAP_Initialize(void);
+void         MAP_SetEffect(int nEffect); /* MAP_nBaseEffect */
 void         MAP_InitializeLayerTile(void);
 int          MAP_AddLayerTile(int16_t nTile, int nLayer, int nX, int nY);
 int          MAP_AddShadowTile1(int16_t nTile, int nX, int nY);
@@ -106,6 +108,19 @@ void MAP_InitializeShake(void);
 void MAP_SetShake(int nType); /* 1 shakes for 6 frames, 0 stops */
 void MAP_SetShakeOff(void);
 void MAP_ProcessShake(void);
+
+/* mapsystem.c */
+extern MAPLINK *MAPSYSTEM_pLink;       /* of the current map */
+extern uint8_t  MAPSYSTEM_nLinkCount;
+extern uint8_t *MAPSYSTEM_pQuestLink;
+extern uint8_t  MAPSYSTEM_nQuestLinkCount;
+extern uint8_t *MAPSYSTEM_pSaveNotice; /* a bit for each map already announced */
+extern uint8_t  MAP_nBaseEffect;       /* 1: colour tone over the map */
+void         MAPSYSTEM_Create(void);
+void         MAPSYSTEM_Destroy(void);
+int          MAPSYSTEM_GetSaveNoticeSize(void);
+void         MAPSYSTEM_InitializeSaveNotice(void);
+void         MAPSYSTEM_ChangeMap(int nMapID, int nX, int nY, int nDirection); /* cells */
 
 #ifdef __cplusplus
 }

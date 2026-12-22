@@ -44,23 +44,42 @@ enum {
 #define SAVE_BUILD_NUMBER      0x4ea4
 #define SAVE_FORMAT_VERSION    5
 
-/* One entry of SAVE_pSaveSlot (29 bytes); only byte 2 is known so far
- * (1 = back the file up instead of deleting it, SAVE_DeleteSlotFile). */
+struct CHAR;
+
+/* SAVESLOT.nState (names invented) */
+enum {
+    SAVESLOT_EMPTY = 0,
+    SAVESLOT_ERROR = 1, /* the file does not load; nError says why */
+    SAVESLOT_USED  = 2
+};
+
+/* SAVESLOT.nError bits 0-2 (names invented) */
+enum {
+    SAVESLOT_ERROR_FILE    = 0,
+    SAVESLOT_ERROR_DATA    = 1,
+    SAVESLOT_ERROR_VERSION = 3,
+    SAVESLOT_ERROR_HERO    = 6,
+    SAVESLOT_ERROR_PARTY   = 7 /* + party index, cut to 3 bits */
+};
+
+/* What the slot list shows of a slot. 29 bytes, packed, in the original. */
 typedef struct SAVESLOT {
-    uint8_t unk_0[2];
-    uint8_t bBackup;
-    uint8_t unk_3[26];
+    uint16_t     nMapID;   /* +0 */
+    uint8_t      nState;   /* +2 SAVESLOT_* */
+    uint8_t      nError;   /* +3 bits 0-2: SAVESLOT_ERROR_*, bits 3-5: slot */
+    struct CHAR *pChar[3]; /* +4 the party, from CHARSYSTEM; NULL = none */
+    uint8_t      nHero;    /* +0x1c index of the hero in pChar */
 } SAVESLOT;
 
 extern uint32_t SAVE_nVersion;
 extern uint8_t  SAVE_nSlotNumber;
 extern uint16_t SAVE_nMapID;
 extern uint32_t SAVE_nBuildNumber;
-extern uint8_t  SAVE_nHeroMercenarySlot;
-extern uint8_t  SAVE_nPartyMercenarySlot[3];
-extern uint8_t  SAVE_nMainMercenarySlot;
-extern uint8_t  SAVE_nActiveMercenarySlot;
-extern uint8_t  SAVE_nLiveMercenarySlot;
+extern int8_t   SAVE_nHeroMercenarySlot; /* mercenary slots; negative = none */
+extern int8_t   SAVE_nPartyMercenarySlot[3];
+extern int8_t   SAVE_nMainMercenarySlot;
+extern int8_t   SAVE_nActiveMercenarySlot;
+extern int8_t   SAVE_nLiveMercenarySlot;
 extern uint8_t  SAVE_bSaveFlag;
 extern SAVESLOT SAVE_pSaveSlot[SAVE_SLOT_COUNT];
 extern int64_t  g_SlotCreateTime[SAVE_SLOT_COUNT];
@@ -100,17 +119,43 @@ SAVESLOT *SAVE_GetSaveSlot(unsigned nSlot);
 int      SAVE_GetLastRestoreError(void);
 uint32_t SAVE_GetLastRestoredSlotMask(void);
 
-/* gameplay block (de)serialisers: not decompiled yet (need CHAR/ITEM/QUEST layouts) */
-int SAVE_SavePlayer(uint8_t *p);
-int SAVE_SaveCharacterAll(uint8_t *p);
-int SAVE_SaveInventory(uint8_t *p);
-int SAVE_SaveQuest(uint8_t *p);
-int SAVE_SaveEvent(uint8_t *p);
-int SAVE_LoadPlayer(const uint8_t *p);
-int SAVE_LoadInventory(const uint8_t *p);
-int SAVE_LoadQuest(const uint8_t *p);
-int SAVE_LoadEvent(const uint8_t *p);
-int SAVE_LoadETC(const uint8_t *p);
+/* The slot list */
+void     SAVESLOT_Initialize(SAVESLOT *pSlot);
+void     SAVESLOT_Unload(SAVESLOT *pSlot);
+void     SAVE_RemoveTemporaryFiles(void); /* name invented */
+void     SAVE_BackupUnreadableFile(int nSlot); /* name invented */
+void     SAVE_CreateSaveSlot(void);
+int      SAVE_LoadSaveSlot(unsigned nSlot, SAVESLOT *pSlot); /* 0 = nState is ERROR */
+int      SAVE_CheckSaveSlot(void);
+void     SAVE_DestroySaveSlot(void);
+int      SAVE_IsValidSlotData(unsigned nSlot, const uint8_t *pData, int nSize);
+
+/* Game data to and from the blocks (savegame.c). SAVE_Save* return the size,
+ * SAVE_Load* 1 or 0. */
+struct ITEM;
+int  SAVE_SaveItem(uint8_t *p, const struct ITEM *pItem);
+int  SAVE_LoadItem(const uint8_t *p, struct ITEM **ppItem, int *pnSize);
+int  SAVE_SaveCharacter(uint8_t *p, struct CHAR *pChar);
+int  SAVE_LoadCharacter(const uint8_t *p, struct CHAR *pChar);
+/* nSlot: mercenary slot; bExperience: with what it earned while away */
+struct CHAR *SAVE_LoadCharacterEx(int nSaveSlot, int nMercenarySlot);
+struct CHAR *SAVE_LoadCharacterDirectEx(const uint8_t *pData, int nSlot, int bExperience);
+int  SAVE_LoadCharacterAll(void);
+int  SAVE_SaveMercenarySlot(uint8_t *p);
+int  SAVE_LoadMercenarySlot(const uint8_t *p);
+int  SAVE_SavePlayer(uint8_t *p);
+int  SAVE_SaveCharacterAll(uint8_t *p); /* -1 = failed */
+int  SAVE_SaveInventory(uint8_t *p);
+int  SAVE_SaveQuest(uint8_t *p);
+int  SAVE_SaveEvent(uint8_t *p);
+int  SAVE_SaveETC(uint8_t *p);
+int  SAVE_LoadPlayer(const uint8_t *p);
+int  SAVE_LoadInventory(const uint8_t *p);
+int  SAVE_LoadQuest(const uint8_t *p);
+int  SAVE_LoadEvent(const uint8_t *p);
+int  SAVE_LoadETC(const uint8_t *p);
+void SAVE_ReviseCharacterLocation(struct CHAR *pChar);
+int  SAVE_Load(void); /* the active slot, with its map */
 
 #ifdef __cplusplus
 }

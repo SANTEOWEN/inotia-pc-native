@@ -75,7 +75,7 @@ static int64_t MainMenu_StartExe(ControlObject *pButton)
     SOUNDSYSTEM_Play(0);
     if (!isAuthUser()) {
         UIPopupMsg_CreateYesNo(
-            GetCharStringFromPlist("config", "HUB_LOGIN_INFO", (unsigned)GetConfigLanguage()), 2,
+            GetCharStringFromPlist("config", "HUB_LOGIN_INFO", (unsigned)GetConfigLanguage()), 1,
             0, 0, MainMenu_HubLoginOK, MainMenu_HubLoginCancel, 0);
     } else if (!C2S_HubIsRequiredGemPopup()) {
         UI_SetPopupProcessInfo(UIPOPUPPROCESS_PUSH, 0); /* the save slots */
@@ -85,7 +85,7 @@ static int64_t MainMenu_StartExe(ControlObject *pButton)
                       GetCharStringFromPlist("hive", "Title_JoinSuccess",
                                              (unsigned)GetConfigLanguage()),
                       C2S_HubGetGemValue(), C2S_HubGetGemValue());
-        UIPopupMsg_CreateOK(szText, 2, 0, MainMenu_JoinSuccessOK, 0);
+        UIPopupMsg_CreateOK(szText, 1, 0, MainMenu_JoinSuccessOK, 0);
     }
     return 1;
 }
@@ -269,7 +269,7 @@ void STATE_ProcessMainMenu(void)
         SetHubFirstLoginState(HUB_LOGIN_NONE);
         UIPopupMsg_CreateOK(
             GetCharStringFromPlist("config", "GET_USER_DID_FAIL", (unsigned)GetConfigLanguage()),
-            2, 0, MainMenu_ConnectionFailedOK, 0);
+            1, 0, MainMenu_ConnectionFailedOK, 0);
     }
 }
 

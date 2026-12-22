@@ -79,6 +79,7 @@ static void InitGame(void)
     COLOR_Initialize();
     CHECK(EXCELDATA_Create());
     MEMORYTEXT_Create_E("memorytext_e.dat");
+    MEMORYTEXT_Create("memorytext_en.dat");
     CHECK(FILEPACK_Create());
     for (i = 0; i < FILEPACK_nCount; i++)
         CHECK(FILEPACK_Install(i));
@@ -93,6 +94,7 @@ static void InitGame(void)
     CHECK(MAPPALETTE_CreateGroup());
     OBJVIEWPOOL_Create();
     test_create_char_systems();
+    MAPSYSTEM_Create();
     MAPITEMSYSTEM_Create();
     PARTY_Initialize();
     PLAYER_Initialize();

@@ -36,6 +36,7 @@ extern unsigned char SOUNDSYSTEM_bBGM; /* music wanted; started by Process */
 extern signed char SOUNDSYSTEM_nWaitFrame;
 
 void SOUNDSYSTEMPorting_SetBGM(int nWaitFrame);
+extern unsigned char SOUNDSYSTEM_nBGMID; /* what SOUNDSYSTEM_SetBGM asked for */
 void SOUNDSYSTEM_SetBGM(int nBGM, int nWaitFrame);
 void SOUNDSYSTEM_ResetBGM(void);
 void SOUNDSYSTEM_SetPlay(int nID);

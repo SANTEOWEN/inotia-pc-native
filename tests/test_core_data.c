@@ -208,6 +208,7 @@ static void test_map(void)
     CHECK(FILEPACK_Load());
     CHECK(RES_MoveToFileEx("i_tile.dat", 1));
     CHECK(RES_MoveToFileEx("i_mapfeature.dat", 1));
+    MAPSYSTEM_Create();
 
     test_create_char_systems();
     CHECK(SNASYS_Create()); /* characters look up their animations */

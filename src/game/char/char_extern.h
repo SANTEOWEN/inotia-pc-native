@@ -19,7 +19,6 @@ extern "C" {
 
 /* ---- saved games (the menu lane) ---------------------------------------------- */
 extern uint8_t GAMEINFO_nActiveSlot;
-CHAR *SAVE_LoadCharacterEx(int nSaveSlot, int nMercenarySlot);
 int   SAVE_IsSaveLocation(void);
 
 /* ---- monsters ------------------------------------------------------------------- */

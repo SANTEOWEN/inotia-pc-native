@@ -82,6 +82,7 @@ inotia4 [--data DIR] [--save DIR] [--window WxH] [--logical WxH] [--fullscreen]
 ```
 
 * `--data` — decoded asset folder (default `./data`, or `INOTIA_DATA_DIR`).
+  It must also hold the `res/xml/*.xml` files of the APK (interface strings).
 * Saves go to the per-user folder from `SDL_GetPrefPath`
   (`%APPDATA%\inotia-pc-native\Inotia4\` / `~/.local/share/inotia-pc-native/Inotia4/`).
 * `F11` / `Alt+Enter` toggles fullscreen. Left mouse = touch, arrows = d-pad,

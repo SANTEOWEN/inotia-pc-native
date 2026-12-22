@@ -5,6 +5,9 @@
 
 #include "game/core/appinfo.h"
 #include "game/core/core_extern.h"
+#include "game/core/file.h"
+#include "game/core/mem.h"
+#include "game/core/save.h"
 
 uint8_t HubSave_keyType;
 char    HubSave_key[HUBSAVE_KEY_SIZE];
@@ -73,4 +76,90 @@ void HubSave_MakeFullName(char *szOut, const char *szFolder, const char *szName)
         CS_knlSprintk(szOut, "%s", szName);
     else
         CS_knlSprintk(szOut, "%s/%s", szFolder, szName);
+}
+
+/* 0x0012d878 size 600: re-encrypts a slot file for another user. A file that
+ * does not load (also: does not exist) stays where it is. */
+int HubSave_MoveFile(const char *szName, const char *szOldFolder, const char *szOldKey,
+                     const char *szNewFolder, const char *szNewKey)
+{
+    char szOld[128];
+    char szNew[128];
+    char szTemporary[132];
+    uint8_t *pData = NULL;
+    int nSize = 0;
+
+    if (!HubSave_MakeFolder(szNewFolder))
+        return 0;
+    HubSave_MakeFullName(szOld, szOldFolder, szName);
+    if (!SAVE_LoadDataAsNameAndKey(szOld, &pData, &nSize, szOldKey)) {
+        MEM_Free(pData);
+        return 0;
+    }
+    HubSave_MakeFullName(szNew, szNewFolder, szName);
+    if (!SAVE_SaveDataAsNameAndKey(szNew, pData, nSize, szNewKey)) {
+        MEM_Free(pData);
+        return 0;
+    }
+    /* the original leaks the data here */
+    MEM_Free(pData);
+    CS_fsRemove(szOld, 1);
+    CS_knlSprintk(szTemporary, "%s%s", szOld, ".tmp");
+    if (FILE_IsExist(szTemporary))
+        CS_fsRemove(szTemporary, 1);
+    return 1;
+}
+
+/* 0x0012dad0 size 224: renames it to name.bak, or .bak1 to .bak99 */
+int HubSave_BackupFile(const char *szName)
+{
+    char szBackup[128];
+    int i;
+
+    if (szName == NULL || strlen(szName) >= 0x78)
+        return 0;
+    CS_knlSprintk(szBackup, "%s.bak", szName);
+    for (i = 1; FILE_IsExist(szBackup); i++) {
+        if (i == 100)
+            return 0;
+        CS_knlSprintk(szBackup, "%s.bak%d", szName, i);
+    }
+    return CS_fsRename(szName, szBackup, 1) == 0;
+}
+
+/* 0x0012e290 size 1092: after a login the slots saved without one go to the
+ * user's folder.
+ * PORT: the original first looks for slot files of older app versions
+ * (sub_0012e6d4: other folders, other keys); a PC install never had one. */
+int HubSave_ProcessLogin(void)
+{
+    char szOldKey[HUBSAVE_KEY_SIZE];
+    char szOldFolder[128];
+    char szNewFolder[128];
+    char szName[32];
+    int nOldType, i;
+
+    memcpy(szOldKey, HubSave_GetKey(), sizeof szOldKey);
+    nOldType = HubSave_keyType;
+    if (!HubSave_LoadKey() || !HubSave_GetFolderName(szOldKey, szOldFolder, sizeof szOldFolder) ||
+        !HubSave_GetFolderName(HubSave_GetKey(), szNewFolder, sizeof szNewFolder) ||
+        !HubSave_MakeFolder(szNewFolder))
+        return 0;
+    if ((nOldType == 1 || nOldType == HUBSAVE_KEY_DEVICE) && strcmp(szOldKey, HubSave_key) != 0) {
+        for (i = 0; i < SAVE_SLOT_COUNT; i++) {
+            CS_knlSprintk(szName, "save%d.dat", i);
+            HubSave_MoveFile(szName, szOldFolder, szOldKey, szNewFolder, HubSave_key);
+        }
+    }
+    return 1;
+}
+
+/* 0x0012df0c size 900: the key and the save folder at start-up.
+ * PORT: without the search for files of older app versions, as above. */
+void HubSave_ProcessInitialize(void)
+{
+    char szFolder[128];
+
+    if (HubSave_LoadKey() && HubSave_GetFolderName(HubSave_GetKey(), szFolder, sizeof szFolder))
+        HubSave_MakeFolder(szFolder);
 }

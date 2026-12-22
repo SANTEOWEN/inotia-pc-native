@@ -30,24 +30,12 @@ int EVTSYSTEM_nState;
 CHAR *EVTSYSTEM_pFocusChar;
 #endif
 
-#ifndef INOTIA_HAVE_GAMEPLAY_nFillTrans
-int GAMEPLAY_nFillTrans;
-#endif
-
-#ifndef INOTIA_HAVE_GAMEPLAY_nFillColor
-int GAMEPLAY_nFillColor;
-#endif
-
 #ifndef INOTIA_HAVE_SCROLLTEXT_Target
 SCROLLTEXT SCROLLTEXT_Target;
 #endif
 
 #ifndef INOTIA_HAVE_t_levelupsaveinfo
 uint8_t t_levelupsaveinfo;
-#endif
-
-#ifndef INOTIA_HAVE_tutorialpotion
-uint8_t tutorialpotion;
 #endif
 
 #ifndef INOTIA_HAVE_tutorialhpotioncheck
@@ -60,16 +48,6 @@ uint8_t t_hpsaveinfo;
 
 #ifndef INOTIA_HAVE_t_inappmarketinfo
 uint8_t t_inappmarketinfo;
-#endif
-
-#ifndef INOTIA_HAVE_SAVE_LoadCharacterEx
-/* 0x001de9ac size 176 */
-CHAR *SAVE_LoadCharacterEx(int nSaveSlot, int nMercenarySlot)
-{
-    (void)nSaveSlot; (void)nMercenarySlot;
-    INOTIA_TODO("SAVE_LoadCharacterEx");
-    return NULL;
-}
 #endif
 
 #ifndef INOTIA_HAVE_MONSYSTEM_GetMoney
@@ -207,15 +185,6 @@ int GAMEPLAY_GoMapLinkByChar(CHAR *pChar, int nCX, int nCY, int bParam4)
     (void)pChar; (void)nCX; (void)nCY; (void)bParam4;
     INOTIA_TODO("GAMEPLAY_GoMapLinkByChar");
     return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_GAMESTATE_SetState
-/* 0x0020a590 size 596 */
-void GAMESTATE_SetState(int nState)
-{
-    (void)nState;
-    INOTIA_TODO("GAMESTATE_SetState");
 }
 #endif
 

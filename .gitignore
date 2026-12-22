@@ -33,3 +33,4 @@ lib/x86*/
 *.ppm
 shot*.png
 *_shot.png
+test_menu_dir/

@@ -8,6 +8,7 @@
 #include "game/char/mercenary.h"
 #include "game/char/monsterai.h"
 #include "game/char/player.h"
+#include "game/core/save.h"
 #include "game/core/map.h"
 #include "game/core/mem.h"
 #include "game/core/snasys.h"

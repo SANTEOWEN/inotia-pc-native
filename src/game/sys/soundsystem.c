@@ -20,7 +20,7 @@ static int64_t g_sndBGMAmbient = -1;          /* 0x2d79c0: row of SOUNDEFFECTBAS
 
 unsigned char SOUNDSYSTEM_bBGM;
 signed char SOUNDSYSTEM_nWaitFrame;
-static unsigned char SOUNDSYSTEM_nBGMID;
+unsigned char SOUNDSYSTEM_nBGMID;
 static unsigned char SOUNDSYSTEM_bPlay;
 static unsigned char SOUNDSYSTEM_nPlayID;
 static SOUNDPLAYER SOUNDSYSTEM_Player;

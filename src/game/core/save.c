@@ -13,24 +13,21 @@
 #include "game/core/map.h"
 #include "game/core/mem.h"
 #include "game/core/snasys.h"
-#include "game/todo.h"
 #include "game/ui/popup.h"
 
 uint32_t SAVE_nVersion;
 uint8_t  SAVE_nSlotNumber;
 uint16_t SAVE_nMapID;
 uint32_t SAVE_nBuildNumber;
-uint8_t  SAVE_nHeroMercenarySlot;
-uint8_t  SAVE_nPartyMercenarySlot[3];
-uint8_t  SAVE_nMainMercenarySlot;
-uint8_t  SAVE_nActiveMercenarySlot;
-uint8_t  SAVE_nLiveMercenarySlot; /* .data in the original; initial value not checked */
+int8_t   SAVE_nHeroMercenarySlot;
+int8_t   SAVE_nPartyMercenarySlot[3];
+int8_t   SAVE_nMainMercenarySlot;
+int8_t   SAVE_nActiveMercenarySlot;
+int8_t   SAVE_nLiveMercenarySlot; /* .data in the original; initial value not checked */
 uint8_t  SAVE_bSaveFlag;
 SAVESLOT SAVE_pSaveSlot[SAVE_SLOT_COUNT];
 int64_t  g_SlotCreateTime[SAVE_SLOT_COUNT];
 int64_t  g_SlotLatestSaveTime[SAVE_SLOT_COUNT];
-
-_Static_assert(sizeof(SAVESLOT) == 29, "SAVE_pSaveSlot entry");
 
 /* DAT_003020c4 / DAT_003020c8: results of the last slot restore */
 static int      s_nLastRestoreError;
@@ -117,16 +114,6 @@ void SAVE_SetCharacterBlockInfo(uint8_t *pTable, int nIndex, const uint8_t *pBlo
 
     MEM_WriteUint16(pEntry, (uint16_t)(pBlock - pTable));
     MEM_WriteUint16(pEntry + 2, (uint16_t)nSize);
-}
-
-/* 0x001dad1c size 936 */
-int SAVE_Save(void)
-{
-    /* SV_* anti-cheat checks (exit on failure), APPINFO_nEtcInfo slot bits,
-     * then the seven blocks (save.h) into SAVE_AllocateMemory(), then
-     * sub_001db9ac + SAVE_SaveData. Needs the gameplay serialisers. */
-    INOTIA_TODO("SAVE_Save");
-    return 0;
 }
 
 /* 0x001db0c4 size 192: returns the block size (SAVE_INFORMATION_SIZE). */
@@ -245,7 +232,7 @@ static int sub_001df2f4(int nSlot, int bTemp, uint8_t **ppData, int *pnSize)
 }
 
 /* 0x001db9ac size 236 (unnamed): backs up a slot file the current key cannot read. */
-static void sub_001db9ac(int nSlot)
+void SAVE_BackupUnreadableFile(int nSlot)
 {
     char szName[SAVE_NAME_SIZE];
     uint8_t *pData;
@@ -467,10 +454,10 @@ void SAVE_DeleteSlotFile(unsigned nSlot)
     SAVE_GetSaveFileName((int)nSlot, szName);
     if (!FILE_IsExist(szName))
         return;
-    if (nSlot < SAVE_SLOT_COUNT && SAVE_pSaveSlot[nSlot].bBackup == 1) {
+    if (nSlot < SAVE_SLOT_COUNT && SAVE_pSaveSlot[nSlot].nState == SAVESLOT_ERROR) {
         HubSave_BackupFile(szName);
     } else {
-        sub_001db9ac((int)nSlot);
+        SAVE_BackupUnreadableFile((int)nSlot);
         if (FILE_IsExist(szName))
             CS_fsRemove(szName, 1);
     }
@@ -527,25 +514,19 @@ uint32_t SAVE_GetLastRestoredSlotMask(void)
     return s_nLastRestoredSlotMask;
 }
 
-/* ---- gameplay blocks: not decompiled yet -------------------------------- */
+/* 0x001e10a0 size 652 (unnamed): what an interrupted save left behind */
+void SAVE_RemoveTemporaryFiles(void)
+{
+    char szName[SAVE_NAME_SIZE];
+    char szTemp[SAVE_NAME_SIZE];
+    int i;
 
-/* 0x001db184 size 328 */
-int SAVE_SavePlayer(uint8_t *p) { (void)p; INOTIA_TODO("SAVE_SavePlayer"); return 0; }
-/* 0x001db2cc size 468 */
-int SAVE_SaveCharacterAll(uint8_t *p) { (void)p; INOTIA_TODO("SAVE_SaveCharacterAll"); return -1; }
-/* 0x001db4a0 size 264 */
-int SAVE_SaveInventory(uint8_t *p) { (void)p; INOTIA_TODO("SAVE_SaveInventory"); return 0; }
-/* 0x001db5a8 size 412 */
-int SAVE_SaveQuest(uint8_t *p) { (void)p; INOTIA_TODO("SAVE_SaveQuest"); return 0; }
-/* 0x001db744 size 392 */
-int SAVE_SaveEvent(uint8_t *p) { (void)p; INOTIA_TODO("SAVE_SaveEvent"); return 0; }
-/* 0x001dbdb0 size 260 */
-int SAVE_LoadPlayer(const uint8_t *p) { (void)p; INOTIA_TODO("SAVE_LoadPlayer"); return 0; }
-/* 0x001dbeb4 size 304 */
-int SAVE_LoadInventory(const uint8_t *p) { (void)p; INOTIA_TODO("SAVE_LoadInventory"); return 0; }
-/* 0x001dbfe4 size 392 */
-int SAVE_LoadQuest(const uint8_t *p) { (void)p; INOTIA_TODO("SAVE_LoadQuest"); return 0; }
-/* 0x001dc16c size 556 */
-int SAVE_LoadEvent(const uint8_t *p) { (void)p; INOTIA_TODO("SAVE_LoadEvent"); return 0; }
-/* 0x001dc398 size 340 */
-int SAVE_LoadETC(const uint8_t *p) { (void)p; INOTIA_TODO("SAVE_LoadETC"); return 0; }
+    for (i = 0; i < SAVE_SLOT_COUNT; i++) {
+        SAVE_GetSaveFileName(i, szName);
+        if (strlen(szName) >= SAVE_NAME_MAX_LENGTH)
+            continue;
+        CS_knlSprintk(szTemp, "%s%s", szName, SAVE_TEMP_SUFFIX);
+        if (FILE_IsExist(szTemp))
+            CS_fsRemove(szTemp, 1);
+    }
+}
