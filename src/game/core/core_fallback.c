@@ -8,6 +8,7 @@
  * wins and this file shrinks to nothing as the other lanes land. */
 #include "game/core/core_extern.h"
 #include "game/core/exceldata.h"
+#include "game/core/map.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -341,4 +342,218 @@ const char *MEMORYTEXT_GetText_E(int nTextID)
         return "";
     return EXCELDATA_GetMemoryText(s_pText, nTextID);
 }
+#endif
+
+/* ---- CS kernel extras --------------------------------------------------- */
+#ifndef INOTIA_HAVE_CS_knlPrintk
+intptr_t CS_knlPrintk(const char *fmt, ...)
+{
+    va_list ap;
+    int n;
+
+    va_start(ap, fmt);
+    n = vfprintf(stderr, fmt, ap);
+    va_end(ap);
+    fputc('\n', stderr);
+    return n;
+}
+#endif
+#ifndef INOTIA_HAVE_CS_knlGetSystemProperty
+intptr_t CS_knlGetSystemProperty(const char *name, char *out, size_t out_size)
+{
+    (void)name;
+    if (out_size > 0)
+        out[0] = '\0';
+    return -1; /* no such property */
+}
+#endif
+
+/* ---- GRP drawing / FONT -------------------------------------------------- */
+#ifndef INOTIA_HAVE_GRP_nDisplayW
+int GRP_nDisplayW = 480;
+#endif
+#ifndef INOTIA_HAVE_GRP_nDisplayH
+int GRP_nDisplayH = 320;
+#endif
+#ifndef INOTIA_HAVE_GRP_nColor
+int64_t GRP_nColor;
+#endif
+#ifndef INOTIA_HAVE_GRP_FillRect
+void GRP_FillRect(int x, int y, int w, int h) { (void)x; (void)y; (void)w; (void)h; }
+#endif
+#ifndef INOTIA_HAVE_GRP_DrawString
+void GRP_DrawString(const char *szText, int x, int y, int nAnchor)
+{
+    (void)szText; (void)x; (void)y; (void)nAnchor;
+}
+#endif
+#ifndef INOTIA_HAVE_GRP_Flush
+void GRP_Flush(void) {}
+#endif
+#ifndef INOTIA_HAVE_FONT_GetStringWidth
+int FONT_GetStringWidth(const char *szText) { return 6 * (int)strlen(szText); }
+#endif
+#ifndef INOTIA_HAVE_FONT_GetSubStringWidth
+int FONT_GetSubStringWidth(const char *szText, int nBegin, int nEnd)
+{
+    (void)szText;
+    return 6 * (nEnd - nBegin);
+}
+#endif
+
+/* ---- MATH (the original's integer distance approximation) -------------- */
+#ifndef INOTIA_HAVE_MATH_Abs
+int MATH_Abs(int n) { return n < 0 ? -n : n; }
+#endif
+#ifndef INOTIA_HAVE_MATH_GetDistance
+int MATH_GetDistance(int x1, int y1, int x2, int y2)
+{
+    unsigned dx = (unsigned)(x1 - x2 < 0 ? x2 - x1 : x1 - x2);
+    unsigned dy = (unsigned)(y1 - y2 < 0 ? y2 - y1 : y1 - y2);
+    unsigned m = dy <= dx ? dy : dx;
+    return (int)(dy + dx - ((m >> 2) + (m >> 1)) + (m >> 3));
+}
+#endif
+
+/* ---- gameplay systems driven by MAP_Load: no-ops until they land -------- */
+#ifndef INOTIA_HAVE_PLAYER_pActivePlayer
+CHAR_POSITION *PLAYER_pActivePlayer;
+#endif
+#ifndef INOTIA_HAVE_CHARSYSTEM_Produce
+void *CHARSYSTEM_Produce(int nType, int nID) { (void)nType; (void)nID; return NULL; }
+#endif
+#ifndef INOTIA_HAVE_CHARSYSTEM_RemoveMap
+void CHARSYSTEM_RemoveMap(void) {}
+#endif
+#ifndef INOTIA_HAVE_CHARLOCSYSTEM_Load
+void CHARLOCSYSTEM_Load(void) {}
+#endif
+#ifndef INOTIA_HAVE_MAPFEATURESYSTEM_Load
+void MAPFEATURESYSTEM_Load(void) {}
+#endif
+#ifndef INOTIA_HAVE_MAPPALETTE_InitializeTilePalette
+void MAPPALETTE_InitializeTilePalette(void) {}
+#endif
+#ifndef INOTIA_HAVE_MAPPALETTE_DestroyTilePalette
+void MAPPALETTE_DestroyTilePalette(void) {}
+#endif
+#ifndef INOTIA_HAVE_MAPTRASHSYSTEM_Apply
+void MAPTRASHSYSTEM_Apply(void) {}
+#endif
+#ifndef INOTIA_HAVE_WEATHERSYSTEM_Initialize
+void WEATHERSYSTEM_Initialize(void) {}
+#endif
+#ifndef INOTIA_HAVE_SOUNDSYSTEM_StopAll
+void SOUNDSYSTEM_StopAll(void) {}
+#endif
+#ifndef INOTIA_HAVE_QUESTSYSTEM_LoadGenInfo
+void QUESTSYSTEM_LoadGenInfo(void) {}
+#endif
+#ifndef INOTIA_HAVE_EVTSYSTEM_CheckOnMapLoad
+void EVTSYSTEM_CheckOnMapLoad(void) {}
+#endif
+#ifndef INOTIA_HAVE_ACTTRANSSYSTEM_Initialize
+void ACTTRANSSYSTEM_Initialize(void) {}
+#endif
+#ifndef INOTIA_HAVE_MAPITEMPICKUPMSG_Create
+void MAPITEMPICKUPMSG_Create(void) {}
+#endif
+#ifndef INOTIA_HAVE_MAPITEMPICKUPMSG_ResetCount
+void MAPITEMPICKUPMSG_ResetCount(void) {}
+#endif
+#ifndef INOTIA_HAVE_MAPITEMSYSTEM_CreateDrop
+void MAPITEMSYSTEM_CreateDrop(void) {}
+#endif
+#ifndef INOTIA_HAVE_UIPlay_MakeMinimap
+void UIPlay_MakeMinimap(void) {}
+#endif
+#ifndef INOTIA_HAVE_MAP_ProduceNPCItem
+void MAP_ProduceNPCItem(void) {}
+#endif
+#ifndef INOTIA_HAVE_MAP_LoadDeadMercenary
+void MAP_LoadDeadMercenary(void) {}
+#endif
+#ifndef INOTIA_HAVE_CHAR_SetDirection
+void CHAR_SetDirection(void *pChar, int nDirection) { (void)pChar; (void)nDirection; }
+#endif
+#ifndef INOTIA_HAVE_ITEMLOCSYSTEM_Load
+void ITEMLOCSYSTEM_Load(int nMapID) { (void)nMapID; }
+#endif
+#ifndef INOTIA_HAVE_MAPFEATURESYSTEM_Create
+int MAPFEATURESYSTEM_Create(int nCount) { (void)nCount; return 1; }
+#endif
+#ifndef INOTIA_HAVE_MAPFEATURESYSTEM_AddLayer
+int MAPFEATURESYSTEM_AddLayer(int nLayer, int nCount) { (void)nLayer; (void)nCount; return 1; }
+#endif
+#ifndef INOTIA_HAVE_MAPFEATURESYSTEM_Add
+int MAPFEATURESYSTEM_Add(int nLayer, int x, int y, int nID, int nFlag)
+{
+    (void)nLayer; (void)x; (void)y; (void)nID; (void)nFlag;
+    return 1;
+}
+#endif
+#ifndef INOTIA_HAVE_MAPPALETTE_LoadTilePalette
+int MAPPALETTE_LoadTilePalette(int nMapID) { (void)nMapID; return 1; }
+#endif
+#ifndef INOTIA_HAVE_MAPPALETTE_GetTileGroupID
+int MAPPALETTE_GetTileGroupID(int nTile) { (void)nTile; return -1; }
+#endif
+#ifndef INOTIA_HAVE_MAPPALETTE_GetTilePalette
+const struct SNAPAL *MAPPALETTE_GetTilePalette(int nGroup) { (void)nGroup; return NULL; }
+#endif
+#ifndef INOTIA_HAVE_MAPTRASHSYSTEM_Find
+int MAPTRASHSYSTEM_Find(int nMapID, int nKind, int nID)
+{
+    (void)nMapID; (void)nKind; (void)nID;
+    return -1;
+}
+#endif
+#ifndef INOTIA_HAVE_GENSYSTEM_Add
+int GENSYSTEM_Add(int nType, int nMonster, int x, int y, int nInterval)
+{
+    (void)nType; (void)nMonster; (void)x; (void)y; (void)nInterval;
+    return 1;
+}
+#endif
+#ifndef INOTIA_HAVE_WEATHERSYSTEM_Add
+int WEATHERSYSTEM_Add(int nID, int x, int y) { (void)nID; (void)x; (void)y; return 1; }
+#endif
+#ifndef INOTIA_HAVE_SOUNDSYSTEM_SetBGM
+void SOUNDSYSTEM_SetBGM(int nBGM, int nFade) { (void)nBGM; (void)nFade; }
+#endif
+#ifndef INOTIA_HAVE_NOTIFIER_RemoveAll
+void NOTIFIER_RemoveAll(int nKind) { (void)nKind; }
+#endif
+#ifndef INOTIA_HAVE_MAP_SetFocus
+void MAP_SetFocus(int x, int y) { MAP_nFocusX = x; MAP_nFocusY = y; }
+#endif
+#ifndef INOTIA_HAVE_MAP_AddNPCItemLocation
+int MAP_AddNPCItemLocation(int nMapID, int nID, int x, int y)
+{
+    (void)nMapID; (void)nID; (void)x; (void)y;
+    return 0;
+}
+#endif
+#ifndef INOTIA_HAVE_MAPSYSTEM_pLink
+static MAPLINK s_aFallbackLink[MAP_MAX_LINKS];
+struct MAPLINK *MAPSYSTEM_pLink = s_aFallbackLink;
+#endif
+#ifndef INOTIA_HAVE_MAPSYSTEM_nLinkCount
+uint8_t MAPSYSTEM_nLinkCount;
+#endif
+#ifndef INOTIA_HAVE_MAPSYSTEM_nQuestLinkCount
+uint8_t MAPSYSTEM_nQuestLinkCount;
+#endif
+#ifndef INOTIA_HAVE_MAPSYSTEM_AddQuestLinkAsQuest
+void MAPSYSTEM_AddQuestLinkAsQuest(int nQuestID) { (void)nQuestID; }
+#endif
+#ifndef INOTIA_HAVE_QUESTSYSTEM_pPool
+QUESTSYSTEM_ENTRY *QUESTSYSTEM_pPool;
+#endif
+#ifndef INOTIA_HAVE_QUESTSYSTEM_nCount
+uint8_t QUESTSYSTEM_nCount;
+#endif
+#ifndef INOTIA_HAVE_QUESTSYSTEM_pState
+static uint8_t s_aFallbackQuestState[0x400];
+uint8_t *QUESTSYSTEM_pState = s_aFallbackQuestState;
 #endif

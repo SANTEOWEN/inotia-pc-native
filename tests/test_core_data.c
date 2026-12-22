@@ -20,6 +20,7 @@
 #include "game/core/mem.h"
 #include "game/core/res.h"
 #include "game/core/snasys.h"
+#include "game/core/util.h"
 #include "platform/core_os.h"
 #include "platform/vfs.h"
 
@@ -180,7 +181,7 @@ static void test_sprite_pack(void)
     /* i_worldmap is not installed and has no wrapper: loaded whole */
     CHECK(RES_LoadToPool("i_worldmap.dat", &pPack, &nPackSize) == 0);
     if (pPack != NULL) {
-        CHECK(MEM_ReadUint32(pPack) == 94 + 1);
+        CHECK(MEM_ReadUint32(pPack) == 94);
         CHECK(SNASYS_LoadSpriteListFromMemory(pPack, &pList, 0, 94));
         if (pList != NULL)
             CHECK(pList[93].nWidth > 0);
@@ -191,15 +192,51 @@ static void test_sprite_pack(void)
 
 static void test_map(void)
 {
-    MAPDATA map;
+    int i;
+    int nLinkCells = 0;
 
-    memset(&map, 0, sizeof map);
-    CHECK(MAP_Load(&map, 1));
-    printf("m1.dat: %u x %u cells, %d object groups, %d links\n", map.nWidth, map.nHeight,
-           map.nGroupCount, map.nLinkCount);
-    CHECK(map.nWidth > 0 && map.nHeight > 0);
-    CHECK(map.bParsedToEnd);
-    MAP_Unload(&map);
+    /* tiles come from the installed i_tile.dat */
+    CHECK(FILEPACK_Create());
+    for (i = 0; i < FILEPACK_nCount; i++)
+        FILEPACK_Install(i);
+    FILEPACK_CreateComplete();
+    CHECK(FILEPACK_Load());
+    CHECK(RES_MoveToFileEx("i_tile.dat", 1));
+
+    MAP_Load(1, 1);
+    printf("m1.dat: %d x %d cells, %d tiles, %u links, %d link areas\n", MAP_nW, MAP_nH,
+           MAP_nTileCount, MAPSYSTEM_nLinkCount, MAP_GetMapLinkAreaCount());
+    CHECK(MAP_nID == 1);
+    CHECK(MAP_nW > 0 && MAP_nW <= MAP_MAX_W && MAP_nH > 0 && MAP_nH <= MAP_MAX_H);
+    CHECK(MAP_nTileCount > 0 && MAP_nTileCount <= MAP_MAX_TILES);
+    CHECK(MAP_pTileSprite != NULL);
+    if (MAP_pTileSprite != NULL)
+        CHECK(MAP_pTileSprite[0].nWidth == 16 && MAP_pTileSprite[0].nHeight == 16);
+    CHECK(MAPSYSTEM_nLinkCount == 0);
+
+    /* m100: 37x29, four link cells (29..32, 0) merged into one 4x1 area */
+    MAP_Load(100, 0);
+    CHECK(MAP_nW == 37 && MAP_nH == 29);
+    CHECK(MAPSYSTEM_nLinkCount == 4);
+    CHECK(MAP_GetMapLinkAreaCount() == 1);
+    if (MAP_GetMapLinkAreaCount() == 1) {
+        MAPLINKAREA *pArea = MAP_GetMapLinkArea(0);
+        CHECK(pArea->nX == 29 && pArea->nY == 0 && pArea->nW == 4 && pArea->nH == 1);
+    }
+    for (i = 0; i < MAPSYSTEM_nLinkCount; i++)
+        nLinkCells += (MAP_nBaseInfo[0][29 + i] & MAP_INFO_LINK) != 0;
+    CHECK(nLinkCells == 4);
+
+    /* every one of the 416 maps loads */
+    for (i = 0; i < 416; i++) {
+        MAP_Load(i, 1);
+        if (MAP_nID != i || MAP_nW <= 0) {
+            fprintf(stderr, "m%d.dat failed\n", i);
+            s_nFailed++;
+        }
+    }
+    MAP_UnloadTile();
+    FILEPACK_Destroy();
 }
 
 int main(int argc, char **argv)

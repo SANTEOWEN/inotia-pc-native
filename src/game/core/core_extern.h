@@ -79,9 +79,81 @@ extern int COLOR_nValue[31];
 void SNASYS_DrawAnimationAsPaletteID(int nPack, int nAnimation, int nFrame, int x, int y,
                                      int nFlags, int nPaletteID);
 
+intptr_t CS_knlPrintk(const char *fmt, ...);
+intptr_t CS_knlGetSystemProperty(const char *name, char *out, size_t out_size);
+
+/* ---- GRP drawing (renderer, lane B) ------------------------------------- */
+extern int     GRP_nDisplayW;
+extern int     GRP_nDisplayH;
+extern int64_t GRP_nColor; /* current colour (pixel value) */
+void GRP_FillRect(int x, int y, int w, int h);
+void GRP_DrawString(const char *szText, int x, int y, int nAnchor);
+void GRP_Flush(void);
+int  FONT_GetStringWidth(const char *szText);
+int  FONT_GetSubStringWidth(const char *szText, int nBegin, int nEnd);
+
 /* ---- game modules not in core ------------------------------------------- */
 int         MATH_GetRandom(int nMin, int nMax);
+int         MATH_GetDistance(int x1, int y1, int x2, int y2);
+int         MATH_Abs(int n);
 const char *MEMORYTEXT_GetText_E(int nTextID);
+
+/* ---- systems MAP_Load drives (gameplay modules) --------------------------
+ * CHAR: only the position fields map loading writes are known here. */
+typedef struct CHAR_POSITION {
+    uint8_t unk_0[2];
+    int16_t nX; /* +2 pixels */
+    int16_t nY; /* +4 pixels */
+} CHAR_POSITION;
+extern CHAR_POSITION *PLAYER_pActivePlayer;
+void *CHARSYSTEM_Produce(int nType, int nID);
+void  CHARSYSTEM_RemoveMap(void);
+void  CHAR_SetDirection(void *pChar, int nDirection);
+void  CHARLOCSYSTEM_Load(void);
+void  ITEMLOCSYSTEM_Load(int nMapID);
+int   MAPFEATURESYSTEM_Create(int nCount);
+int   MAPFEATURESYSTEM_AddLayer(int nLayer, int nCount);
+int   MAPFEATURESYSTEM_Add(int nLayer, int x, int y, int nID, int nFlag);
+void  MAPFEATURESYSTEM_Load(void);
+void  MAPPALETTE_InitializeTilePalette(void);
+int   MAPPALETTE_LoadTilePalette(int nMapID);
+void  MAPPALETTE_DestroyTilePalette(void);
+int   MAPPALETTE_GetTileGroupID(int nTile);
+const struct SNAPAL *MAPPALETTE_GetTilePalette(int nGroup);
+int   MAPTRASHSYSTEM_Find(int nMapID, int nKind, int nID);
+void  MAPTRASHSYSTEM_Apply(void);
+int   GENSYSTEM_Add(int nType, int nMonster, int x, int y, int nInterval);
+void  WEATHERSYSTEM_Initialize(void);
+int   WEATHERSYSTEM_Add(int nID, int x, int y);
+void  SOUNDSYSTEM_StopAll(void);
+void  SOUNDSYSTEM_SetBGM(int nBGM, int nFade);
+void  NOTIFIER_RemoveAll(int nKind);
+void  QUESTSYSTEM_LoadGenInfo(void);
+void  EVTSYSTEM_CheckOnMapLoad(void);
+void  ACTTRANSSYSTEM_Initialize(void);
+void  MAPITEMPICKUPMSG_Create(void);
+void  MAPITEMPICKUPMSG_ResetCount(void);
+void  MAPITEMSYSTEM_CreateDrop(void);
+void  UIPlay_MakeMinimap(void);
+/* the gameplay half of the MAP module */
+void  MAP_SetFocus(int x, int y);
+int   MAP_AddNPCItemLocation(int nMapID, int nID, int x, int y);
+void  MAP_ProduceNPCItem(void);
+void  MAP_LoadDeadMercenary(void);
+/* MAPSYSTEM: links of the current map */
+struct MAPLINK;
+extern struct MAPLINK *MAPSYSTEM_pLink;
+extern uint8_t MAPSYSTEM_nLinkCount;
+extern uint8_t MAPSYSTEM_nQuestLinkCount;
+void  MAPSYSTEM_AddQuestLinkAsQuest(int nQuestID);
+/* QUESTSYSTEM: quests in progress (12-byte records) and a state per quest id */
+typedef struct QUESTSYSTEM_ENTRY {
+    uint16_t nQuestID;
+    uint8_t  unk_2[10];
+} QUESTSYSTEM_ENTRY;
+extern QUESTSYSTEM_ENTRY *QUESTSYSTEM_pPool;
+extern uint8_t  QUESTSYSTEM_nCount;
+extern uint8_t *QUESTSYSTEM_pState;
 
 #ifdef __cplusplus
 }
