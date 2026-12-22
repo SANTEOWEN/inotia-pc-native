@@ -22,6 +22,7 @@
 #include "game/core/snasys.h"
 #include "game/core/util.h"
 #include "game/sgl/grp.h"
+#include "game/draw/mapfeature.h"
 #include "platform/core_os.h"
 #include "platform/vfs.h"
 #include "test_platform.h"
@@ -197,13 +198,14 @@ static void test_map(void)
     int i;
     int nLinkCells = 0;
 
-    /* tiles come from the installed i_tile.dat */
+    /* tiles and features come from the installed i_tile.dat, i_mapfeature.dat */
     CHECK(FILEPACK_Create());
     for (i = 0; i < FILEPACK_nCount; i++)
         FILEPACK_Install(i);
     FILEPACK_CreateComplete();
     CHECK(FILEPACK_Load());
     CHECK(RES_MoveToFileEx("i_tile.dat", 1));
+    CHECK(RES_MoveToFileEx("i_mapfeature.dat", 1));
 
     MAP_Load(1, 1);
     printf("m1.dat: %d x %d cells, %d tiles, %u links, %d link areas\n", MAP_nW, MAP_nH,
@@ -231,6 +233,9 @@ static void test_map(void)
 
     /* every one of the 416 maps loads */
     for (i = 0; i < 416; i++) {
+        /* as GAME_* does before loading another map */
+        MAP_UnloadTile();
+        MAPFEATURESYSTEM_Destroy();
         MAP_Load(i, 1);
         if (MAP_nID != i || MAP_nW <= 0) {
             fprintf(stderr, "m%d.dat failed\n", i);
@@ -238,6 +243,7 @@ static void test_map(void)
         }
     }
     MAP_UnloadTile();
+    MAPFEATURESYSTEM_Destroy();
     FILEPACK_Destroy();
 }
 

@@ -6,14 +6,22 @@
  * RAW_DIR is the output of "assetx --raw". When INOTIA_TEST_SPLIT names the
  * split decoded assets, sprites drawn with SPR_Draw, SPR_DrawFlip,
  * SPR_DrawRotate and SPR_DrawEx are compared pixel by pixel with their PNGs.
- * With INOTIA_TEST_SCENE=title the scene is the title screen, else a sheet of
- * sprites. Exits 77 (skipped) when RAW_DIR has no packs. */
+ * With INOTIA_TEST_SCENE=title the scene is the title screen, with map<N> map
+ * N with effects on it (after a check that scrolling gives the same picture as
+ * a full paint), else a sheet of sprites. Exits 77 (skipped) when RAW_DIR has no packs. */
+#include "game/core/appinfo.h"
 #include "game/core/filepack.h"
+#include "game/core/map.h"
 #include "game/core/mem.h"
 #include "game/core/exceldata.h"
 #include "game/core/res.h"
 #include "game/core/snasys.h"
+#include "game/data/tables.h"
+#include "game/draw/effect.h"
 #include "game/draw/imgsys.h"
+#include "game/draw/map_draw.h"
+#include "game/draw/mappalette.h"
+#include "game/draw/objviewpool.h"
 #include "game/draw/snasys_draw.h"
 #include "game/draw/spr_draw.h"
 #include "game/draw/title_draw.h"
@@ -44,6 +52,7 @@
 static int  s_nFailed;
 static int  s_nPlayer, s_nMonster, s_nUI;
 static int  s_bTitleScene;
+static int  s_nMapScene = -1; /* INOTIA_TEST_SCENE=map<N> */
 static SPR *s_pTitle; /* i_title.dat, version-1 headers */
 
 #define CHECK(cond)                                                       \
@@ -200,6 +209,8 @@ static void LoadTitleSprites(void)
     MEM_Free(pPack);
 }
 
+static void InitMap(void);
+
 static int Scene_Init(void *user)
 {
     const char *szSplit = getenv("INOTIA_TEST_SPLIT");
@@ -209,6 +220,8 @@ static int Scene_Init(void *user)
     (void)user;
 
     s_bTitleScene = szScene != NULL && strcmp(szScene, "title") == 0;
+    if (szScene != NULL && strncmp(szScene, "map", 3) == 0)
+        s_nMapScene = atoi(szScene + 3);
     plat_get_logical_size(&w, &h);
     test_platform_init(w, h);
     MEM_Create();
@@ -232,6 +245,8 @@ static int Scene_Init(void *user)
     CHECK(IMGSYS_GetGroup(IMGSYS_UI_TITLEMAIN_01) != NULL);
     CHECK(IMGSYS_GetGroup(IMGSYS_UI_TITLEMAIN_02) != NULL);
 
+    if (s_nMapScene >= 0)
+        InitMap();
     if (szSplit != NULL && *szSplit != '\0') {
         ComparePack(szSplit, "i_player", s_nPlayer, 41);
         ComparePack(szSplit, "i_monster", s_nMonster, 23);
@@ -351,12 +366,105 @@ static void DrawTitle(void)
     DrawTitle_Title();
 }
 
+/* Map s_nMapScene, scrolled there in steps, with effects and damage numbers. */
+static void InitMap(void)
+{
+    int i;
+
+    CHECK(RES_MoveToFileEx("i_tile.dat", 1));
+    CHECK(RES_MoveToFileEx("i_mapfeature.dat", 1));
+    MAPPALETTE_Initialize();
+    CHECK(MAPPALETTE_CreateGroup());
+    OBJVIEWPOOL_Create();
+    EFFECTSYSTEM_Create();
+    EFFECTSYSTEM_initialize();
+    SNASYS_CreateGroup(7);
+    SNASYS_CreateGroup(9);
+    for (i = 0; i < MAPFEATUREINFOBASE_nRecordCount; i++) {
+        const MAPFEATUREINFOBASE_Record *pInfo = MAPFEATUREINFOBASE_GET(i);
+
+        CHECK(pInfo->nFilterParam == 0 || pInfo->nFilter != 0);
+    }
+    APPINFO_SetDefaultEnv();
+    APPINFO_SetShadow(1);
+    MAP_nID = -1;
+    MAP_Load(s_nMapScene, 0);
+    CHECK(MAP_nID == s_nMapScene);
+    CHECK(MAP_pTileSprite != NULL);
+}
+
+/* Scrolling must give the same picture as painting everything. */
+static void CheckScroll(void)
+{
+    static const int8_t aStep[][2] = {
+        { 1, 0 }, { 0, 1 }, { -5, 3 }, { 17, -16 }, { -40, -33 }, { 100, 90 }, { -16, 16 }, { 7, -120 }
+    };
+    const size_t nBytes = (size_t)GRP_nScreenHeight * (size_t)GRP_nBPL;
+    void *pScrolled = malloc(nBytes);
+    unsigned i;
+
+    MAP_SetFocus(MAP_nW * 8, MAP_nH * 8);
+    MAP_DrawBase();
+    for (i = 0; i < sizeof aStep / sizeof aStep[0]; i++) {
+        MAP_SetFocus(MAP_nFocusX + aStep[i][0], MAP_nFocusY + aStep[i][1]);
+        MAP_DrawBase();
+        memcpy(pScrolled, CS_GRP_GET_FRAME_BUFFER_POINTER(GRP_MainFrameBuffer), nBytes);
+        MAP_nPaintType = MAP_PAINT_ALL;
+        MAP_DrawBase();
+        if (memcmp(pScrolled, CS_GRP_GET_FRAME_BUFFER_POINTER(GRP_MainFrameBuffer), nBytes) != 0) {
+            fprintf(stderr, "map %d: scroll step %u differs from a full paint\n", MAP_nID, i);
+            s_nFailed++;
+        }
+    }
+    free(pScrolled);
+}
+
+static int CountEffects(const EFFECT *pEffect)
+{
+    int nCount = 0;
+
+    for (; pEffect != NULL; pEffect = pEffect->pNext)
+        nCount++;
+    return nCount;
+}
+
+static void DrawMap(void)
+{
+    static int nTick;
+    int x, y;
+    int i;
+
+    if (nTick == 0) {
+        CheckScroll();
+        CHECK(CountEffects(EFFECTPOOL_pListPool) == EFFECTPOOL_SIZE);
+    }
+    MAP_SetFocus(MAP_nW * 8, MAP_nH * 8);
+    x = MAP_nFocusX;
+    y = MAP_nFocusY;
+    if (nTick % 24 == 0) {
+        for (i = 0; i < 6; i++)
+            CHECK(EFFECTSYSTEM_AddEffectEx(i * 9, (int16_t)(x - 175 + i * 70), (int16_t)y, 0, i & 1));
+        CHECK(EFFECTSYSTEM_AddDamage(EFFECTDAMAGE_NUMBER_1, 1234, (int16_t)(x - 60), (int16_t)(y + 70)));
+        CHECK(EFFECTSYSTEM_AddDamage(EFFECTDAMAGE_NUMBER_3, 567, (int16_t)x, (int16_t)(y + 70)));
+        CHECK(EFFECTSYSTEM_AddDamage(EFFECTDAMAGE_WORD, 0, (int16_t)(x + 60), (int16_t)(y + 70)));
+    }
+    MAP_DrawBase();
+    EFFECTSYSTEM_DrawGround();
+    MAP_DrawLayer();
+    MAP_DrawTopLayer();
+    EFFECTSYSTEM_DrawTop();
+    EFFECTSYSTEM_Process();
+    nTick++;
+}
+
 static void Scene_Update(void *user, double dt)
 {
     (void)user;
     (void)dt;
 
-    if (!s_bTitleScene)
+    if (s_nMapScene >= 0)
+        DrawMap();
+    else if (!s_bTitleScene)
         DrawSprites();
     GRPX_Start(); /* shows the frame buffer and sets up the projection */
     if (s_bTitleScene)

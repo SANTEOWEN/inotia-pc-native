@@ -260,7 +260,11 @@ if(BUILD_TESTING)
   add_test(NAME draw_title COMMAND test_draw --data ${INOTIA_TEST_RAW_DATA}
            --save ${CMAKE_CURRENT_BINARY_DIR}/test_draw_title_save
            --frames 30 --screenshot ${CMAKE_CURRENT_BINARY_DIR}/draw_title.png)
-  set_tests_properties(draw draw_title PROPERTIES SKIP_RETURN_CODE 77)
+  add_test(NAME draw_map COMMAND test_draw --data ${INOTIA_TEST_RAW_DATA}
+           --save ${CMAKE_CURRENT_BINARY_DIR}/test_draw_map_save
+           --frames 6 --screenshot ${CMAKE_CURRENT_BINARY_DIR}/draw_map.png)
+  set_tests_properties(draw draw_title draw_map PROPERTIES SKIP_RETURN_CODE 77)
+  set_tests_properties(draw_map PROPERTIES ENVIRONMENT "INOTIA_TEST_SCENE=map20")
   set_tests_properties(draw_title PROPERTIES ENVIRONMENT "INOTIA_TEST_SCENE=title")
   if(INOTIA_TEST_DATA)
     set_tests_properties(draw PROPERTIES ENVIRONMENT "INOTIA_TEST_SPLIT=${INOTIA_TEST_DATA}/split")

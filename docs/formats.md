@@ -326,6 +326,15 @@ u8 nlinks (game caps at 40); repeat (6 bytes) {
 
 Group header values seen: 0x00–0x08, 0x11, 0x23, 0x35–0x37.
 
+Drawing (`src/game/draw/map_draw.c`), back to front: base tiles (attribute bit 2 mirrors the tile); with shadows on,
+shadow tiles 1 (target 1, multiplied) and feature layer 1; stack slot 0; shadow tiles 2 (target 2, multiplied); stack
+slots 1-4; feature layer 2; then characters, objects and feature layer 0 sorted by y; top tiles (target 3). Item flag
+bit 3 mirrors a tile or a feature. Feature layer 3 is not drawn.
+
+Palettes: the list entries of `i_tile.dat` (8) and `i_mapfeature.dat` (9) are colour groups, `u16 n, u16 sprite[n]`.
+The map's `MAPCOLORBASE` row names one palette entry per group. For features, groups 0-8 use columns
+0, 2, 4, 1, 3, 5, 6, 7, 8.
+
 ## 8. `font.fnt`: legacy bitmap font (no wrapper, copied as-is)
 
 This file is 3960 bytes of 12-byte glyph cells, loaded whole by `FONT_Load`:
@@ -346,7 +355,7 @@ BGM and SE ids map to file names through `SOUNDBGMBASE`/`SOUNDSE*` tables (open)
 
 ## 10. Open questions
 
-- Whether anything reads the list category, and bit 7 of the animation key flags.
+- Bit 7 of the animation key flags.
 - Which palette applies to external-palette sprites: tiles use `MAPPALETTE_*` (per map); character sprites get one per
   costume slot from the `CHAR` record (+0x3e0), whose source in game.dat is still open. assetx previews these sprites with the first pack palette that has
   enough colours, so their colours can be wrong.
