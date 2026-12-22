@@ -65,7 +65,7 @@ int64_t tutorialstate;
 #endif
 
 #ifndef INOTIA_HAVE_GetConfigLanguage
-int GetConfigLanguage(void) { return 1; }
+int GetConfigLanguage(void) { return 0; } /* English */
 #endif
 #ifndef INOTIA_HAVE_GetCharStringFromPlist
 const char *GetCharStringFromPlist(const char *szFile, const char *szKey, unsigned nLanguage)

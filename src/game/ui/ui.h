@@ -56,7 +56,8 @@ void UI_FillRoundRect(int x, int y, int w, int h, int nAlpha);  /* grey */
 void UI_FillRoundRect2(int x, int y, int w, int h, int nAlpha); /* brown */
 void UI_DrawTextBackground(int x, int y, int w);            /* brown strip, 34 high */
 void UI_DrawHDotLine(int64_t x, int y, int64_t w, int nColor);
-/* One line, or wrapped to nWidth and centred on it; nAlign 2 = centred */
+/* One line, or wrapped to nWidth and centred vertically on it; nAlign 2 = the
+ * single line is centred; nColor is 0xAABBGGRR */
 void UI_DrawStringInWidthWithFont(const char *szText, int64_t x, int y, int64_t nWidth, int nFont,
                                   int nTextFont, int64_t nAlign, unsigned nColor);
 

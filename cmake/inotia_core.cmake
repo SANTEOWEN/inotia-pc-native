@@ -76,7 +76,7 @@ set_source_files_properties(${INOTIA_SGL_FALLBACK_SOURCE} PROPERTIES
 # Core tests.
 # ---------------------------------------------------------------------------
 if(BUILD_TESTING)
-  foreach(_t core_data core_save core_cpp)
+  foreach(_t core_data core_save core_cpp ui)
     if(EXISTS ${CMAKE_SOURCE_DIR}/tests/test_${_t}.cpp)
       add_executable(test_${_t} ${CMAKE_SOURCE_DIR}/tests/test_${_t}.cpp)
     else()

@@ -9,7 +9,8 @@
  *   &C..&C  a highlighted part: the first colour code inside holds for all of it
  *
  * X_TEXTCTRL: text rendered once into a string image, with coloured spans
- * drawn over it. Same codes ($B ends a span), RGB colours, no pages. */
+ * drawn over it. Same codes ($B ends a span), no pages; colours are
+ * 0xAABBGGRR, red in the low byte, as GRPX_SetFontColor takes them. */
 #ifndef INOTIA_GAME_UI_TEXTCTRL_H
 #define INOTIA_GAME_UI_TEXTCTRL_H
 
@@ -129,7 +130,7 @@ typedef struct X_TEXTSPAN { /* 0x14 bytes in the original */
     int      nY;            /* a line number while laying out, then pixels */
     int      nW;
     int      nH;
-    uint32_t nColor;        /* 0xAARRGGBB */
+    uint32_t nColor;        /* 0xAABBGGRR */
 } X_TEXTSPAN;
 
 typedef struct X_TEXTCTRL {  /* 0x7f8 bytes in the original */
@@ -138,7 +139,7 @@ typedef struct X_TEXTCTRL {  /* 0x7f8 bytes in the original */
     int               nHeight;   /* 0x08 pixels, from the image */
     int               nAlign; /* 0x0c GRPX_ALIGN_*: where x is */
     int               nFont;  /* 0x10 GRPX_Font index */
-    uint32_t          nColor; /* 0x14 0xAARRGGBB */
+    uint32_t          nColor; /* 0x14 0xAABBGGRR */
     int               nLineCount;   /* 0x18 */
     int               nSpanCount;   /* 0x1c */
     SGL_Texture_Text *pImage; /* 0x20 */

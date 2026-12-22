@@ -221,25 +221,27 @@ if(BUILD_TESTING)
   inotia_target_flags(test_cs_layer)
   add_test(NAME cs_layer COMMAND test_cs_layer WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
-  # Renderer smoke test (src/game/sgl on the GLES1 shim): needs a display
-  # (xvfb-run) and the decoded assets; skipped without them.
-  add_executable(test_sgl_draw tests/test_sgl_draw.c)
-  target_include_directories(test_sgl_draw PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/cs ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
-  target_link_libraries(test_sgl_draw PRIVATE inotia_game)
-  if(TARGET SDL2::SDL2main)
-    target_link_libraries(test_sgl_draw PRIVATE SDL2::SDL2main)
-  endif()
-  if(MINGW)
-    target_link_options(test_sgl_draw PRIVATE -static -static-libgcc -static-libstdc++)
-  endif()
-  inotia_target_flags(test_sgl_draw)
-  if(INOTIA_TEST_DATA)
-    add_test(NAME sgl_draw COMMAND test_sgl_draw --data ${INOTIA_TEST_DATA} --frames 3
-             --screenshot ${CMAKE_CURRENT_BINARY_DIR}/sgl_draw.png)
-  else()
-    add_test(NAME sgl_draw COMMAND test_sgl_draw --data ${CMAKE_CURRENT_BINARY_DIR}/no-data)
-  endif()
-  set_tests_properties(sgl_draw PROPERTIES SKIP_RETURN_CODE 77)
+  # Renderer smoke test (src/game/sgl on the GLES1 shim) and text layout of
+  # the UI: need a display (xvfb-run) and the decoded assets; skipped without them.
+  foreach(_t sgl_draw ui_text)
+    add_executable(test_${_t} tests/test_${_t}.c)
+    target_include_directories(test_${_t} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/cs ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
+    target_link_libraries(test_${_t} PRIVATE inotia_game)
+    if(TARGET SDL2::SDL2main)
+      target_link_libraries(test_${_t} PRIVATE SDL2::SDL2main)
+    endif()
+    if(MINGW)
+      target_link_options(test_${_t} PRIVATE -static -static-libgcc -static-libstdc++)
+    endif()
+    inotia_target_flags(test_${_t})
+    if(INOTIA_TEST_DATA)
+      add_test(NAME ${_t} COMMAND test_${_t} --data ${INOTIA_TEST_DATA} --frames 3
+               --screenshot ${CMAKE_CURRENT_BINARY_DIR}/${_t}.png)
+    else()
+      add_test(NAME ${_t} COMMAND test_${_t} --data ${CMAKE_CURRENT_BINARY_DIR}/no-data)
+    endif()
+    set_tests_properties(${_t} PROPERTIES SKIP_RETURN_CODE 77)
+  endforeach()
 endif()
 
 # ---------------------------------------------------------------------------
