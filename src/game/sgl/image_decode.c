@@ -23,6 +23,9 @@
 #include "stb/stb_image.h"
 #if defined(__GNUC__)
 #pragma GCC diagnostic pop
+/* stb_image declares stbi_load_gif_from_memory static even with STBI_NO_GIF;
+ * GCC reports it at the end of the unit, after the pop above. */
+#pragma GCC diagnostic ignored "-Wunused-function"
 #endif
 
 static uint32_t ReadLE32(const unsigned char *p)
