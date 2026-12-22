@@ -84,8 +84,42 @@ static inline unsigned UIITEM_GetFlags(const struct ITEM *pItem)
     return p[0] | (unsigned)p[1] << 8;
 }
 
-/* ---- characters ------------------------------------------------------------ */
+/* the ITEMDATABASE row */
+static inline int UIITEM_GetID(const struct ITEM *pItem)
+{
+    const uint8_t *p = (const uint8_t *)pItem + 8;
+
+    return (p[0] | p[1] << 8) >> 6;
+}
+
+int         ITEM_IsRealBroken(const struct ITEM *pItem);
+void        ITEM_GetName(const struct ITEM *pItem, char *szOut); /* 256 bytes */
+int         ITEM_GetSellPrice(const struct ITEM *pItem);
+int         ITEM_GetBuyPrice(const struct ITEM *pItem);
+const char *ITEMSYSTEM_GetSimpleName(int nItemID);
+int         ITEMSYSTEM_GetEquipLevel(int nItemID);
+int         ITEMSYSTEM_FindDescID(int nItemID); /* ITEMDESCBASE row, or -1 */
+
+/* ---- characters, skills ---------------------------------------------------- */
 int CHAR_GetStatBase(void *pChar, int nStat);
+int ACTSYSTEM_FindDescID(int nActID); /* SKILLDESCBASE row */
+
+/* CHAR +0xd and +0xe. TODO: as UIITEM_GetFlags */
+static inline int UICHAR_GetClass(const void *pChar)
+{
+    return ((const uint8_t *)pChar)[0xd] & 0x1f;
+}
+static inline int UICHAR_GetLevel(const void *pChar)
+{
+    return ((const uint8_t *)pChar)[0xe];
+}
+
+/* ---- other screens --------------------------------------------------------- */
+struct ControlObject;
+void UISkill_DrawDescAbility(void *pSkill, int64_t x, int64_t y, int64_t w, int64_t nLineHeight);
+void UIInApp_DrawDescGemPrice(void);
+void UIGameMenu_AddButtonToGroup(struct ControlObject *pGroup, struct ControlObject **ppButton,
+                                 int64_t (*fpExecute)(struct ControlObject *pControl));
 
 /* ---- system ---------------------------------------------------------------- */
 void    SOUNDSYSTEM_Play(int nEffect);

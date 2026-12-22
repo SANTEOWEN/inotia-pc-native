@@ -2,6 +2,7 @@
  * compiled out as soon as another source file defines the symbol. Not
  * decompiled code, except OpenActivity and CloseActivity. */
 #include "game/todo.h"
+#include "game/ui/touch.h"
 #include "game/ui/ui.h"
 #include "game/ui/ui_extern.h"
 
@@ -261,5 +262,106 @@ int CHAR_GetStatBase(void *pChar, int nStat)
     (void)nStat;
     INOTIA_TODO("CHAR_GetStatBase");
     return 0;
+}
+#endif
+
+#ifndef INOTIA_HAVE_ITEM_IsRealBroken
+int ITEM_IsRealBroken(const struct ITEM *pItem)
+{
+    (void)pItem;
+    INOTIA_TODO("ITEM_IsRealBroken");
+    return 0;
+}
+#endif
+
+#ifndef INOTIA_HAVE_ITEM_GetName
+void ITEM_GetName(const struct ITEM *pItem, char *szOut)
+{
+    (void)pItem;
+    szOut[0] = '\0';
+    INOTIA_TODO("ITEM_GetName");
+}
+#endif
+
+#ifndef INOTIA_HAVE_ITEM_GetSellPrice
+int ITEM_GetSellPrice(const struct ITEM *pItem)
+{
+    (void)pItem;
+    INOTIA_TODO("ITEM_GetSellPrice");
+    return 0;
+}
+#endif
+
+#ifndef INOTIA_HAVE_ITEM_GetBuyPrice
+int ITEM_GetBuyPrice(const struct ITEM *pItem)
+{
+    (void)pItem;
+    INOTIA_TODO("ITEM_GetBuyPrice");
+    return 0;
+}
+#endif
+
+#ifndef INOTIA_HAVE_ITEMSYSTEM_GetSimpleName
+const char *ITEMSYSTEM_GetSimpleName(int nItemID)
+{
+    (void)nItemID;
+    INOTIA_TODO("ITEMSYSTEM_GetSimpleName");
+    return "";
+}
+#endif
+
+#ifndef INOTIA_HAVE_ITEMSYSTEM_GetEquipLevel
+int ITEMSYSTEM_GetEquipLevel(int nItemID)
+{
+    (void)nItemID;
+    INOTIA_TODO("ITEMSYSTEM_GetEquipLevel");
+    return 0;
+}
+#endif
+
+#ifndef INOTIA_HAVE_ITEMSYSTEM_FindDescID
+int ITEMSYSTEM_FindDescID(int nItemID)
+{
+    (void)nItemID;
+    INOTIA_TODO("ITEMSYSTEM_FindDescID");
+    return -1;
+}
+#endif
+
+#ifndef INOTIA_HAVE_ACTSYSTEM_FindDescID
+int ACTSYSTEM_FindDescID(int nActID)
+{
+    (void)nActID;
+    INOTIA_TODO("ACTSYSTEM_FindDescID");
+    return 0;
+}
+#endif
+
+#ifndef INOTIA_HAVE_UISkill_DrawDescAbility
+void UISkill_DrawDescAbility(void *pSkill, int64_t x, int64_t y, int64_t w, int64_t nLineHeight)
+{
+    (void)pSkill;
+    (void)x;
+    (void)y;
+    (void)w;
+    (void)nLineHeight;
+    INOTIA_TODO("UISkill_DrawDescAbility");
+}
+#endif
+
+#ifndef INOTIA_HAVE_UIInApp_DrawDescGemPrice
+void UIInApp_DrawDescGemPrice(void)
+{
+    INOTIA_TODO("UIInApp_DrawDescGemPrice");
+}
+#endif
+
+/* 0x15d360 size 52 */
+#ifndef INOTIA_HAVE_UIGameMenu_AddButtonToGroup
+void UIGameMenu_AddButtonToGroup(ControlObject *pGroup, ControlObject **ppButton, CONTROL_EXECUTEPROC fpExecute)
+{
+    *ppButton = ControlButton_Create(pGroup, fpExecute);
+    TouchHandle_UnuseControlEventMove(*ppButton);
+    ControlObject_SetControlEventCallType(*ppButton, CONTROL_CALL_ON_RELEASE);
 }
 #endif

@@ -13,6 +13,7 @@
 #include "game/ui/touch.h"
 #include "game/ui/ui.h"
 #include "game/ui/ui_extern.h"
+#include "game/ui/uidesc.h"
 #include "platform/core_os.h"
 #include "platform/vfs.h"
 #include "test_platform.h"
@@ -386,6 +387,35 @@ static void test_popup(void)
     POPUPSTATE_Destroy();
 }
 
+/* ---- description box ------------------------------------------------------ */
+
+static void test_desc(void)
+{
+    ControlObject *pParent = UI_CreateGroupBaseControl(InputLayer_GetMenu(), 0, 0, 409, 420);
+    ControlObject *apButton[2];
+
+    UIDesc_Init();
+    UIDesc_CreateControl(pParent, UIDESC_ITEM);
+    CHECK(UIDesc_GetControl() == pParent && UIDesc_IsOn());
+    CHECK(ControlObject_GetCount(pParent) == 3); /* text, close button, menu */
+    UIDesc_AddMenuButton(&apButton[0], on_execute, 1);
+    UIDesc_AddMenuButton(&apButton[1], on_execute, 1);
+    UIDesc_SetMenuButtonRect();
+    CHECK(ControlObject_GetRelativeRect(apButton[0]).nX == 64);
+    CHECK(ControlObject_GetRelativeRect(apButton[1]).nX == 190);
+    UIDesc_SetItemDescControlRect(1);
+    CHECK(ControlObject_GetAbsoluteRect(pParent).nX == 496);
+    CHECK(ControlObject_GetAbsoluteRect(pParent).nW == 409);
+    touch(CONTROL_INPUT_PRESS, 496 + 360, 133 + 10);
+    touch(CONTROL_INPUT_RELEASE, 496 + 360, 133 + 10);
+    CHECK(!UIDesc_IsOn());
+    UIDesc_SetOn();
+    CHECK(UIDesc_IsOn());
+    TouchHandle_DeleteControl(pParent);
+    UIDesc_FreeParentControl();
+    CHECK(!UIDesc_IsOn());
+}
+
 /* ---- input fields --------------------------------------------------------- */
 
 static int s_nChanges;
@@ -450,6 +480,7 @@ int main(int argc, char **argv)
     test_drag();
     test_navigation();
     test_popup();
+    test_desc();
     test_input();
     InputLayer_Destroy();
     TouchHandle_Destroy();
