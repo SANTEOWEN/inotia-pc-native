@@ -1,7 +1,6 @@
 /* The online services: C2S_Hub* and onHub* (Hive login), ActiveUser start-up
  * and the in-app billing connection. The PC build's CS layer answers these
- * calls offline (cs_hive.c); the reply handlers that parse server JSON are
- * not decompiled. */
+ * calls offline (cs_hive.c). */
 #ifndef INOTIA_GAME_SYS_HUB_H
 #define INOTIA_GAME_SYS_HUB_H
 
@@ -52,11 +51,25 @@ int     C2S_HubInit(void);
 void    C2S_HubInitMercury(void);
 
 void onHubAuth(void);
+void onHubLogout(void);
 void onHubMoreGames(void);
 void onHubMigrationStart(void);
 void GotoHubMain(void);
 void GotoShowMoreGames(void);
 void ShowAchievements(void);
+
+/* HttpConnectPage pages (names invented): 1..4 save data transfer */
+enum { HTTP_PAGE_SAVE_1 = 1, HTTP_PAGE_SAVE_3 = 3, HTTP_PAGE_SAVE_4 = 4, HTTP_PAGE_VERSION = 5,
+       HTTP_PAGE_SLOT = 6 };
+void HttpConnectPage(int64_t nPage, void *pParam);
+
+/* Message boxes, run through PushMainThreadEvent */
+void PopupNetError(void *pParam);
+void PopupSaveFileError(void *pParam);
+void PopupHiveLoginChoice(void *pParam);
+void PopupLogout(void *pParam);
+void PopupDeleteAccountSuccess(void *pParam);
+void PopupDeleteAccountFailed(void *pParam);
 
 int  OpenActivity(void);  /* the "please wait" spinner */
 void CloseActivity(void);

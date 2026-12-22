@@ -2,14 +2,25 @@
 #include "game/sys/hub.h"
 
 #include <stddef.h>
+#include <stdlib.h>
+#include <string.h>
 
+#include "game/core/hubsave.h"
+#include "game/core/save.h"
+#include "game/core/util.h"
+#include "game/state/clet.h"
 #include "game/state/state.h"
 #include "game/state/state_extern.h"
+#include "game/sys/language.h"
 #include "game/todo.h"
 #include "platform/cs/jni.h"
 
 #define HUB_APP_ID "com.com2us.inotia4.normal.freefull.google.global.android.common"
 #define TEXTDATA_NO_NETWORK 0x4e /* TEXTDATABASE row (name invented) */
+#define TEXTDATA_NET_ERROR 0x6b
+#define TEXTDATA_SAVEFILE_ERROR 0x73
+#define HUB_ERROR_LOGIN_CHOICE 0x7d1 /* error_code values (names invented) */
+#define HUB_ERROR_WITHDRAWAL 0x709
 #define RESTORE_STARTED 'e'      /* bRestoreComplete (name invented) */
 
 static int nStateFirstLogin;              /* 0x2d9100 */
@@ -18,6 +29,12 @@ static unsigned char bNeedTransition;     /* 0x2d9105 */
 static unsigned char bNeedGemPopup;       /* 0x2d9106 */
 unsigned char _isGuestUserLogined;
 unsigned char _isAuthUser;
+static unsigned char _isRegisteredDevice; /* 0x2d9108.. */
+static unsigned char _isCheckedDevice;
+static unsigned char _updatedLocalData;
+static unsigned char _isResponseError;
+static int64_t _responseErrorCode;
+static char _responseErrorMsg[256];
 static unsigned char bBackupProcessFlag;  /* 0x2d910d */
 static unsigned char bRestoreComplete = 100; /* 0x2d5c90 */
 static uint64_t g_gemCount = 5;           /* 0x2d5c98 */
@@ -34,46 +51,327 @@ static int appfirststart;
 static int inapprestorecall;
 static int _gameDataManager;
 
+/* ---- helpers --------------------------------------------------------------- */
+
+/* PORT: the original parses the replies with jansson. The only replies there
+ * are on PC are the flat objects cs_hive.c writes, so this looks up one member
+ * of such an object: strings without escapes, numbers, true and false. Returns
+ * 0 (szOut empty) when it is missing. Name invented. */
+static int hubJsonGet(const char *szJson, const char *szKey, char *szOut, size_t nSize)
+{
+    const size_t nKey = strlen(szKey);
+    const char *p = szJson;
+
+    szOut[0] = '\0';
+    while (p != NULL && (p = strchr(p, '"')) != NULL) {
+        const char *pName = ++p;
+        const char *pEnd = strchr(pName, '"');
+        size_t nLength, nCopy;
+        int bString;
+
+        if (pEnd == NULL)
+            return 0;
+        p = pEnd + 1;
+        p += strspn(p, " \t\r\n");
+        if (*p != ':')
+            return 0;
+        p++;
+        p += strspn(p, " \t\r\n");
+        bString = *p == '"';
+        p += bString;
+        nLength = strcspn(p, bString ? "\"" : ",} \t\r\n");
+        if ((size_t)(pEnd - pName) == nKey && memcmp(pName, szKey, nKey) == 0) {
+            nCopy = nLength < nSize ? nLength : nSize - 1;
+            memcpy(szOut, p, nCopy);
+            szOut[nCopy] = '\0';
+            return 1;
+        }
+        p += nLength;
+        if (bString && *p == '"')
+            p++;
+    }
+    return 0;
+}
+
+/* The member error_code; a reply without one counts as an error, where the
+ * original would read 0. Name invented. */
+static int64_t hubJsonErrorCode(const char *szJson)
+{
+    char szCode[24];
+
+    return hubJsonGet(szJson, "error_code", szCode, sizeof szCode) ? strtoll(szCode, NULL, 10) : -1;
+}
+
+/* Name invented: the error the main menu could show */
+static void hubSetResponseError(const char *szJson, int64_t nErrorCode)
+{
+    _responseErrorCode = nErrorCode;
+    hubJsonGet(szJson, "error_msg", _responseErrorMsg, sizeof _responseErrorMsg);
+    _isResponseError = 1;
+}
+
+/* ---- message boxes ------------------------------------------------------------ */
+
+/* Name invented */
+static const char *hubConfigText(const char *szKey)
+{
+    return GetCharStringFromPlist("config", szKey, (unsigned)GetConfigLanguage());
+}
+
+static void hubPopupExit(intptr_t nParam)
+{
+    (void)nParam;
+    C2S_HubGameExit();
+}
+
+/* 0x12ffb0 size 72 (name invented) */
+static void hubPopupLogin(intptr_t nParam)
+{
+    (void)nParam;
+    onHubAuth();
+}
+
+/* 0x12fff8 size 4: empty (name invented) */
+static void hubPopupLoginCancel(intptr_t nParam)
+{
+    (void)nParam;
+}
+
+/* 0x12ff00 size 36 */
+void PopupNetError(void *pParam)
+{
+    (void)pParam;
+    CloseActivity();
+    UIPopupMsg_CreateOKFromTextData(TEXTDATA_NET_ERROR, 0, NULL, 0);
+}
+
+/* 0x12fd28 size 36 */
+void PopupSaveFileError(void *pParam)
+{
+    (void)pParam;
+    CloseActivity();
+    UIPopupMsg_CreateOKFromTextData(TEXTDATA_SAVEFILE_ERROR, 0, NULL, 0);
+}
+
+/* 0x12ff60 size 80 */
+void PopupHiveLoginChoice(void *pParam)
+{
+    (void)pParam;
+    CloseActivity();
+    UIPopupMsg_CreateYesNo(hubConfigText("HUB_LOGIN_INFO"), 2, 0, 0, hubPopupLogin,
+                           hubPopupLoginCancel, 0);
+}
+
+/* 0x130460 size 64 */
+void PopupLogout(void *pParam)
+{
+    (void)pParam;
+    UIPopupMsg_CreateOK(hubConfigText("OK_LOGOUT"), 2, 0, hubPopupExit, 0);
+}
+
+/* 0x1304a0 size 64 */
+void PopupDeleteAccountSuccess(void *pParam)
+{
+    (void)pParam;
+    UIPopupMsg_CreateOK(hubConfigText("DELETE_USER_ACCOUNT_SUCCESS"), 2, 0,
+                        hubPopupExit, 0);
+}
+
+/* 0x1304e0 size 60 */
+void PopupDeleteAccountFailed(void *pParam)
+{
+    (void)pParam;
+    UIPopupMsg_CreateOK(hubConfigText("DELETE_USER_ACCOUNT_FAILED"), 2, 0, NULL, 0);
+}
+
 /* ---- reply handlers -------------------------------------------------------- */
+
+/* 0x133a4c size 248 */
+static void hubRemoveGuestUID(void)
+{
+    char szValue[HUB_PROPERTY_SIZE] = { 0 };
+
+    CS_hlpGetAppProperty("Hub2uniqueUserId", szValue, sizeof szValue, NULL);
+    if (szValue[0] == '\0')
+        return;
+    CS_hlpRemoveAppProperty("candidateUid");
+    CS_hlpRemoveAppProperty("guestuid");
+}
+
+/* 0x133b44 size 472: the original removes only those that are set */
+static void hubRemoveAllUID(void)
+{
+    CS_hlpRemoveAppProperty("candidateUid");
+    CS_hlpRemoveAppProperty("guestuid");
+    CS_hlpRemoveAppProperty("Hub2uniqueUserId");
+    CS_hlpRemoveAppProperty("Hub2uniqueDeviceId");
+    CS_hlpRemoveAppProperty("Hub2sessionKey");
+    CS_hlpRemoveAppProperty("userHubID");
+}
+
+/* 0x1336ac size 304 */
+static void hubCallbackUserInfo(const char *szJson, void *pUser)
+{
+    const int64_t nErrorCode = hubJsonErrorCode(szJson);
+    char szValue[128];
+
+    (void)pUser;
+    if (nErrorCode == HUB_ERROR_LOGIN_CHOICE)
+        return;
+    if (nErrorCode != 0) {
+        hubSetResponseError(szJson, nErrorCode);
+        return;
+    }
+    hubJsonGet(szJson, "id", szValue, sizeof szValue);
+    CS_hlpSetAppProperty("userHubID", szValue);
+    hubJsonGet(szJson, "email", szValue, sizeof szValue);
+    CS_hlpSetAppProperty("email", szValue);
+}
 
 /* 0x131c48 size 448 */
 static void hubCallbackAuth(const char *szJson, void *pUser)
 {
-    (void)szJson;
+    const int64_t nErrorCode = hubJsonErrorCode(szJson);
+    char szValue[256];
+
     (void)pUser;
-    INOTIA_TODO("hubCallbackAuth");
+    if (nErrorCode == HUB_ERROR_LOGIN_CHOICE) {
+        PushMainThreadEvent(PopupHiveLoginChoice, NULL);
+        return;
+    }
+    if (nErrorCode != 0) {
+        C2S_HubHandleError();
+        return;
+    }
+    hubJsonGet(szJson, "uid", szValue, sizeof szValue);
+    CS_hlpSetAppProperty("Hub2uniqueUserId", szValue);
+    hubJsonGet(szJson, "did", szValue, sizeof szValue);
+    CS_hlpSetAppProperty("Hub2uniqueDeviceId", szValue);
+    hubJsonGet(szJson, "sessionkey", szValue, sizeof szValue);
+    CS_hlpSetAppProperty("Hub2sessionKey", szValue);
+    CS_hubAsyncRequest("user/me", NULL, hubCallbackUserInfo, NULL);
+    _isAuthUser = 1;
+    _isRegisteredDevice = 1;
+    _updatedLocalData = 0;
+    HubSave_ProcessLogin();
+    if (STATE_nState != STATE_GAME)
+        HttpConnectPage(HTTP_PAGE_VERSION, NULL);
 }
 
-/* 0x131a88 size 304 */
+/* 0x131a88 size 304: only the account withdrawal is of interest */
 static void hubCallbackDialog(const char *szJson, void *pUser)
 {
-    (void)szJson;
+    char szUserOut[8];
+
     (void)pUser;
-    INOTIA_TODO("hubCallbackDialog");
+    if (hubJsonErrorCode(szJson) != HUB_ERROR_WITHDRAWAL)
+        return;
+    hubJsonGet(szJson, "user_out", szUserOut, sizeof szUserOut);
+    if (strcmp(szUserOut, "true") != 0) {
+        C2S_HubHandleError();
+        PushMainThreadEvent(PopupDeleteAccountFailed, NULL);
+        return;
+    }
+    SAVE_FileDelete();
+    hubRemoveAllUID();
+    _isAuthUser = 0;
+    _updatedLocalData = 0;
+    _isGuestUserLogined = 0;
+    HubSave_LoadKey();
+    PushMainThreadEvent(PopupDeleteAccountSuccess, NULL);
 }
 
 /* 0x13267c size 388 */
 static void hubCallbackGuestAcquire(const char *szJson, void *pUser)
 {
-    (void)szJson;
+    const int64_t nErrorCode = hubJsonErrorCode(szJson);
+    char szUser[HUB_PROPERTY_SIZE];
+
     (void)pUser;
-    INOTIA_TODO("hubCallbackGuestAcquire");
+    if (nErrorCode != 0) {
+        hubSetResponseError(szJson, nErrorCode);
+        return;
+    }
+    hubJsonGet(szJson, "uid", szUser, sizeof szUser);
+    CS_hlpSetAppProperty("candidateUid", szUser);
+    _updatedLocalData = 0;
+    _isAuthUser = 1;
+    if (szUser[0] != '\0')
+        bNeedTransition = 1;
+    /* PORT: then Network_Connect(6) tells the game server; there is none. */
 }
 
 /* 0x13188c size 484 */
 static void hubCallbackRegisteredDevice(const char *szJson, void *pUser)
 {
-    (void)szJson;
+    const int64_t nErrorCode = hubJsonErrorCode(szJson);
+    char szUser[HUB_PROPERTY_SIZE] = { 0 };
+    char szRegistered[8];
+
     (void)pUser;
-    INOTIA_TODO("hubCallbackRegisteredDevice");
+    if (nErrorCode != 0) {
+        CloseActivity();
+        hubSetResponseError(szJson, nErrorCode);
+        nStateFirstLogin = HUB_LOGIN_FAILED;
+        return;
+    }
+    hubJsonGet(szJson, "is_registered", szRegistered, sizeof szRegistered);
+    if (CS_hlpGetAppProperty("Hub2uniqueUserId", szUser, sizeof szUser, NULL) == 0 &&
+        strcmp(szRegistered, "true") == 0) {
+        _isAuthUser = 1;
+        _isRegisteredDevice = 1;
+        _updatedLocalData = 0;
+        hubRemoveGuestUID();
+        onHubAuth();
+    } else {
+        _isAuthUser = 0;
+        _isRegisteredDevice = 0;
+    }
+    _isCheckedDevice = 1;
 }
 
 /* 0x132b98 size 344 */
 static void hubCallbackMigration(const char *szJson, void *pUser)
 {
-    (void)szJson;
+    char szValue[HUB_PROPERTY_SIZE];
+    int nStatus;
+
     (void)pUser;
-    INOTIA_TODO("hubCallbackMigration");
+    if (hubJsonErrorCode(szJson) != 0)
+        return;
+    hubJsonGet(szJson, "migration_status", szValue, sizeof szValue);
+    nStatus = atoi(szValue);
+    if (nStatus == 0 || nStatus == 2) {
+        bNeedMigration = 0;
+    } else if (nStatus == 1 || nStatus == 3) {
+        hubJsonGet(szJson, "hubv1_guest_uid", szValue, sizeof szValue);
+        CS_hlpSetAppProperty("hubv1_guest_uid", szValue);
+        hubJsonGet(szJson, "hubv2_guest_uid", szValue, sizeof szValue);
+        CS_hlpSetAppProperty("hubv2_guest_uid", szValue);
+        hubJsonGet(szJson, "did", szValue, sizeof szValue);
+        CS_hlpSetAppProperty("Hub2uniqueDeviceId", szValue);
+        bNeedMigration = 1;
+    }
+    /* PORT: with bNeedMigration set, Network_Connect(0x44) follows; there is no
+     * game server. */
+}
+
+/* 0x131e18 size 336 */
+static void hubCallbackLogout(const char *szJson, void *pUser)
+{
+    const int64_t nErrorCode = hubJsonErrorCode(szJson);
+
+    (void)pUser;
+    if (nErrorCode != 0) {
+        _isAuthUser = 0;
+        hubSetResponseError(szJson, nErrorCode);
+        return;
+    }
+    /* PORT: the original deletes the save files here because they are in the
+     * cloud. The PC build has no cloud copy and only one local user, so the
+     * files and the user id stay. */
+    CS_hlpRemoveAppProperty("Hub2sessionKey");
+    PushMainThreadEvent(PopupLogout, NULL);
 }
 
 /* 0x133d28 size 4: empty */
@@ -259,6 +557,26 @@ void onHubAuth(void)
 {
     if (CS_hubAuth(hubCallbackAuth, NULL) != 0)
         C2S_HubHandleError();
+}
+
+/* 0x131e08 size 16 */
+void onHubLogout(void)
+{
+    CS_hubLogout(hubCallbackLogout, NULL);
+}
+
+/* 0x22b1d8 size 576: a request to the game's web server.
+ * PORT: there is no server. The version check and the slot comparison are
+ * skipped without a word, so that playing offline is not interrupted by an
+ * error box each time; the data backup pages give the original's error. */
+void HttpConnectPage(int64_t nPage, void *pParam)
+{
+    (void)pParam;
+    OpenActivity();
+    if (nPage != HTTP_PAGE_VERSION && nPage != HTTP_PAGE_SLOT)
+        PushMainThreadEvent(nPage >= HTTP_PAGE_SAVE_1 && nPage <= HTTP_PAGE_SAVE_4
+                                ? PopupSaveFileError : PopupNetError, NULL);
+    CloseActivity();
 }
 
 /* 0x131bb8 size 72 */

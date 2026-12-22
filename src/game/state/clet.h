@@ -30,6 +30,12 @@ extern int64_t g_nGlobalCoolTimeCount; /* 0x305fe0: frames of play time */
 extern EVENT_PARAM g_Pointer;          /* 0x2ea950: last pointer position, UI pixels */
 extern void (*callback)(void *pParam); /* 0x2ea930: run once by the next frame */
 
+typedef struct MAINTHREADDATA {
+    const char *pData;
+    int32_t     nSize;
+} MAINTHREADDATA;
+void PushMainThreadEvent(void (*fpEvent)(void *pParam), const MAINTHREADDATA *pData);
+
 /* cs_kernel.c */
 extern CS_Timer g_MainTimer;
 extern CS_Timer g_StartTimer;
