@@ -141,8 +141,8 @@ Header, version 1 (8 bytes), with the same fields but `u8 width`, `u8 height`. A
 +0 u8 flags, +1 u8 w, +2 u8 h, +3 s16 ox, +5 s16 oy, +7 u8 ncolors-1
 ```
 
-`SPR_Create` in this binary only parses version 2, so these two packs are probably legacy or loaded by code we have
-not found yet. assetx picks the header version whose layout matches the entry length exactly. That check is
+`SPR_Create` in this binary only parses version 2, so these two packs are leftovers: the title screen is drawn from the
+`UI_TITLEMAIN_0*.png` atlases instead. assetx picks the header version whose layout matches the entry length exactly. That check is
 unambiguous for all 8,541 sprites.
 
 Flags:
@@ -172,7 +172,9 @@ pixels:           height rows of ceil(width*bpp/8) bytes (rows are byte-aligned)
 +11 u8[3] colour 1 stored as B,G,R, +14 u8[3] colour 2 stored as B,G,R
 ```
 
-These are solid rectangles and lines in the UI (`i_ui_gamemenu`: 112 entries; `i_effect2`: 1).
+These are solid rectangles and lines in the UI (`i_ui_gamemenu`: 112 entries; `i_effect2`: 1), drawn by `FIG_Draw`:
+type 1 is a line from (0,0) to (w,h) in colour 1, type 2 a rectangle filled with colour 2 with a one-pixel frame in
+colour 1 (no frame if they are equal). Other types draw nothing.
 
 ### 3.4 Palette (`SNAPAL_Create`)
 
@@ -193,30 +195,48 @@ A costume is a set of interchangeable sprite id lists, for example equipment var
 
 ```
 u8 nparts; repeat nparts (11 bytes) {
-  u8  flags        (flip and draw-mode bits, not yet decoded)
-  u8  b            loader stores b*10 as u16 (rotation in 10-degree units?)
-  u8  c            loader stores c*10 (scale %, normally 10 -> 100%)
-  u8  d            (alpha %, normally 100)
+  u8  flags        bit 0 = costume slot, bit 6 = mirror horizontally, bit 7 = mirror vertically
+  u8  rotate       in 10 degree units, clockwise about the sprite's origin
+  u8  scale        in 10 % units (10 = 100 %; 0 also means 100 %)
+  u8  alpha        opacity in percent
   u16 sprite_id    global index
-  s16 x, s16 y     offset
-  u8  extra        (palette / filter index?)
+  s16 x, s16 y     position of the sprite's origin
+  u8  filter       blend filter bits, see below
 }
 ```
+
+Parts are drawn in file order (`SNASYS_DrawFrame*`, `FRAMELAYER_Draw*`). A sprite is mirrored first, then scaled, then
+rotated. When the whole frame is drawn mirrored, `x` changes sign, bit 6 flips and the angle becomes 360 - angle.
+
+- **Costume slot** (bit 0): `sprite_id` is not a sprite. Its high byte is a costume of the pack (relative to the first
+  one), its low byte the index in the sprite list of that costume's current part (`SNASYS_GetSpriteIDFromCostume`).
+  `CHAR_*` keeps the part and palette of each slot; `SNASYS_DrawFrameAsSprite` puts one given sprite in every
+  slot (damage digits); the other functions skip the slot.
+- **Scale**: `SNAFRAME_Create` stores `scale * 10` in a byte, so file values above 25 wrap (26 becomes 4 %).
+  `FRAMELAYER_Draw`, used for characters that face their normal way, ignores the scale.
+- **Filter** (`SNASYS_ApplyFrameFilter`): bit 1 = multiply, bit 2 = add, bit 3 = screen, bit 4 = hard light, bit 5 =
+  colour dodge, bit 6 = overlay. Bits 0 and 7 are ignored.
 
 ### 3.7 Animation (`SNAANI_Create`)
 
 ```
-u8 nkeys; repeat nkeys (8 bytes) { u8 flags; u8 t; u16 frame_id (global); s16 x; s16 y }
+u8 nkeys; repeat nkeys (8 bytes) { u8 flags; u8 alpha; u16 frame_id (global); s16 x; s16 y }
 ```
 
-`t` is usually 100. It could be a per-key alpha or a duration; this is unverified.
+Every key is shown for one game frame; a longer pose repeats its key. `alpha` is the opacity of the whole frame in
+percent. `flags` bit 6 mirrors the frame, but only the `CHAR_*` drawing code reads it. Bit 7 also occurs in the data
+(40 keys) and no reader is known.
 
 ### 3.8 Mani (`MANI_Create`): multi-track layouts, used by the UI pack
 
 ```
 u8 ntracks; repeat ntracks { u8 nkeys; repeat nkeys (11 bytes) {
-  u8 a; u16 b; u8 c (100); u8 d (10); u16 id; s16 x; s16 y } }
+  u8 a (0); u16 b (0); u8 alpha (100); u8 d (10); u16 id; s16 x; s16 y } }
 ```
+
+The original calls the tracks "scenes" and the keys "layers". `SNASYS_DrawMani` draws all layers of one scene in
+order: an `id` below the pack's sprite count is a sprite or FIG, anything else a frame drawn at `alpha`. `a`, `b` and
+`d` are never read and are 0, 0 and 10 in all 268 layers (`d` is probably a scale like that of frames).
 
 ### 3.9 List (category 5)
 
@@ -320,15 +340,15 @@ In a cell, byte 0 is unused (possibly a width). Bytes 1–10 are rows, with bit 
 ## 9. PNG and Ogg
 
 The PNGs are standard 8-bit RGBA, mostly 512×512 and 1024×1024 HD UI atlases and portraits. The sub-image rectangles
-are not inside the PNGs and are probably defined in code or game.dat; this is open. Sounds are Ogg Vorbis, and the
+are tables in `libgame.so`, one per atlas (`IMGSYS_GetLoc`; in the port `src/game/draw/imgsys_tables.inc`), with the
+source rectangle and a draw origin. The nine `item_*` atlases have no table there; their users compute the position. Sounds are Ogg Vorbis, and the
 BGM and SE ids map to file names through `SOUNDBGMBASE`/`SOUNDSE*` tables (open).
 
 ## 10. Open questions
 
-- The consumer of the version-1 sprite header (`i_effect`, `i_title`), and whether `i_effect` is used at all.
-- Exact semantics of the frame, animation and mani fields (flags, b/c/d/t), the list category and FIG types.
-- Which palette applies to external-palette sprites: tiles use `MAPPALETTE_*` (per map); for monster and player
-  sprites, check `SPR_AssignPalette` callers. assetx previews these sprites with the first pack palette that has
+- Whether anything reads the list category, and bit 7 of the animation key flags.
+- Which palette applies to external-palette sprites: tiles use `MAPPALETTE_*` (per map); character sprites get one per
+  costume slot from the `CHAR` record (+0x3e0), whose source in game.dat is still open. assetx previews these sprites with the first pack palette that has
   enough colours, so their colours can be wrong.
 - Mapping of the 100 game.dat tables to the `*BASE` globals and their record layouts.
 - Event opcodes, text colour codes, map attribute bits and link fields.

@@ -240,6 +240,31 @@ if(BUILD_TESTING)
     add_test(NAME sgl_draw COMMAND test_sgl_draw --data ${CMAKE_CURRENT_BINARY_DIR}/no-data)
   endif()
   set_tests_properties(sgl_draw PROPERTIES SKIP_RETURN_CODE 77)
+
+  # Sprites, animations and the title screen (src/game/draw) on the original,
+  # wrapped data. Compares sprites with their decoded PNGs when given both.
+  set(INOTIA_TEST_RAW_DATA "/tmp/work/assets_raw" CACHE PATH "assetx --raw output for drawing tests")
+  add_executable(test_draw tests/test_draw.c)
+  target_include_directories(test_draw PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/cs ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
+  target_link_libraries(test_draw PRIVATE inotia_game)
+  if(TARGET SDL2::SDL2main)
+    target_link_libraries(test_draw PRIVATE SDL2::SDL2main)
+  endif()
+  if(MINGW)
+    target_link_options(test_draw PRIVATE -static -static-libgcc -static-libstdc++)
+  endif()
+  inotia_target_flags(test_draw)
+  add_test(NAME draw COMMAND test_draw --data ${INOTIA_TEST_RAW_DATA}
+           --save ${CMAKE_CURRENT_BINARY_DIR}/test_draw_save
+           --frames 3 --screenshot ${CMAKE_CURRENT_BINARY_DIR}/draw.png)
+  add_test(NAME draw_title COMMAND test_draw --data ${INOTIA_TEST_RAW_DATA}
+           --save ${CMAKE_CURRENT_BINARY_DIR}/test_draw_title_save
+           --frames 30 --screenshot ${CMAKE_CURRENT_BINARY_DIR}/draw_title.png)
+  set_tests_properties(draw draw_title PROPERTIES SKIP_RETURN_CODE 77)
+  set_tests_properties(draw_title PROPERTIES ENVIRONMENT "INOTIA_TEST_SCENE=title")
+  if(INOTIA_TEST_DATA)
+    set_tests_properties(draw PROPERTIES ENVIRONMENT "INOTIA_TEST_SPLIT=${INOTIA_TEST_DATA}/split")
+  endif()
 endif()
 
 # ---------------------------------------------------------------------------
