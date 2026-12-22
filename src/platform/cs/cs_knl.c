@@ -1,6 +1,6 @@
 /* cs_knl.c - CS_knl* kernel services: time, timers, memory, printk, system
- * properties, locks, sensors. The pieces that call into game C++ classes
- * (ApplicationVersion, ResourceManager, crypto) are in cs_game_glue.cpp. */
+ * properties, locks, sensors, application version, read-only resources and
+ * the (Protection-only) crypto entry points. */
 #include "cs_internal.h"
 
 #include <SDL.h>
@@ -220,3 +220,149 @@ intptr_t CS_knlLockRelease(void *lock)
     if (!lock) return CS_E_ERROR;
     return SDL_UnlockMutex((SDL_mutex *)lock) == 0 ? 0 : CS_E_ERROR;
 }
+
+/* ---- application version (ApplicationVersion, 4 slots) --------------------
+ * InitializeApp created theApplicationVersion with slot 0 = 0x3000003 (the
+ * wrapper version 3.0.3); nativeStart stores the app version in slot 1. A
+ * version is major << 24 | minor << 16 | patch. */
+static uint64_t g_appVersion[4] = { 0x3000003, 0, 0, 0 };
+
+/* 0x0022e1d4 size 24 */
+intptr_t CS_knlGetVersion(int which)
+{
+    return (unsigned)which < 4 ? (intptr_t)g_appVersion[which] : 0;
+}
+
+/* 0x0022e1ec size 68 */
+intptr_t CS_knlSetVersion(int which, uint32_t version)
+{
+    if (which == 0 || (unsigned)which >= 4) return CS_E_INVALID;
+    g_appVersion[which] = version;
+    return 0;
+}
+
+/* 0x0022e230 size 108 */
+intptr_t CS_knlGetVersionString(int which, char *out, intptr_t out_size)
+{
+    uint64_t v;
+    if (out == NULL || out_size < 15) return CS_E_INVALID;
+    v = (uint64_t)CS_knlGetVersion(which);
+    if (v == 0) return CS_E_ERROR;
+    return CS_knlSprintk(out, "%ld.%ld.%ld", (long)(v >> 24 & 0xff), (long)(v >> 16 & 0xff),
+                         (long)(v & 0xffff));
+}
+
+/* 0x0022e29c size 316: "major.minor.patch" */
+intptr_t CS_knlSetVersionString(int which, const char *version)
+{
+    int major, minor, patch;
+    if (version == NULL || sscanf(version, "%d.%d.%d", &major, &minor, &patch) != 3 || which == 0)
+        return CS_E_INVALID;
+    return CS_knlSetVersion(which, (uint32_t)major << 24 | (uint32_t)(minor & 0xff) << 16 |
+                                   (uint32_t)(patch & 0xffff));
+}
+
+/* ---- crypto ------------------------------------------------------------------
+ * CS_knlEncryptData[Ex]/DecryptData[Ex]/GetPrivateData wrap the wrapper's
+ * EncryptDataV2 (AES with an embedded key schedule). Their only caller is
+ * Protection (saving Com2usProtection.sav), which the PC build leaves out
+ * (docs/platform-layer.md B7), so they report "not supported". */
+static intptr_t crypto_unavailable(const char *name)
+{
+    static int logged;
+    if (!logged) { logged = 1; plat_log_warn(TAG, "%s: wrapper crypto is not part of the PC build", name); }
+    return CS_E_NOTSUP;
+}
+
+/* 0x0022e3d8 size 8 */
+intptr_t CS_knlEncryptData(void *out, intptr_t out_size, const void *in, intptr_t in_size,
+                           const void *key, intptr_t key_size, intptr_t mode)
+{
+    return CS_knlEncryptDataEx(out, out_size, in, in_size, key, key_size, mode);
+}
+
+/* 0x0022e3e0 size 264 */
+intptr_t CS_knlEncryptDataEx(void *out, intptr_t out_size, const void *in, intptr_t in_size,
+                             const void *key, intptr_t key_size, intptr_t mode)
+{
+    (void)out; (void)out_size; (void)mode;
+    if (in == NULL || in_size <= 0 || key == NULL || key_size <= 0) return CS_E_INVALID;
+    return crypto_unavailable("CS_knlEncryptDataEx");
+}
+
+/* 0x0022e4e8 size 8 */
+intptr_t CS_knlDecryptData(void *out, intptr_t out_size, const void *in, intptr_t in_size,
+                           const void *key, intptr_t key_size, intptr_t mode)
+{
+    return CS_knlDecryptDataEx(out, out_size, in, in_size, key, key_size, mode);
+}
+
+intptr_t CS_knlDecryptDataEx(void *out, intptr_t out_size, const void *in, intptr_t in_size,
+                             const void *key, intptr_t key_size, intptr_t mode)
+{
+    (void)out; (void)out_size; (void)mode;
+    if (in == NULL || in_size <= 0 || key == NULL || key_size <= 0) return CS_E_INVALID;
+    return crypto_unavailable("CS_knlDecryptDataEx");
+}
+
+/* 0x0022e604 size 92 */
+intptr_t CS_knlGetPrivateData(const void *in, void *a, intptr_t a_size, void *b, intptr_t b_size)
+{
+    if (in == NULL || a == NULL || a_size <= 0 || b == NULL || b_size <= 0) return CS_E_INVALID;
+    return crypto_unavailable("CS_knlGetPrivateData");
+}
+
+/* 0x0022e660 size 36: crypto error -> CS error (table at 0x000b4e58). */
+intptr_t CS_knlGetErrorFromCryptoError(intptr_t err)
+{
+    (void)err;
+    return CS_E_ERROR;
+}
+
+/* ---- read-only resources ------------------------------------------------------
+ * The original registered each name with ResourceManager (an index over the
+ * APK assets, decompressing "package" entries with PackageDecoder) and read
+ * it through MMappedFile. The PC data dir holds the extracted assets, so an
+ * id is 1 + an index into the list of names asked for, and the bytes come
+ * from cs_asset_read_all (same lookup order as CResource). */
+#define RES_MAX 2048
+static char *g_resName[RES_MAX];
+static int g_resCount;
+
+/* 0x002698e4 size 124 */
+intptr_t CS_knlGetResourceID(const char *name, uintptr_t *size_out)
+{
+    size_t size = 0;
+    void *data;
+    int i;
+
+    if (name == NULL || size_out == NULL) return CS_E_NOENT;
+    data = cs_asset_read_all(name, &size);
+    if (data == NULL) return CS_E_NOENT;
+    free(data);
+    *size_out = size;
+    for (i = 0; i < g_resCount; i++)
+        if (strcmp(g_resName[i], name) == 0) return i + 1;
+    if (g_resCount == RES_MAX) return CS_E_NOENT;
+    g_resName[g_resCount] = (char *)malloc(strlen(name) + 1);
+    if (g_resName[g_resCount] == NULL) return CS_E_NOENT;
+    strcpy(g_resName[g_resCount], name);
+    return ++g_resCount;
+}
+
+/* 0x00269960 size 304: copies the first buf_size bytes of the resource. */
+intptr_t CS_knlGetResource(intptr_t id, unsigned char *buf, intptr_t buf_size)
+{
+    size_t size = 0;
+    unsigned char *data;
+
+    if (id < 1 || id > g_resCount || buf == NULL || buf_size < 1) return CS_E_SHORTBUF;
+    data = (unsigned char *)cs_asset_read_all(g_resName[id - 1], &size);
+    if (data == NULL) return CS_E_SHORTBUF;
+    memcpy(buf, data, size < (size_t)buf_size ? size : (size_t)buf_size);
+    free(data);
+    return 0;
+}
+
+/* 0x00269ab4 size 4 */
+void CS_knlFreeResource(intptr_t id) { (void)id; }

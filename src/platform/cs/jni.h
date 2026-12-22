@@ -196,8 +196,8 @@ void cs_audio_pause_all(int paused);
 
 /* ---- text input overlay (CTextInput) -------------------------------------- */
 typedef void (*juicTextInputCB)(intptr_t id, intptr_t event, void *param);
-intptr_t juicCreateTextInput(intptr_t *id_out, juicTextInputCB cb, void *param, intptr_t x, intptr_t y,
-                             intptr_t w, intptr_t h, intptr_t text_type);
+intptr_t juicCreateTextInput(intptr_t *id_out, intptr_t x, intptr_t y, intptr_t w, intptr_t h,
+                             intptr_t text_type, juicTextInputCB cb, void *param);
 intptr_t juicDestroyTextInput(intptr_t id);
 intptr_t juicTextInputRequestReturnEventForcedly(intptr_t id);
 intptr_t juicSetTextInputPropertyText(intptr_t id, const char *utf8);
@@ -235,11 +235,12 @@ intptr_t juicGetTextInputPropertyKeyboardAlwaysShow(intptr_t id, intptr_t *out);
 intptr_t juicGetTextInputPropertyTextType(intptr_t id, intptr_t *out);
 /* CUserInput: one-shot modal text entry */
 typedef void (*jUserInputCB)(const char *utf8, intptr_t len);
-void jCreateUserInput(int type, jUserInputCB cb);
-void jCreateUserInputEx(int type, jUserInputCB cb, const char *initial);
+void jCreateUserInput(jUserInputCB cb, int type);
+void jCreateUserInputEx(jUserInputCB cb, int type, const char *initial);
 void jDestroyUserInput(void);
-/* PC: route SDL text/key events to an active text input; returns 1 if consumed. */
-int  cs_textinput_handle_event(const void *sdl_event);
+/* PC: route a text/key event (a plat_input_event) to an active text entry;
+ * returns 1 if it was consumed and must not reach the game. */
+int  cs_textinput_handle_event(const void *plat_event);
 
 /* ---- HTTP (CHttpManager; offline: every request fails) -------------------- */
 intptr_t jnetHttpOpenEx(const char *url);

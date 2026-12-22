@@ -256,38 +256,47 @@ intptr_t CS_netHttpSetProperty(intptr_t h, intptr_t key, intptr_t value);
 intptr_t CS_netHttpGetProperty(intptr_t h, intptr_t key, intptr_t *out, uintptr_t out_size);
 
 /* ---- text input / UI controls -------------------------------------------- */
+/* CTextInput events: 0 focus gained, 1 focus lost, 3 return key. */
+enum { CS_TEXTINPUT_FOCUS_IN = 0, CS_TEXTINPUT_FOCUS_OUT = 1, CS_TEXTINPUT_RETURN = 3 };
 typedef void (*CS_TextInputCB)(intptr_t id, intptr_t event, void *param);
 typedef void (*CS_UserInputCB)(const char *utf8, intptr_t len);
-intptr_t CS_uicCreateTextInput(CS_TextInputCB cb, void *param);
+intptr_t CS_uicCreateTextInput(intptr_t *id_out, intptr_t x, intptr_t y, intptr_t w, intptr_t h,
+                               intptr_t text_type, CS_TextInputCB cb, void *param);
 intptr_t CS_uicDestroyTextInput(intptr_t id);
+/* value is the property itself for integer properties, a pointer otherwise
+ * (text, frame int32[4], placeholder). */
 intptr_t CS_uicSetTextInputProperty(intptr_t id, int prop, intptr_t value);
 intptr_t CS_uicGetTextInputProperty(intptr_t id, int prop, void *out, uintptr_t out_size);
 intptr_t CS_uicTextInputRequestReturnEventForcedly(intptr_t id);
+/* The WIPI component API below is all empty in libgame.so (returns 0); the
+ * game's TEXTINPUTSYSTEM draws its own soft keyboard on top of it. */
 intptr_t CS_uicCreateApplicationContext(void);
 intptr_t CS_uicGetClass(void);
 intptr_t CS_uicCreate(void);
-void     CS_uicDestroy(void);
+void     CS_uicDestroy(intptr_t component);
 void     CS_uicPaint(void);
-intptr_t CS_uicHandleEvent(void);
+intptr_t CS_uicHandleEvent(intptr_t component, intptr_t type, intptr_t p1, intptr_t p2);
 void     CS_uicConfigure(void);
-void     CS_uicSetEnable(void);
+void     CS_uicSetEnable(intptr_t component, intptr_t enable);
 intptr_t CS_uicSetCallback(void);
 intptr_t CS_uicSetTimeMask(void);
 void     CS_uicSetTime(void);
 void     CS_uicSetTimeLong(void);
+/* out = { sec, min, hour, day, month, year } of CS_knlCurrentTime(). */
 void     CS_uicGetTime(intptr_t unused, int out[6]);
-intptr_t CS_uicInsertText(void);
-void     CS_uicDeleteText(void);
-intptr_t CS_uicSetMaxTextSize(void);
-intptr_t CS_uicGetTextSize(void);
-intptr_t CS_uicGetText(void);
-intptr_t CS_uicCreateUserInput(int type, CS_UserInputCB cb);
-intptr_t CS_uicCreateUserInputEx(int type, const char *initial, intptr_t len, CS_UserInputCB cb);
-intptr_t CS_uicDestroyUserInput(void);
-intptr_t CS_imSetCurrentMode(void);
+intptr_t CS_uicInsertText(intptr_t component, intptr_t pos, const char *text, intptr_t len);
+void     CS_uicDeleteText(intptr_t component, intptr_t from, intptr_t to);
+intptr_t CS_uicSetMaxTextSize(intptr_t component, intptr_t size);
+intptr_t CS_uicGetTextSize(intptr_t component);
+intptr_t CS_uicGetText(intptr_t component, intptr_t pos, char *out, intptr_t out_size);
+/* CUserInput: a one-shot modal text entry; cb gets the UTF-8 result. */
+void     CS_uicCreateUserInput(CS_UserInputCB cb, int type);
+void     CS_uicCreateUserInputEx(CS_UserInputCB cb, int type, const char *initial);
+void     CS_uicDestroyUserInput(void);
+intptr_t CS_imSetCurrentMode(intptr_t mode);
 intptr_t CS_imHandleInput(void);
 intptr_t CS_imGetSurpportModeCount(void);
-const int *CS_imGetSupportedModes(void);
+const char *const *CS_imGetSupportedModes(void);
 
 /* ---- helpers -------------------------------------------------------------- */
 intptr_t CS_hlpGetAppProperty(const char *key, char *out, intptr_t out_size, const char *def);
