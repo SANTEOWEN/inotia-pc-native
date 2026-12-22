@@ -1077,10 +1077,6 @@ void CHAR_OpenTreasureBox(CHAR *pChar, struct MAPFEATURE *pBox)
 }
 #endif
 
-#ifndef INOTIA_HAVE_GAMEINFO_nActiveSlot
-uint8_t GAMEINFO_nActiveSlot;
-#endif
-
 #ifndef INOTIA_HAVE_EVTSYSTEM_nObjectType
 int16_t EVTSYSTEM_nObjectType;
 #endif
@@ -1097,36 +1093,12 @@ int EVTSYSTEM_nState;
 CHAR *EVTSYSTEM_pFocusChar;
 #endif
 
-#ifndef INOTIA_HAVE_QUESTSYSTEM_pState
-uint8_t *QUESTSYSTEM_pState;
-#endif
-
-#ifndef INOTIA_HAVE_UIPlayPorting_bDrawFlag
-unsigned char UIPlayPorting_bDrawFlag;
-#endif
-
 #ifndef INOTIA_HAVE_SCROLLTEXT_Target
 SCROLLTEXT SCROLLTEXT_Target;
 #endif
 
-#ifndef INOTIA_HAVE_t_barricadecheck
-uint8_t t_barricadecheck;
-#endif
-
-#ifndef INOTIA_HAVE_t_barricadesaveinfo
-uint8_t t_barricadesaveinfo;
-#endif
-
 #ifndef INOTIA_HAVE_t_levelupsaveinfo
 uint8_t t_levelupsaveinfo;
-#endif
-
-#ifndef INOTIA_HAVE_tutorialdraw
-uint8_t tutorialdraw;
-#endif
-
-#ifndef INOTIA_HAVE_tutorialstate
-int64_t tutorialstate;
 #endif
 
 #ifndef INOTIA_HAVE_ITEMSYSTEM_CreateItem
@@ -1317,16 +1289,6 @@ int ITEM_GetEquipLevel(const ITEM *pItem)
 }
 #endif
 
-#ifndef INOTIA_HAVE_ITEM_IsRealBroken
-/* 0x001b79ac size 180 */
-int ITEM_IsRealBroken(const ITEM *pItem)
-{
-    (void)pItem;
-    INOTIA_TODO("ITEM_IsRealBroken");
-    return 0;
-}
-#endif
-
 #ifndef INOTIA_HAVE_ITEM_IsRealEquip
 /* 0x001b78f8 size 180 */
 int ITEM_IsRealEquip(const ITEM *pItem)
@@ -1430,16 +1392,6 @@ int MONSYSTEM_GetMoney(CHAR *pChar)
 {
     (void)pChar;
     INOTIA_TODO("MONSYSTEM_GetMoney");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_GENSYSTEM_Add
-/* 0x001b35dc size 348 */
-int GENSYSTEM_Add(int nType, int nMonster, int x, int y, int nInterval)
-{
-    (void)nType; (void)nMonster; (void)x; (void)y; (void)nInterval;
-    INOTIA_TODO("GENSYSTEM_Add");
     return 0;
 }
 #endif

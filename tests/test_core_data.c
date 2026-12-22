@@ -27,6 +27,7 @@
 #include "platform/core_os.h"
 #include "platform/vfs.h"
 #include "test_platform.h"
+#include "test_char_systems.h"
 
 static int s_nFailed;
 
@@ -208,6 +209,10 @@ static void test_map(void)
     CHECK(RES_MoveToFileEx("i_tile.dat", 1));
     CHECK(RES_MoveToFileEx("i_mapfeature.dat", 1));
 
+    test_create_char_systems();
+    CHECK(SNASYS_Create()); /* characters look up their animations */
+    for (i = 0; i < SNASYS_PACK_MAX; i++)
+        SNASYS_CreateGroup(i);
     MAP_Load(1, 1);
     printf("m1.dat: %d x %d cells, %d tiles, %u links, %d link areas\n", MAP_nW, MAP_nH,
            MAP_nTileCount, MAPSYSTEM_nLinkCount, MAP_GetMapLinkAreaCount());

@@ -152,8 +152,8 @@ const uint8_t *MAP_LoadLayer(int nX, int nY, const uint8_t *p)
                     if (pChar != NULL) {
                         pChar->nX = (int16_t)(x * MAP_CELL_PX | 8);
                         pChar->nY = (int16_t)(y * MAP_CELL_PX | 8);
+                        CHAR_SetDirection(pChar, nFlag == 0 ? DIR_LEFT : DIR_RIGHT);
                     }
-                    CHAR_SetDirection(pChar, nFlag == 0 ? 1 : 3);
                 }
                 break;
             case MAP_OBJ_MONSTER:

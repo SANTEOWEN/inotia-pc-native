@@ -33,6 +33,7 @@
 #include "game/sys/color.h"
 #include "game/sys/memorytext.h"
 #include "platform/vfs.h"
+#include "test_char_systems.h"
 #include "test_platform.h"
 
 #include <stdio.h>
@@ -380,7 +381,7 @@ static void InitMap(void)
     MAPPALETTE_Initialize();
     CHECK(MAPPALETTE_CreateGroup());
     OBJVIEWPOOL_Create();
-    EFFECTSYSTEM_Create();
+    test_create_char_systems();
     EFFECTSYSTEM_initialize();
     SNASYS_CreateGroup(7);
     SNASYS_CreateGroup(9);
