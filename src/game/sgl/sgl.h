@@ -469,6 +469,14 @@ int  SGL_GetScreenWidth(void);
 int  SGL_GetScreenHeight(void);
 int  SGL_GetDeviceWidth(void);
 int  SGL_GetDeviceHeight(void);
+/* Layout helpers for the 960x640 UI area on a wider or taller screen */
+int   GetResolutionWidth(void);
+int   GetResolutionHeight(void);
+int   CalcResolutionWidth(void);
+int   CalcResolutionHeight(void);
+float GetScalevalue(void);
+int   GetScalePlusW(void);
+int   GetScalePlusH(void);
 void SGL_SetLetterboxBarWhite(int white);
 int  SGL_WorldToUiPosX(int x);
 int  SGL_WorldToUiPosY(int y);
@@ -590,6 +598,7 @@ void SGL_GetTextSizeInRect(int *font, const char *text, int encoding, int width,
 } /* extern "C" */
 
 /* Exported with C++ linkage in the original */
+void resolutioninit();
 void SGL_InitState();
 SGL_Context *SGL_CreateContext();
 void SGL_SetContextAlpha(void *context, int alpha);
