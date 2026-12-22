@@ -10,6 +10,7 @@
 
 int16_t STATE_nState;
 int16_t STATE_nPrevState;
+int GAMESTATE_nState; /* 0x306020: written by GAMESTATE_* and the main menu */
 static int STATE_nNextEnterState = -1; /* 0x2d72d8 */
 
 void (*STATE_fpEnter)(void);

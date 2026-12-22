@@ -38,6 +38,7 @@ extern int g_nPauseResumeFlag;
 void DelegateCall_startClet(void);
 
 void StartCletProcess(CS_Timer *pTimer, void *pParam);
+void paintClet(void);
 void MainProcess(CS_Timer *pTimer, void *pParam);
 void handleCletEventImpl(int nType, intptr_t nParam1, intptr_t nParam2);
 void handleCletEventOriginal2Device(int nType, unsigned nParam1, int nParam2);

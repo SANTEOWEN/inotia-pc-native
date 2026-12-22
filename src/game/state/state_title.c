@@ -46,7 +46,7 @@ void STATE_EnterTitle(void)
     InputLayer_Create();
     s_pTitleGroup = UI_CreateGroupBaseControl(InputLayer_GetMenu(), 0, 0, 960, 640);
     s_pTitleButton = ControlButton_Create(s_pTitleGroup, Title_ButtonExe);
-    ControlObject_SetControlEventCallType(s_pTitleButton, CONTROLEVENT_CALL_RELEASED);
+    ControlObject_SetControlEventCallType(s_pTitleButton, CONTROL_CALL_ON_RELEASE);
     ControlObject_SetRect(s_pTitleButton, 0, 0, 960, 640);
 
     s_nSceneCount = SNASYS_GetMani(TITLE_PACK, TITLE_MANI)->nScenes;
@@ -125,5 +125,5 @@ void STATE_ProcessTitle(void)
 void STATE_PressKeyTitle(int nKey)
 {
     (void)nKey;
-    ControlObject_GetControlProc(s_pTitleButton)(s_pTitleButton, 1, 0, 0);
+    ControlObject_GetControlProc(s_pTitleButton)(s_pTitleButton, CONTROL_EVENT_PRESS, NULL, NULL);
 }

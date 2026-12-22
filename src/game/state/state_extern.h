@@ -12,9 +12,10 @@
 #include "game/sgl/grpx.h"
 #include "platform/cs/cs_extern.h"
 
-#if __has_include("game/ui/container.h")
-#include "game/ui/container.h"
-#define STATE_HAVE_UIRECT
+#if __has_include("game/ui/touch.h")
+#include "game/ui/control.h"
+#include "game/ui/touch.h"
+#define STATE_HAVE_CONTROL
 #endif
 #if __has_include("game/draw/imgsys.h")
 #include "game/draw/imgsys.h"
@@ -57,67 +58,80 @@ void DrawTitle_Title(void);
 #endif
 
 /* ---- controls (src/game/ui) --------------------------------------------------- */
-#ifndef STATE_HAVE_UIRECT
+#ifndef STATE_HAVE_CONTROL
+/* The same declarations as control.h and touch.h, as far as they are used here. */
 typedef struct UIRECT {
     int64_t nX;
     int64_t nY;
     int64_t nW;
     int64_t nH;
 } UIRECT;
-#endif
+
+typedef struct TOUCHPOINT {
+    int64_t nX;
+    int64_t nY;
+    int64_t nZ;
+} TOUCHPOINT;
 
 typedef struct ControlObject ControlObject;
-typedef int64_t (*CONTROLBUTTON_EXEPROC)(ControlObject *pButton);
-typedef int64_t (*CONTROLOBJECT_PROC)(ControlObject *pControl, int64_t nEvent, intptr_t nParam1,
-                                      intptr_t nParam2);
+typedef int64_t (*CONTROL_EXECUTEPROC)(ControlObject *pControl);
+typedef int64_t (*CONTROL_CONTROLPROC)(ControlObject *pControl, int64_t nEvent,
+                                       const TOUCHPOINT *pPoint, void *pParam);
+
+enum {
+    CONTROL_EVENT_PRESS = 1
+};
 
 /* ControlObject_SetControlEventCallType: when the button's function runs */
 enum {
-    CONTROLEVENT_CALL_PRESSED = 0x100,
-    CONTROLEVENT_CALL_RELEASED = 0x200
+    CONTROL_CALL_ON_PRESS = 0x100,
+    CONTROL_CALL_ON_RELEASE = 0x200
 };
 
-/* CONTROLBUTTON_DATA.nState */
+/* CONTROLBUTTON.nState */
 enum {
+    CONTROLBUTTON_NORMAL = 0,
     CONTROLBUTTON_PRESSED = 1, /* also: selected with the keys */
     CONTROLBUTTON_RELEASED = 2
 };
 
 /* What ControlObject_GetData returns for a button (0x78 bytes) */
-typedef struct CONTROLBUTTON_DATA {
+typedef struct CONTROLBUTTON {
     uint8_t unk_0[0x20];
-    CONTROLBUTTON_EXEPROC fpExe; /* +0x20 */
+    CONTROL_EXECUTEPROC fpExecute; /* +0x20 */
     uint8_t unk_28[0x40];
-    uint8_t nState;              /* +0x68 */
-    uint8_t bOn;                 /* +0x69 */
+    uint8_t nState;                /* +0x68 */
+    uint8_t bOn;                   /* +0x69 */
     uint8_t unk_6a[0xe];
-} CONTROLBUTTON_DATA;
+} CONTROLBUTTON;
 
 /* These two return a struct (in x8 in the original). SetRect: the old one. */
-UIRECT ControlObject_GetAbsoluteRect(ControlObject *pControl);
-UIRECT ControlObject_SetRect(ControlObject *pControl, int64_t x, int64_t y, int64_t w, int64_t h);
-void  *ControlObject_GetData(ControlObject *pControl);
-void   ControlObject_SetAnchor(ControlObject *pControl, int nAnchor);
-int    ControlObject_SetControlEventCallType(ControlObject *pControl, int nType);
-CONTROLOBJECT_PROC ControlObject_GetControlProc(ControlObject *pControl);
-int64_t ControlObject_EventProc(ControlObject *pControl, int64_t nEvent, intptr_t nParam1,
-                                intptr_t nParam2);
-ControlObject *ControlButton_Create(ControlObject *pParent, CONTROLBUTTON_EXEPROC fpExe);
+UIRECT  ControlObject_GetAbsoluteRect(const ControlObject *pControl);
+UIRECT  ControlObject_SetRect(ControlObject *pControl, int64_t x, int64_t y, int64_t w, int64_t h);
+void   *ControlObject_GetData(const ControlObject *pControl);
+int64_t ControlObject_SetAnchor(ControlObject *pControl, int64_t nAnchor);
+int     ControlObject_SetControlEventCallType(ControlObject *pControl, int nCallType);
+CONTROL_CONTROLPROC ControlObject_GetControlProc(const ControlObject *pControl);
+int64_t ControlObject_EventProc(ControlObject *pControl, int64_t nInput, const void *pParam,
+                                void *pParam2);
+ControlObject *ControlButton_Create(ControlObject *pParent, CONTROL_EXECUTEPROC fpExecute);
 
-/* Name invented: GetData with the button's type */
-static inline CONTROLBUTTON_DATA *ControlButton_GetData(ControlObject *pButton)
-{
-    return (CONTROLBUTTON_DATA *)ControlObject_GetData(pButton);
-}
-
-void InputLayer_Create(void);
+ControlObject *InputLayer_Create(void);
 ControlObject *InputLayer_GetRoot(void);
 ControlObject *InputLayer_GetMenu(void);
-void InputLayer_ClearSafeInsets(void);
-void InputLayer_RelayoutForScreenSize(int nOldW, int nOldH, int nNewW, int nNewH);
-void TouchHandle_DeleteControl(ControlObject *pControl);
-int  TouchHandle_Event(ControlObject *pRoot, int64_t nEvent, intptr_t nParam1, intptr_t nParam2);
-unsigned char TouchInfo_IsSupport(void);
+void    InputLayer_ClearSafeInsets(void);
+void    InputLayer_RelayoutForScreenSize(int64_t nOldW, int64_t nOldH, int64_t nNewW,
+                                         int64_t nNewH);
+void    TouchHandle_DeleteControl(ControlObject *pControl);
+int64_t TouchHandle_Event(ControlObject *pRoot, int64_t nInput, const void *pParam, void *pParam2);
+int     TouchInfo_IsSupport(void);
+#endif
+
+/* Name invented: GetData with the button's type */
+static inline CONTROLBUTTON *ControlButton_GetData(ControlObject *pButton)
+{
+    return (CONTROLBUTTON *)ControlObject_GetData(pButton);
+}
 
 /* Buttons linked for key navigation (UI_BUTTON_GRAPH_*) */
 typedef struct UI_BUTTON_NODE {

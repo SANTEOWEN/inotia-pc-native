@@ -107,7 +107,7 @@ void DrawTitle_Title(void)
 #endif
 
 #ifndef INOTIA_HAVE_ControlObject_GetAbsoluteRect
-UIRECT ControlObject_GetAbsoluteRect(ControlObject *pControl)
+UIRECT ControlObject_GetAbsoluteRect(const ControlObject *pControl)
 {
     (void)pControl;
     INOTIA_TODO("ControlObject_GetAbsoluteRect");
@@ -125,9 +125,9 @@ UIRECT ControlObject_SetRect(ControlObject *pControl, int64_t x, int64_t y, int6
 #endif
 
 #ifndef INOTIA_HAVE_ControlObject_GetData
-void *ControlObject_GetData(ControlObject *pControl)
+void *ControlObject_GetData(const ControlObject *pControl)
 {
-    static CONTROLBUTTON_DATA s_data; /* callers write to it */
+    static CONTROLBUTTON s_data; /* callers write to it */
 
     (void)pControl;
     INOTIA_TODO("ControlObject_GetData");
@@ -136,54 +136,63 @@ void *ControlObject_GetData(ControlObject *pControl)
 #endif
 
 #ifndef INOTIA_HAVE_ControlObject_SetAnchor
-void ControlObject_SetAnchor(ControlObject *pControl, int nAnchor)
+int64_t ControlObject_SetAnchor(ControlObject *pControl, int64_t nAnchor)
 {
     (void)pControl; (void)nAnchor;
     INOTIA_TODO("ControlObject_SetAnchor");
+    return 0;
 }
 #endif
 
 #ifndef INOTIA_HAVE_ControlObject_SetControlEventCallType
-int ControlObject_SetControlEventCallType(ControlObject *pControl, int nType)
+int ControlObject_SetControlEventCallType(ControlObject *pControl, int nCallType)
 {
-    (void)pControl; (void)nType;
+    (void)pControl; (void)nCallType;
     INOTIA_TODO("ControlObject_SetControlEventCallType");
     return 0;
 }
 #endif
 
 #ifndef INOTIA_HAVE_ControlObject_GetControlProc
-CONTROLOBJECT_PROC ControlObject_GetControlProc(ControlObject *pControl)
+static int64_t ControlObject_NoControlProc(ControlObject *pControl, int64_t nEvent,
+                                           const TOUCHPOINT *pPoint, void *pParam)
+{
+    (void)pControl; (void)nEvent; (void)pPoint; (void)pParam;
+    return 0;
+}
+
+CONTROL_CONTROLPROC ControlObject_GetControlProc(const ControlObject *pControl)
 {
     (void)pControl;
     INOTIA_TODO("ControlObject_GetControlProc");
-    return ControlObject_EventProc;
+    return ControlObject_NoControlProc;
 }
 #endif
 
 #ifndef INOTIA_HAVE_ControlObject_EventProc
-int64_t ControlObject_EventProc(ControlObject *pControl, int64_t nEvent, intptr_t nParam1,
-    intptr_t nParam2)
+int64_t ControlObject_EventProc(ControlObject *pControl, int64_t nInput, const void *pParam,
+                                void *pParam2)
 {
-    (void)pControl; (void)nEvent; (void)nParam1; (void)nParam2;
+    (void)pControl; (void)nInput; (void)pParam; (void)pParam2;
     INOTIA_TODO("ControlObject_EventProc");
     return 0;
 }
 #endif
 
 #ifndef INOTIA_HAVE_ControlButton_Create
-ControlObject *ControlButton_Create(ControlObject *pParent, CONTROLBUTTON_EXEPROC fpExe)
+ControlObject *ControlButton_Create(ControlObject *pParent, CONTROL_EXECUTEPROC fpExecute)
 {
-    (void)pParent; (void)fpExe;
+    (void)pParent; (void)fpExecute;
     INOTIA_TODO("ControlButton_Create");
     return NULL;
 }
 #endif
 
 #ifndef INOTIA_HAVE_InputLayer_Create
-void InputLayer_Create(void)
+ControlObject *InputLayer_Create(void)
 {
     INOTIA_TODO("InputLayer_Create");
+    return NULL;
 }
 #endif
 
@@ -211,7 +220,8 @@ void InputLayer_ClearSafeInsets(void)
 #endif
 
 #ifndef INOTIA_HAVE_InputLayer_RelayoutForScreenSize
-void InputLayer_RelayoutForScreenSize(int nOldW, int nOldH, int nNewW, int nNewH)
+void InputLayer_RelayoutForScreenSize(int64_t nOldW, int64_t nOldH, int64_t nNewW,
+                                      int64_t nNewH)
 {
     (void)nOldW; (void)nOldH; (void)nNewW; (void)nNewH;
     INOTIA_TODO("InputLayer_RelayoutForScreenSize");
@@ -227,16 +237,16 @@ void TouchHandle_DeleteControl(ControlObject *pControl)
 #endif
 
 #ifndef INOTIA_HAVE_TouchHandle_Event
-int TouchHandle_Event(ControlObject *pRoot, int64_t nEvent, intptr_t nParam1, intptr_t nParam2)
+int64_t TouchHandle_Event(ControlObject *pRoot, int64_t nInput, const void *pParam, void *pParam2)
 {
-    (void)pRoot; (void)nEvent; (void)nParam1; (void)nParam2;
+    (void)pRoot; (void)nInput; (void)pParam; (void)pParam2;
     INOTIA_TODO("TouchHandle_Event");
     return 0;
 }
 #endif
 
 #ifndef INOTIA_HAVE_TouchInfo_IsSupport
-unsigned char TouchInfo_IsSupport(void)
+int TouchInfo_IsSupport(void)
 {
     INOTIA_TODO("TouchInfo_IsSupport");
     return 0;
@@ -747,8 +757,4 @@ void STATE_ResumeGame(void)
 {
     INOTIA_TODO("STATE_ResumeGame");
 }
-#endif
-
-#ifndef INOTIA_HAVE_GAMESTATE_nState
-int GAMESTATE_nState;
 #endif

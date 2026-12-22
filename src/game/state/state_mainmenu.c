@@ -170,13 +170,13 @@ static void STATE_OnExitSelectButtonNodeChangeMainMenu(UI_BUTTON_NODE *pNode)
 
 /* ---- enter and exit ---------------------------------------------------------------- */
 
-static ControlObject *MainMenu_CreateButton(CONTROLBUTTON_EXEPROC fpExe, int64_t x, int64_t y,
+static ControlObject *MainMenu_CreateButton(CONTROL_EXECUTEPROC fpExe, int64_t x, int64_t y,
                                             int64_t w, int64_t h)
 {
     ControlObject *pButton = ControlButton_Create(s_pGroup, fpExe);
 
     ControlObject_SetRect(pButton, x, y, w, h);
-    ControlObject_SetControlEventCallType(pButton, CONTROLEVENT_CALL_RELEASED);
+    ControlObject_SetControlEventCallType(pButton, CONTROL_CALL_ON_RELEASE);
     return pButton;
 }
 

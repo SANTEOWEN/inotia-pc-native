@@ -169,6 +169,11 @@ static void Clet_ShowAgeMessage(int nAgeRange)
                         1, 0, Clet_ExitCallback, 0);
 }
 
+/* 0x17fff0 size 4: empty in the original too; MainProcess draws the frame */
+void paintClet(void)
+{
+}
+
 /* 0x17f170 size 540: one frame; re-arms its timer so that frames start
  * APPINFO_nTimer ms apart */
 void MainProcess(CS_Timer *pTimer, void *pParam)
@@ -336,9 +341,9 @@ void handleCletEventImpl(int nType, intptr_t nParam1, intptr_t nParam2)
             break;
         if (UIPopupMsg_bOn)
             UIPopupMsg_Event(nType, nParam, (int)nParam2);
-        else if (!TouchHandle_Event(InputLayer_GetRoot(), nType, nParam, 0) &&
+        else if (!TouchHandle_Event(InputLayer_GetRoot(), nType, (const void *)nParam, NULL) &&
                  nType == EVENT_POINTER_MOVE)
-            ControlObject_EventProc(InputLayer_GetRoot(), nType, nParam, 0);
+            ControlObject_EventProc(InputLayer_GetRoot(), nType, (const void *)nParam, NULL);
         break;
     case EVENT_PAUSE:
         ProcessPause(&g_nPauseResumeFlag);
