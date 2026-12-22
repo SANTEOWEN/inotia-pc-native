@@ -397,7 +397,7 @@ typedef struct ACTDATABASE_Record {
     uint8_t nActTransmitCount;           /* +9 projectiles emitted */
     uint8_t nIcon;                       /* +10 skill icon index */
     uint8_t nFlags;                      /* +11 bit4: screen shake */
-    uint8_t unk_12;                      /* +12 read by ACTTRANS_ProcessAction, CHAR_ProcessAction */
+    uint8_t unk_12;                      /* +12 vibration strength, 0 none */
     uint16_t nManaExpr;                  /* +13 mana cost formula */
     uint16_t nCoolTime;                  /* +15 cool time */
     uint16_t nActUnitStart;              /* +17 first ACTUNITBASE row */
@@ -429,13 +429,13 @@ typedef struct ACTUNITBASE_Record {
 /* table 30: projectile (act transmit), 10 bytes (30 records in v1.4.2) */
 typedef struct ACTTRANSMITBASE_Record {
     int8_t nMoveType;                    /* +0 movement type switch */
-    uint8_t nFlags;                      /* +1 bit0 checked in ACTTRANSSYSTEM_Draw */
+    uint8_t nFlags;                      /* +1 ACTTRANSMIT_FLAG_* (acttrans.h) */
     int16_t nEffectID;                   /* +2 EFFECTINFOBASE id drawn */
-    uint8_t nSpeed;                      /* +4 copied to the projectile */
+    uint8_t nSpeed;                      /* +4 frame at which it acts, not a speed (ACTTRANS.nHitFrame) */
     int16_t nHitEffect;                  /* +5 effect on hit, -1 none */
     uint8_t unk_7;                       /* +7 0..11 */
     int8_t nAddID;                       /* +8 ACTTRANSMIT_ADDBASE id, -1 none */
-    int8_t nCountMode;                   /* +9 read by ACTTRANSSYSTEM_Make */
+    int8_t nCountMode;                   /* +9 copies, each with the next ADD row; below 2: one */
 } ACTTRANSMITBASE_Record;
 
 /* table 31: buff, 12 bytes (93 records in v1.4.2) */

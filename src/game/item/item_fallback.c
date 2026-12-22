@@ -120,19 +120,63 @@ int MERCENARYGROUPSKILLSYSTEM_CheckCondition(int nSkill, int nParam)
 }
 #endif
 
-#ifndef INOTIA_HAVE_ACTTRANSSYSTEM_Create
-/* 0x180c50 size 380 */
-void ACTTRANSSYSTEM_Create(void)
+#ifndef INOTIA_HAVE_MAP_SetShake
+/* 0x1c5b90 size 100 */
+void MAP_SetShake(int nType)
 {
-    INOTIA_TODO("ACTTRANSSYSTEM_Create");
+    (void)nType;
+    INOTIA_TODO("MAP_SetShake");
 }
 #endif
 
-#ifndef INOTIA_HAVE_ACTTRANSSYSTEM_Destroy
-/* 0x180dcc size 60 */
-void ACTTRANSSYSTEM_Destroy(void)
+#ifndef INOTIA_HAVE_VIBRATION_Play
+/* 0x1edbc8 size 80 */
+void VIBRATION_Play(int nStrength)
 {
-    INOTIA_TODO("ACTTRANSSYSTEM_Destroy");
+    (void)nStrength;
+    INOTIA_TODO("VIBRATION_Play");
+}
+#endif
+
+#ifndef INOTIA_HAVE_CHARBOSS_AddEffectHolyBless
+/* 0x1a46c8 size 4: empty in the original */
+void CHARBOSS_AddEffectHolyBless(struct ACTTRANS *pTrans)
+{
+    (void)pTrans;
+}
+#endif
+
+#ifndef INOTIA_HAVE_CHAR_ProcessActionDirectByActTrans
+/* 0x19a444 size 1680 */
+int CHAR_ProcessActionDirectByActTrans(struct ACTTRANS *pTrans)
+{
+    (void)pTrans;
+    INOTIA_TODO("CHAR_ProcessActionDirectByActTrans");
+    return 0;
+}
+#endif
+
+#ifndef INOTIA_HAVE_INSTANTEFFECT_IsEmpty
+/* 0x1b4b94 size 24: true while nothing can add one */
+int INSTANTEFFECT_IsEmpty(void)
+{
+    return 1;
+}
+#endif
+
+#ifndef INOTIA_HAVE_INSTANTEFFECT_ProcessAndDraw
+/* 0x1b4bac size 244 */
+int INSTANTEFFECT_ProcessAndDraw(void)
+{
+    INOTIA_TODO("INSTANTEFFECT_ProcessAndDraw");
+    return 0;
+}
+#endif
+
+#ifndef INOTIA_HAVE_INSTANTEFFECT_Destroy
+/* 0x1b53e4 size 84: no pool yet */
+void INSTANTEFFECT_Destroy(void)
+{
 }
 #endif
 

@@ -483,7 +483,7 @@ Action / skill. 192 records × 32 bytes.
 | 9 | u8 | `nActTransmitCount` | high | projectiles emitted (ACTTRANSSYSTEM_Make loop) |
 | 10 | u8 | `nIcon` | high | skill icon index (UISkill_SkillDrawIcon, UIShortcutMenu_Draw) |
 | 11 | u8 | `nFlags` | high | bit4: screen shake (MAP_SetShake); other bits read by CHAR_Act_* |
-| 12 | u8 | `unk_12` | medium | read by ACTTRANS_ProcessAction, CHAR_ProcessAction |
+| 12 | u8 | `unk_12` | medium | vibration strength, 0 none (ACTTRANS_ProcessAction, CHAR_ProcessAction) |
 | 13 | u16 | `nManaExpr` | high | mana cost formula (memorytext_e) (ACT_GetMana) |
 | 15 | u16 | `nCoolTime` | high | cool time (CHAR_GetActionCoolTime, CHAR_SetActionNextTime) |
 | 17 | u16 | `nActUnitStart` | high | first ACTUNITBASE row (ACTSYSTEM_FindBuffID) |
@@ -521,13 +521,13 @@ Projectile (act transmit). 30 records × 10 bytes.
 | off | type | field | conf | evidence / meaning |
 |---:|---|---|---|---|
 | 0 | s8 | `nMoveType` | high | movement type switch (ACTTRANSSYSTEM_Make) |
-| 1 | u8 | `nFlags` | high | bit0 checked in ACTTRANSSYSTEM_Draw |
+| 1 | u8 | `nFlags` | high | 1: nEffectID is a sprite of pack 7, 2: turned to the destination, 4: screen filter (ACTTRANSSYSTEM_Draw) |
 | 2 | s16 | `nEffectID` | high | EFFECTINFOBASE id drawn (ACTTRANSSYSTEM_Make) |
-| 4 | u8 | `nSpeed` | medium | copied to the projectile (+0x51d) (ACTTRANSSYSTEM_Make) |
+| 4 | u8 | `nSpeed` | medium | frame at which it acts, not a speed (ACTTRANS_ProcessEffect) |
 | 5 | s16 | `nHitEffect` | medium | effect on hit, -1 none (ACTTRANS_ProcessAction) |
 | 7 | u8 | `unk_7` | low | 0..11 |
 | 8 | s8 | `nAddID` | high | ACTTRANSMIT_ADDBASE id, -1 none (ACTTRANS_ProcessTrace) |
-| 9 | s8 | `nCountMode` | medium | read by ACTTRANSSYSTEM_Make |
+| 9 | s8 | `nCountMode` | high | copies, each with the next ADD row; below 2: one (ACTTRANSSYSTEM_Make) |
 
 ## 31 BUFFDATABASE
 

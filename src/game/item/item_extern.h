@@ -29,8 +29,14 @@ void  PLAYER_UpdateShortcut(int nItemID);
 void QUESTSYSTEM_OnEvent(int nEvent, int nID, int nCount); /* 0 = got an item */
 int  NPCSYSTEM_GetFuncID(int nNPCID); /* NPCFUNCBASE row, negative none */
 int  MERCENARYGROUPSKILLSYSTEM_CheckCondition(int nSkill, int nParam);
-void ACTTRANSSYSTEM_Create(void);
-void ACTTRANSSYSTEM_Destroy(void);
+void MAP_SetShake(int nType);
+void VIBRATION_Play(int nStrength);
+struct ACTTRANS;
+int  CHAR_ProcessActionDirectByActTrans(struct ACTTRANS *pTrans);
+void CHARBOSS_AddEffectHolyBless(struct ACTTRANS *pTrans); /* does nothing */
+int  INSTANTEFFECT_IsEmpty(void);
+int  INSTANTEFFECT_ProcessAndDraw(void);
+void INSTANTEFFECT_Destroy(void);
 void UnlockAchievement(const char *szID);
 void MONEY_DrawPorting(int64_t nMoney, int x, int y, int nAlign, int nFont, int bUnit, int nParam,
                        int nColor);

@@ -15,7 +15,9 @@
 #include "game/core/mem.h"
 #include "game/core/snasys.h"
 #include "game/draw/imgsys.h"
+#include "game/draw/effect.h"
 #include "game/item/act.h"
+#include "game/item/acttrans.h"
 #include "game/item/buff.h"
 #include "game/item/item.h"
 #include "game/item/item_extern.h"
@@ -829,6 +831,125 @@ static void test_buff_act(void)
     ACTSYSTEM_Destroy();
 }
 
+/* ---- projectiles ------------------------------------------------------------------------ */
+static int used_trans(void)
+{
+    int i, n = 0;
+
+    for (i = 0; i < ACTTRANSSYSTEM_POOL_SIZE; i++)
+        n += ACTTRANSSYSTEM_nUsedInfo >> i & 1;
+    return n;
+}
+
+static void test_acttrans(void)
+{
+    /* dx, dy, angle of an animation, sprite step and quarter turn */
+    static const int16_t anTurn[][5] = {
+        { 100, 0, 0, 0, 270 },    { -100, 0, 180, 0, 90 },   { 0, 100, 90, 0, 0 },
+        { 0, -100, 270, 0, 180 }, { 100, 40, 23, 3, 0 },     { 100, 100, 45, 2, 0 },
+        { 40, 100, 68, 1, 0 },    { -100, 40, 157, 1, 90 },  { -40, 100, 112, 3, 90 },
+        { -100, -40, 203, 3, 180 }, { -40, -100, 248, 1, 180 }, { 100, -40, 337, 1, 270 },
+        { 100, -100, 315, 2, 270 }, { 40, -100, 292, 3, 270 }
+    };
+    static CHAR sTarget;
+    ACTTRANS sTrans = { 0 };
+    int anMoves[4] = { 0 };
+    int nActs = 0, nMost = 0, nLongest = 0;
+    int i, j, nDir;
+
+    for (i = 0; i < (int)(sizeof(anTurn) / sizeof(anTurn[0])); i++) {
+        ACTTRANSSYSTEM_SetRotate(&sTrans, anTurn[i][0], anTurn[i][1]);
+        CHECK(sTrans.nAngle == anTurn[i][2]);
+        CHECK(ACTTRANSSYSTEM_GetSpriteOffset(&sTrans, anTurn[i][0], anTurn[i][1]) == anTurn[i][3]);
+        CHECK(sTrans.nAngle == anTurn[i][4]);
+    }
+
+    EFFECTSYSTEM_Create();
+    ACTTRANSSYSTEM_Create();
+    for (i = 0; i < ACTTRANSSYSTEM_POOL_SIZE; i++)
+        CHECK(ACTTRANSSYSTEM_Allocate() == i);
+    CHECK(ACTTRANSSYSTEM_Allocate() == -1);
+    ACTTRANSSYSTEM_Free(31);
+    CHECK(ACTTRANSSYSTEM_Allocate() == 31);
+    ACTTRANSSYSTEM_RemoveAll();
+    CHECK(used_trans() == 0);
+
+    sTarget.nType = 1;
+    s_sHero.nX = 300;
+    s_sHero.nY = 300;
+    ACTTRANSSYSTEM_nTargetCount = 1;
+    ACTTRANSSYSTEM_pTarget[0] = &sTarget;
+    for (i = 0; i < ACTDATABASE_nRecordCount; i++) {
+        const ACTDATABASE_Record *pAct = ACTDATABASE_GET(i);
+
+        if (pAct->nActTransmit < 0 || pAct->nActTransmitCount == 0) {
+            CHECK(ACTTRANSSYSTEM_Make(&s_sHero, &sTarget, i, 1) == NULL);
+            continue;
+        }
+        nActs++;
+        for (nDir = 0; nDir < 4; nDir++) {
+            const ACTTRANSMITBASE_Record *pTransmit = ACTTRANSMITBASE_GET(pAct->nActTransmit);
+            ACTTRANS *pTrans;
+            int nFrames = 0;
+
+            s_sHero.nDirection = (uint8_t)nDir;
+            sTarget.nX = (int16_t)(s_sHero.nX + (nDir == 1 ? -130 : nDir == 3 ? 130 : 37));
+            sTarget.nY = (int16_t)(s_sHero.nY + (nDir == 0 ? 110 : nDir == 2 ? -110 : -29));
+            ACTTRANSSYSTEM_nCoordX[0] = sTarget.nX;
+            ACTTRANSSYSTEM_nCoordY[0] = sTarget.nY;
+            pTrans = ACTTRANSSYSTEM_Make(&s_sHero, &sTarget, i, 3);
+            CHECK(pTrans != NULL);
+            if (pTrans == NULL)
+                continue;
+            CHECK(pTrans == &ACTTRANSSYSTEM_pPool[0] && pTrans->nActID == i && pTrans->nActLevel == 3);
+            CHECK(pTrans->nEffectID == pTransmit->nEffectID && pTrans->nMoveType == pTransmit->nMoveType);
+            CHECK(used_trans() >= pAct->nActTransmitCount);
+            anMoves[pTrans->nMoveType]++;
+            if (used_trans() > nMost)
+                nMost = used_trans();
+            while (ACTTRANSSYSTEM_nUsedInfo != 0 && nFrames < 500) {
+                int bDone[ACTTRANSSYSTEM_POOL_SIZE] = { 0 };
+
+                for (j = 0; j < ACTTRANSSYSTEM_POOL_SIZE; j++)
+                    bDone[j] = !(ACTTRANSSYSTEM_nUsedInfo >> j & 1) ||
+                               ACTTRANSSYSTEM_pPool[j].nState == ACTTRANS_STATE_DONE;
+                ACTTRANSSYSTEM_Draw();
+                ACTTRANSSYSTEM_Process();
+                EFFECTSYSTEM_Process();
+                nFrames++;
+                /* whoever moved ends exactly on its destination */
+                for (j = 0; j < ACTTRANSSYSTEM_POOL_SIZE; j++) {
+                    const ACTTRANS *p = &ACTTRANSSYSTEM_pPool[j];
+
+                    if (!bDone[j] && p->nMoveType != ACTTRANS_MOVE_EFFECT)
+                        CHECK(ACTTRANSSYSTEM_nUsedInfo >> j & 1);
+                    if (!bDone[j] && p->nMoveType != ACTTRANS_MOVE_EFFECT &&
+                        p->nState == ACTTRANS_STATE_DONE)
+                        CHECK(p->nX == p->nDestX && p->nY == p->nDestY);
+                }
+            }
+            if (nFrames > nLongest)
+                nLongest = nFrames;
+            CHECK(ACTTRANSSYSTEM_nUsedInfo == 0);
+            ACTTRANSSYSTEM_RemoveAll();
+            EFFECTSYSTEM_RemoveAll();
+        }
+        /* without a target nothing stays behind for the kinds that need one */
+        if (ACTTRANSMITBASE_GET(pAct->nActTransmit)->nMoveType < ACTTRANS_MOVE_POSITION) {
+            ACTTRANSSYSTEM_Make(&s_sHero, NULL, i, 1);
+            CHECK(ACTTRANSSYSTEM_nUsedInfo == 0);
+        }
+        ACTTRANSSYSTEM_RemoveAll();
+    }
+    printf("projectiles: %d acts (%d effect, %d trace, %d position, %d target list), up to %d at once, "
+           "longest %d frames\n", nActs, anMoves[0] / 4, anMoves[1] / 4, anMoves[2] / 4, anMoves[3] / 4,
+           nMost, nLongest);
+    CHECK(nActs > 0);
+    ACTTRANSSYSTEM_nTargetCount = 0;
+    ACTTRANSSYSTEM_Destroy();
+    EFFECTSYSTEM_Destroy();
+}
+
 /* ---- the window: descriptions need a font; frame 1 on shows icons and a box -------------- */
 static ITEM *s_apShown[4];
 
@@ -881,6 +1002,7 @@ static int Test_Init(void *user)
     CHECK_POOLS_FULL();
     test_mix();
     test_buff_act();
+    test_acttrans();
 
     for (i = 0; i < 4; i++) {
         s_apShown[i] = ITEMSYSTEM_CreatePerfectItem(

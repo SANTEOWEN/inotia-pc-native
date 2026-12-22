@@ -5,7 +5,7 @@
 #include <string.h>
 
 #include "game/core/mem.h"
-#include "game/item/item_extern.h"
+#include "game/item/acttrans.h"
 #include "game/sys/cal.h"
 
 #define ACTUNIT_BUFF 2 /* ACTUNITBASE_Record.nType */
