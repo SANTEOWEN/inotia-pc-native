@@ -1,0 +1,397 @@
+/* test_char.c - characters (src/game/char) on the original tables and maps.
+ *
+ *   test_char --data RAW_DIR --save DIR --frames 60 --screenshot out.png
+ *
+ * RAW_DIR is the output of "assetx --raw". Makes a hero of every class and
+ * compares his values with the formulas evaluated by hand, lets him walk into
+ * walls and along paths on a real map, fights a monster, then draws the
+ * heroes on the map. Exits 77 (skipped) when RAW_DIR has no packs. */
+#include "game/char/act.h"
+#include "game/char/char.h"
+#include "game/char/char_util.h"
+#include "game/char/charsystem.h"
+#include "game/char/player.h"
+#include "game/core/appinfo.h"
+#include "game/core/exceldata.h"
+#include "game/core/filepack.h"
+#include "game/core/map.h"
+#include "game/core/mem.h"
+#include "game/core/res.h"
+#include "game/core/snasys.h"
+#include "game/core/util.h"
+#include "game/data/tables.h"
+#include "game/draw/effect.h"
+#include "game/draw/map_draw.h"
+#include "game/draw/mappalette.h"
+#include "game/draw/objviewpool.h"
+#include "game/item/item.h"
+#include "game/sgl/grp.h"
+#include "game/sgl/grpx.h"
+#include "game/sgl/sgl.h"
+#include "game/state/clet.h"
+#include "game/sys/color.h"
+#include "game/sys/key.h"
+#include "game/sys/math.h"
+#include "game/sys/memorytext.h"
+#include "platform/platform.h"
+#include "test_char_systems.h"
+#include "test_platform.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+extern int GAMESTATE_nState;
+
+static int   s_nFailed;
+static CHAR *s_apHero[CHAR_CLASS_COUNT];
+static int   s_nMap = 20;
+static int   s_nX, s_nY; /* where the tests start */
+static int   s_nFrame;
+
+#define CHECK(cond)                                                                      \
+    do {                                                                                 \
+        if (!(cond)) {                                                                   \
+            fprintf(stderr, "%s:%d: CHECK failed: %s\n", __FILE__, __LINE__, #cond);     \
+            s_nFailed++;                                                                 \
+        }                                                                                \
+    } while (0)
+#define CHECK_EQ(value, expected)                                                        \
+    do {                                                                                 \
+        int v_ = (int)(value);                                                           \
+        int e_ = (int)(expected);                                                        \
+        if (v_ != e_) {                                                                  \
+            fprintf(stderr, "%s:%d: %s is %d, expected %d\n", __FILE__, __LINE__, #value, v_, e_); \
+            s_nFailed++;                                                                 \
+        }                                                                                \
+    } while (0)
+
+static void InitGame(void)
+{
+    int i;
+
+    MEM_Create();
+    SGL_grpInitialize(NULL, NULL, NULL);
+    CHECK(GRP_Initialize());
+    COLOR_Initialize();
+    CHECK(EXCELDATA_Create());
+    MEMORYTEXT_Create_E("memorytext_e.dat");
+    CHECK(FILEPACK_Create());
+    for (i = 0; i < FILEPACK_nCount; i++)
+        CHECK(FILEPACK_Install(i));
+    FILEPACK_CreateComplete();
+    CHECK(FILEPACK_Load());
+    CHECK(SNASYS_Create());
+    for (i = 0; i < FILEPACK_nCount; i++)
+        SNASYS_CreateGroup(i);
+    CHECK(RES_MoveToFileEx("i_tile.dat", 1));
+    CHECK(RES_MoveToFileEx("i_mapfeature.dat", 1));
+    MAPPALETTE_Initialize();
+    CHECK(MAPPALETTE_CreateGroup());
+    OBJVIEWPOOL_Create();
+    test_create_char_systems();
+    MAPITEMSYSTEM_Create();
+    PARTY_Initialize();
+    PLAYER_Initialize();
+    EFFECTSYSTEM_initialize();
+    APPINFO_SetDefaultEnv();
+    APPINFO_SetShadow(1);
+    GAMESTATE_nState = 0;
+}
+
+/* Level 1, from CHARCLASSBASE, STATUSBASE and the EXPRESSBASE formulas worked
+ * out by hand; the weapon is the class's first equipment. */
+static const struct {
+    int aStat[CHAR_STAT_COUNT]; /* STR DEX VIT INT MEN */
+    int nStartAct, nWeapon, nDefaultAttack;
+    int nMaxHP;       /* 640 + 72 * level + 80 * VIT */
+    int nDamage;      /* weapon + STR * a / 1000 + DEX / 2, a by weapon class */
+    int nMagicDamage; /* weapon + INT + MEN; the warlock's: weapon + 6/10 of each */
+    int nHit;         /* 4 * DEX + 4 * MEN */
+    int nDefense;     /* VIT + shield 12 */
+} s_aExpected[CHAR_CLASS_COUNT] = {
+    { { 13, 9, 12, 9, 5 }, 20, 463, 5, 1672, 23, 23, 56, 24 },
+    { { 9, 15, 11, 7, 5 }, 35, 462, 5, 1592, 16, 17, 80, 11 },
+    { { 5, 7, 9, 15, 11 }, 50, 470, 10, 1432, 12, 24, 72, 9 },
+    { { 11, 7, 9, 9, 15 }, 80, 465, 5, 1432, 17, 32, 88, -1 }, /* 30 in the game; not worked out */
+    { { 7, 15, 10, 5, 11 }, 96, 471, 8, 1512, 19, 25, 104, 10 },
+    { { 13, 11, 12, 5, 6 }, 65, 466, 5, 1672, 25, 21, 68, 12 },
+};
+
+static void MakeHeroes(void)
+{
+    for (int i = 0; i < CHAR_CLASS_COUNT; i++) {
+        CHAR *p = CHARSYSTEM_Produce(CHAR_TYPE_PLAYER, i);
+
+        CHECK(p != NULL);
+        if (p == NULL)
+            continue;
+        s_apHero[i] = p;
+        for (int k = 0; k < CHAR_STAT_COUNT; k++)
+            CHECK_EQ(CHAR_GetStat(p, k), s_aExpected[i].aStat[k]);
+        CHECK(CHAR_FindAction(p, s_aExpected[i].nStartAct) != NULL);
+        CHECK(p->pDefaultAttack != NULL && p->pDefaultAttack->nID == s_aExpected[i].nDefaultAttack);
+        CHECK(p->pEquip[5] != NULL && ITEM_GetID(p->pEquip[5]) == s_aExpected[i].nWeapon);
+        CHECK_EQ(CHAR_GetAttr(p, CHAR_ATTR_MAX_HP), s_aExpected[i].nMaxHP);
+        CHECK_EQ(p->nLife, s_aExpected[i].nMaxHP);
+        CHECK_EQ(CHAR_GetAttr(p, CHAR_ATTR_MAX_MP), 200);
+        CHECK_EQ(CHAR_GetAttr(p, CHAR_ATTR_DAMAGE), s_aExpected[i].nDamage);
+        CHECK_EQ(CHAR_GetAttr(p, CHAR_ATTR_MAGIC_DAMAGE), s_aExpected[i].nMagicDamage);
+        CHECK_EQ(CHAR_GetAttr(p, CHAR_ATTR_HIT), s_aExpected[i].nHit);
+        CHECK_EQ(CHAR_GetAttr(p, CHAR_ATTR_MOVE_SPEED), 8);
+        if (s_aExpected[i].nDefense >= 0)
+            CHECK_EQ(CHAR_GetAttr(p, CHAR_ATTR_DEFENSE), s_aExpected[i].nDefense);
+    }
+}
+
+/* A place on a multiple of 8 near the middle of the map with free cells around it. */
+static int FindPlace(CHAR *p, int *pnX, int *pnY)
+{
+    for (int r = 0; r < MATH_Max(MAP_nW, MAP_nH); r++) {
+        for (int cy = MAP_nH / 2 - r; cy <= MAP_nH / 2 + r; cy++) {
+            for (int cx = MAP_nW / 2 - r; cx <= MAP_nW / 2 + r; cx++) {
+                int bFree = 1;
+
+                for (int d = 0; d < 9 * 9 && bFree; d++) {
+                    int x = cx + d % 9 - 4;
+                    int y = cy + d / 9 - 4;
+                    bFree = x > 0 && y > 0 && x < MAP_nW - 1 && y < MAP_nH - 1 && !MAP_IsBlocking(x, y)
+                            && CHAR_CanLocate(p, x * 16 + 8, y * 16 + 8);
+                }
+                if (bFree) {
+                    *pnX = cx * 16 + 8;
+                    *pnY = cy * 16 + 8;
+                    return 1;
+                }
+            }
+        }
+    }
+    return 0;
+}
+
+static void Place(CHAR *p, int nX, int nY)
+{
+    p->nX = (int16_t)nX;
+    p->nY = (int16_t)nY;
+    CHAR_SetSituation(p, CHAR_STATE_NORMAL);
+    CHAR_SetActionID(p, ACT_STAND, NULL);
+}
+
+/* one frame of the game */
+static void Tick(int nKeyDirection)
+{
+    KEY_bPressed = nKeyDirection >= 0;
+    if (KEY_bPressed)
+        PLAYER_WalkByKey(nKeyDirection);
+    EFFECTSYSTEM_Process();
+    g_nGlobalFrame++;
+    CHARSYSTEM_Process();
+}
+
+/* With the keys in the four directions until something stops him. */
+static void CheckWalk(CHAR *p)
+{
+    for (int d = 0; d < 4; d++) {
+        int nX = s_nX, nY = s_nY, nSteps = 0;
+
+        Place(p, s_nX, s_nY);
+        for (int i = 0; i < 400; i++) {
+            int nOldX = p->nX, nOldY = p->nY;
+            int nMoved;
+
+            Tick(d);
+            nMoved = abs(p->nX - nOldX) + abs(p->nY - nOldY);
+            CHECK(nMoved <= 8);
+            CHECK(!MAP_IsBlockingByPixel(p->nX, p->nY));
+            if (i < 4) { /* free cells: straight on, 8 pixels a frame */
+                nX += d == DIR_LEFT ? -8 : d == DIR_RIGHT ? 8 : 0;
+                nY += d == DIR_UP ? -8 : d == DIR_DOWN ? 8 : 0;
+                CHECK_EQ(p->nX, nX);
+                CHECK_EQ(p->nY, nY);
+                CHECK_EQ(p->nDirection, d);
+                CHECK(CHAR_IsCurrentActionWalk(p));
+            }
+            if (nMoved == 0)
+                break;
+            nSteps++;
+        }
+        printf("walk %d: %d steps to %d,%d\n", d, nSteps, p->nX, p->nY);
+        CHECK(nSteps >= 4 && nSteps < 400);
+    }
+}
+
+/* The path of the A* search to a far cell. */
+static void CheckPath(CHAR *p)
+{
+    int nTested = 0;
+
+    for (int k = 0; k < 8; k++) {
+        static const int aStep[8][2] = { { 1, 0 }, { 1, 1 }, { 0, 1 }, { -1, 1 }, { -1, 0 }, { -1, -1 }, { 0, -1 }, { 1, -1 } };
+        int nTX = s_nX + aStep[k][0] * 8 * 16;
+        int nTY = s_nY + aStep[k][1] * 8 * 16;
+        int i;
+
+        Place(p, s_nX, s_nY);
+        if (nTX < 16 || nTY < 16 || nTX >= MAP_nW * 16 - 16 || nTY >= MAP_nH * 16 - 16 || !CHAR_CanLocate(p, nTX, nTY))
+            continue;
+        if (!CHAR_SearchPathAsLocation(p, nTX, nTY, 0)) {
+            printf("no path to %d,%d\n", nTX, nTY);
+            continue;
+        }
+        CHAR_SetActionID(p, ACT_WALK, NULL);
+        for (i = 0; i < 300 && (p->nX != nTX || p->nY != nTY); i++) {
+            Tick(-1);
+            CHECK(!MAP_IsBlockingByPixel(p->nX, p->nY));
+        }
+        CHECK_EQ(p->nX, nTX);
+        CHECK_EQ(p->nY, nTY);
+        nTested++;
+    }
+    printf("%d paths walked\n", nTested);
+    CHECK(nTested > 0);
+    CHAR_RemovePath(p);
+}
+
+/* A buff changes the attributes while it lasts. */
+static void CheckBuff(CHAR *p)
+{
+    int nCount = 0;
+
+    for (int nID = 0; nID < BUFFDATABASE_nRecordCount && nCount < 5; nID++) {
+        int aBefore[CHAR_ATTR_COUNT];
+        int bChanged = 0;
+
+        for (int a = 0; a < CHAR_ATTR_COUNT; a++)
+            aBefore[a] = CHAR_GetAttr(p, a);
+        if (CHAR_CreateBuff(p, p, nID, 1) == 0)
+            continue;
+        for (int a = 0; a < CHAR_ATTR_COUNT; a++)
+            bChanged |= CHAR_GetAttr(p, a) != aBefore[a];
+        nCount += bChanged;
+        CHAR_RemoveBuffbyID(p, nID);
+        for (int a = 0; a < CHAR_ATTR_COUNT; a++)
+            CHECK_EQ(CHAR_GetAttr(p, a), aBefore[a]);
+    }
+    printf("%d buffs change attributes\n", nCount);
+    CHECK(nCount > 0);
+}
+
+/* The hero against a monster, both steered by the AI, until one falls. */
+static void CheckFight(CHAR *p)
+{
+    CHAR *pMonster;
+    int nID = 3; /* 0..2 take the level of the map */
+    int nLife, i;
+    int64_t nExperience = p->nExperience;
+
+    while (nID < MONDATABASE_nRecordCount
+           && (MONDATABASE_GET(nID)->nLevel < 1 || MONDATABASE_GET(nID)->nLevel > 2 || MONDATABASE_GET(nID)->nAttr04 < 5))
+        nID++;
+    pMonster = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, nID);
+    CHECK(pMonster != NULL);
+    if (pMonster == NULL)
+        return;
+    Place(p, s_nX, s_nY);
+    Place(pMonster, s_nX + 32, s_nY);
+    nLife = pMonster->nLife;
+    printf("monster %d: level %d life %d damage %d hostile %d\n", nID, pMonster->nLevel, nLife,
+           CHAR_GetAttr(pMonster, CHAR_ATTR_DAMAGE), CHAR_IsHostile(p, pMonster));
+    CHECK(nLife > 0);
+    CHECK(CHAR_IsHostile(p, pMonster));
+    CHAR_SetTarget(p, pMonster);
+    CHAR_SetActionID(p, p->pDefaultAttack->nID, pMonster);
+    for (i = 0; i < 2000 && p->nState == CHAR_STATE_NORMAL && pMonster->nState == CHAR_STATE_NORMAL; i++) {
+        if (CHAR_IsCurrentActionStand(p))
+            CHAR_StartAction(p, p->pDefaultAttack);
+        Tick(-1);
+    }
+    printf("fight: %d frames, hero %d, monster %d (state %d), experience +%d\n", i, p->nLife, pMonster->nLife,
+           pMonster->nState, (int)(p->nExperience - nExperience));
+    CHECK(i > 1 && i < 2000);
+    CHECK(pMonster->nLife <= 0 || p->nLife <= 0);
+    for (i = 0; i < 60; i++) /* it falls and goes */
+        Tick(-1);
+    CHECK(CHARSYSTEM_FindCharacter(CHAR_TYPE_MONSTER, nID) == NULL);
+}
+
+static int Scene_Init(void *user)
+{
+    int w, h;
+
+    (void)user;
+    plat_get_logical_size(&w, &h);
+    test_platform_init(w, h);
+    InitGame();
+    MAP_nID = -1;
+    MAP_Load(s_nMap, 0);
+    CHECK(MAP_nID == s_nMap);
+    MakeHeroes();
+    if (s_nFailed != 0)
+        return -1;
+    PLAYER_SetMainPlayer(s_apHero[0]);
+    PLAYER_SetActivePlayer(s_apHero[0]);
+    CHECK(FindPlace(s_apHero[0], &s_nX, &s_nY));
+    CheckWalk(s_apHero[0]);
+    CheckPath(s_apHero[0]);
+    CheckBuff(s_apHero[0]);
+    CheckFight(s_apHero[0]);
+    for (int i = 0; i < CHAR_CLASS_COUNT; i++)
+        Place(s_apHero[i], s_nX - 80 + i * 32, s_nY);
+    CHAR_AddLife(s_apHero[0], 10000);
+    MAP_bFocusMove = 0;
+    MAP_SetFocus(s_nX, s_nY);
+    return s_nFailed != 0 ? -1 : 0;
+}
+
+static void Scene_Update(void *user, double dt)
+{
+    (void)user;
+    (void)dt;
+    for (int i = 1; i < CHAR_CLASS_COUNT; i++) { /* the last three walk in place */
+        CHAR_SetDirection(s_apHero[i], i & 3);
+        if (i >= 3 && !CHAR_IsCurrentActionWalk(s_apHero[i]))
+            CHAR_SetActionID(s_apHero[i], ACT_WALK, NULL);
+    }
+    if (s_nFrame < 40)
+        CHAR_Process(s_apHero[0]);
+    s_nFrame++;
+    GRPX_Start();
+    MAP_DrawBase();
+    EFFECTSYSTEM_DrawGround();
+    MAP_DrawLayer();
+    MAP_DrawTopLayer();
+    EFFECTSYSTEM_DrawTop();
+    GRPX_End();
+}
+
+int main(int argc, char **argv)
+{
+    plat_config cfg;
+    plat_app app = {0};
+    char szPath[1024];
+    FILE *f;
+    int nResult;
+
+    setvbuf(stdout, NULL, _IONBF, 0);
+    plat_config_defaults(&cfg);
+    if (cfg.logical_w < 960) {
+        cfg.logical_w = 960;
+        cfg.logical_h = 640;
+    }
+    if (plat_parse_args(&cfg, argc, argv) != 0)
+        return 2;
+    snprintf(szPath, sizeof szPath, "%s/i_monster.dat", cfg.data_dir);
+    f = fopen(szPath, "rb");
+    if (f == NULL) {
+        printf("skipped: %s not found\n", szPath);
+        return 77;
+    }
+    fclose(f);
+    if (cfg.max_frames == 0)
+        cfg.max_frames = 60;
+    app.title = "test_char";
+    app.init = Scene_Init;
+    app.update = Scene_Update;
+    nResult = plat_run(&app, &cfg);
+    return s_nFailed != 0 ? 1 : nResult;
+}

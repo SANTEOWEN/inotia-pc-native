@@ -317,3 +317,47 @@ int PLAYER_IsHateOn(void)
 {
     return PLAYER_nHate == 2;
 }
+
+/* Name invented; the part of GAMESTATE_PressKeyPlay (0x0013c9f0) for a held direction
+ * key: one step of the active character in this frame. */
+void PLAYER_WalkByKey(int nDirection)
+{
+    CHAR *pChar = PLAYER_pActivePlayer;
+    int nBlock;
+
+    pChar->bActionPending = 0;
+    CHAR_PickItemAll(pChar, 12);
+    if (pChar->bWaitCoord) { /* still on its way to the next multiple of 8 */
+        return;
+    }
+    if (!CHAR_IsCurrentActionWalk(pChar)) {
+        CHAR_StartActionID(pChar, ACT_WALK);
+    }
+    if (CHAR_IsInStateGroup(pChar, 1 << CHARSTATE_NO_CHASE)) { /* breaks off a stance */
+        CHAR_RemoveBuffbyID(pChar, 0x1f);
+        CHAR_RemoveBuffbyID(pChar, 0x24);
+        CHAR_CreateBuff(pChar, pChar, 0x56, 0);
+    }
+    if (nDirection != pChar->nDirection && ((pChar->nX & 7) != 0 || (pChar->nY & 7) != 0)) {
+        pChar->bWaitCoord = 1;
+        return;
+    }
+    CHAR_SetDirection(pChar, nDirection);
+    CHAR_SetTarget(pChar, NULL);
+    if (GAMEPLAY_GoMapLinkByChar(pChar, pChar->nX >> 4, pChar->nY >> 4, 1)) {
+        return;
+    }
+    nBlock = CHAR_Move(pChar, nDirection, CHAR_GetAttr(pChar, CHAR_ATTR_MOVE_SPEED), 0);
+    if (nBlock != 0) {
+        if ((pChar->nX & 7) != 0 || (pChar->nY & 7) != 0) {
+            pChar->bWaitCoord = 1;
+        } else if (nBlock == 3) {
+            return;
+        } else if (nBlock == 1) {
+            CHAR_MoveAsBlock(pChar); /* slides around the corner */
+        }
+    }
+    if (pChar->pAction->nFrameCount != 0) {
+        pChar->nAniFrame = (int8_t)((pChar->nAniFrame + 1) % pChar->pAction->nFrameCount);
+    }
+}

@@ -64,6 +64,7 @@ void PLAYER_InitializeHate(void);
 void PLAYER_AddHate(void);
 void PLAYER_ProcessHate(void);
 int  PLAYER_IsHateOn(void);
+void PLAYER_WalkByKey(int nDirection); /* a direction key is held: once per frame */
 
 void SHORTCUT_Initialize(PLAYERSHORTCUT *pShortcut);
 void SHORTCUT_ResetState(PLAYERSHORTCUT *pShortcut);

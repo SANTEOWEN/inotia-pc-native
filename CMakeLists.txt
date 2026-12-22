@@ -278,6 +278,22 @@ if(BUILD_TESTING)
            --save ${CMAKE_CURRENT_BINARY_DIR}/test_item_save
            --frames 3 --screenshot ${CMAKE_CURRENT_BINARY_DIR}/item.png)
   set_tests_properties(item PROPERTIES SKIP_RETURN_CODE 77)
+
+  # Characters (src/game/char): values, walking, fighting and drawing on a map.
+  add_executable(test_char tests/test_char.c)
+  target_include_directories(test_char PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/cs ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
+  target_link_libraries(test_char PRIVATE inotia_game)
+  if(TARGET SDL2::SDL2main)
+    target_link_libraries(test_char PRIVATE SDL2::SDL2main)
+  endif()
+  if(MINGW)
+    target_link_options(test_char PRIVATE -static -static-libgcc -static-libstdc++)
+  endif()
+  inotia_target_flags(test_char)
+  add_test(NAME char COMMAND test_char --data ${INOTIA_TEST_RAW_DATA}
+           --save ${CMAKE_CURRENT_BINARY_DIR}/test_char_save
+           --frames 60 --screenshot ${CMAKE_CURRENT_BINARY_DIR}/char.png)
+  set_tests_properties(char PROPERTIES SKIP_RETURN_CODE 77)
   set_tests_properties(draw_map PROPERTIES ENVIRONMENT "INOTIA_TEST_SCENE=map20")
   set_tests_properties(draw_title PROPERTIES ENVIRONMENT "INOTIA_TEST_SCENE=title")
   if(INOTIA_TEST_DATA)

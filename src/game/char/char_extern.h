@@ -49,6 +49,8 @@ extern uint8_t *QUESTSYSTEM_pState; /* per QUESTINFOBASE row: 0 not begun, 1 goi
 int   INSTANTMSGSYSTEM_Add(int nType, const char *szText, int x, int y, int nParam5, int nParam6,
                            int nParam7, void *pChar);
 
+int GAMEPLAY_GoMapLinkByChar(CHAR *pChar, int nCX, int nCY, int bParam4); /* 1: goes to another map */
+
 /* ---- the screen -------------------------------------------------------------------- */
 extern int     GAMESTATE_nState;
 extern unsigned char UIPlayPorting_bDrawFlag;

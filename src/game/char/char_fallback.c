@@ -443,7 +443,7 @@ int EVTSYSTEM_DoCheckAllEvent(int nWhen)
 {
     (void)nWhen;
     INOTIA_TODO("EVTSYSTEM_DoCheckAllEvent");
-    return 0;
+    return -1;
 }
 #endif
 
@@ -463,7 +463,7 @@ int EVTSYSTEM_GetTalkEvent(int nNPCID)
 {
     (void)nNPCID;
     INOTIA_TODO("EVTSYSTEM_GetTalkEvent");
-    return 0;
+    return -1;
 }
 #endif
 
@@ -473,7 +473,7 @@ int QUESTSYSTEM_GetUseItemCompleteIndex(int nIndex, int nNPCID)
 {
     (void)nIndex; (void)nNPCID;
     INOTIA_TODO("QUESTSYSTEM_GetUseItemCompleteIndex");
-    return 0;
+    return -1;
 }
 #endif
 
@@ -501,7 +501,7 @@ int EVTSYSTEM_DoCheckLocationEvent(int nWhen)
 {
     (void)nWhen;
     INOTIA_TODO("EVTSYSTEM_DoCheckLocationEvent");
-    return 0;
+    return -1;
 }
 #endif
 
@@ -522,6 +522,16 @@ int INSTANTMSGSYSTEM_Add(int nType, const char *szText, int x, int y, int nParam
     (void)nType; (void)szText; (void)x; (void)y; (void)nParam5; (void)nParam6; (void)nParam7;
     (void)pChar;
     INOTIA_TODO("INSTANTMSGSYSTEM_Add");
+    return 0;
+}
+#endif
+
+#ifndef INOTIA_HAVE_GAMEPLAY_GoMapLinkByChar
+/* 0x0013c768 size 96 */
+int GAMEPLAY_GoMapLinkByChar(CHAR *pChar, int nCX, int nCY, int bParam4)
+{
+    (void)pChar; (void)nCX; (void)nCY; (void)bParam4;
+    INOTIA_TODO("GAMEPLAY_GoMapLinkByChar");
     return 0;
 }
 #endif
