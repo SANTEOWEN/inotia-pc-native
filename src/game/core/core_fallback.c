@@ -7,6 +7,7 @@
  * source file under src/ defines <name>, so the real implementation always
  * wins and this file shrinks to nothing as the other lanes land. */
 #include "game/core/core_extern.h"
+#include "game/core/exceldata.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -275,6 +276,46 @@ int jGetInitialLanguage(char *out, int out_size) { return (int)fallback_copy(out
 int jGetInitialCountry(char *out, int out_size) { return (int)fallback_copy(out, out_size, "US"); }
 #endif
 
+/* ---- GRP / COLOR -------------------------------------------------------- */
+#ifndef INOTIA_HAVE_GRP_nBPP
+int GRP_nBPP = 2;
+#endif
+#ifndef INOTIA_HAVE_GRP_procConvertPalette
+static void fallback_ConvertPalette565(void *pDst, const void *pSrc, int nCount)
+{
+    memcpy(pDst, pSrc, (size_t)nCount * 2);
+}
+void (*GRP_procConvertPalette)(void *pDst, const void *pSrc, int nCount) =
+    fallback_ConvertPalette565;
+#endif
+#ifndef INOTIA_HAVE_GRP_procGetPixelFromRGB
+static int fallback_GetPixelFromRGB565(int r, int g, int b)
+{
+    return ((r & 0xf8) << 8) | ((g & 0xfc) << 3) | ((b & 0xf8) >> 3);
+}
+int (*GRP_procGetPixelFromRGB)(int r, int g, int b) = fallback_GetPixelFromRGB565;
+#endif
+#ifndef INOTIA_HAVE_GRP_GetMaskAndShift
+void GRP_GetMaskAndShift(int nColors, unsigned *pnMask, int *pnShift)
+{
+    int nBits = nColors <= 2 ? 1 : nColors <= 4 ? 2 : nColors <= 16 ? 4 : 8;
+    *pnMask = (1u << nBits) - 1;
+    *pnShift = 8 - nBits;
+}
+#endif
+#ifndef INOTIA_HAVE_COLOR_nValue
+int COLOR_nValue[31] = { [COLOR_KEY] = 0x2484 }; /* RGB565 of (0x20,0x90,0x20) */
+#endif
+
+#ifndef INOTIA_HAVE_SNASYS_DrawAnimationAsPaletteID
+void SNASYS_DrawAnimationAsPaletteID(int nPack, int nAnimation, int nFrame, int x, int y,
+                                     int nFlags, int nPaletteID)
+{
+    (void)nPack; (void)nAnimation; (void)nFrame; (void)x; (void)y; (void)nFlags;
+    (void)nPaletteID;
+}
+#endif
+
 /* ---- game modules ------------------------------------------------------- */
 #ifndef INOTIA_HAVE_MATH_GetRandom
 int MATH_GetRandom(int nMin, int nMax)
@@ -287,9 +328,17 @@ int MATH_GetRandom(int nMin, int nMax)
 }
 #endif
 #ifndef INOTIA_HAVE_MEMORYTEXT_GetText_E
+/* Loads memorytext_e.dat on first use (the real MEMORYTEXT module keeps it
+ * resident from startup). */
 const char *MEMORYTEXT_GetText_E(int nTextID)
 {
-    (void)nTextID;
-    return "";
+    static uint8_t *s_pText;
+    static uint16_t s_nCount;
+
+    if (s_pText == NULL && !EXCELDATA_LoadMemoryText("memorytext_e.dat", &s_pText, &s_nCount))
+        return "";
+    if (nTextID < 0 || nTextID >= s_nCount)
+        return "";
+    return EXCELDATA_GetMemoryText(s_pText, nTextID);
 }
 #endif

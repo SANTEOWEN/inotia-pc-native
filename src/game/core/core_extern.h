@@ -62,6 +62,23 @@ intptr_t CS_hlpSetAppProperty(const char *key, const char *value);
 int  jGetInitialLanguage(char *out, int out_size);
 int  jGetInitialCountry(char *out, int out_size);
 
+/* ---- GRP (renderer, lane B) --------------------------------------------- */
+extern int GRP_nBPP; /* bytes per pixel of the screen format (2 = RGB565) */
+/* Converts nCount RGB565 little-endian colours at pSrc to screen pixels. */
+extern void (*GRP_procConvertPalette)(void *pDst, const void *pSrc, int nCount);
+extern int (*GRP_procGetPixelFromRGB)(int r, int g, int b);
+/* For a palette of nColors: pixel mask and the shift of the first pixel in a
+ * byte (8 - bits per pixel). */
+void GRP_GetMaskAndShift(int nColors, unsigned *pnMask, int *pnShift);
+
+/* ---- COLOR (fixed colour table, COLOR_Initialize) ----------------------- */
+extern int COLOR_nValue[31];
+#define COLOR_KEY 13 /* COLOR_nValue index of the sprite colour key RGB(0x20,0x90,0x20) */
+
+/* ---- SNASYS drawing half (renderer) ------------------------------------- */
+void SNASYS_DrawAnimationAsPaletteID(int nPack, int nAnimation, int nFrame, int x, int y,
+                                     int nFlags, int nPaletteID);
+
 /* ---- game modules not in core ------------------------------------------- */
 int         MATH_GetRandom(int nMin, int nMax);
 const char *MEMORYTEXT_GetText_E(int nTextID);
