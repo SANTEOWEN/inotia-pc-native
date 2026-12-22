@@ -193,6 +193,7 @@ static void test_slots(void)
     SV_GoldSet(INVEN_nMoney);
     SV_TStatPointSet(CHAR_GetStatusPoint(pHero));
     SV_TSkillPointSet(CHAR_GetSkillPoint(pHero));
+    SAVE_bSaveFlag = 1; /* as GAME_Initialize */
     MAP_nID = 7;
     CHECK(SAVE_Save());
     CHECK(SAVE_IsExist());
