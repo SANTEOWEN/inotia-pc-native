@@ -1,6 +1,6 @@
 /* map.h - map file loading (MAP_Load and the parts of the MAP module it
- * needs: base/layer parsing, link areas, tile sprites). Drawing, focus and
- * the gameplay half of MAP_* belong to the map/renderer modules.
+ * needs: base/layer parsing, link areas, tile sprites). Drawing and focus are
+ * in game/draw/map_draw.h; the gameplay half of MAP_* belongs to the map/renderer modules.
  * File format: docs/formats.md section 7. */
 #ifndef INOTIA_GAME_CORE_MAP_H
 #define INOTIA_GAME_CORE_MAP_H
