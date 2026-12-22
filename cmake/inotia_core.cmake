@@ -64,6 +64,13 @@ inotia_fallback_definitions(INOTIA_SGL_FALLBACK_DEFS ${INOTIA_SGL_FALLBACK_SOURC
 set_source_files_properties(${INOTIA_SGL_FALLBACK_SOURCE} PROPERTIES
   COMPILE_DEFINITIONS "${INOTIA_SGL_FALLBACK_DEFS}")
 
+# src/game/draw/draw_fallback.c, by the same rule. A symbol must have its
+# stand-in in only one of these files.
+set(INOTIA_DRAW_FALLBACK_SOURCE ${CMAKE_SOURCE_DIR}/src/game/draw/draw_fallback.c)
+inotia_fallback_definitions(INOTIA_DRAW_FALLBACK_DEFS ${INOTIA_DRAW_FALLBACK_SOURCE} "draw_fallback\\.c$")
+set_source_files_properties(${INOTIA_DRAW_FALLBACK_SOURCE} PROPERTIES
+  COMPILE_DEFINITIONS "${INOTIA_DRAW_FALLBACK_DEFS}")
+
 # ---------------------------------------------------------------------------
 # Core tests.
 # ---------------------------------------------------------------------------

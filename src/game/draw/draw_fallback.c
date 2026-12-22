@@ -1,0 +1,54 @@
+/* draw_fallback.c - stand-ins for the foreign symbols of draw_extern.h until
+ * their owners land. NOT decompiled code. Each one sits inside
+ * "#ifndef INOTIA_HAVE_<name>", which cmake/inotia_core.cmake defines as soon
+ * as another source file under src/ defines <name>. */
+#include "game/draw/draw_extern.h"
+
+#include <stddef.h>
+
+#ifndef INOTIA_HAVE_MATH_Sin100
+int MATH_Sin100(int nDegrees)
+{
+    /* MATH_nSin100, 0x2d70ac */
+    static const int8_t aSin[91] = {
+        0, 2, 3, 5, 7, 9, 10, 12, 14, 16, 17, 19, 21, 22, 24, 26,
+        28, 29, 31, 33, 34, 36, 37, 39, 41, 42, 44, 45, 47, 48, 50, 52,
+        53, 54, 56, 57, 59, 60, 62, 63, 64, 66, 67, 68, 69, 71, 72, 73,
+        74, 75, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 87, 88, 89,
+        90, 91, 91, 92, 93, 93, 94, 95, 95, 96, 96, 97, 97, 97, 98, 98,
+        98, 99, 99, 99, 99, 100, 100, 100, 100, 100, 100
+    };
+
+    nDegrees = (nDegrees % 360 + 360) % 360;
+    if (nDegrees <= 90)
+        return aSin[nDegrees];
+    if (nDegrees < 180)
+        return aSin[180 - nDegrees];
+    return -MATH_Sin100(nDegrees - 180);
+}
+#endif
+
+#ifndef INOTIA_HAVE_MATH_Cos100
+int MATH_Cos100(int nDegrees) { return MATH_Sin100(nDegrees + 90); }
+#endif
+
+#ifndef INOTIA_HAVE_GetConfigLanguage
+int GetConfigLanguage(void) { return 0; } /* English */
+#endif
+
+#ifndef INOTIA_HAVE_MEMORYTEXT_GetText
+const char *MEMORYTEXT_GetText(int nTextID)
+{
+    (void)nTextID;
+    return "";
+}
+#endif
+
+#ifndef INOTIA_HAVE_GAMELOADER_FlushProgress
+void GAMELOADER_FlushProgress(const char *szText, int nProgress, int nMax)
+{
+    (void)szText;
+    (void)nProgress;
+    (void)nMax;
+}
+#endif

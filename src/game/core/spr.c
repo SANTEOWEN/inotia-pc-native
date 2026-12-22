@@ -393,7 +393,7 @@ int SNAANI_Create(SNAANI *pAni, const uint8_t *pData)
     for (i = 0; i < pAni->nFrames; i++) {
         SNAANIFRAME *pFrame = &pAni->pFrames[i];
         pFrame->nFlags = MEM_ReadUint8_S(&p);
-        pFrame->nTime = MEM_ReadUint8_S(&p);
+        pFrame->nAlpha = MEM_ReadUint8_S(&p);
         pFrame->nFrameID = MEM_ReadUint16_S(&p);
         pFrame->nX = MEM_ReadInt16_S(&p);
         pFrame->nY = MEM_ReadInt16_S(&p);
@@ -411,6 +411,14 @@ void SNAANI_Destroy(SNAANI *pAni)
         pAni->pFrames = NULL;
     }
     pAni->nFrames = 0;
+}
+
+/* 0x001e1498 size 56 */
+MANILAYER *MANISCENE_GetLayer(const MANISCENE *pScene, int nLayer)
+{
+    if (pScene == NULL || nLayer < 0 || pScene->pLayers == NULL || nLayer >= pScene->nLayers)
+        return NULL;
+    return &pScene->pLayers[nLayer];
 }
 
 /* 0x001e14d0 size 52 */
@@ -435,21 +443,21 @@ int MANI_Create(MANI *pMani, const uint8_t *pData)
     pMani->nScenes = nScenes;
     for (i = 0; i < pMani->nScenes; i++) {
         MANISCENE *pScene = &pMani->pScenes[i];
-        uint8_t nKeys = MEM_ReadUint8_S(&p);
+        uint8_t nLayers = MEM_ReadUint8_S(&p);
 
-        pScene->pKeys = (MANIKEY *)MEM_Malloc(nKeys * sizeof(MANIKEY));
-        if (pScene->pKeys == NULL)
+        pScene->pLayers = (MANILAYER *)MEM_Malloc(nLayers * sizeof(MANILAYER));
+        if (pScene->pLayers == NULL)
             return 0; /* the scenes read so far leak, as in the original */
-        pScene->nKeys = nKeys;
-        for (j = 0; j < pScene->nKeys; j++) {
-            MANIKEY *pKey = &pScene->pKeys[j];
-            pKey->nA = MEM_ReadUint8_S(&p);
-            pKey->nB = MEM_ReadUint16_S(&p);
-            pKey->nC = MEM_ReadUint8_S(&p);
-            pKey->nD = MEM_ReadUint8_S(&p);
-            pKey->nID = MEM_ReadUint16_S(&p);
-            pKey->nX = MEM_ReadInt16_S(&p);
-            pKey->nY = MEM_ReadInt16_S(&p);
+        pScene->nLayers = nLayers;
+        for (j = 0; j < pScene->nLayers; j++) {
+            MANILAYER *pLayer = &pScene->pLayers[j];
+            pLayer->nA = MEM_ReadUint8_S(&p);
+            pLayer->nB = MEM_ReadUint16_S(&p);
+            pLayer->nAlpha = MEM_ReadUint8_S(&p);
+            pLayer->nD = MEM_ReadUint8_S(&p);
+            pLayer->nID = MEM_ReadUint16_S(&p);
+            pLayer->nX = MEM_ReadInt16_S(&p);
+            pLayer->nY = MEM_ReadInt16_S(&p);
         }
     }
     return 1;
@@ -465,11 +473,11 @@ void MANI_Destroy(MANI *pMani)
     if (pMani->pScenes != NULL) {
         for (i = 0; i < pMani->nScenes; i++) {
             MANISCENE *pScene = &pMani->pScenes[i];
-            if (pScene->pKeys != NULL) {
-                MEM_Free(pScene->pKeys);
-                pScene->pKeys = NULL;
+            if (pScene->pLayers != NULL) {
+                MEM_Free(pScene->pLayers);
+                pScene->pLayers = NULL;
             }
-            pScene->nKeys = 0;
+            pScene->nLayers = 0;
         }
         MEM_Free(pMani->pScenes);
         pMani->pScenes = NULL;
