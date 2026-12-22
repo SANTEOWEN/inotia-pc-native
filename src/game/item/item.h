@@ -272,7 +272,7 @@ enum { /* ITEMDATABASE_Record.nFlags */
 enum { /* ITEMDATABASE_Record.nClassMask */
     ITEMDATA_USABLE   = 1,
     ITEMDATA_NODROP   = 8,    /* never picked by the random item makers */
-    ITEMDATA_NOCHANGE = 0x10  /* no enchant, jewel, grade or option change */
+    ITEMDATA_NOCHANGE = 0x10  /* no enchant, jewel, grade or option change; cannot be worn */
 };
 
 static inline const ITEMDATABASE_Record *ITEM_GetData(const ITEM *pItem)
@@ -291,6 +291,326 @@ static inline const ITEMGRADEBASE_Record *ITEM_GetGradeData(const ITEM *pItem)
 {
     return ITEMGRADEBASE_GET(ITEM_GetGrade(pItem));
 }
+
+/* ---- ITEM (item.c, item_draw.c) ------------------------------------------- */
+int  ITEM_IsRealEquip(const ITEM *pItem);  /* equipment that is not broken */
+int  ITEM_IsRealBroken(const ITEM *pItem);
+int  ITEM_GetAbilityLevel(const ITEM *pItem); /* 0 for NULL */
+int  ITEM_GetEquipLevel(const ITEM *pItem);   /* with the chaos level, 0..CONSTBASE 13 */
+int  ITEM_GetChaosLevel(const ITEM *pItem);
+int  ITEM_GetChaosValueRate(const ITEM *pItem); /* percent; 100 for normal items */
+int  ITEM_GetDamage(const ITEM *pItem);       /* 0 when not a weapon */
+int  ITEM_GetMagicDamage(const ITEM *pItem);
+int  ITEM_GetDefense(const ITEM *pItem);      /* 0 when not armour */
+int  ITEM_GetAttackFrame(const ITEM *pItem);  /* -1 when not a weapon */
+const char *ITEM_GetAttackFrameDesc(const ITEM *pItem);
+int  ITEM_GetOptionValue(const ITEM *pItem, const ITEMOPT *pOption);
+void ITEM_Initialize(ITEM *pItem);
+/* nKind: ITEMOPT_KIND_*. A rolled option (kind 0) replaces the one with the same id. */
+int  ITEM_AddOptionEx(ITEM *pItem, int nKind, int nOptionID, int nValue);
+int  ITEM_GetOptionCount(const ITEM *pItem);
+int  ITEM_GetCumulateCount(const ITEM *pItem); /* 1 for what does not stack */
+int  ITEM_GetIconImage(const ITEM *pItem);     /* that of the class when broken */
+void ITEM_DrawDropped(const ITEM *pItem, int x, int y);
+void ITEM_Draw(const ITEM *pItem, int x, int y);
+void ITEM_DrawEx(const ITEM *pItem, int x, int y, int bCount);
+/* From the GRPX icon sheets; nAlpha: percent */
+void ITEM_DrawPorting(const ITEM *pItem, int x, int y, int nAlpha, int bCount);
+void ITEM_DrawByIDPorting(int nItemID, int x, int y, int nAlpha, int bCount, int nCount);
+char *ITEM_GetName(const ITEM *pItem, char *szOut); /* 256 bytes; returns szOut */
+int64_t ITEM_GetPrice(const ITEM *pItem);
+int64_t ITEM_GetBuyPrice(const ITEM *pItem);  /* at PLAYER_pNearNPC; repairing when broken */
+int64_t ITEM_GetSellPrice(const ITEM *pItem);
+int  ITEM_GetRepairPrice(const ITEM *pItem);  /* always 50 */
+
+void ITEMDATA_Draw(const ITEMDATABASE_Record *pData, int x, int y);
+int  ITEMDATA_IsNoSell(const ITEMDATABASE_Record *pData);
+int  ITEMDATA_IsAccessory(const ITEMDATABASE_Record *pData);
+int  ITEMDATA_IsUse(const ITEMDATABASE_Record *pData); /* recovery or buff item */
+int  ITEMDATABASE_IsNoSell(int nItemID);
+int  ITEMDATABASE_IsAccessory(int nItemID);
+int  ITEMDATABASE_IsUse(int nItemID); /* the revive scrolls too */
+int  ITEMSTATICBASE_FindValue(int nItemID); /* 0 when it has none */
+
+/* ---- pools (itempool.c) ---------------------------------------------------- */
+extern ITEMOPT *ITEMOPTPOOL_pPool;
+extern ITEMOPT *ITEMOPTPOOL_pListPool; /* free nodes */
+extern ITEM    *ITEMPOOL_pPool;
+
+void     ITEMOPT_Initialize(ITEMOPT *pOption);
+void     ITEMOPTPOOL_AddHead(ITEMOPT **ppList, ITEMOPT *pOption);
+void     ITEMOPTPOOL_AddTail(ITEMOPT **ppList, ITEMOPT *pOption);
+ITEMOPT *ITEMOPTPOOL_PopHead(ITEMOPT **ppList);
+void     ITEMOPTPOOL_Initialize(void);
+void     ITEMOPTPOOL_Create(void);
+void     ITEMOPTPOOL_Destroy(void);
+ITEMOPT *ITEMOPTPOOL_Allocate(void);
+void     ITEMOPTPOOL_Free(ITEMOPT *pOption);
+void     ITEMOPTPOOL_FreeList(ITEMOPT *pList);
+void     ITEMPOOL_Initialize(void);
+void     ITEMPOOL_Create(void);
+void     ITEMPOOL_Destroy(void);
+ITEM    *ITEMPOOL_Allocate(void);
+void     ITEMPOOL_Free(ITEM *pItem); /* with its options */
+
+/* ---- ITEMLOC (itemloc.c) --------------------------------------------------- */
+extern ITEMLOC *ITEMLOCSYSTEM_pPool;
+extern int16_t  ITEMLOCSYSTEM_nCount;
+
+void ITEMLOC_Initialize(ITEMLOC *pLoc);
+void ITEMLOC_Copy(const ITEMLOC *pSrc, ITEMLOC *pDst);
+void ITEMLOCSYSTEM_Initialize(void);
+void ITEMLOCSYSTEM_Create(void);
+void ITEMLOCSYSTEM_Destroy(void);
+int  ITEMLOCSYSTEM_AllocateSlot(void); /* -1 when full */
+void ITEMLOCSYSTEM_CopySlot(int nSrc, int nDst);
+int  ITEMLOCSYSTEM_RemoveAll(void);
+int  ITEMLOCSYSTEM_Find(const MAPITEM *pMapItem); /* by item UID, -1 none */
+int  ITEMLOCSYSTEM_Add(const MAPITEM *pMapItem, int nMapID);
+void ITEMLOCSYSTEM_Save(void);       /* the items on this map */
+void ITEMLOCSYSTEM_Load(int nMapID); /* puts them back; forgets those of all other maps */
+
+/* ---- ITEMSYSTEM (itemsystem.c; making items: itemsystem_make.c) ------------ */
+enum { /* fixed item ids */
+    ITEMID_SUPER_POTION         = 0xf,
+    ITEMID_ENCHANT_WEAPON_FIRST = 0x10, /* ..0x14; 0x14 for used up equipment */
+    ITEMID_ENCHANT_WEAPON_EXTRA = 0x14,
+    ITEMID_ENCHANT_ARMOUR_FIRST = 0x15, /* ..0x19 */
+    ITEMID_ENCHANT_ARMOUR_EXTRA = 0x19,
+    ITEMID_REVIVE_FIRST         = 0x1a, /* ..0x1b */
+    ITEMID_JEWEL_FIRST          = 0x1c, /* ..0x20 */
+    ITEMID_SEAL_FIRST           = 0x2a, /* ..0x32 */
+    ITEMID_SKILLBOOK            = 0x33,
+    ITEMID_DICE_FIRST           = 0x34, /* ..0x38 */
+    ITEMID_HEROSEAL_FIRST       = 0x3a0, /* ..0x3a5 */
+    ITEMID_SEALED_FIRST         = 0x3a6, /* ..0x3ab: skill books, one id per class */
+    ITEMID_RESTORE_CHAOS        = 0x3b0,
+    ITEMID_ENCHANT_WEAPON_CASH  = 0x3b2, /* better chance of a second level (name invented) */
+    ITEMID_ENCHANT_ARMOUR_CASH  = 0x3b3,
+    ITEMID_BOX_FIRST            = 0x3ef  /* ..0x3f1 */
+};
+enum { /* ITEMSYSTEM_MakeEquipDetail nType */
+    ITEMMAKE_WEAPON    = 0,
+    ITEMMAKE_ARMOUR    = 1,
+    ITEMMAKE_ACCESSORY = 2
+};
+enum { /* ITEMSYSTEM_EnchantItem */
+    ITEMENCHANT_OK            = 0,
+    ITEMENCHANT_WRONG_SCROLL  = 1, /* not for this item class */
+    ITEMENCHANT_MIXED         = 2, /* enchanted with another scroll before */
+    ITEMENCHANT_NONE_LEFT     = 3,
+    ITEMENCHANT_LEVEL         = 4, /* the item's level is above the scroll's */
+    ITEMENCHANT_NOT_ENCHANTED = 5, /* the EXTRA scrolls need an enchanted item */
+    ITEMENCHANT_STILL_LEFT    = 6, /* and one without enchants left */
+    ITEMENCHANT_IMPOSSIBLE    = 7,
+    ITEMENCHANT_MAX_LEVEL     = 8
+};
+enum { /* ITEMSYSTEM_PutJewel */
+    ITEMJEWEL_OK        = 0,
+    ITEMJEWEL_ERROR     = 1,
+    ITEMJEWEL_NO_SOCKET = 2,
+    ITEMJEWEL_WRONG     = 3
+};
+
+int  ITEMSYSTEM_GetAbilityLevel(int nItemID);
+int  ITEMSYSTEM_GetEquipLevel(int nItemID);
+int  ITEMSYSTEM_ApplyEnchantValue(int nValue, const ITEM *pItem);
+int  ITEMSYSTEM_ApplyChaosValue(int nValue, int nRate);
+const char *ITEMSYSTEM_GetSimpleNameEx(int nItemID, int bBroken); /* NULL: no such item */
+const char *ITEMSYSTEM_GetSimpleName(int nItemID);
+int  ITEMSYSTEM_GetColorAsGrade(const ITEM *pItem); /* one of COLOR_nValue */
+int  ITEMSYSTEM_GetRarity(const ITEM *pItem);
+void ITEMSYSTEM_Initialize(void);
+void ITEMSYSTEM_Create(void);
+void ITEMSYSTEM_Destroy(void);
+/* Equipment gets a random grade but no options: see ITEMSYSTEM_MakeOption */
+ITEM *ITEMSYSTEM_CreateItem(int nItemID);
+/* nKind: who drops it, see ITEMSYSTEM_GenerateGrade; the table may fix the grade */
+void ITEMSYSTEM_ApplyGrade(ITEM *pItem, int nKind);
+void ITEMSYSTEM_ApplyDurability(ITEM *pItem); /* how often it can be enchanted */
+int  ITEMSYSTEM_IsMercenarySeal(int nItemID);
+int  ITEMSYSTEM_MakeSkillBook(ITEM *pItem);
+ITEM *ITEMSYSTEM_CreatePerfectItem(int nItemID); /* jewels get their option */
+int  ITEMSYSTEM_IsJewel(int nItemID);
+int  ITEMSYSTEM_MakeJewel(ITEM *pItem);
+int  ITEMSYSTEM_DecideRecipeID(int nItemID); /* one of ITEMMIXLINKBASE, or -1 */
+ITEM *ITEMSYSTEM_Divide(ITEM *pItem, int nCount); /* takes nCount off a larger stack */
+ITEM *ITEMSYSTEM_CopyAsNewUID(const ITEM *pItem);
+ITEM *ITEMSYSTEM_Copy(const ITEM *pItem);
+ITEM *ITEMSYSTEM_MakeMoney(int64_t nMoney);
+void ITEMSYSTEM_GetEquipMinLevel(int nLevel, int *pnMin, int *pnMax);
+/* nGrade: 0..9, negative = by nKind (ITEMSYSTEM_GenerateGrade), or normal when that is negative too */
+ITEM *ITEMSYSTEM_MakeEquip(int nLevel, int nGrade, int nKind);
+ITEM *ITEMSYSTEM_MakeEquipEx(int nMinLevel, int nMaxLevel, int nGrade, int nKind);
+ITEM *ITEMSYSTEM_MakeEquipDetail(int nType, int nMinLevel, int nMaxLevel, int nGrade, int nKind);
+ITEM *ITEMSYSTEM_MakeItem(int nDropInfo, int nKind, int nLevel);
+struct CHAR *ITEMSYSTEM_MakeMonster(int nLevel);
+/* An ITEMGRADEBASE row. nKind picks the weights: 1, 2, 3, 5 and negative the
+ * usual ones, 4, 6 (legend sword) and 7 their own, 0 always the normal grade */
+int  ITEMSYSTEM_GenerateGrade(int nKind);
+void ITEMSYSTEM_ApplySocket(ITEM *pItem);
+int  ITEMSYSTEM_ApplySocketForMixure(ITEM *pItem);
+int  ITEMSYSTEM_MakeOption(ITEM *pItem); /* as many as the rarity gives */
+int  ITEMSYSTEM_GetJewelOptionValue(int nOptionID, int nLevel);
+ITEM *ITEMSYSTEM_MakeMisc(int nDropInfo, int nLevel);
+ITEM *ITEMSYSTEM_MakeUnique(int nLevel);
+int  ITEMSYSTEM_IsFixedRarityGrade(int nItemID, int nRarity);
+ITEM *ITEMSYSTEM_MakeEpic(int nLevel);
+ITEM *ITEMSYSTEM_MakeFixedItem(int nMonsterID); /* MONSTERDROPBASE */
+int  ITEMSYSTEM_MakeOptionEx(ITEM *pItem, int nCount, int nLevel); /* nLevel < 0: the item's */
+/* nMultiple: how often the option was rolled, each after the first costs 10% */
+int  ITEMSYSTEM_GetOptionValue(int nOptionID, int nLevel, int nMultiple, const ITEM *pItem);
+int  ITEMSYSTEM_EnchantItem(ITEM *pItem, int nScrollID); /* ITEMENCHANT_* */
+int  ITEMSYSTEM_IsEnchantScroll(int nItemID);
+int  ITEMSYSTEM_MakeChaos(ITEM *pItem, int bHigh);
+int  ITEMSYSTEM_PutJewel(ITEM *pItem, const ITEM *pJewel); /* ITEMJEWEL_*; keeps pJewel */
+int  ITEMSYSTEM_FindInRecover(int nItemID); /* row or -1 */
+int  ITEMSYSTEM_FindInBuff(int nItemID);
+void ITEMSYSTEM_AppearSwordMaster(struct CHAR *pChar);
+void ITEMSYSTEM_ProcessLegendSword(void);
+int  ITEMSYSTEM_FindDescID(int nItemID); /* ITEMDESCBASE row or -1 */
+int  ITEMSYSTEM_IsEnchantable(const ITEM *pItem, const ITEM *pScroll);
+int  ITEMSYSTEM_IsWeaponEnchantScroll(int nItemID);
+int  ITEMSYSTEM_IsDefenseEnchantScroll(int nItemID);
+int  ITEMSYSTEM_ReleaseSealed(int nItemID); /* the book goes to the inventory */
+ITEM *ITEMSYSTEM_ReleaseSealedSkillBook(int nItemID);
+int  ITEMSYSTEM_IsRestoreChaos(int nItemID);
+int  ITEMSYSTEM_IsSealed(int nItemID);
+int  ITEMSYSTEM_IsDice(int nItemID);
+int  ITEMSYSTEM_IsMercenaryHeroSeal(int nItemID);
+int  ITEMSYSTEM_IsSuperPotion(int nItemID);
+int  ITEMSYSTEM_IsUseAfterConfirm(int nItemID);
+int  ITEMSYSTEM_IsSkillBook(int nItemID);
+int  ITEMSYSTEM_IsReviveScroll(int nItemID);
+int  ITEMSYSTEM_IsShortcutUse(int nItemID);
+int  ITEMSYSTEM_IsItemBox(int nItemID);
+int  ITEMSYSTEM_OpenItemBox(int nItemID);
+int  ITEMSYSTEM_IsPackItem(int nItemID);
+int  ITEMSYSTEM_ProcessUnpack(int nItemID);
+int  ITEMSYSTEM_CanPutJewel(const ITEM *pItem);
+int  ITEMSYSTEM_CanUpgradeGrade(const ITEM *pItem);
+int  ITEMSYSTEM_CanChangeOption(const ITEM *pItem);
+int  ITEMSYSTEM_ChangeOption(ITEM *pItem);
+int  ITEMSYSTEM_CanRestoreChaos(const ITEM *pItem);
+int  ITEMSYSTEM_RestoreChaos(ITEM *pItem);
+
+/* ---- INVEN (inven.c) ------------------------------------------------------- */
+void INVEN_Initialize(void); /* forgets the items, frees nothing */
+int  INVEN_GetBagSize(int nBag);
+int  INVEN_GetEmptyBagSlot(void); /* of 0..4; -1 none */
+int  INVEN_IsEmptyBag(int nBag);  /* 0 when there is no such bag */
+int  INVEN_IsHavingEmptySlot(int nCount, int bQuest);
+int  INVEN_FindItemSlot(const ITEM *pItem, uint8_t *pnSlot); /* INVEN_SLOT */
+int  INVEN_FindSaveSlot(const ITEM *pItem, uint8_t *pnSlot); /* a stack with room, or an empty slot */
+/* Puts pItem into the slot. Returns what was there; pItem when it was added to
+ * a stack (already freed if all of it fitted). */
+ITEM *INVEN_SaveItemDirect(ITEM *pItem, int nBag, int nSlot);
+int  INVEN_SaveItem(ITEM *pItem); /* takes pItem when it returns 1; money is only counted */
+int  INVEN_AddMoney(int64_t nMoney);
+int  INVEN_CheckSaveInNotEmptySlot(int nItemID, int nCount);
+int  INVEN_CalculateEmptySlotCountForSave(int nItemID, int nCount);
+int  INVEN_SaveItemData(int nItemID, int nCount);
+void INVEN_RemoveItemData(int nItemID, int nCount); /* -1: all */
+void INVEN_RemoveItemDirect(int nBag, int nSlot);
+int  INVEN_RemoveItem(ITEM *pItem);
+int  INVEN_GetItemCount(int nItemID);
+ITEM *INVEN_FindItem(int nItemID);
+int64_t INVEN_GetMoney(void);
+void INVEN_SetMoney(int64_t nMoney);
+int  INVEN_MinusMoney(int64_t nMoney);
+void INVEN_ConsumeItem(ITEM *pItem); /* one of the stack */
+int  INVEN_HaveItem(int nItemID);
+/* To an empty slot or a stack of the same item; no exchange */
+int  INVEN_MoveItem(ITEM *pItem, int nCount, int nBag, int nSlot);
+int  INVEN_SaveItemOnEmpty(ITEM *pItem, int nBag);
+int  INVEN_MakeItemList(int nItemID, ITEM **ppList, int nStart, int nMax);
+int  INVEN_ProcessDeadMercenary(void);
+void INVEN_RemoveDeadMercenary(void);
+int  INVEN_HaveDeadMercenary(void);
+/* Slots new items would go to, as INVEN_SLOT bytes from pSlot[*pnIndex] on (either
+ * may be NULL). Empty: 1 = enough; Cumulate: the items left over; FromEmptySlot:
+ * takes slots of an earlier list; Needed: all three */
+int  INVEN_GetEmptySaveSlotEx(int bQuest, int nCount, uint8_t *pSlot, int nMax, int *pnIndex);
+int  INVEN_GetCumulateSaveSlotEx(int nItemID, int nCount, uint8_t *pSlot, int nMax, int *pnIndex);
+int  INVEN_GetEmptySaveSlotFromEmptySlot(int nCount, uint8_t *pSlot, int nMax, const int *pnIndex,
+                                         const uint8_t *pEmpty, int nEmpty);
+int  INVEN_GetNeededSaveSlotEx(int nItemID, int nCount, uint8_t *pSlot, int nMax, int *pnIndex,
+                               const uint8_t *pEmpty, int nEmpty);
+
+/* ---- MAPITEM (mapitem.c) --------------------------------------------------- */
+extern MAPITEM         *MAPITEMSYSTEM_pPool;
+extern int8_t           MAPITEMSYSTEM_nCount;
+extern MAPITEMMSG       MAPITEMSYSTEM_Msg;
+extern uint8_t          MAPITEMSYSTEM_bCheck; /* 0: the names around the player are out of date */
+extern MAPITEMPICKUPMSG MAPITEM_PICKUPMSG_Pool[MAPITEM_PICKUPMSG_MAX];
+extern LINKEDLIST       MAPITEM_PICKUPMSG_lnk;
+extern int              MAPITEMPICKUPMSG_nCount;
+extern MAPITEMDROP      MAPITEM_DROP_Pool[MAPITEM_DROP_MAX];
+extern LINKEDLIST       MAPITEMDROP_lnk;
+
+void MAPITEM_Initialize(MAPITEM *pMapItem);
+void MAPITEM_Destroy(MAPITEM *pMapItem);
+void MAPITEM_Copy(const MAPITEM *pSrc, MAPITEM *pDst);
+void MAPITEMMSG_Initialize(MAPITEMMSG *pMsg);
+void MAPITEMSYSTEM_Initialize(void);
+void MAPITEMSYSTEM_Create(void);
+void MAPITEMSYSTEM_Destroy(void);
+void MAPITEMSYSTEM_Unload(void);
+int  MAPITEMSYSTEM_GetOldestSlot(void);
+int  MAPITEMSYSTEM_AllocateSlot(void); /* removes the oldest item when full */
+int  MAPITEMSYSTEM_DestroySlot(int nSlot);
+void MAPITEMSYSTEM_CopySlot(int nSrc, int nDst);
+int  MAPITEMSYSTEM_RemoveSlot(int nSlot); /* keeps the item */
+void MAPITEMSYSTEM_DropItem(void *pItem, int16_t x, int16_t y, void (*pCallback)(void *, int, int));
+int  MAPITEMSYSTEM_Add(ITEM *pItem, int x, int y);
+void MAPITEMSYSTEM_CreateItem(int nItemID, int nCount, int x, int y);
+void MAPITEMSYSTEM_Draw(void);
+void MAPITEMSYSTEM_RemoveItem(int nItemID); /* all of them */
+int  MAPITEMSYSTEM_FindDeadMercenary(void);
+void MAPITEMSYSTEM_RemoveDeadMercenary(void);
+int  MAPITEMSYSTEM_AddDeadMercenary(void);
+void MAPITEMSYSTEM_MakeMsg(int x, int y);
+void MAPITEMSYSTEM_ProcessMsg(void);
+void MAPITEMSYSTEM_DrawMsg(void);
+MAPITEMPICKUPMSG *MAPITEMSYSTEM_GetPickupMsgHead(void);
+MAPITEMPICKUPMSG *MAPITEMSYSTEM_GetPickupMsgTail(void);
+void MAPITEMSYSTEM_CreatePickupMsg(void);
+void MAPITEMSYSTEM_DestroyPickupMsg(void);
+/* nOffset: PICKUPMSG_ON_CHAR added to y, PICKUPMSG_LIST the line height */
+void MAPITEMSYSTEM_AddPickupMsg(struct CHAR *pChar, int x, int y, int nLeft, int nOffset,
+                                ITEM *pItem, int nAlign, int nType);
+void MAPITEMSYSTEM_DrawPickupMsg(void);
+void MAPITEMSYSTEM_ProcessPickupMsg(void);
+int  MAPITEMSYSTEM_IsPickupMsgOn(void);
+MAPITEMDROP *MAPITEMSYSTEM_GetDropHead(void);
+MAPITEMDROP *MAPITEMSYSTEM_GetDropTail(void);
+void MAPITEMSYSTEM_CreateDrop(void);
+void MAPITEMSYSTEM_DestroyDrop(void);
+void MAPITEMSYSTEM_AddDrop(void *pUnused, int x, int y, int nItemX, int nItemY, int nAnimation,
+                           ITEM *pItem);
+void MAPITEMSYSTEM_DrawDrop(void);
+void MAPITEMSYSTEM_ProcessDrop(void);
+int  MAPITEMSYSTEM_IsDropOn(void);
+void MAPITEMPICKUPMSG_Create(void);
+void MAPITEMPICKUPMSG_Initialize(void *pMsg);
+void MAPITEMPICKUPMSG_Destroy(void);
+MAPITEMPICKUPMSG *MAPITEMPICKUPMSG_Allocate(void);
+int  MAPITEMPICKUPMSG_Process(MAPITEMPICKUPMSG *pMsg); /* 0 = it is over */
+int64_t MAPITEMPICKUPMSG_Draw(void *pMsg, void *pUnused);
+void MAPITEMPICKUPMSG_IncCount(void);
+void MAPITEMPICKUPMSG_DecCount(void);
+int  MAPITEMPICKUPMSG_GetCount(void);
+void MAPITEMPICKUPMSG_ResetCount(void);
+void MAPITEMDROP_Create(void);
+void MAPITEMDROP_Initialize(void *pDrop);
+void MAPITEMDROP_Destroy(void);
+MAPITEMDROP *MAPITEMDROP_Allocate(void);
+int  MAPITEMDROP_Process(MAPITEMDROP *pDrop); /* 0 = it has landed */
+int64_t MAPITEMDROP_Draw(void *pDrop, void *pUnused);
+
+/* DROPSYSTEM: two empty functions */
+void DROPSYSTEM_Create(void);
+void DROPSYSTEM_Destroy(void);
 
 #ifdef __cplusplus
 }

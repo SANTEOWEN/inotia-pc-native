@@ -9,6 +9,8 @@
 #include "game/char/mercenary.h"
 #include "game/draw/effect.h"
 #include "game/draw/gobj.h"
+#include "game/item/acttrans.h"
+#include "game/item/item.h"
 
 static inline void test_create_char_systems(void)
 {
@@ -23,6 +25,9 @@ static inline void test_create_char_systems(void)
     ASSYSTEM_Create();
     CHARLOCSYSTEM_Create();
     NAMEHIDESYSTEM_Create();
+    ITEMSYSTEM_Create();
+    INVEN_Initialize();
+    ACTTRANSSYSTEM_Create();
     MERCENARYGROUPSKILLSYSTEM_Initialize();
 }
 

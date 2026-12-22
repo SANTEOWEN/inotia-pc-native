@@ -8,6 +8,7 @@
 #include <stdint.h>
 
 #include "game/char/char.h"
+#include "game/item/acttrans.h"
 #include "game/item/item.h"
 #include "game/ui/ui.h"
 #include "platform/cs/cs_extern.h"
@@ -15,38 +16,6 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-/* ---- items (the item lane; prototypes as in its item.h) --------------------- */
-ITEM *ITEMSYSTEM_CreateItem(int nItemID);
-ITEM *ITEMSYSTEM_CreatePerfectItem(int nItemID);
-ITEM *ITEMSYSTEM_MakeMoney(int64_t nMoney);
-ITEM *ITEMSYSTEM_MakeItem(int nDropInfo, int nKind, int nLevel);
-ITEM *ITEMSYSTEM_MakeEquip(int nLevel, int nGrade, int nKind);
-ITEM *ITEMSYSTEM_MakeUnique(int nLevel);
-ITEM *ITEMSYSTEM_MakeEpic(int nLevel);
-ITEM *ITEMSYSTEM_MakeFixedItem(int nMonsterID);
-CHAR *ITEMSYSTEM_MakeMonster(int nLevel);
-void  ITEMSYSTEM_ApplySocket(ITEM *pItem);
-int   ITEMSYSTEM_FindInRecover(int nItemID);
-int   ITEMSYSTEM_FindInBuff(int nItemID);
-void  ITEMPOOL_Free(ITEM *pItem);
-int   ITEM_GetDamage(const ITEM *pItem);
-int   ITEM_GetMagicDamage(const ITEM *pItem);
-int   ITEM_GetDefense(const ITEM *pItem);
-int   ITEM_GetAttackFrame(const ITEM *pItem);
-int   ITEM_GetOptionValue(const ITEM *pItem, const ITEMOPT *pOption);
-int   ITEM_GetEquipLevel(const ITEM *pItem);
-int   ITEM_IsRealBroken(const ITEM *pItem);
-int   ITEM_IsRealEquip(const ITEM *pItem);
-int   INVEN_GetItemCount(int nItemID);
-ITEM *INVEN_FindItem(int nItemID);
-int   INVEN_SaveItem(ITEM *pItem);
-int   INVEN_RemoveItem(ITEM *pItem);
-void  INVEN_ConsumeItem(ITEM *pItem);
-void  INVEN_RemoveItemData(int nItemID, int nCount);
-int   MAPITEMSYSTEM_Add(ITEM *pItem, int x, int y);
-void  MAPITEMSYSTEM_AddDrop(void *pUnused, int x, int y, int nItemX, int nItemY, int nAnimation,
-                            ITEM *pItem);
 
 /* ---- saved games (the menu lane) ---------------------------------------------- */
 extern uint8_t GAMEINFO_nActiveSlot;
@@ -77,10 +46,6 @@ extern uint8_t *QUESTSYSTEM_pState; /* per QUESTINFOBASE row: 0 not begun, 1 goi
 /* nType 2 over a character, 4 name of the NPC next to the hero */
 int   INSTANTMSGSYSTEM_Add(int nType, const char *szText, int x, int y, int nParam5, int nParam6,
                            int nParam7, void *pChar);
-
-/* ---- projectiles -------------------------------------------------------------------- */
-void ACTTRANSSYSTEM_Create(void);
-void ACTTRANSSYSTEM_Destroy(void);
 
 /* ---- the screen -------------------------------------------------------------------- */
 extern int     GAMESTATE_nState;

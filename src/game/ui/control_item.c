@@ -149,10 +149,10 @@ void ControlItem_Draw(ControlObject *pControl)
     rect = ControlObject_GetAbsoluteRect(pControl);
     ITEM_DrawPorting(pSlot->pItem, (int)rect.nX, (int)rect.nY, 0, 1);
 
-    nFlags = UIITEM_GetFlags(pSlot->pItem);
-    if (nFlags & UIITEM_FLAG_FIRST) {
+    nFlags = pSlot->pItem->nEnchant;
+    if (nFlags & ITEM_CHAOS_HIGH) {
         nLoc = ITEMFRAME_LOC_FIRST;
-    } else if (nFlags & UIITEM_FLAG_SECOND) {
+    } else if (nFlags & ITEM_CHAOS) {
         nLoc = ITEMFRAME_LOC_SECOND;
     } else {
         int nRarity = ITEMSYSTEM_GetRarity(pSlot->pItem);

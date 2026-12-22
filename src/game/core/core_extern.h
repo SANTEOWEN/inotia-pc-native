@@ -13,6 +13,7 @@
 
 /* game.dat table globals (*BASE_pData/_nRecordCount/_nRecordSize), owned by
  * src/game/data (lane D). */
+#include "game/char/char.h"
 #include "game/data/tables.h"
 
 #ifdef __cplusplus

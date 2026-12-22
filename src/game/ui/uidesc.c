@@ -1,4 +1,5 @@
 /* UIDesc_*: the item and skill description box. */
+#include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -16,8 +17,22 @@
 #define LOC_CLOSE_GLOW   38
 #define TEXT_WIDTH       358
 #define DESC_TEXT_SIZE   512
-#define CLASS_EQUIPMENT  1    /* ITEMCLASSBASE.nFlags: worn or wielded */
-#define SYMBOL_LEVEL     0x10 /* SYMBOLBASE row */
+enum { /* SYMBOLBASE rows */
+    SYMBOL_LEVEL        = 0x10,
+    SYMBOL_DEFENSE      = 0x14,
+    SYMBOL_ENCHANT_LEFT = 0x87,
+    SYMBOL_SOCKET       = 0x88,
+    SYMBOL_DAMAGE       = 0x89,
+    SYMBOL_MAGIC_DAMAGE = 0x8a,
+    SYMBOL_CLASS_34     = 0x8b, /* ITEMCLASSBASE.nAttr34 */
+    SYMBOL_CLASS_09     = 0x8c
+};
+enum { /* ITEMOPTINFOBASE rows whose names the bonuses of the item class use */
+    ITEMOPT_ID_CRITICAL = 5,
+    ITEMOPT_ID_MPREGEN  = 0xd
+};
+#define ITEMOPTINFO_PERMILLE 1 /* ITEMOPTINFOBASE.nFlags */
+#define ITEMOPTINFO_SKILL    2 /* ITEMOPTINFOBASE.nKind: the value is a SKILLTRAINBASE id */
 #define ACT_PASSIVE      4    /* ACTDATABASE +0xb: costs no mana, no cooldown */
 
 static X_TEXTCTRL     g_sText;                  /* 0x2e1220 */
@@ -264,76 +279,178 @@ static const ITEMCLASSBASE_Record *Desc_GetItemClass(int64_t nItemID)
     return ITEMCLASSBASE_GET(ITEMDATABASE_GET(nItemID)->nItemClass);
 }
 
-/* 0x1548f8 size 2664 */
-void UIDesc_MakeItem(struct ITEM *pItem, void *pChar)
+/* Writes at *ppOut, which moves behind the text. PORT: the original writes on
+ * without a limit (g_szText is all it is used for). */
+static void Desc_Print(char **ppOut, const char *szFormat, ...)
 {
-    /* TODO: needs the ITEM layout (level, durability, option list) */
+    size_t  nSpace = (size_t)(g_szText + sizeof(g_szText) - *ppOut);
+    va_list args;
+    int     nLength;
+
+    va_start(args, szFormat);
+    nLength = vsnprintf(*ppOut, nSpace, szFormat, args);
+    va_end(args);
+    if (nLength > 0)
+        *ppOut += (size_t)nLength < nSpace ? (size_t)nLength : nSpace - 1;
+}
+
+const char *UIDesc_GetText(void)
+{
+    return g_szText;
+}
+
+static const char *Desc_GetSymbol(int nSymbol)
+{
+    return MEMORYTEXT_GetText(SYMBOLBASE_GET(nSymbol)->nText);
+}
+
+/* Shows g_szText in the scroll control. */
+static void Desc_ShowText(int64_t nWidth)
+{
+    X_TEXTCTRL_SetTextControl(&g_sText, g_szText, nWidth, GRPX_ALIGN_LEFT, 0, 0xffffffff);
+    ControlScroll_SetOption(g_pScroll, g_sText.nHeight, GRPX_GetFontHeight(0));
+    UIDesc_SetOn();
+}
+
+/* Class, level, enchants left, sockets, speed, damage or defense (inline in the original) */
+static void Desc_PrintEquip(char **ppOut, const ITEM *pItem, const CHAR *pChar)
+{
+    const ITEMCLASSBASE_Record *pClass = ITEM_GetClass(pItem);
+    int bClassFits = pChar != NULL && (pClass->nClassMask >> (pChar->nClass & 0x1f) & 1);
+    int nLevel = ITEM_GetEquipLevel(pItem);
+
+    Desc_Print(ppOut, "%s%s$B", bClassFits ? "$B" : "$R", MEMORYTEXT_GetText(pClass->nNameText));
+    Desc_Print(ppOut, "&N%s %s%d$B", Desc_GetSymbol(SYMBOL_LEVEL),
+               pChar == NULL || nLevel <= pChar->nLevel ? "$B" : "$R", nLevel);
+    if (pClass->nFlags & (ITEMCLASS_WEAPON | ITEMCLASS_ARMOUR))
+        Desc_Print(ppOut, "&N%s %d", Desc_GetSymbol(SYMBOL_ENCHANT_LEFT), ITEM_GetEnchantLeft(pItem));
+    Desc_Print(ppOut, "&N%s %d", Desc_GetSymbol(SYMBOL_SOCKET), ITEM_GetSocketCount(pItem));
+    if (pClass->nFlags & ITEMCLASS_WEAPON) {
+        Desc_Print(ppOut, "&N%s", ITEM_GetAttackFrameDesc(pItem));
+        Desc_Print(ppOut, "&N&N%s %d", Desc_GetSymbol(SYMBOL_DAMAGE), ITEM_GetDamage(pItem));
+        Desc_Print(ppOut, "&N%s %d", Desc_GetSymbol(SYMBOL_MAGIC_DAMAGE), ITEM_GetMagicDamage(pItem));
+    } else if (pClass->nFlags & ITEMCLASS_ARMOUR) {
+        Desc_Print(ppOut, "&N&N%s %d", Desc_GetSymbol(SYMBOL_DEFENSE), ITEM_GetDefense(pItem));
+    }
+}
+
+/* What every item of the class gives (inline in the original) */
+static void Desc_PrintClassOption(char **ppOut, const ITEMCLASSBASE_Record *pClass)
+{
+    Desc_Print(ppOut, "&N$C");
+    if (pClass->nCriticalRate > 0)
+        Desc_Print(ppOut, "&N%s: %d.%d%%",
+                   MEMORYTEXT_GetText(ITEMOPTINFOBASE_GET(ITEMOPT_ID_CRITICAL)->nNameText),
+                   pClass->nCriticalRate / 10, pClass->nCriticalRate % 10);
+    if (pClass->nAttr34 > 0)
+        Desc_Print(ppOut, "&N%s: %d.%d%%", Desc_GetSymbol(SYMBOL_CLASS_34), pClass->nAttr34 / 10,
+                   pClass->nAttr34 % 10);
+    if (pClass->nAttr09 > 0)
+        Desc_Print(ppOut, "&N%s: %d.%d%%", Desc_GetSymbol(SYMBOL_CLASS_09), pClass->nAttr09 / 10,
+                   pClass->nAttr09 % 10);
+    if (pClass->nMPRegen != 0)
+        Desc_Print(ppOut, "&N%s %d",
+                   MEMORYTEXT_GetText(ITEMOPTINFOBASE_GET(ITEMOPT_ID_MPREGEN)->nNameText),
+                   pClass->nMPRegen);
+    Desc_Print(ppOut, "$B");
+}
+
+/* 0x1548f8 size 2664: nothing but the box for a broken item */
+void UIDesc_MakeItem(struct ITEM *pItem, struct CHAR *pChar)
+{
+    char *pOut = g_szText;
+
+    memset(g_szText, 0, sizeof(g_szText));
     g_pData = pItem;
     g_pChar = pChar;
-    INOTIA_TODO("UIDesc_MakeItem");
+    if (!ITEM_IsRealBroken(pItem)) {
+        const ITEMOPT *pOption;
+        int            nDesc;
+
+        if (ITEM_GetClass(pItem)->nFlags & ITEMCLASS_EQUIP)
+            Desc_PrintEquip(&pOut, pItem, pChar);
+        if (UIDesc_IsItemClassOption(pItem))
+            Desc_PrintClassOption(&pOut, ITEM_GetClass(pItem));
+        else if (ITEMSYSTEM_IsJewel(ITEM_GetID(pItem)))
+            UIDesc_AddOption(&pOut, ITEMOPT_KIND_JEWEL, ITEM_GetValueBits(pItem, 23, 18),
+                             ITEM_GetValueBits(pItem, 10, 0));
+        if (pItem->pOption != NULL && g_szText[0] != '\0')
+            Desc_Print(&pOut, "&N&N");
+        for (pOption = pItem->pOption; pOption != NULL; pOption = pOption->pNext) {
+            UIDesc_AddOption(&pOut, ITEMOPT_GetKind(pOption), ITEMOPT_GetID(pOption),
+                             ITEM_GetOptionValue(pItem, pOption));
+            if (pOption->pNext != NULL)
+                Desc_Print(&pOut, "&N");
+        }
+        nDesc = ITEMSYSTEM_FindDescID(ITEM_GetID(pItem));
+        if (nDesc >= 0)
+            Desc_Print(&pOut, g_szText[0] != '\0' ? "&N&N$S%s$B" : "$S%s$B",
+                       MEMORYTEXT_GetText(ITEMDESCBASE_GET(nDesc)->nDescText));
+    }
+    Desc_ShowText(ControlObject_GetAbsoluteRect(g_pScroll).nW);
 }
 
 /* 0x155360 size 380 */
 int UIDesc_IsItemClassOption(const struct ITEM *pItem)
 {
-    const ITEMCLASSBASE_Record *pClass = Desc_GetItemClass(UIITEM_GetID(pItem));
+    const ITEMCLASSBASE_Record *pClass = Desc_GetItemClass(ITEM_GetID(pItem));
 
-    if (!(pClass->nFlags & CLASS_EQUIPMENT) || !(pClass->nFlags & 4))
+    if (!(pClass->nFlags & ITEMCLASS_EQUIP) || !(pClass->nFlags & ITEMCLASS_ARMOUR))
         return 0;
     return pClass->nCriticalRate > 0 || pClass->nAttr34 > 0 || pClass->nAttr09 > 0 ||
            pClass->nMPRegen != 0;
 }
 
-/* 0x1554dc size 548: only MakeItem uses it */
+/* 0x1554dc size 548: nKind is an ITEMOPT_KIND_* */
 void UIDesc_AddOption(char **ppOut, int64_t nKind, int64_t nOption, int64_t nValue)
 {
-    (void)ppOut;
-    (void)nKind;
-    (void)nOption;
-    (void)nValue;
-    INOTIA_TODO("UIDesc_AddOption");
-}
+    const ITEMOPTINFOBASE_Record *pInfo = ITEMOPTINFOBASE_GET(nOption);
+    int nColorID;
 
-/* Appends to g_szText. PORT: the original writes on without a limit. */
-static void Desc_Append(const char *szFormat, const char *szText)
-{
-    size_t nLength = strlen(g_szText);
+    if (pInfo->nKind == ITEMOPTINFO_SKILL) {
+        const SKILLTRAINBASE_Record *pTrain = SKILLTRAINBASE_GET(nValue);
 
-    snprintf(g_szText + nLength, sizeof(g_szText) - nLength, szFormat, szText);
+        Desc_Print(ppOut, "%s(%s)", MEMORYTEXT_GetText(ACTDATABASE_GET(pTrain->nActID)->nNameText),
+                   MEMORYTEXT_GetText(CHARCLASSBASE_GET(pTrain->nClass)->nNameText));
+        return;
+    }
+    nColorID = nKind == ITEMOPT_KIND_JEWEL ? 0 : nKind == ITEMOPT_KIND_2 ? 7 : 12;
+    Desc_Print(ppOut, "$%c", TEXTCTRL2_GetCodeFromColorID(nColorID));
+    if (pInfo->nFlags & ITEMOPTINFO_PERMILLE)
+        Desc_Print(ppOut, "%s: %d.%d%%", MEMORYTEXT_GetText(pInfo->nNameText), (int)(nValue / 10),
+                   (int)(nValue % 10));
+    else
+        Desc_Print(ppOut, "%s: %d", MEMORYTEXT_GetText(pInfo->nNameText), (int)nValue);
+    Desc_Print(ppOut, "$B");
 }
 
 /* 0x155700 size 836 */
-void UIDesc_MakeItemByID(int64_t nItemID, void *pChar)
+void UIDesc_MakeItemByID(int64_t nItemID, struct CHAR *pChar)
 {
     const ITEMCLASSBASE_Record *pClass = Desc_GetItemClass(nItemID);
-    int nDesc;
+    char *pOut = g_szText;
+    int   nDesc;
 
     g_pData = NULL;
     g_pChar = pChar;
     g_nItemID = nItemID;
     g_szText[0] = '\0';
-    if (pClass->nFlags & CLASS_EQUIPMENT) {
-        int  nLevel = ITEMSYSTEM_GetEquipLevel((int)nItemID);
-        int  bClassFits = pChar != NULL && (pClass->nClassMask >> UICHAR_GetClass(pChar) & 1);
-        int  bLevelFits = pChar == NULL || nLevel <= UICHAR_GetLevel(pChar);
-        char szLevel[16];
+    if (pClass->nFlags & ITEMCLASS_EQUIP) {
+        int nLevel = ITEMSYSTEM_GetEquipLevel((int)nItemID);
+        int bClassFits = pChar != NULL && (pClass->nClassMask >> (pChar->nClass & 0x1f) & 1);
+        int bLevelFits = pChar == NULL || nLevel <= pChar->nLevel;
 
-        snprintf(szLevel, sizeof(szLevel), "%d", nLevel);
-        Desc_Append("%s", bClassFits ? "$B" : "$R");
-        Desc_Append("%s$B", MEMORYTEXT_GetText(pClass->nNameText));
-        Desc_Append("&N%s ", MEMORYTEXT_GetText(SYMBOLBASE_GET(SYMBOL_LEVEL)->nText));
-        Desc_Append("%s", bLevelFits ? "$B" : "$R");
-        Desc_Append("%s$B", szLevel);
+        Desc_Print(&pOut, "%s%s$B", bClassFits ? "$B" : "$R", MEMORYTEXT_GetText(pClass->nNameText));
+        Desc_Print(&pOut, "&N%s %s%d$B", Desc_GetSymbol(SYMBOL_LEVEL), bLevelFits ? "$B" : "$R",
+                   nLevel);
     }
     nDesc = ITEMSYSTEM_FindDescID((int)nItemID);
     if (nDesc >= 0) {
         /* the original looks for a text after the end of this one, so it
          * never leaves the blank line; UIDesc_MakeItem does */
-        Desc_Append("$S%s$B", MEMORYTEXT_GetText(ITEMDESCBASE_GET(nDesc)->nDescText));
+        Desc_Print(&pOut, "$S%s$B", MEMORYTEXT_GetText(ITEMDESCBASE_GET(nDesc)->nDescText));
     }
-    X_TEXTCTRL_SetTextControl(&g_sText, g_szText, TEXT_WIDTH, GRPX_ALIGN_LEFT, 0, 0xffffffff);
-    ControlScroll_SetOption(g_pScroll, g_sText.nHeight, GRPX_GetFontHeight(0));
-    UIDesc_SetOn();
+    Desc_ShowText(TEXT_WIDTH);
 }
 
 static const unsigned s_aRarityColor[4] = { 0xff00ff4e, 0xffffb400, 0xff00e6ff, 0xffff009c };
@@ -342,12 +459,12 @@ static const unsigned s_aRarityColor[4] = { 0xff00ff4e, 0xffffb400, 0xff00e6ff, 
 int UIDesc_GetTextCtrlColorCode(const struct ITEM *pItem)
 {
     static const uint8_t aRarityColorID[4] = { 13, 3, 4, 5 };
-    unsigned nFlags = UIITEM_GetFlags(pItem);
+    unsigned nFlags = pItem->nEnchant;
     int      nRarity;
 
-    if (nFlags & UIITEM_FLAG_FIRST)
+    if (nFlags & ITEM_CHAOS_HIGH)
         return TEXTCTRL2_GetCodeFromColorID(2);
-    if (nFlags & UIITEM_FLAG_SECOND)
+    if (nFlags & ITEM_CHAOS)
         return TEXTCTRL2_GetCodeFromColorID(6);
     nRarity = ITEMSYSTEM_GetRarity(pItem);
     return TEXTCTRL2_GetCodeFromColorID(
@@ -355,7 +472,7 @@ int UIDesc_GetTextCtrlColorCode(const struct ITEM *pItem)
 }
 
 /* 0x155a94 size 3052 */
-void UIDesc_MakeSkill(SKILLINFO *pSkill, void *pChar)
+void UIDesc_MakeSkill(SKILLINFO *pSkill, struct CHAR *pChar)
 {
     /* TODO: needs ACT_GetMana, CHAR_GetSkillPoint, ACTSYSTEM_GetSkillParam */
     g_pData = pSkill;
@@ -365,7 +482,7 @@ void UIDesc_MakeSkill(SKILLINFO *pSkill, void *pChar)
 
 /* 0x156680 size 380: only MakeSkill uses it */
 int64_t UIDesc_MakeSkillAbility(char *szOut, const char *szLabel, const char *szFormat,
-                                const char *szExpr, int bPermille, int bNewLine, void *pChar,
+                                const char *szExpr, int bPermille, int bNewLine, struct CHAR *pChar,
                                 int nActID, int64_t nLevel)
 {
     (void)szOut;
@@ -537,14 +654,14 @@ void UIDesc_Draw(void)
 /* 0x156ecc size 212 */
 unsigned UIDesc_GetColorAsItemGrade(const struct ITEM *pItem)
 {
-    unsigned nFlags = UIITEM_GetFlags(pItem);
+    unsigned nFlags = pItem->nEnchant;
     int      nRarity;
 
-    if (!(Desc_GetItemClass(UIITEM_GetID(pItem))->nFlags & CLASS_EQUIPMENT))
+    if (!(Desc_GetItemClass(ITEM_GetID(pItem))->nFlags & ITEMCLASS_EQUIP))
         return 0xffffffff;
-    if (nFlags & UIITEM_FLAG_FIRST)
+    if (nFlags & ITEM_CHAOS_HIGH)
         return 0xff0000ff;
-    if (nFlags & UIITEM_FLAG_SECOND)
+    if (nFlags & ITEM_CHAOS)
         return 0xff006cff;
     nRarity = ITEMSYSTEM_GetRarity(pItem);
     return nRarity >= 1 && nRarity <= 4 ? s_aRarityColor[nRarity - 1] : 0xffffffff;
@@ -556,7 +673,7 @@ unsigned UIDesc_GetColorAsItemGradeByID(int64_t nItemID)
     int nGrade = ITEMDATABASE_GET(nItemID)->nGrade;
     int nRarity;
 
-    if (!(Desc_GetItemClass(nItemID)->nFlags & CLASS_EQUIPMENT) || nGrade < 0)
+    if (!(Desc_GetItemClass(nItemID)->nFlags & ITEMCLASS_EQUIP) || nGrade < 0)
         return 0xffffffff;
     nRarity = ITEMGRADEBASE_GET(nGrade)->nRarity;
     return nRarity >= 1 && nRarity <= 4 ? s_aRarityColor[nRarity - 1] : 0xffffffff;

@@ -301,8 +301,8 @@ Item class. 36 records × 31 bytes.
 | 6 | u16 | `nIconImage` | high | icon image id (ITEM_GetIconImage) |
 | 8 | u8 | `unk_8` | unknown | 0xff mostly; no reader found |
 | 9 | u16 | `nDamageExpr` | high | damage formula (memorytext_e) (ITEM_GetDamage, ITEM_GetBuyPrice) |
-| 11 | u8 | `nDurabilityMin` | medium | random range min at item creation (ITEMSYSTEM_CreateItem: MATH_GetRandom(+11,+12)); meaning inferred |
-| 12 | u8 | `nDurabilityMax` | medium | random range max at item creation |
+| 11 | u8 | `nMagicRateMin` | high | weapons: lowest magic damage rate, percent of the damage (ITEMSYSTEM_CreateItem: mean of two MATH_GetRandom(+11,+12) into ITEM +0x18, read by ITEM_GetMagicDamage) |
+| 12 | u8 | `nMagicRateMax` | high | highest |
 | 13 | u8 | `nAttackFrame` | high | attack animation frame (ITEM_GetAttackFrame) |
 | 14 | s16 | `nHitRate` | medium | added to attribute 14 (Hit rate, CHAR +0x5c) (CHAR_UpdateAttrFromEquip) |
 | 16 | s16 | `nCriticalRate` | medium | added to attribute 0 (Critical Rate, CHAR +0x24) (CHAR_UpdateAttrFromEquip, UIDesc_IsItemClassOption) |
@@ -341,7 +341,7 @@ Item rarity grade. 5 records × 15 bytes. Row index = rarity (ITEMGRADEBASE +4).
 | 0 | u8 | `nSocketCount` | high | sockets (ITEMSYSTEM_ApplySocket) |
 | 1 | u8 | `nSocketCountMix` | high | sockets for mixed items (ITEMSYSTEM_ApplySocketForMixure) |
 | 2 | u8 | `nOptionCount` | high | random options (ITEMSYSTEM_MakeOption) |
-| 3 | u16 | `unk_3` | low | weight-like value, no reader found |
+| 3 | u16 | `nWeight3` | high | random weight (ITEMSYSTEM_GenerateGrade, kinds 1, 2, 3, 5) |
 | 5 | u16 | `unk_5` | low | weight-like value, no reader found |
 | 7 | u16 | `nWeight7` | high | random weight summed by ITEMSYSTEM_GenerateGrade |
 | 9 | u16 | `nWeight9` | high | random weight (ITEMSYSTEM_GenerateGrade) |
@@ -372,7 +372,7 @@ Item enchant. 32 records × 9 bytes.
 | 0 | s16 | `nItemID` | high | enchant material item matched (ITEMSYSTEM_EnchantItem) |
 | 2 | u32 | `nItemClassMask` | medium | bitmask over item classes the row applies to (ITEMSYSTEM_EnchantItem) |
 | 6 | u8 | `nValue` | high | value multiplier per level (ITEMSYSTEM_ApplyEnchantValue) |
-| 7 | u8 | `nMaxLevel` | high | level cap (ITEMSYSTEM_ApplyEnchantValue) |
+| 7 | u8 | `nOverLevel` | high | from this level on `nValueOver` counts too (ITEMSYSTEM_ApplyEnchantValue) |
 | 8 | u8 | `nValueOver` | high | multiplier above the cap (ITEMSYSTEM_ApplyEnchantValue) |
 
 ## 20 ITEMSTATICBASE
@@ -416,7 +416,7 @@ Item option. 37 records × 12 bytes.
 | 3 | s8 | `nAttr` | high | attribute index / flag bit (CHAR_UpdateAttrFromEquipOpt, CHAR_InitializeFromEquip) |
 | 4 | u16 | `nValueExpr` | high | value formula (memorytext_e) (ITEMSYSTEM_GetOptionValue) |
 | 6 | u8 | `nMinLevel` | medium | read by ITEMSYSTEM_MakeJewel/MakeOptionEx |
-| 7 | u8 | `nMaxLevel` | medium | compared with item level (ITEMSYSTEM_MakeOptionEx) |
+| 7 | u8 | `nFlags` | high | bit0: shown per mille (UIDesc_AddOption); bit1: never rolled (ITEMSYSTEM_MakeOptionEx, MakeJewel) |
 | 8 | u32 | `nItemClassMask` | high | bit per item class the option may roll on (ITEMSYSTEM_MakeOptionEx) |
 
 ## 24 ITEMSTATICOPTBASE
@@ -483,13 +483,13 @@ Action / skill. 192 records × 32 bytes.
 | 9 | u8 | `nActTransmitCount` | high | projectiles emitted (ACTTRANSSYSTEM_Make loop) |
 | 10 | u8 | `nIcon` | high | skill icon index (UISkill_SkillDrawIcon, UIShortcutMenu_Draw) |
 | 11 | u8 | `nFlags` | high | bit4: screen shake (MAP_SetShake); other bits read by CHAR_Act_* |
-| 12 | u8 | `unk_12` | medium | read by ACTTRANS_ProcessAction, CHAR_ProcessAction |
+| 12 | u8 | `unk_12` | medium | vibration strength, 0 none (ACTTRANS_ProcessAction, CHAR_ProcessAction) |
 | 13 | u16 | `nManaExpr` | high | mana cost formula (memorytext_e) (ACT_GetMana) |
 | 15 | u16 | `nCoolTime` | high | cool time (CHAR_GetActionCoolTime, CHAR_SetActionNextTime) |
 | 17 | u16 | `nActUnitStart` | high | first ACTUNITBASE row (ACTSYSTEM_FindBuffID) |
 | 19 | u8 | `nActUnitCount` | high | number of ACTUNITBASE rows |
 | 20 | u8[3] | `unk_20` | unknown | no reader found |
-| 23 | s8 | `nLevelStep` | medium | level requirement step (CHAR_GetNeededLevelForSkill, ACTSYSTEM_GetSkillParam) |
+| 23 | s8 | `nLevelStep` | high | SKILLTRAINBASE id, -1 none (ACTSYSTEM_GetSkillParam); the name is wrong |
 | 24 | s16 | `nEffect1` | high | EFFECTINFOBASE id on the caster, -1 none (CHAR_AddActEffect in CHAR_ProcessAction) |
 | 26 | s16 | `nEffect2` | high | second EFFECTINFOBASE id, -1 none |
 | 28 | s8 | `nSound` | medium | sound id, -1 none (CHAR_ProcessAction) |
@@ -522,13 +522,13 @@ Projectile (act transmit). 30 records × 10 bytes.
 | off | type | field | conf | evidence / meaning |
 |---:|---|---|---|---|
 | 0 | s8 | `nMoveType` | high | movement type switch (ACTTRANSSYSTEM_Make) |
-| 1 | u8 | `nFlags` | high | bit0 checked in ACTTRANSSYSTEM_Draw |
+| 1 | u8 | `nFlags` | high | 1: nEffectID is a sprite of pack 7, 2: turned to the destination, 4: screen filter (ACTTRANSSYSTEM_Draw) |
 | 2 | s16 | `nEffectID` | high | EFFECTINFOBASE id drawn (ACTTRANSSYSTEM_Make) |
-| 4 | u8 | `nSpeed` | medium | copied to the projectile (+0x51d) (ACTTRANSSYSTEM_Make) |
+| 4 | u8 | `nSpeed` | medium | frame at which it acts, not a speed (ACTTRANS_ProcessEffect) |
 | 5 | s16 | `nHitEffect` | medium | effect on hit, -1 none (ACTTRANS_ProcessAction) |
 | 7 | u8 | `unk_7` | low | 0..11 |
 | 8 | s8 | `nAddID` | high | ACTTRANSMIT_ADDBASE id, -1 none (ACTTRANS_ProcessTrace) |
-| 9 | s8 | `nCountMode` | medium | read by ACTTRANSSYSTEM_Make |
+| 9 | s8 | `nCountMode` | high | copies, each with the next ADD row; below 2: one (ACTTRANSSYSTEM_Make) |
 
 ## 31 BUFFDATABASE
 
