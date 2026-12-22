@@ -12,6 +12,7 @@
 #include <stdint.h>
 
 #include "cs.h"
+#include "game/display.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -22,7 +23,7 @@ void InitializeApp(intptr_t x, intptr_t y, int display_w, int display_h, int ori
                    int original_h, intptr_t unused, int flags, unsigned renderer_type);
 void RenderCoreInitialize(int original_w, int original_h, int unused);
 void RendercoreFinalize(void);
-void pactViewport(int x, int y, int w, int h);
+void pactViewport(intptr_t x, intptr_t y, int w, int h);
 void NM_close_all(void);
 
 /* ---- SGL (src/game/sgl) --------------------------------------------------- */
@@ -31,23 +32,15 @@ void SGL_ReapplyScreenSize(int width, int height);
 void SGL_SetSafeInsets(int left, int top, int right, int bottom);
 void SGL_Androidresume(void);
 
-/* OriginalDisplay_ConfigInfo fills it; shorts at +2/+4 are the game's
- * logical width/height (layout from src/game/sgl/sgl_extern.h). */
-typedef struct cs_OriginalDisplayInfo {
-    short nUnknown0;
-    short nWidth;
-    short nHeight;
-    short aUnknown6[5];
-} cs_OriginalDisplayInfo;
-extern cs_OriginalDisplayInfo OriginalDisplay_Info;
-void OriginalDisplay_ConfigInfo(int which, cs_OriginalDisplayInfo *info);
+extern CS_DisplayInfo OriginalDisplay_Info;
+void OriginalDisplay_ConfigInfo(int which, CS_DisplayInfo *info);
 
 /* ---- game start-up (startClet, DelegateCall_startClet) -------------------- */
 void MEM_Create(void);
-void UTIL_GetUDID(void);
-void UTIL_LoadPhoneNumber(char *out);
+char *UTIL_GetUDID(void);
+int UTIL_LoadPhoneNumber(char *out);
 extern char UTIL_pPhoneNumber[16];
-void APPINFO_Initialize(void);
+int APPINFO_Initialize(void);
 void GRPX_ReSetClip(void);
 void GMAELOADER_LanguageSetting(void);
 void IMGSYS_LoadTitleImg(void);

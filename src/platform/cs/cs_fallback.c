@@ -17,10 +17,6 @@ static void missing(const char *what)
 }
 
 
-#ifndef INOTIA_HAVE_OriginalDisplay_Info
-cs_OriginalDisplayInfo OriginalDisplay_Info;
-#endif
-
 #ifndef INOTIA_HAVE_UTIL_pPhoneNumber
 char UTIL_pPhoneNumber[16];
 #endif
@@ -74,7 +70,7 @@ void RendercoreFinalize(void)
 #endif
 
 #ifndef INOTIA_HAVE_pactViewport
-void pactViewport(int x, int y, int w, int h)
+void pactViewport(intptr_t x, intptr_t y, int w, int h)
 {
     (void)x; (void)y; (void)w; (void)h;
 }
@@ -117,7 +113,7 @@ void SGL_Androidresume(void)
 #endif
 
 #ifndef INOTIA_HAVE_OriginalDisplay_ConfigInfo
-void OriginalDisplay_ConfigInfo(int which, cs_OriginalDisplayInfo *info)
+void OriginalDisplay_ConfigInfo(int which, CS_DisplayInfo *info)
 {
     (void)which;
     info->nWidth = (short)jWD_GetOriginalWidth();
@@ -133,20 +129,25 @@ void MEM_Create(void)
 #endif
 
 #ifndef INOTIA_HAVE_UTIL_GetUDID
-void UTIL_GetUDID(void)
-{}
+char *UTIL_GetUDID(void)
+{
+    return "";
+}
 #endif
 
 #ifndef INOTIA_HAVE_UTIL_LoadPhoneNumber
-void UTIL_LoadPhoneNumber(char *out)
+int UTIL_LoadPhoneNumber(char *out)
 {
     (void)out;
+    return 0;
 }
 #endif
 
 #ifndef INOTIA_HAVE_APPINFO_Initialize
-void APPINFO_Initialize(void)
-{}
+int APPINFO_Initialize(void)
+{
+    return 0;
+}
 #endif
 
 #ifndef INOTIA_HAVE_GRPX_ReSetClip

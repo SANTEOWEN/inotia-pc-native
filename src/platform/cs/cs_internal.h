@@ -65,6 +65,8 @@ void cs_config_defaults(cs_config *c);
 /* CWrapperData.nativeSetScreenSize */
 void cs_set_screen_size(int orig_w, int orig_h, int disp_w, int disp_h, int dev_w, int dev_h);
 /* Must run after vfs_init(); creates the user dir, loads app properties. */
+/* cs_asset.c: packaged data only (CS_knlGetResource) */
+void *cs_asset_read_packaged(const char *name, size_t *size);
 int  cs_platform_init(const cs_config *c);
 void cs_platform_shutdown(void);
 const cs_config *cs_get_config(void);

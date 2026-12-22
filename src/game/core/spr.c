@@ -150,7 +150,7 @@ void SPR_ResetPalette(SPR *pSpr)
  * palette. Rows are byte aligned, pixels packed MSB first. */
 int SPR_GetPixel(const SPR *pSpr, int x, int y)
 {
-    unsigned nMask;
+    int nMask;
     int nShift;
     int nBits;
     int nBitX;

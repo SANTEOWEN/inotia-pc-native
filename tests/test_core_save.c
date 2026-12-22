@@ -18,6 +18,7 @@
 #include "game/core/util.h"
 #include "platform/core_os.h"
 #include "platform/vfs.h"
+#include "test_platform.h"
 
 static int s_nFailed;
 
@@ -234,6 +235,7 @@ int main(void)
         fprintf(stderr, "could not clear %s\n", szDir);
     core_os_mkdir(szDir);
     vfs_init(szDir, szDir);
+    test_platform_init(0, 0);
     MEM_Create();
 
     test_encrypt();

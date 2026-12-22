@@ -21,8 +21,10 @@
 #include "game/core/res.h"
 #include "game/core/snasys.h"
 #include "game/core/util.h"
+#include "game/sgl/grp.h"
 #include "platform/core_os.h"
 #include "platform/vfs.h"
+#include "test_platform.h"
 
 static int s_nFailed;
 
@@ -255,7 +257,12 @@ int main(int argc, char **argv)
     snprintf(szSave, sizeof szSave, "%s", "test_core_data_save");
     core_os_mkdir(szSave);
     vfs_init(szData, szSave);
+    test_platform_init(0, 0);
     MEM_Create();
+    /* what GRP_Initialize selects for the 16-bit screen; no GL here */
+    GRP_nBPP = 2;
+    GRP_procGetPixelFromRGB = GRP_GetPixelFromRGB_565;
+    GRP_procConvertPalette = GRP_ConvertPalette_565;
 
     test_game_dat();
     test_eventdata();

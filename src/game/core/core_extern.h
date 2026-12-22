@@ -48,7 +48,7 @@ intptr_t CS_fsRename(const char *from, const char *to, intptr_t access);
 intptr_t CS_fsMkDir(const char *name, intptr_t access);
 intptr_t CS_fsAvailable(void);
 /* APK asset lookup for File::Open: [0] = offset, [1] = length in the fd. */
-intptr_t CS_fsGetFileDescriptor(const char *name, int64_t out_offset_length[2]);
+intptr_t CS_fsGetFileDescriptor(const char *name, int32_t out_offset_length[2], int close_after);
 /* PC helper: absolute host path for a CS_fs name. */
 int      CS_fsResolvePath(const char *name, char *out, size_t out_size);
 
@@ -66,10 +66,10 @@ int  jGetInitialCountry(char *out, int out_size);
 extern int GRP_nBPP; /* bytes per pixel of the screen format (2 = RGB565) */
 /* Converts nCount RGB565 little-endian colours at pSrc to screen pixels. */
 extern void (*GRP_procConvertPalette)(void *pDst, const void *pSrc, int nCount);
-extern int (*GRP_procGetPixelFromRGB)(int r, int g, int b);
+extern unsigned int (*GRP_procGetPixelFromRGB)(int r, int g, int b);
 /* For a palette of nColors: pixel mask and the shift of the first pixel in a
  * byte (8 - bits per pixel). */
-void GRP_GetMaskAndShift(int nColors, unsigned *pnMask, int *pnShift);
+void GRP_GetMaskAndShift(unsigned nColors, int *pnMask, int *pnShift);
 
 /* ---- COLOR (fixed colour table, COLOR_Initialize) ----------------------- */
 extern int COLOR_nValue[31];
@@ -88,12 +88,12 @@ intptr_t CS_knlGetSystemProperty(const char *name, char *out, size_t out_size);
 /* ---- GRP drawing (renderer, lane B) ------------------------------------- */
 extern int     GRP_nDisplayW;
 extern int     GRP_nDisplayH;
-extern int64_t GRP_nColor; /* current colour (pixel value) */
+extern uint64_t GRP_nColor; /* current colour (pixel value) */
 void GRP_FillRect(int x, int y, int w, int h);
 void GRP_DrawString(const char *szText, int x, int y, int nAnchor);
 void GRP_Flush(void);
 int  FONT_GetStringWidth(const char *szText);
-int  FONT_GetSubStringWidth(const char *szText, int nBegin, int nEnd);
+int  FONT_GetSubStringWidth(const char *szText, intptr_t nBegin, intptr_t nEnd);
 
 /* ---- game modules not in core ------------------------------------------- */
 int         MATH_GetRandom(int nMin, int nMax);

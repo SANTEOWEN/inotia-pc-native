@@ -43,6 +43,6 @@ endfunction()
 inotia_cs_fallback_definitions(INOTIA_CS_FALLBACK_DEFS)
 list(LENGTH INOTIA_CS_FALLBACK_DEFS _n_cs_defined)
 message(STATUS "inotia: ${_n_cs_defined} CS-layer fallbacks replaced by real definitions")
-target_sources(inotia4 PRIVATE ${INOTIA_CS_FALLBACK_SOURCE})
+target_sources(inotia_game PRIVATE ${INOTIA_CS_FALLBACK_SOURCE})
 set_source_files_properties(${INOTIA_CS_FALLBACK_SOURCE} PROPERTIES
   COMPILE_DEFINITIONS "${INOTIA_CS_FALLBACK_DEFS}")

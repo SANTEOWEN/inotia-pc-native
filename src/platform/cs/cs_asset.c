@@ -30,7 +30,7 @@ static void *read_host_file(const char *path, size_t *size)
     return d;
 }
 
-void *cs_asset_read_all(const char *name, size_t *size)
+void *cs_asset_read_packaged(const char *name, size_t *size)
 {
     char path[CS_PATH_MAX];
     char lang[16], country[16];
@@ -44,15 +44,25 @@ void *cs_asset_read_all(const char *name, size_t *size)
     const char *const order[] = { p1, p2, "", "common/game_res/" };
     static const char *const suffixes[] = { "", ".ogg", ".jpg" };
 
-    /* user-dir override (HubSave downloads, patched resources) */
-    if (CS_fsResolvePath(name, path, sizeof path) == 0 && (d = read_host_file(path, size)) != NULL)
-        return d;
     for (size_t i = 0; i < sizeof order / sizeof order[0]; i++)
         for (size_t k = 0; k < sizeof suffixes / sizeof suffixes[0]; k++) {
             snprintf(path, sizeof path, "%s%s%s", order[i], name, suffixes[k]);
             if ((d = vfs_read_all(path, size)) != NULL) return d;
         }
     return NULL;
+}
+
+/* As above, but a file in the user dir (HubSave downloads, patched resources)
+ * wins. Not for CS_knlGetResource: the game unpacks resources into user-dir
+ * files of the same name, so the copy being written would hide its source. */
+void *cs_asset_read_all(const char *name, size_t *size)
+{
+    char path[CS_PATH_MAX];
+    void *d;
+
+    if (CS_fsResolvePath(name, path, sizeof path) == 0 && (d = read_host_file(path, size)) != NULL)
+        return d;
+    return cs_asset_read_packaged(name, size);
 }
 
 /* 0x00270a58 size 584

@@ -223,17 +223,6 @@ intptr_t CS_fsAvailable(void)
 }
 #endif
 
-#ifndef INOTIA_HAVE_CS_fsGetFileDescriptor
-/* PC assets are plain files in the data dir: never inside a container. */
-intptr_t CS_fsGetFileDescriptor(const char *name, int64_t out_offset_length[2])
-{
-    (void)name;
-    if (out_offset_length != NULL)
-        out_offset_length[0] = out_offset_length[1] = 0;
-    return -1;
-}
-#endif
-
 /* ---- helpers ------------------------------------------------------------ */
 static inline intptr_t fallback_copy(char *out, intptr_t out_size, const char *s)
 {
@@ -289,21 +278,6 @@ static void fallback_ConvertPalette565(void *pDst, const void *pSrc, int nCount)
 }
 void (*GRP_procConvertPalette)(void *pDst, const void *pSrc, int nCount) =
     fallback_ConvertPalette565;
-#endif
-#ifndef INOTIA_HAVE_GRP_procGetPixelFromRGB
-static int fallback_GetPixelFromRGB565(int r, int g, int b)
-{
-    return ((r & 0xf8) << 8) | ((g & 0xfc) << 3) | ((b & 0xf8) >> 3);
-}
-int (*GRP_procGetPixelFromRGB)(int r, int g, int b) = fallback_GetPixelFromRGB565;
-#endif
-#ifndef INOTIA_HAVE_GRP_GetMaskAndShift
-void GRP_GetMaskAndShift(int nColors, unsigned *pnMask, int *pnShift)
-{
-    int nBits = nColors <= 2 ? 1 : nColors <= 4 ? 2 : nColors <= 16 ? 4 : 8;
-    *pnMask = (1u << nBits) - 1;
-    *pnShift = 8 - nBits;
-}
 #endif
 #ifndef INOTIA_HAVE_COLOR_nValue
 int COLOR_nValue[31] = { [COLOR_KEY] = 0x2484 }; /* RGB565 of (0x20,0x90,0x20) */
@@ -376,9 +350,6 @@ int GRP_nDisplayW = 480;
 #ifndef INOTIA_HAVE_GRP_nDisplayH
 int GRP_nDisplayH = 320;
 #endif
-#ifndef INOTIA_HAVE_GRP_nColor
-int64_t GRP_nColor;
-#endif
 #ifndef INOTIA_HAVE_GRP_FillRect
 void GRP_FillRect(int x, int y, int w, int h) { (void)x; (void)y; (void)w; (void)h; }
 #endif
@@ -394,14 +365,6 @@ void GRP_Flush(void) {}
 #ifndef INOTIA_HAVE_FONT_GetStringWidth
 int FONT_GetStringWidth(const char *szText) { return 6 * (int)strlen(szText); }
 #endif
-#ifndef INOTIA_HAVE_FONT_GetSubStringWidth
-int FONT_GetSubStringWidth(const char *szText, int nBegin, int nEnd)
-{
-    (void)szText;
-    return 6 * (nEnd - nBegin);
-}
-#endif
-
 /* ---- MATH (the original's integer distance approximation) -------------- */
 #ifndef INOTIA_HAVE_MATH_Abs
 int MATH_Abs(int n) { return n < 0 ? -n : n; }
@@ -599,9 +562,6 @@ int UIPopupMsg_i32EventWaitFrame;
 #endif
 #ifndef INOTIA_HAVE_KEY_ResetActive
 void KEY_ResetActive(void) {}
-#endif
-#ifndef INOTIA_HAVE_KEY_SetActive
-void KEY_SetActive(void) {}
 #endif
 #ifndef INOTIA_HAVE_Tutorialchecksave
 void Tutorialchecksave(void) {}

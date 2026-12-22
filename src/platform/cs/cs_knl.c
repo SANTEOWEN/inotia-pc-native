@@ -337,7 +337,7 @@ intptr_t CS_knlGetResourceID(const char *name, uintptr_t *size_out)
     int i;
 
     if (name == NULL || size_out == NULL) return CS_E_NOENT;
-    data = cs_asset_read_all(name, &size);
+    data = cs_asset_read_packaged(name, &size);
     if (data == NULL) return CS_E_NOENT;
     free(data);
     *size_out = size;
@@ -357,7 +357,7 @@ intptr_t CS_knlGetResource(intptr_t id, unsigned char *buf, intptr_t buf_size)
     unsigned char *data;
 
     if (id < 1 || id > g_resCount || buf == NULL || buf_size < 1) return CS_E_SHORTBUF;
-    data = (unsigned char *)cs_asset_read_all(g_resName[id - 1], &size);
+    data = (unsigned char *)cs_asset_read_packaged(g_resName[id - 1], &size);
     if (data == NULL) return CS_E_SHORTBUF;
     memcpy(buf, data, size < (size_t)buf_size ? size : (size_t)buf_size);
     free(data);

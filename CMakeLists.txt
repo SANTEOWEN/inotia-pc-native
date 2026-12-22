@@ -151,12 +151,19 @@ file(GLOB_RECURSE INOTIA_GAME_SOURCES CONFIGURE_DEPENDS
   ${CMAKE_CURRENT_SOURCE_DIR}/src/game/*.c
   ${CMAKE_CURRENT_SOURCE_DIR}/src/game/*.cpp)
 
-add_executable(inotia4 src/main.c ${INOTIA_GAME_SOURCES})
-target_link_libraries(inotia4 PRIVATE inotia_cs inotia_platform)
-target_include_directories(inotia4 PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/cs)
-if(INOTIA_GAME_SOURCES)
-  target_compile_definitions(inotia4 PRIVATE INOTIA_HAVE_GAME=1)
-endif()
+# The CS layer calls back into the game, so the two static libraries depend on
+# each other; CMake repeats them on the link line.
+add_library(inotia_game STATIC ${INOTIA_GAME_SOURCES})
+target_include_directories(inotia_game PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
+target_link_libraries(inotia_game PUBLIC inotia_cs inotia_platform)
+target_link_libraries(inotia_cs PUBLIC inotia_game)
+inotia_target_flags(inotia_game)
+
+add_executable(inotia4 src/main.c)
+target_link_libraries(inotia4 PRIVATE inotia_game inotia_cs inotia_platform)
+target_include_directories(inotia4 PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/cs
+  ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
+target_compile_definitions(inotia4 PRIVATE INOTIA_HAVE_GAME=1)
 if(TARGET SDL2::SDL2main)
   target_link_libraries(inotia4 PRIVATE SDL2::SDL2main)
 endif()
@@ -213,6 +220,20 @@ if(BUILD_TESTING)
     "${INOTIA_CS_FALLBACK_DEFS};INOTIA_HAVE_handleCletEventImpl=1;INOTIA_HAVE__isGuestUserLogined=1")
   inotia_target_flags(test_cs_layer)
   add_test(NAME cs_layer COMMAND test_cs_layer WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+  # Renderer smoke test (src/game/sgl on the GLES1 shim): needs a display
+  # (xvfb-run) and the decoded assets; skipped without them.
+  add_executable(test_sgl_draw tests/test_sgl_draw.c)
+  target_include_directories(test_sgl_draw PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/cs ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
+  target_link_libraries(test_sgl_draw PRIVATE inotia_game)
+  inotia_target_flags(test_sgl_draw)
+  if(INOTIA_TEST_DATA)
+    add_test(NAME sgl_draw COMMAND test_sgl_draw --data ${INOTIA_TEST_DATA} --frames 3
+             --screenshot ${CMAKE_CURRENT_BINARY_DIR}/sgl_draw.png)
+  else()
+    add_test(NAME sgl_draw COMMAND test_sgl_draw --data ${CMAKE_CURRENT_BINARY_DIR}/no-data)
+  endif()
+  set_tests_properties(sgl_draw PROPERTIES SKIP_RETURN_CODE 77)
 endif()
 
 # ---------------------------------------------------------------------------

@@ -14,7 +14,7 @@ add_library(inotia_crypto_ref STATIC
 target_include_directories(inotia_crypto_ref PUBLIC
   ${CMAKE_SOURCE_DIR}/third_party/rijndael ${CMAKE_SOURCE_DIR}/third_party/md5)
 
-target_link_libraries(inotia4 PRIVATE inotia_lzma inotia_crypto_ref)
+target_link_libraries(inotia_game PUBLIC inotia_lzma inotia_crypto_ref)
 
 # ---------------------------------------------------------------------------
 # Fallbacks. src/game/core/core_fallback.c defines every foreign symbol the
@@ -30,7 +30,7 @@ function(inotia_fallback_definitions out_var)
   file(STRINGS ${INOTIA_FALLBACK_SOURCE} _guards REGEX "^#ifndef INOTIA_HAVE_")
   file(GLOB_RECURSE _sources CONFIGURE_DEPENDS
     ${CMAKE_SOURCE_DIR}/src/*.c ${CMAKE_SOURCE_DIR}/src/*.cpp)
-  list(REMOVE_ITEM _sources ${INOTIA_FALLBACK_SOURCE})
+  list(FILTER _sources EXCLUDE REGEX "fallback[^/]*\\.(c|cpp)$")
   set(_text "")
   foreach(_src IN LISTS _sources)
     file(STRINGS ${_src} _lines REGEX "^[A-Za-z_]")
@@ -38,7 +38,8 @@ function(inotia_fallback_definitions out_var)
       if(_line MATCHES "^(extern|static|typedef|#)" OR _line MATCHES "\\)[ \t]*;[ \t]*$")
         continue()
       endif()
-      string(APPEND _text " ${_line}\n")
+      string(REGEX REPLACE "\\(.*" "(" _decl "${_line}")
+      string(APPEND _text " ${_decl}\n")
     endforeach()
   endforeach()
   set(_defs "")
@@ -58,24 +59,17 @@ set_source_files_properties(${INOTIA_FALLBACK_SOURCE} PROPERTIES
   COMPILE_DEFINITIONS "${INOTIA_FALLBACK_DEFS}")
 
 # ---------------------------------------------------------------------------
-# Core library for tests (the game executable compiles the same sources via
-# its src/game glob).
+# Core tests.
 # ---------------------------------------------------------------------------
 if(BUILD_TESTING)
-  file(GLOB INOTIA_CORE_SOURCES CONFIGURE_DEPENDS
-    ${CMAKE_SOURCE_DIR}/src/game/core/*.c ${CMAKE_SOURCE_DIR}/src/game/core/*.cpp)
-  add_library(inotia_core_test STATIC ${INOTIA_CORE_SOURCES}
-    ${CMAKE_SOURCE_DIR}/src/game/data/tables.c)
-  target_link_libraries(inotia_core_test PUBLIC inotia_platform inotia_lzma inotia_crypto_ref)
-  inotia_target_flags(inotia_core_test)
-
   foreach(_t core_data core_save core_cpp)
     if(EXISTS ${CMAKE_SOURCE_DIR}/tests/test_${_t}.cpp)
       add_executable(test_${_t} ${CMAKE_SOURCE_DIR}/tests/test_${_t}.cpp)
     else()
       add_executable(test_${_t} ${CMAKE_SOURCE_DIR}/tests/test_${_t}.c)
     endif()
-    target_link_libraries(test_${_t} PRIVATE inotia_core_test)
+    target_link_libraries(test_${_t} PRIVATE inotia_game)
+    target_include_directories(test_${_t} PRIVATE ${CMAKE_SOURCE_DIR}/src/platform/cs)
     if(TARGET SDL2::SDL2main)
       target_link_libraries(test_${_t} PRIVATE SDL2::SDL2main)
     endif()
