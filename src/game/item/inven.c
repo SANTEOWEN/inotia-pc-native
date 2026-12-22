@@ -63,7 +63,8 @@ void INVEN_Initialize(void)
     INVEN_nBagSlotSelected = 0;
 }
 
-/* 0x1b5490 size 48: ---- bags -------------------------------------------------------------------- */
+/* ---- bags -------------------------------------------------------------------- */
+/* 0x1b5490 size 48 */
 int INVEN_GetBagSize(int nBag)
 {
     if (nBag < 0 || nBag >= INVEN_BAG_COUNT || INVEN_pBagSlot[nBag] == NULL)
@@ -117,7 +118,8 @@ int INVEN_IsHavingEmptySlot(int nCount, int bQuest)
     return 0;
 }
 
-/* 0x1b5680 size 568: ---- finding slots ------------------------------------------------------------- */
+/* ---- finding slots ------------------------------------------------------------- */
+/* 0x1b5680 size 568 */
 int INVEN_FindItemSlot(const ITEM *pItem, uint8_t *pnSlot)
 {
     int nBag, nSlot;
@@ -239,7 +241,8 @@ int INVEN_MakeItemList(int nItemID, ITEM **ppList, int nStart, int nMax)
     return nCount;
 }
 
-/* 0x1b5d8c size 132: ---- gold ----------------------------------------------------------------------- */
+/* ---- gold ----------------------------------------------------------------------- */
+/* 0x1b5d8c size 132 */
 int INVEN_AddMoney(int64_t nMoney)
 {
     CheckMoney();
@@ -274,7 +277,8 @@ int INVEN_MinusMoney(int64_t nMoney)
     return 1;
 }
 
-/* 0x1b5af0 size 352: ---- putting items in ------------------------------------------------------------- */
+/* ---- putting items in ------------------------------------------------------------- */
+/* 0x1b5af0 size 352 */
 ITEM *INVEN_SaveItemDirect(ITEM *pItem, int nBag, int nSlot)
 {
     ITEM *pOld = INVEN_pItem[nBag][nSlot];
@@ -408,7 +412,8 @@ int INVEN_SaveItemData(int nItemID, int nCount)
     return 0;
 }
 
-/* 0x1b6388 size 112: ---- taking items out ---------------------------------------------------------------- */
+/* ---- taking items out ---------------------------------------------------------------- */
+/* 0x1b6388 size 112 */
 void INVEN_RemoveItemDirect(int nBag, int nSlot)
 {
     ITEM *pItem = INVEN_pItem[nBag][nSlot];
@@ -524,7 +529,8 @@ int INVEN_MoveItem(ITEM *pItem, int nCount, int nBag, int nSlot)
     return 0;
 }
 
-/* 0x1b6e80 size 8: ---- dead mercenaries were items once --------------------------------------------------- */
+/* ---- dead mercenaries were items once --------------------------------------------------- */
+/* 0x1b6e80 size 8 */
 int INVEN_ProcessDeadMercenary(void)
 {
     return 0;

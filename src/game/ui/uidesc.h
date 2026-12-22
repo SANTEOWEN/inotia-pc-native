@@ -31,6 +31,7 @@ void UIDesc_SetOff(void);
 int  UIDesc_IsOn(void);
 void *UIDesc_GetData(void); /* the struct ITEM or SKILLINFO shown; NULL = by item ID */
 int  UIDesc_GetType(void);
+const char *UIDesc_GetText(void); /* PORT: the marked-up text, for the tests */
 
 /* Where the box stands; nSide 0 = left, 1 = right */
 void UIDesc_SetItemDescControlRect(int64_t nSide); /* 1 also: the buy price */

@@ -42,7 +42,8 @@ static int s_nListY;    /* 0x300b78 */
 static int s_nListNext; /* 0x300b80 offset of the next line */
 static int s_nListSize; /* 0x300b84 */
 
-/* 0x1c8c14 size 20: ---- MAPITEM --------------------------------------------------------------------- */
+/* ---- MAPITEM --------------------------------------------------------------------- */
+/* 0x1c8c14 size 20 */
 void MAPITEM_Initialize(MAPITEM *pMapItem)
 {
     if (pMapItem != NULL) {
@@ -75,7 +76,8 @@ void MAPITEMMSG_Initialize(MAPITEMMSG *pMsg)
     pMsg->nCount = 0;
 }
 
-/* 0x1c8c8c size 100: ---- the pool: slots 0 to MAPITEMSYSTEM_nCount - 1 are in use ------------------------ */
+/* ---- the pool: slots 0 to MAPITEMSYSTEM_nCount - 1 are in use ------------------------ */
+/* 0x1c8c8c size 100 */
 void MAPITEMSYSTEM_Initialize(void)
 {
     int i;
@@ -393,7 +395,8 @@ void MAPITEMSYSTEM_DrawMsg(void)
     }
 }
 
-/* 0x1c9f18 size 324: ---- pick-up texts ------------------------------------------------------------------------ */
+/* ---- pick-up texts ------------------------------------------------------------------------ */
+/* 0x1c9f18 size 324 */
 void MAPITEMPICKUPMSG_Create(void)
 {
     int i;
@@ -606,7 +609,8 @@ int MAPITEMSYSTEM_IsPickupMsgOn(void)
     return 0;
 }
 
-/* 0x1ca76c size 324: ---- items falling out of a box -------------------------------------------------------------- */
+/* ---- items falling out of a box -------------------------------------------------------------- */
+/* 0x1ca76c size 324 */
 void MAPITEMDROP_Create(void)
 {
     int i;

@@ -250,7 +250,8 @@ int ITEMSYSTEM_DecideRecipeID(int nItemID)
     return -1;
 }
 
-/* 0x1bb23c size 320: ---- copies ---------------------------------------------------------------------- */
+/* ---- copies ---------------------------------------------------------------------- */
+/* 0x1bb23c size 320 */
 ITEM *ITEMSYSTEM_Copy(const ITEM *pItem)
 {
     const ITEMOPT *pOption;
@@ -506,7 +507,8 @@ int ITEMSYSTEM_MakeOptionEx(ITEM *pItem, int nCount, int nLevel)
     return 1;
 }
 
-/* 0x1bb3a8 size 164: ---- random equipment ------------------------------------------------------------------ */
+/* ---- random equipment ------------------------------------------------------------------ */
+/* 0x1bb3a8 size 164 */
 void ITEMSYSTEM_GetEquipMinLevel(int nLevel, int *pnMin, int *pnMax)
 {
     int nLow = nLevel < 10 ? 1 : nLevel * 3 / 5;

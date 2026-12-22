@@ -34,7 +34,8 @@ static const char *GetSymbolText(int nSymbol)
     return MEMORYTEXT_GetText(SYMBOLBASE_GET(nSymbol)->nText);
 }
 
-/* 0x1b7444 size 148: ---- ITEMDATA --------------------------------------------------------------- */
+/* ---- ITEMDATA --------------------------------------------------------------- */
+/* 0x1b7444 size 148 */
 int ITEMSTATICBASE_FindValue(int nItemID)
 {
     int i;

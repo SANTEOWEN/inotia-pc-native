@@ -294,6 +294,11 @@ static void Desc_Print(char **ppOut, const char *szFormat, ...)
         *ppOut += (size_t)nLength < nSpace ? (size_t)nLength : nSpace - 1;
 }
 
+const char *UIDesc_GetText(void)
+{
+    return g_szText;
+}
+
 static const char *Desc_GetSymbol(int nSymbol)
 {
     return MEMORYTEXT_GetText(SYMBOLBASE_GET(nSymbol)->nText);

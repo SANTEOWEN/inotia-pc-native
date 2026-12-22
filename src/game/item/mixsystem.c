@@ -257,7 +257,8 @@ void MIXSYSTEM_UseStuff(int nRecipe, const MIXSTUFFSLOT *pSlot)
     }
 }
 
-/* 0x1cf084 size 140: ---- the recipe book ------------------------------------------------------------- */
+/* ---- the recipe book ------------------------------------------------------------- */
+/* 0x1cf084 size 140 */
 int MIXSYSTEM_GetRecipeBookSize(void)
 {
     return (CountTab(MIXSYSTEM_TAB_BOOK) + 7) >> 3;

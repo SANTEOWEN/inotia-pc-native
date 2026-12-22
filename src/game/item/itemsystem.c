@@ -55,7 +55,8 @@ static int IsUnchangeable(const ITEM *pItem)
     return (ITEM_GetData(pItem)->nClassMask & ITEMDATA_NOCHANGE) != 0;
 }
 
-/* 0x1b9f10 size 204: ---- setup -------------------------------------------------------------------- */
+/* ---- setup -------------------------------------------------------------------- */
+/* 0x1b9f10 size 204 */
 void ITEMSYSTEM_Initialize(void)
 {
     ITEMPOOL_Initialize();
@@ -81,7 +82,8 @@ void ITEMSYSTEM_Destroy(void)
     ITEMPOOL_Destroy();
 }
 
-/* 0x1b7b54 size 60: ---- tables ------------------------------------------------------------------- */
+/* ---- tables ------------------------------------------------------------------- */
+/* 0x1b7b54 size 60 */
 int ITEMSYSTEM_GetAbilityLevel(int nItemID)
 {
     return ITEMDATABASE_GET(nItemID)->nLevel;
@@ -183,7 +185,8 @@ int ITEMSYSTEM_FindDescID(int nItemID)
     return -1;
 }
 
-/* 0x1baa50 size 32: ---- kinds of item id --------------------------------------------------------- */
+/* ---- kinds of item id --------------------------------------------------------- */
+/* 0x1baa50 size 32 */
 int ITEMSYSTEM_IsMercenarySeal(int nItemID)
 {
     return InRange(nItemID, ITEMID_SEAL_FIRST, 9) || InRange(nItemID, ITEMID_HEROSEAL_FIRST, 6);
@@ -288,7 +291,8 @@ int ITEMSYSTEM_IsPackItem(int nItemID)
     return 0;
 }
 
-/* 0x1b7fe8 size 268: ---- enchanting --------------------------------------------------------------- */
+/* ---- enchanting --------------------------------------------------------------- */
+/* 0x1b7fe8 size 268 */
 int ITEMSYSTEM_ApplyEnchantValue(int nValue, const ITEM *pItem)
 {
     int nRow = UTIL_GetBitValue(pItem->nEnchant, 15, 11) - 1;
@@ -415,7 +419,8 @@ int ITEMSYSTEM_IsEnchantable(const ITEM *pItem, const ITEM *pScroll)
     return ITEM_GetCount(pItem) >= ITEM_CONDITION_OK;
 }
 
-/* 0x1be14c size 512: ---- jewels -------------------------------------------------------------------- */
+/* ---- jewels -------------------------------------------------------------------- */
+/* 0x1be14c size 512 */
 int ITEMSYSTEM_PutJewel(ITEM *pItem, const ITEM *pJewel)
 {
     int nJewels;
@@ -488,7 +493,8 @@ int ITEMSYSTEM_RestoreChaos(ITEM *pItem)
     return 1;
 }
 
-/* 0x1bf6a4 size 396: ---- changing grade and options ------------------------------------------------- */
+/* ---- changing grade and options ------------------------------------------------- */
+/* 0x1bf6a4 size 396 */
 int ITEMSYSTEM_CanUpgradeGrade(const ITEM *pItem)
 {
     return ITEM_IsRealEquip(pItem) && IsWeaponOrArmour(pItem) && !IsUnchangeable(pItem) &&
@@ -595,7 +601,8 @@ void ITEMSYSTEM_ProcessLegendSword(void)
     UIPopupMsg_CreateOKFromTextData(nText, 0, NULL, 0);
 }
 
-/* 0x1be9e0 size 160: ---- sealed books, boxes, packs ------------------------------------------------------ */
+/* ---- sealed books, boxes, packs ------------------------------------------------------ */
+/* 0x1be9e0 size 160 */
 int ITEMSYSTEM_ReleaseSealed(int nItemID)
 {
     int   nText = TEXTDATA_CANNOT_USE;
@@ -764,7 +771,8 @@ int ITEMSYSTEM_ProcessUnpack(int nItemID)
     return 0;
 }
 
-/* 0x1a8d64 size 4: ---- DROPSYSTEM ------------------------------------------------------------------------ */
+/* ---- DROPSYSTEM ------------------------------------------------------------------------ */
+/* 0x1a8d64 size 4 */
 void DROPSYSTEM_Create(void)
 {
 }

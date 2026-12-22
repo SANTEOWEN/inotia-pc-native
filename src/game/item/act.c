@@ -13,7 +13,8 @@
 ACT *ACTPOOL_pPool;
 ACT *ACTPOOL_pListPool;
 
-/* 0x182770 size 124: ---- the tables ----------------------------------------------------------------- */
+/* ---- the tables ----------------------------------------------------------------- */
+/* 0x182770 size 124 */
 const ACTUNITBASE_Record *ACTDATA_GetActUnit(const ACTDATABASE_Record *pData, int nUnit)
 {
     if (pData == NULL || nUnit < 0 || nUnit >= pData->nActUnitCount)
@@ -98,7 +99,8 @@ int ACTSYSTEM_FindBuffID(int nActID)
     return -1;
 }
 
-/* 0x182a20 size 32: ---- nodes and lists --------------------------------------------------------------- */
+/* ---- nodes and lists --------------------------------------------------------------- */
+/* 0x182a20 size 32 */
 void ACT_Initialize(ACT *pAct)
 {
     pAct->nLevel = 0;
