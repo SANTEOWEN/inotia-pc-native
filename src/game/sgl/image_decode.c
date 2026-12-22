@@ -165,7 +165,7 @@ int DecodeBMP(DECODE_BITMAP *out, const void *data, int size)
     return 0;
 }
 
-/* 0x0023fb58 size 4184 */
+/* 0x00242554 size 4184 */
 int DecodeTGA(DECODE_BITMAP *out, const void *data, int size)
 {
     (void)out;
