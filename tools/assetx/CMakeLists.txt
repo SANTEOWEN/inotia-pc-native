@@ -9,8 +9,13 @@ if(NOT CMAKE_C_STANDARD)
 endif()
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
-add_library(assetx_lzma STATIC third_party/lzma/LzmaDec.c)
-target_include_directories(assetx_lzma PUBLIC third_party/lzma)
+# The LZMA SDK decoder is shared with the game (third_party/lzma at the repo
+# root). The top-level project defines inotia_lzma; a standalone build of
+# assetx defines it here.
+if(NOT TARGET inotia_lzma)
+  add_library(inotia_lzma STATIC ${CMAKE_CURRENT_SOURCE_DIR}/../../third_party/lzma/LzmaDec.c)
+  target_include_directories(inotia_lzma PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../../third_party/lzma)
+endif()
 
 add_library(assetx_miniz STATIC third_party/miniz/miniz.c)
 target_include_directories(assetx_miniz PUBLIC third_party/miniz)
@@ -26,7 +31,7 @@ add_executable(assetx
   src/pack.c
   src/tables.c
   src/util.c)
-target_link_libraries(assetx PRIVATE assetx_lzma assetx_miniz)
+target_link_libraries(assetx PRIVATE inotia_lzma assetx_miniz)
 if(MSVC)
   target_compile_definitions(assetx PRIVATE _CRT_SECURE_NO_WARNINGS)
   target_compile_options(assetx PRIVATE /W3)

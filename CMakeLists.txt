@@ -93,7 +93,8 @@ add_library(inotia_platform STATIC
   src/platform/screenshot.c
   src/platform/gles1_compat.c
   src/platform/gles1_texdecode.c
-  src/platform/wrapper_kernel.c)
+  src/platform/wrapper_kernel.c
+  src/platform/core_os.c)
 target_include_directories(inotia_platform
   PUBLIC  ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/src/compat_include
   PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/platform)
@@ -213,6 +214,12 @@ if(BUILD_TESTING)
   inotia_target_flags(test_cs_layer)
   add_test(NAME cs_layer COMMAND test_cs_layer WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 endif()
+
+# ---------------------------------------------------------------------------
+# Core file/resource/data layer (src/game/core): LZMA SDK, fallbacks for
+# symbols other modules will own, core tests.
+# ---------------------------------------------------------------------------
+include(cmake/inotia_core.cmake)
 
 # ---------------------------------------------------------------------------
 # Asset extraction/conversion tools (developed separately).

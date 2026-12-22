@@ -114,6 +114,27 @@ static int resolve_nocase(const char *root, const char *rel, char *out, size_t o
 }
 #endif
 
+int vfs_resolve(const char *path, char *out, size_t out_size)
+{
+    char rel[VFS_PATH_MAX], full[VFS_PATH_MAX * 2];
+    if (!path || !out || out_size == 0) return -1;
+    if (normalise(path, rel, sizeof rel) != 0) return -1;
+    snprintf(full, sizeof full, "%s/%s", g_data_dir, rel);
+    SDL_RWops *rw = SDL_RWFromFile(full, "rb");
+    if (rw) {
+        SDL_RWclose(rw);
+    } else {
+#ifndef _WIN32
+        if (resolve_nocase(g_data_dir, rel, full, sizeof full) != 0) return -1;
+#else
+        return -1;
+#endif
+    }
+    if (strlen(full) >= out_size) return -1;
+    memcpy(out, full, strlen(full) + 1);
+    return 0;
+}
+
 static SDL_RWops *open_asset(const char *path)
 {
     char rel[VFS_PATH_MAX], full[VFS_PATH_MAX * 2];

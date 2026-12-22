@@ -8,6 +8,8 @@
  * to <outdir> under its original name with the ".jpg" disguise suffix removed;
  * *.dat files have their resource wrapper/LZMA layer removed.
  * With --split, known payloads are additionally exploded into <outdir>/split/.
+ * With --raw, only the ".jpg" suffix is stripped: *.dat files keep their
+ * original wrapper/LZMA form, which is what the game's own loaders read.
  * See docs/formats.md for the formats.
  */
 #include <stdlib.h>
@@ -23,6 +25,7 @@
 typedef struct {
     const char *outdir;
     int split;
+    int raw; /* --raw: keep *.dat files wrapped */
     int files, errors;
 } Ctx;
 
@@ -84,7 +87,7 @@ static void process(Ctx *c, const char *rel_in, const uint8_t *data, size_t size
     /* SOUND/... files lose their extension entirely; they are Ogg Vorbis. */
     if (!strchr(base_name(rel), '.') && size >= 4 && memcmp(data, "OggS", 4) == 0) strcat(rel, ".ogg");
 
-    if (ends_with(rel, ".dat")) {
+    if (ends_with(rel, ".dat") && !c->raw) {
         WrapKind k;
         if (wrapper_decode(data, size, &b, &k) != 0) {
             fprintf(stderr, "assetx: %s: decode failed\n", rel);
@@ -104,7 +107,7 @@ static void process(Ctx *c, const char *rel_in, const uint8_t *data, size_t size
     if (!out || write_file(out, b.data, b.size) != 0) c->errors++;
     else c->files++;
     free(out);
-    if (c->split) do_split(c, rel, &b);
+    if (c->split && !c->raw) do_split(c, rel, &b);
     buf_free(&b);
 }
 
@@ -188,12 +191,14 @@ static int walk_one(const char *full, const char *rel, void *user)
 static void usage(void)
 {
     fprintf(stderr,
-            "usage: assetx [-v] [--split] <input.apk|input.xapk|dir> <outdir>\n"
+            "usage: assetx [-v] [--split | --raw] <input.apk|input.xapk|dir> <outdir>\n"
             "  Extracts assets/common/game_res from an APK/XAPK (or walks a directory),\n"
             "  drops the '.jpg' disguise suffix, unwraps/decompresses *.dat files.\n"
             "  --split  also explode known formats into <outdir>/split/:\n"
             "           i_*.dat -> sprite PNGs + manifest, memorytext*.dat -> .txt,\n"
             "           game.dat -> tables, eventdata.dat -> .txt, m*.dat -> map dumps\n"
+            "  --raw    only drop the '.jpg' suffix; *.dat files stay wrapped/LZMA\n"
+            "           (the form the game itself loads)\n"
             "  -v       verbose\n");
 }
 
@@ -206,6 +211,7 @@ int main(int argc, char **argv)
     for (i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "-v")) g_verbose = 1;
         else if (!strcmp(argv[i], "--split")) c.split = 1;
+        else if (!strcmp(argv[i], "--raw")) c.raw = 1;
         else if (!strcmp(argv[i], "-h") || !strcmp(argv[i], "--help")) { usage(); return 0; }
         else if (!in) in = argv[i];
         else if (!c.outdir) c.outdir = argv[i];
