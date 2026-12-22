@@ -283,14 +283,6 @@ void (*GRP_procConvertPalette)(void *pDst, const void *pSrc, int nCount) =
 int COLOR_nValue[31] = { [COLOR_KEY] = 0x2484 }; /* RGB565 of (0x20,0x90,0x20) */
 #endif
 
-#ifndef INOTIA_HAVE_SNASYS_DrawAnimationAsPaletteID
-void SNASYS_DrawAnimationAsPaletteID(int nPack, int nAnimation, int nFrame, int x, int y,
-                                     int nFlags, int nPaletteID)
-{
-    (void)nPack; (void)nAnimation; (void)nFrame; (void)x; (void)y; (void)nFlags;
-    (void)nPaletteID;
-}
-#endif
 
 /* ---- game modules ------------------------------------------------------- */
 #ifndef INOTIA_HAVE_MATH_GetRandom

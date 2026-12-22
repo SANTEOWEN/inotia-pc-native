@@ -75,10 +75,6 @@ void GRP_GetMaskAndShift(unsigned nColors, int *pnMask, int *pnShift);
 extern int COLOR_nValue[31];
 #define COLOR_KEY 13 /* COLOR_nValue index of the sprite colour key RGB(0x20,0x90,0x20) */
 
-/* ---- SNASYS drawing half (renderer) ------------------------------------- */
-void SNASYS_DrawAnimationAsPaletteID(int nPack, int nAnimation, int nFrame, int x, int y,
-                                     int nFlags, int nPaletteID);
-
 intptr_t CS_knlPrintk(const char *fmt, ...);
 int64_t  CS_knlCurrentTime2(void);
 /* MD5 of n bytes into a 16-byte digest (jGenerateHash on Android). */

@@ -9,6 +9,7 @@
 #include "game/core/filepack.h"
 #include "game/core/lzma.h"
 #include "game/core/mem.h"
+#include "game/draw/snasys_draw.h"
 
 SPOOL SNASYS_poolSprite;
 SPOOL SNASYS_poolFrame;
