@@ -553,13 +553,6 @@ void MONSYSTEM_Create(void)
 }
 #endif
 
-#ifndef INOTIA_HAVE_GOBJSYSTEM_Create
-void GOBJSYSTEM_Create(void)
-{
-    INOTIA_TODO("GOBJSYSTEM_Create");
-}
-#endif
-
 #ifndef INOTIA_HAVE_EVTSYSTEM_Create
 void EVTSYSTEM_Create(void)
 {

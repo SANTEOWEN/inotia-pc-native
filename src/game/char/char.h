@@ -106,11 +106,15 @@ enum {
     CHAR_ATTR_MP_REGEN             = 0x1d,
     CHAR_ATTR_MAX_HP               = 0x1e,
     CHAR_ATTR_MAX_MP               = 0x1f,
+    CHAR_ATTR_MANA_COST_RATE       = 0x20, /* 1000 = normal; less 0x53 */
     CHAR_ATTR_HP_ABSORB            = 0x21,
     CHAR_ATTR_LEFT_DAMAGE_RATE     = 0x34, /* second weapon: Assassin and Warrior */
+    CHAR_ATTR_CHAIN_RATE           = 0x42,
     CHAR_ATTR_ACT_RANGE            = 0x4b, /* added to ACTDATABASE nRange */
+    CHAR_ATTR_MANA_COST_CUT        = 0x53,
     CHAR_ATTR_AGGRO_REDUCTION      = 0x54,
     CHAR_ATTR_MOVE_SPEED           = 0x5b, /* pixels per frame */
+    CHAR_ATTR_ITEM_CHANCE          = 0x5c, /* per mille more drops for the party */
     CHAR_ATTR_ATTACK_FRAME         = 0x5d, /* frames of the default attack */
     CHAR_ATTR_COOLTIME_RATE        = 0x5f, /* 1000 = normal */
     CHAR_ATTR_BEST_DAMAGE          = 0x71, /* the better of physical and magic damage */
@@ -144,6 +148,7 @@ enum {
 #define CHAR_DISPLAY_COSTUME 4    /* built from i_player costume parts; nDisplayInfo is its CHARACTERCOSTUMEBASE row */
 
 /* CHAR.nFlags */
+#define CHAR_FLAG_SKILL  0x01 /* a skill has begun and not struck yet */
 #define CHAR_FLAG_COMBAT 0x04
 /* CHAR.nDisplayFlags */
 #define CHAR_DISPLAYFLAG_HELMET 0x02 /* CHAR_SetShowHelmet; bits 4..7: quality of a mercenary, 15 none */
@@ -191,6 +196,7 @@ CHAR_STATIC_ASSERT(offsetof(CHARSTATE, pNext) == 0x10);
 /* CHARSTATE.nID, those with a special meaning in the code */
 enum {
     CHARSTATE_SUMMONED = 7,   /* pCaster is the summoner */
+    CHARSTATE_NO_CHASE = 12,  /* fights only who comes near */
     CHARSTATE_PROVOKED = 0x12 /* hates nobody but pCaster (CHAR_Taunt) */
 };
 
@@ -248,7 +254,7 @@ typedef struct CHAR {
     int16_t  nY;          /* +4 */
     uint8_t  nDirection;  /* +6 DIR_* */
     int8_t   nDirection3; /* +7 second direction, picks the view of three-view animations (UTIL_GetDirectionFrameEx) */
-    uint8_t  unk_8;
+    uint8_t  nCombo;      /* +8 which of the three blows of the default attack */
     int8_t   nType;       /* +9 CHAR_TYPE_* */
     uint16_t nID;         /* +0xa table row for monsters and NPCs */
     uint8_t  nFlags;      /* +0xc CHAR_FLAG_* */
@@ -280,7 +286,7 @@ typedef struct CHAR {
     int8_t   nAniFrame;          /* +0x299 */
     uint8_t  bActFrameNew;       /* +0x29a CHAR_SetFrameNum */
     int8_t   nActHitCount;       /* +0x29b */
-    uint8_t  unk_29c;            /* +0x29c */
+    uint8_t  bActStart;          /* +0x29c pAction was set in this frame */
     ACT     *pActList;           /* +0x2a0 learned actions */
     ACT     *pDefaultAttack;     /* +0x2a8 */
     uint16_t nSkillOpen;         /* +0x2b0 bit per skill, 0xffff all */
@@ -619,7 +625,7 @@ int      CHAR_IsNoMove(CHAR *pChar);
 int      CHAR_CanLocate(CHAR *pChar, int nX, int nY);
 int      CHAR_Move(CHAR *pChar, int nDirection, int nDistance, int bForce);
 int      CHAR_MoveAsBlock(CHAR *pChar);
-void     CHAR_MoveAsPath(CHAR *pChar);
+int      CHAR_MoveAsPath(CHAR *pChar); /* 0: arrived or stuck */
 void     CHAR_MoveOnWaitCoord(CHAR *pChar);
 int      CHAR_MakeMove(CHAR *pChar, int nDirection, int nDistance);
 void     CHAR_CheckOnWater(CHAR *pChar);
@@ -632,7 +638,7 @@ int      CHAR_SearchPathAsTargetAndNotify(CHAR *pChar, CHAR *pTarget, int nDista
 int      CHAR_SearchPathAsLocation(CHAR *pChar, int nX, int nY, int nDistance);
 int      CHAR_SearchPathAsLocationAndNotify(CHAR *pChar, int nX, int nY, int nDistance, CHAR_MoveProc pfnEnd);
 int      CHAR_SearchPathAsLocationEx(CHAR *pChar, int nX, int nY, int nDistance, int bIgnoreCharacter);
-int      CHAR_FindValidLocationEx(CHAR *pChar, int nX, int nY, int nDistance, const int16_t *pOrder,
+int      CHAR_FindValidLocationEx(CHAR *pChar, int nDirection, int nX, int nY, const struct UTILBOX *pBox,
                                   int *pnX, int *pnY);
 int      CHAR_FindCharacterLocation(CHAR *pChar, CHAR *pTarget, int nDirection, int nMin, int nMax,
                                     int *pnX, int *pnY);
@@ -665,7 +671,7 @@ int      CHAR_CanBeActive(CHAR *pChar);
 void     CHAR_ProcessAI(CHAR *pChar);
 int      CHAR_ProcessAIByType(CHAR *pChar);
 int      CHAR_ProcessAITarget(CHAR *pChar);
-void     CHAR_ProcessAIOnCombat(CHAR *pChar, CHAR *pTarget);
+void     CHAR_ProcessAIOnCombat(CHAR *pChar, int bParam2);
 int      CHAR_ProcessNormalAIOnCombat(CHAR *pChar, CHAR *pTarget, ACT **ppAct); /* picks the action */
 void     CHAR_Flee(CHAR *pChar, CHAR *pTarget);
 void     CHAR_Follow(CHAR *pChar, CHAR *pTarget);

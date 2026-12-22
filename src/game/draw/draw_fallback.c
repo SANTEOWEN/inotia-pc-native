@@ -54,17 +54,11 @@ void GAMELOADER_FlushProgress(const char *szText, int nProgress, int nMax)
 #endif
 
 /* ---- what stands on the map ---------------------------------------------- */
-#ifndef INOTIA_HAVE_GOBJPOOL_pListUsed
-void *GOBJPOOL_pListUsed;
-#endif
 #ifndef INOTIA_HAVE_MAPITEMSYSTEM_nCount
 int8_t MAPITEMSYSTEM_nCount;
 #endif
 #ifndef INOTIA_HAVE_MAPITEMSYSTEM_Draw
 void MAPITEMSYSTEM_Draw(void) {}
-#endif
-#ifndef INOTIA_HAVE_GOBJ_Draw
-void GOBJ_Draw(void *pGObj, int x, int y, int bFront) { (void)pGObj; (void)x; (void)y; (void)bFront; }
 #endif
 /* ---- game state and tutorial --------------------------------------------- */
 #ifndef INOTIA_HAVE_GAMESTATE_nState

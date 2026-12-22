@@ -688,10 +688,10 @@ Animation define. 334 records × 25 bytes.
 | 9 | s8 | `nHitFrame` | high | frame on which the action fires, -1 none (CHAR_GetAnimationFrame, CHAR_Process) |
 | 10 | s16[4] | `nEffect` | high | EFFECTSYSTEM_AddEffectEx ids per direction (CHAR_Process) |
 | 18 | s8 | `nEffectFrame` | high | frame for the effects (CHAR_Process) |
-| 19 | s16 | `unk_19` | medium | read by CHAR_Process |
+| 19 | s16 | `nCasterEffect` | high | effect on the caster of a skill, -1 none |
 | 21 | s16 | `nEffect2` | high | EFFECTSYSTEM_AddEffectEx id (CHAR_Process) |
 | 23 | s8 | `nEffect2Frame` | high | frame for nEffect2 (CHAR_Process) |
-| 24 | s8 | `unk_24` | medium | read by CHAR_Process |
+| 24 | s8 | `nEffect2Target` | high | who gets nEffect2 (target kinds of CHAR_MakeTargetList) |
 
 ## 44 MONSTERCOSTUMEBASE
 

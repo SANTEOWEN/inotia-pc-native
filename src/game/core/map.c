@@ -64,7 +64,7 @@ enum {
     MAP_OBJ_WEATHER  = 5
 };
 
-/* Base tile ids whose cell gets MAP_INFO_SPECIAL (a bit mask in the original). */
+/* Base tile ids whose cell gets MAP_INFO_WATER (a bit mask in the original). */
 static int map_IsSpecialBaseTile(unsigned nTile)
 {
     static const uint16_t aTile[] = {
@@ -94,7 +94,7 @@ const uint8_t *MAP_LoadBase(int nX, int nY, int nW, int nH, const uint8_t *p)
 
             MAP_nBaseInfo[y][x] = nAttr;
             if (map_IsSpecialBaseTile(nTile))
-                MAP_nBaseInfo[y][x] = nAttr | MAP_INFO_SPECIAL;
+                MAP_nBaseInfo[y][x] = nAttr | MAP_INFO_WATER;
             MAP_nBaseTile[y][x] =
                 (uint16_t)UTIL_AddUniqueToArray(MAP_nTileID, &MAP_nTileCount, MAP_MAX_TILES, (int16_t)nTile);
         }

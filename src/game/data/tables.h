@@ -557,10 +557,10 @@ typedef struct ANIMATIONDEFINEBASE_Record {
     int8_t nHitFrame;                    /* +9 frame on which the action fires, -1 none */
     int16_t nEffect[4];                  /* +10 EFFECTSYSTEM_AddEffectEx ids per direction */
     int8_t nEffectFrame;                 /* +18 frame for the effects */
-    int16_t unk_19;                      /* +19 read by CHAR_Process */
+    int16_t nCasterEffect;               /* +19 effect on the caster of a skill, -1 none */
     int16_t nEffect2;                    /* +21 EFFECTSYSTEM_AddEffectEx id */
     int8_t nEffect2Frame;                /* +23 frame for nEffect2 */
-    int8_t unk_24;                       /* +24 read by CHAR_Process */
+    int8_t nEffect2Target;               /* +24 who gets nEffect2 (nType of CHAR_MakeTargetList) */
 } ANIMATIONDEFINEBASE_Record;
 
 /* table 44: monster costume, 6 bytes (38 records in v1.4.2) */
@@ -838,10 +838,8 @@ typedef struct OPENITEMBOXBASE_Record {
 
 /* table 77: drop info, 29 bytes (10 records in v1.4.2) */
 typedef struct DROPINFOBASE_Record {
-    uint16_t unk_0;                      /* +0 3000/9000: rate-like */
-    uint16_t nRate[6];                   /* +2 cumulative thresholds per drop kind */
-    uint16_t unk_14[2];                  /* +14 0 / 100 */
-    uint16_t nCountExpr[3];              /* +18 formulas */
+    uint16_t nRate[9];                   /* +0 chance per kind of drop, see CHARSYSTEM_DropItem */
+    uint16_t nRateExpr[3];               /* +18 the same as formulas of the level: unique, epic, fixed item */
     uint16_t nDetailStart;               /* +24 first DROPDETAILINFOBASE row */
     uint8_t nDetailCount;                /* +26 number of DROPDETAILINFOBASE rows */
     int16_t nMonsterID;                  /* +27 monster produced as a drop, -1 none */

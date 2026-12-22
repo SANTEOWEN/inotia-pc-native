@@ -15,6 +15,7 @@
 #include "game/sgl/grpx.h"
 #include "game/state/clet.h"
 #include "game/state/state.h"
+#include "game/draw/gobj.h"
 #include "game/state/state_extern.h"
 #include "game/sys/language.h"
 #include "game/sys/memorytext.h"

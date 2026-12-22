@@ -23,6 +23,8 @@ enum {
     EXPRESS_PARTY_MONSTER_DAMAGE = 7,
     EXPRESS_DAMAGE_REDUCE    = 8,    /* defense, level */
     EXPRESS_HP_REGEN         = 9,    /* level */
+    EXPRESS_DROP_CHANCE      = 0xd,  /* chance, level, level of the hero */
+    EXPRESS_REST_COST        = 0x21, /* living members, level of the hero */
     EXPRESS_SKILL_LEVEL      = 0x23
 };
 
@@ -58,6 +60,25 @@ static inline int CHAR_GetTownActID(CHAR *pChar, int nActID)
         }
     }
     return nActID;
+}
+
+/* no turning and no walking: gates, chests, big plants */
+#define MONSTER_DRAWFLAG_FIXED 0x02
+#define MONSTER_DRAWFLAG_NO_SPLASH 0x200
+
+static inline int CHAR_IsFixed(const CHAR *pChar)
+{
+    return pChar->nType == CHAR_TYPE_MONSTER &&
+           (MONDATABASE_GET(pChar->nID)->nDrawFlags & MONSTER_DRAWFLAG_FIXED) != 0;
+}
+
+/* CHARSTATEs that keep one from walking: bits 0, 2, 3 and 8 */
+#define CHAR_STATEMASK_NOMOVE 0x10dull
+
+/* (nDirection + n) % 4 */
+static inline int CHAR_TurnDirection(int nDirection, int n)
+{
+    return (nDirection + n) & 3;
 }
 
 /* The hero's values are checked against a hidden copy before they are read or

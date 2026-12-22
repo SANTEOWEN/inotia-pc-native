@@ -27,12 +27,12 @@ CHAR *CHARSYSTEM_FindCharacter(int nType, int nID); /* pool only */
 CHAR *CHARSYSTEM_FindByLocation(int nX, int nY);
 CHAR *CHARSYSTEM_FindAsMercenarySlot(int nSlot);
 CHAR *CHARSYSTEM_FindSummon(CHAR *pSummoner);
-CHAR *CHARSYSTEM_GetCharacterBlock(CHAR *pChar, int nX, int nY, int nParam4, int nParam5);
+CHAR *CHARSYSTEM_GetCharacterBlock(CHAR *pChar, int nX, int nY, int nTX, int nTY);
 int   CHARSYSTEM_ApplyNPCInfo(CHAR *pChar);
 CHAR *CHARSYSTEM_Produce(int nType, int nID); /* nID: class, monster or NPC */
 int   CHARSYSTEM_ProduceRandomBoss(void);
 int   CHARSYSTEM_GetMonsterLevel(int nMonsterID, int nMapID);
-void  CHARSYSTEM_ForgetMeAsTarget(CHAR *pChar, int bAll);
+void  CHARSYSTEM_ForgetMeAsTarget(CHAR *pChar, int bEnemies); /* only by its enemies */
 void  CHARSYSTEM_ForgetMe(CHAR *pChar);
 void  CHARSYSTEM_Remove(CHAR *pChar);
 void  CHARSYSTEM_RemoveByID(int nType, int nID);
@@ -45,7 +45,7 @@ int   CHARSYSTEM_Revive(CHAR *pChar, int nX, int nY, int nRate, int bEffect);
 void  CHARSYSTEM_RemoveSummon(CHAR *pSummoner);
 void  CHARSYSTEM_Die(CHAR *pChar);
 void  CHARSYSTEM_DropItem(CHAR *pChar);
-void  CHARSYSTEM_DropManaGem(CHAR *pChar, CHAR *pKiller, int nCount);
+void  CHARSYSTEM_DropManaGem(CHAR *pChar, CHAR *pTarget, int nActID); /* what a blow knocks out of pTarget */
 int   CHARSYSTEM_GetDefaultAttributeValue(int nType, int nAttr);
 void  CHARSYSTEM_ResetAttributeAsParty(void);
 void  CHARSYSTEM_RemoveAsSave(void);
@@ -59,7 +59,7 @@ void  CHARSYSTEM_LoadSimpleResource(CHAR *pChar, ACT *pAct);
 void  CHARSYSTEM_LoadResourceAll(void);
 void  CHARSYSTEM_UpdateTownAll(void);
 void  CHARSYSTEM_RemoveEffectAll(void);
-void  CHARSYSTEM_SetLifeAll(int nLife, int nMaxLife);
+void  CHARSYSTEM_SetLifeAll(int nType, int nLife);
 
 /* An NPC or monster that is not where its map file puts it. 10 bytes. */
 typedef struct CHARLOC {

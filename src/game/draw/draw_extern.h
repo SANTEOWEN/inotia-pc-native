@@ -19,20 +19,9 @@ int MATH_GetRandom(int nMin, int nMax);
 int MATH_Sin100(int nDegrees); /* times 100 */
 int MATH_Cos100(int nDegrees);
 
-/* ---- game objects ------------------------------------------
- * Only the fields MAP_DrawLayer reads; to be replaced by the structures of
- * their owners. */
-typedef struct GOBJ_VIEW {
-    int16_t           nX;    /* +0 pixels */
-    int16_t           nY;    /* +2 */
-    int8_t            unk_4; /* +4 not drawn unless 0 */
-    struct GOBJ_VIEW *pNext; /* +8 */
-} GOBJ_VIEW;
-
-extern void  *GOBJPOOL_pListUsed;
+/* ---- items on the map ------------------------------------------------------ */
 extern int8_t MAPITEMSYSTEM_nCount;
 void MAPITEMSYSTEM_Draw(void);
-void GOBJ_Draw(void *pGObj, int x, int y, int bFront);
 
 /* ---- game state and tutorial --------------------------------------------- */
 extern int     GAMESTATE_nState;

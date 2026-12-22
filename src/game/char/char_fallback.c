@@ -14,24 +14,6 @@
 int CHAR_nTargetFrame;
 #endif
 
-#ifndef INOTIA_HAVE_CHAR_SetOnWater
-/* 0x001a2018 size 20 */
-void CHAR_SetOnWater(CHAR *pChar, int bOnWater)
-{
-    (void)pChar; (void)bOnWater;
-    INOTIA_TODO("CHAR_SetOnWater");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_SetWaitCoord
-/* 0x0018c76c size 156 */
-void CHAR_SetWaitCoord(CHAR *pChar, int nDirection)
-{
-    (void)pChar; (void)nDirection;
-    INOTIA_TODO("CHAR_SetWaitCoord");
-}
-#endif
-
 #ifndef INOTIA_HAVE_CHAR_ResetAttributeFromCharState
 /* 0x001979a0 size 264 */
 void CHAR_ResetAttributeFromCharState(CHAR *pChar, int nCharState)
@@ -69,156 +51,12 @@ int CHAR_GetTargetColor(CHAR *pChar, CHAR *pTarget)
 }
 #endif
 
-#ifndef INOTIA_HAVE_CHAR_SetAction
-/* 0x0018bfbc size 1788 */
-void CHAR_SetAction(CHAR *pChar, ACT *pAct, CHAR *pTarget)
-{
-    (void)pChar; (void)pAct; (void)pTarget;
-    INOTIA_TODO("CHAR_SetAction");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_SetActionID
-/* 0x0018bec0 size 252 */
-void CHAR_SetActionID(CHAR *pChar, int nActID, CHAR *pTarget)
-{
-    (void)pChar; (void)nActID; (void)pTarget;
-    INOTIA_TODO("CHAR_SetActionID");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_SetActionForEvent
-/* 0x0018c6b8 size 180 */
-void CHAR_SetActionForEvent(CHAR *pChar, ACT *pAct)
-{
-    (void)pChar; (void)pAct;
-    INOTIA_TODO("CHAR_SetActionForEvent");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_SetNextAction
-/* 0x0018c808 size 412 */
-void CHAR_SetNextAction(CHAR *pChar, ACT *pAct, CHAR *pTarget)
-{
-    (void)pChar; (void)pAct; (void)pTarget;
-    INOTIA_TODO("CHAR_SetNextAction");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_SetFrameNum
-/* 0x0018cc88 size 16 */
-void CHAR_SetFrameNum(CHAR *pChar, int nFrame)
-{
-    (void)pChar; (void)nFrame;
-    INOTIA_TODO("CHAR_SetFrameNum");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_SetActionNextTime
-/* 0x0018cd10 size 224 */
-void CHAR_SetActionNextTime(CHAR *pChar, ACT *pAct)
-{
-    (void)pChar; (void)pAct;
-    INOTIA_TODO("CHAR_SetActionNextTime");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_BeginAction
-/* 0x0018cdf0 size 744 */
-int CHAR_BeginAction(CHAR *pChar, ACT *pAct, CHAR *pTarget)
-{
-    (void)pChar; (void)pAct; (void)pTarget;
-    INOTIA_TODO("CHAR_BeginAction");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_BeginActionID
-/* 0x0018d2b0 size 172 */
-int CHAR_BeginActionID(CHAR *pChar, int nActID, CHAR *pTarget)
-{
-    (void)pChar; (void)nActID; (void)pTarget;
-    INOTIA_TODO("CHAR_BeginActionID");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_StartAction
-/* 0x0019b6fc size 8 */
-int CHAR_StartAction(CHAR *pChar, ACT *pAct)
-{
-    (void)pChar; (void)pAct;
-    INOTIA_TODO("CHAR_StartAction");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_StartActionEx
-/* 0x0018e4a4 size 728 */
-int CHAR_StartActionEx(CHAR *pChar, ACT *pAct, int bNear)
-{
-    (void)pChar; (void)pAct; (void)bNear;
-    INOTIA_TODO("CHAR_StartActionEx");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_StartActionID
-/* 0x0019b704 size 160 */
-int CHAR_StartActionID(CHAR *pChar, int nActID)
-{
-    (void)pChar; (void)nActID;
-    INOTIA_TODO("CHAR_StartActionID");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_StartActionNext
-/* 0x0018f6c0 size 164 */
-int CHAR_StartActionNext(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_StartActionNext");
-    return 0;
-}
-#endif
-
 #ifndef INOTIA_HAVE_CHAR_ActionAI
 /* 0x00190a88 size 36 */
 int CHAR_ActionAI(CHAR *pChar, ACT *pAct)
 {
     (void)pChar; (void)pAct;
     INOTIA_TODO("CHAR_ActionAI");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_IsActionWalk
-/* 0x0018c9a4 size 96 */
-int CHAR_IsActionWalk(CHAR *pChar, const ACT *pAct)
-{
-    (void)pChar; (void)pAct;
-    INOTIA_TODO("CHAR_IsActionWalk");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_IsCurrentActionWalk
-/* 0x0018cad4 size 80 */
-int CHAR_IsCurrentActionWalk(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_IsCurrentActionWalk");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_IsCurrentActionStand
-/* 0x0018f8cc size 96 */
-int CHAR_IsCurrentActionStand(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_IsCurrentActionStand");
     return 0;
 }
 #endif
@@ -243,16 +81,6 @@ int CHAR_GetActionState(CHAR *pChar, ACT *pAct, int bCheckTime)
 }
 #endif
 
-#ifndef INOTIA_HAVE_CHAR_GetActDistance
-/* 0x0018d0d8 size 136 */
-int CHAR_GetActDistance(CHAR *pChar, const ACT *pAct)
-{
-    (void)pChar; (void)pAct;
-    INOTIA_TODO("CHAR_GetActDistance");
-    return 0;
-}
-#endif
-
 #ifndef INOTIA_HAVE_CHAR_ProcessShortcut
 /* 0x0018e17c size 788 */
 int CHAR_ProcessShortcut(CHAR *pChar, int nIndex)
@@ -270,15 +98,6 @@ int CHAR_UseItemEx(CHAR *pChar, struct ITEM *pItem, int bCheck)
     (void)pChar; (void)pItem; (void)bCheck;
     INOTIA_TODO("CHAR_UseItemEx");
     return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_Process
-/* 0x0019e3f0 size 3156 */
-void CHAR_Process(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_Process");
 }
 #endif
 
@@ -323,322 +142,12 @@ int CHAR_ProcessActionDirectByActTrans(struct ACTTRANS *pTrans)
 }
 #endif
 
-#ifndef INOTIA_HAVE_CHAR_ProcessDying
-/* 0x0019fab4 size 332 */
-void CHAR_ProcessDying(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_ProcessDying");
-}
-#endif
-
 #ifndef INOTIA_HAVE_CHAR_ProcessAIDying
 /* 0x0019f990 size 292 */
 void CHAR_ProcessAIDying(CHAR *pChar)
 {
     (void)pChar;
     INOTIA_TODO("CHAR_ProcessAIDying");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_SetDirection
-/* 0x0018cc98 size 120 */
-void CHAR_SetDirection(CHAR *pChar, int nDirection)
-{
-    (void)pChar; (void)nDirection;
-    INOTIA_TODO("CHAR_SetDirection");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_SetDirectionEx
-/* 0x001a1e3c size 112 */
-void CHAR_SetDirectionEx(CHAR *pChar, int nDirection, int nDirection3)
-{
-    (void)pChar; (void)nDirection; (void)nDirection3;
-    INOTIA_TODO("CHAR_SetDirectionEx");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_SetDirectionFromCoord
-/* 0x001a1eac size 196 */
-void CHAR_SetDirectionFromCoord(CHAR *pChar, int nX, int nY, int nTX, int nTY)
-{
-    (void)pChar; (void)nX; (void)nY; (void)nTX; (void)nTY;
-    INOTIA_TODO("CHAR_SetDirectionFromCoord");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_GetDirectionForCharacter
-/* 0x0019b7a4 size 120 */
-int CHAR_GetDirectionForCharacter(CHAR *pChar, CHAR *pTarget)
-{
-    (void)pChar; (void)pTarget;
-    INOTIA_TODO("CHAR_GetDirectionForCharacter");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_GetDistance
-/* 0x0018d160 size 140 */
-int CHAR_GetDistance(CHAR *pChar, CHAR *pTarget)
-{
-    (void)pChar; (void)pTarget;
-    INOTIA_TODO("CHAR_GetDistance");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_GetFeatureBlock
-/* 0x0018d598 size 8 */
-int CHAR_GetFeatureBlock(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_GetFeatureBlock");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_GetAreaRect
-/* 0x0018d5a0 size 300 */
-void CHAR_GetAreaRect(CHAR *pChar, int nX, int nY, struct UTILBOX *pBox)
-{
-    (void)pChar; (void)nX; (void)nY; (void)pBox;
-    INOTIA_TODO("CHAR_GetAreaRect");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_IsBlockedFromObject
-/* 0x0019b81c size 184 */
-int CHAR_IsBlockedFromObject(CHAR *pChar, int nX, int nY)
-{
-    (void)pChar; (void)nX; (void)nY;
-    INOTIA_TODO("CHAR_IsBlockedFromObject");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_IsBlockedFromMapFeature
-/* 0x0019b8d4 size 156 */
-int CHAR_IsBlockedFromMapFeature(CHAR *pChar, int nX, int nY)
-{
-    (void)pChar; (void)nX; (void)nY;
-    INOTIA_TODO("CHAR_IsBlockedFromMapFeature");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_IsNoMove
-/* 0x0018ca04 size 208 */
-int CHAR_IsNoMove(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_IsNoMove");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_CanLocate
-/* 0x00198ac8 size 412 */
-int CHAR_CanLocate(CHAR *pChar, int nX, int nY)
-{
-    (void)pChar; (void)nX; (void)nY;
-    INOTIA_TODO("CHAR_CanLocate");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_Move
-/* 0x0019bbe0 size 1344 */
-int CHAR_Move(CHAR *pChar, int nDirection, int nDistance, int bForce)
-{
-    (void)pChar; (void)nDirection; (void)nDistance; (void)bForce;
-    INOTIA_TODO("CHAR_Move");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_MoveAsBlock
-/* 0x0019c204 size 720 */
-int CHAR_MoveAsBlock(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_MoveAsBlock");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_MoveAsPath
-/* 0x0019f4ec size 1000 */
-void CHAR_MoveAsPath(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_MoveAsPath");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_MoveOnWaitCoord
-/* 0x0019f33c size 432 */
-void CHAR_MoveOnWaitCoord(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_MoveOnWaitCoord");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_MakeMove
-/* 0x0018dbd0 size 224 */
-int CHAR_MakeMove(CHAR *pChar, int nDirection, int nDistance)
-{
-    (void)pChar; (void)nDirection; (void)nDistance;
-    INOTIA_TODO("CHAR_MakeMove");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_CheckOnWater
-/* 0x0019c120 size 228 */
-void CHAR_CheckOnWater(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_CheckOnWater");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_CheckActivePlayerNear
-/* 0x0019f044 size 628 */
-void CHAR_CheckActivePlayerNear(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_CheckActivePlayerNear");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_RemovePath
-/* 0x0018cb24 size 44 */
-void CHAR_RemovePath(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_RemovePath");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_SearchPath
-/* 0x0018d6fc size 520 */
-int CHAR_SearchPath(CHAR *pChar, int nX, int nY, int nDistance)
-{
-    (void)pChar; (void)nX; (void)nY; (void)nDistance;
-    INOTIA_TODO("CHAR_SearchPath");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_SearchSimplePath
-/* 0x0018d904 size 208 */
-int CHAR_SearchSimplePath(CHAR *pChar, int nX, int nY, int nTX, int nTY)
-{
-    (void)pChar; (void)nX; (void)nY; (void)nTX; (void)nTY;
-    INOTIA_TODO("CHAR_SearchSimplePath");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_SearchPathAsTarget
-/* 0x0018d9d4 size 160 */
-int CHAR_SearchPathAsTarget(CHAR *pChar, CHAR *pTarget, int nDistance)
-{
-    (void)pChar; (void)pTarget; (void)nDistance;
-    INOTIA_TODO("CHAR_SearchPathAsTarget");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_SearchPathAsTargetAndNotify
-/* 0x0018d1ec size 196 */
-int CHAR_SearchPathAsTargetAndNotify(CHAR *pChar, CHAR *pTarget, int nDistance, CHAR_MoveProc pfnEnd)
-{
-    (void)pChar; (void)pTarget; (void)nDistance; (void)pfnEnd;
-    INOTIA_TODO("CHAR_SearchPathAsTargetAndNotify");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_SearchPathAsLocation
-/* 0x0018daf4 size 96 */
-int CHAR_SearchPathAsLocation(CHAR *pChar, int nX, int nY, int nDistance)
-{
-    (void)pChar; (void)nX; (void)nY; (void)nDistance;
-    INOTIA_TODO("CHAR_SearchPathAsLocation");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_SearchPathAsLocationAndNotify
-/* 0x0018da74 size 128 */
-int CHAR_SearchPathAsLocationAndNotify(CHAR *pChar, int nX, int nY, int nDistance, CHAR_MoveProc pfnEnd)
-{
-    (void)pChar; (void)nX; (void)nY; (void)nDistance; (void)pfnEnd;
-    INOTIA_TODO("CHAR_SearchPathAsLocationAndNotify");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_SearchPathAsLocationEx
-/* 0x0018db54 size 76 */
-int CHAR_SearchPathAsLocationEx(CHAR *pChar, int nX, int nY, int nDistance, int bIgnoreCharacter)
-{
-    (void)pChar; (void)nX; (void)nY; (void)nDistance; (void)bIgnoreCharacter;
-    INOTIA_TODO("CHAR_SearchPathAsLocationEx");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_FindValidLocationEx
-/* 0x0019db74 size 640 */
-int CHAR_FindValidLocationEx(CHAR *pChar, int nX, int nY, int nDistance, const int16_t *pOrder, int *pnX,
-    int *pnY)
-{
-    (void)pChar; (void)nX; (void)nY; (void)nDistance; (void)pOrder; (void)pnX; (void)pnY;
-    INOTIA_TODO("CHAR_FindValidLocationEx");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_FindCharacterLocation
-/* 0x00197240 size 732 */
-int CHAR_FindCharacterLocation(CHAR *pChar, CHAR *pTarget, int nDirection, int nMin, int nMax, int *pnX,
-    int *pnY)
-{
-    (void)pChar; (void)pTarget; (void)nDirection; (void)nMin; (void)nMax; (void)pnX; (void)pnY;
-    INOTIA_TODO("CHAR_FindCharacterLocation");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_FindCharacterBackLocation
-/* 0x0019cc7c size 732 */
-int CHAR_FindCharacterBackLocation(CHAR *pChar, CHAR *pTarget, int *pnX, int *pnY)
-{
-    (void)pChar; (void)pTarget; (void)pnX; (void)pnY;
-    INOTIA_TODO("CHAR_FindCharacterBackLocation");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_AppearFromCharacter
-/* 0x0019ddf4 size 1164 */
-void CHAR_AppearFromCharacter(CHAR *pChar, CHAR *pTarget, int nDirection, int bFar)
-{
-    (void)pChar; (void)pTarget; (void)nDirection; (void)bFar;
-    INOTIA_TODO("CHAR_AppearFromCharacter");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_Knockback
-/* 0x001988f8 size 464 */
-void CHAR_Knockback(CHAR *pChar, CHAR *pTarget)
-{
-    (void)pChar; (void)pTarget;
-    INOTIA_TODO("CHAR_Knockback");
 }
 #endif
 
@@ -802,34 +311,6 @@ int CHAR_CanCatchTarget(CHAR *pChar, CHAR *pTarget, int nX, int nY, int nParam5,
 }
 #endif
 
-#ifndef INOTIA_HAVE_CHAR_SetCombatOn
-/* 0x00190bdc size 68 */
-void CHAR_SetCombatOn(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_SetCombatOn");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_StopCombat
-/* 0x0018f764 size 60 */
-void CHAR_StopCombat(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_StopCombat");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_CanBeActive
-/* 0x00197ae8 size 116 */
-int CHAR_CanBeActive(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_CanBeActive");
-    return 0;
-}
-#endif
-
 #ifndef INOTIA_HAVE_CHAR_ProcessAI
 /* 0x0018f0e4 size 1500 */
 void CHAR_ProcessAI(CHAR *pChar)
@@ -861,9 +342,9 @@ int CHAR_ProcessAITarget(CHAR *pChar)
 
 #ifndef INOTIA_HAVE_CHAR_ProcessAIOnCombat
 /* 0x0018f7a0 size 300 */
-void CHAR_ProcessAIOnCombat(CHAR *pChar, CHAR *pTarget)
+void CHAR_ProcessAIOnCombat(CHAR *pChar, int bParam2)
 {
-    (void)pChar; (void)pTarget;
+    (void)pChar; (void)bParam2;
     INOTIA_TODO("CHAR_ProcessAIOnCombat");
 }
 #endif
@@ -875,33 +356,6 @@ int CHAR_ProcessNormalAIOnCombat(CHAR *pChar, CHAR *pTarget, ACT **ppAct)
     (void)pChar; (void)pTarget; (void)ppAct;
     INOTIA_TODO("CHAR_ProcessNormalAIOnCombat");
     return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_Flee
-/* 0x0018dcb0 size 364 */
-void CHAR_Flee(CHAR *pChar, CHAR *pTarget)
-{
-    (void)pChar; (void)pTarget;
-    INOTIA_TODO("CHAR_Flee");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_Follow
-/* 0x0018f92c size 712 */
-void CHAR_Follow(CHAR *pChar, CHAR *pTarget)
-{
-    (void)pChar; (void)pTarget;
-    INOTIA_TODO("CHAR_Follow");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_Wander
-/* 0x0018fd5c size 688 */
-void CHAR_Wander(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_Wander");
 }
 #endif
 
@@ -1216,16 +670,6 @@ void CHAR_ApplyDot(CHAR *pChar, BUFF *pBuff)
 {
     (void)pChar; (void)pBuff;
     INOTIA_TODO("CHAR_ApplyDot");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_IsInStateGroup
-/* 0x0018e490 size 20 */
-int CHAR_IsInStateGroup(const CHAR *pChar, int nStateMask)
-{
-    (void)pChar; (void)nStateMask;
-    INOTIA_TODO("CHAR_IsInStateGroup");
-    return 0;
 }
 #endif
 
@@ -1633,782 +1077,6 @@ void CHAR_OpenTreasureBox(CHAR *pChar, struct MAPFEATURE *pBox)
 }
 #endif
 
-#ifndef INOTIA_HAVE_CHARSYSTEM_pPool
-CHAR *CHARSYSTEM_pPool;
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_nHeroMercenarySlot
-int8_t CHARSYSTEM_nHeroMercenarySlot;
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_pHeroName
-char CHARSYSTEM_pHeroName[CHAR_NAME_SIZE];
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_Initialize
-/* 0x001a4d2c size 84 */
-void CHARSYSTEM_Initialize(void)
-{
-    INOTIA_TODO("CHARSYSTEM_Initialize");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_Create
-/* 0x001a4d80 size 124 */
-void CHARSYSTEM_Create(void)
-{
-    INOTIA_TODO("CHARSYSTEM_Create");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_Destroy
-/* 0x001a4dfc size 112 */
-void CHARSYSTEM_Destroy(void)
-{
-    INOTIA_TODO("CHARSYSTEM_Destroy");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_ClearAll
-/* 0x001a4e6c size 96 */
-void CHARSYSTEM_ClearAll(void)
-{
-    INOTIA_TODO("CHARSYSTEM_ClearAll");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_Allocate
-/* 0x001a4ecc size 96 */
-CHAR *CHARSYSTEM_Allocate(void)
-{
-    INOTIA_TODO("CHARSYSTEM_Allocate");
-    return NULL;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_Free
-/* 0x001a4f2c size 56 */
-void CHARSYSTEM_Free(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHARSYSTEM_Free");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_FreeAll
-/* 0x001a4f64 size 108 */
-void CHARSYSTEM_FreeAll(void)
-{
-    INOTIA_TODO("CHARSYSTEM_FreeAll");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_Find
-/* 0x001a4fd0 size 188 */
-CHAR *CHARSYSTEM_Find(int nType, int nID)
-{
-    (void)nType; (void)nID;
-    INOTIA_TODO("CHARSYSTEM_Find");
-    return NULL;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_FindCharacter
-/* 0x001a79d0 size 80 */
-CHAR *CHARSYSTEM_FindCharacter(int nType, int nID)
-{
-    (void)nType; (void)nID;
-    INOTIA_TODO("CHARSYSTEM_FindCharacter");
-    return NULL;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_FindByLocation
-/* 0x001a508c size 80 */
-CHAR *CHARSYSTEM_FindByLocation(int nX, int nY)
-{
-    (void)nX; (void)nY;
-    INOTIA_TODO("CHARSYSTEM_FindByLocation");
-    return NULL;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_FindAsMercenarySlot
-/* 0x001a6078 size 68 */
-CHAR *CHARSYSTEM_FindAsMercenarySlot(int nSlot)
-{
-    (void)nSlot;
-    INOTIA_TODO("CHARSYSTEM_FindAsMercenarySlot");
-    return NULL;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_FindSummon
-/* 0x001a62c0 size 152 */
-CHAR *CHARSYSTEM_FindSummon(CHAR *pSummoner)
-{
-    (void)pSummoner;
-    INOTIA_TODO("CHARSYSTEM_FindSummon");
-    return NULL;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_GetCharacterBlock
-/* 0x0019ba94 size 332 */
-CHAR *CHARSYSTEM_GetCharacterBlock(CHAR *pChar, int nX, int nY, int nParam4, int nParam5)
-{
-    (void)pChar; (void)nX; (void)nY; (void)nParam4; (void)nParam5;
-    INOTIA_TODO("CHARSYSTEM_GetCharacterBlock");
-    return NULL;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_ApplyNPCInfo
-/* 0x001a50dc size 372 */
-int CHARSYSTEM_ApplyNPCInfo(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHARSYSTEM_ApplyNPCInfo");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_Produce
-/* 0x001a5250 size 1760 */
-CHAR *CHARSYSTEM_Produce(int nType, int nID)
-{
-    (void)nType; (void)nID;
-    INOTIA_TODO("CHARSYSTEM_Produce");
-    return NULL;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_ProduceRandomBoss
-/* 0x001a79c8 size 8 */
-int CHARSYSTEM_ProduceRandomBoss(void)
-{
-    INOTIA_TODO("CHARSYSTEM_ProduceRandomBoss");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_GetMonsterLevel
-/* 0x001a5930 size 152 */
-int CHARSYSTEM_GetMonsterLevel(int nMonsterID, int nMapID)
-{
-    (void)nMonsterID; (void)nMapID;
-    INOTIA_TODO("CHARSYSTEM_GetMonsterLevel");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_ForgetMeAsTarget
-/* 0x001a59c8 size 332 */
-void CHARSYSTEM_ForgetMeAsTarget(CHAR *pChar, int bAll)
-{
-    (void)pChar; (void)bAll;
-    INOTIA_TODO("CHARSYSTEM_ForgetMeAsTarget");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_ForgetMe
-/* 0x001a5b14 size 48 */
-void CHARSYSTEM_ForgetMe(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHARSYSTEM_ForgetMe");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_Remove
-/* 0x001a5b44 size 112 */
-void CHARSYSTEM_Remove(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHARSYSTEM_Remove");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_RemoveByID
-/* 0x001a5bb4 size 204 */
-void CHARSYSTEM_RemoveByID(int nType, int nID)
-{
-    (void)nType; (void)nID;
-    INOTIA_TODO("CHARSYSTEM_RemoveByID");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_Change
-/* 0x001a5c80 size 152 */
-CHAR *CHARSYSTEM_Change(CHAR *pChar, int nType, int nID)
-{
-    (void)pChar; (void)nType; (void)nID;
-    INOTIA_TODO("CHARSYSTEM_Change");
-    return NULL;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_Process
-/* 0x001a5d18 size 864 */
-void CHARSYSTEM_Process(void)
-{
-    INOTIA_TODO("CHARSYSTEM_Process");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_ProcessAttributeRegen
-/* 0x001a6d94 size 168 */
-void CHARSYSTEM_ProcessAttributeRegen(void)
-{
-    INOTIA_TODO("CHARSYSTEM_ProcessAttributeRegen");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_RemoveMap
-/* 0x001a60bc size 140 */
-void CHARSYSTEM_RemoveMap(void)
-{
-    INOTIA_TODO("CHARSYSTEM_RemoveMap");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_InitializeMap
-/* 0x001a6148 size 96 */
-void CHARSYSTEM_InitializeMap(void)
-{
-    INOTIA_TODO("CHARSYSTEM_InitializeMap");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_Revive
-/* 0x001a61a8 size 280 */
-int CHARSYSTEM_Revive(CHAR *pChar, int nX, int nY, int nRate, int bEffect)
-{
-    (void)pChar; (void)nX; (void)nY; (void)nRate; (void)bEffect;
-    INOTIA_TODO("CHARSYSTEM_Revive");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_RemoveSummon
-/* 0x001a6358 size 148 */
-void CHARSYSTEM_RemoveSummon(CHAR *pSummoner)
-{
-    (void)pSummoner;
-    INOTIA_TODO("CHARSYSTEM_RemoveSummon");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_Die
-/* 0x001a63ec size 724 */
-void CHARSYSTEM_Die(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHARSYSTEM_Die");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_DropItem
-/* 0x001a66c0 size 1748 */
-void CHARSYSTEM_DropItem(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHARSYSTEM_DropItem");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_DropManaGem
-/* 0x001a7104 size 556 */
-void CHARSYSTEM_DropManaGem(CHAR *pChar, CHAR *pKiller, int nCount)
-{
-    (void)pChar; (void)pKiller; (void)nCount;
-    INOTIA_TODO("CHARSYSTEM_DropManaGem");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_GetDefaultAttributeValue
-/* 0x001a6e3c size 188 */
-int CHARSYSTEM_GetDefaultAttributeValue(int nType, int nAttr)
-{
-    (void)nType; (void)nAttr;
-    INOTIA_TODO("CHARSYSTEM_GetDefaultAttributeValue");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_ResetAttributeAsParty
-/* 0x001a788c size 316 */
-void CHARSYSTEM_ResetAttributeAsParty(void)
-{
-    INOTIA_TODO("CHARSYSTEM_ResetAttributeAsParty");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_RemoveAsSave
-/* 0x001a6ef8 size 184 */
-void CHARSYSTEM_RemoveAsSave(void)
-{
-    INOTIA_TODO("CHARSYSTEM_RemoveAsSave");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_ResetInfoState
-/* 0x001a6fb0 size 164 */
-void CHARSYSTEM_ResetInfoState(void)
-{
-    INOTIA_TODO("CHARSYSTEM_ResetInfoState");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_GetInfoStateFromQuest
-/* 0x001a73c4 size 256 */
-int CHARSYSTEM_GetInfoStateFromQuest(int nNPCID, int nQuestID)
-{
-    (void)nNPCID; (void)nQuestID;
-    INOTIA_TODO("CHARSYSTEM_GetInfoStateFromQuest");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_FindPortrait
-/* 0x001a7054 size 176 */
-int CHARSYSTEM_FindPortrait(int nType, int nID)
-{
-    (void)nType; (void)nID;
-    INOTIA_TODO("CHARSYSTEM_FindPortrait");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_IsCombatWin
-/* 0x001a7330 size 148 */
-int CHARSYSTEM_IsCombatWin(void)
-{
-    INOTIA_TODO("CHARSYSTEM_IsCombatWin");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_GetSkillList
-/* 0x001a7a20 size 8 */
-int CHARSYSTEM_GetSkillList(void)
-{
-    INOTIA_TODO("CHARSYSTEM_GetSkillList");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_LoadResource
-/* 0x001a74c4 size 552 */
-void CHARSYSTEM_LoadResource(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHARSYSTEM_LoadResource");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_LoadSimpleResource
-/* 0x001a76ec size 272 */
-void CHARSYSTEM_LoadSimpleResource(CHAR *pChar, ACT *pAct)
-{
-    (void)pChar; (void)pAct;
-    INOTIA_TODO("CHARSYSTEM_LoadSimpleResource");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_LoadResourceAll
-/* 0x001a77fc size 4 */
-void CHARSYSTEM_LoadResourceAll(void)
-{
-    INOTIA_TODO("CHARSYSTEM_LoadResourceAll");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_UpdateTownAll
-/* 0x001a7800 size 140 */
-void CHARSYSTEM_UpdateTownAll(void)
-{
-    INOTIA_TODO("CHARSYSTEM_UpdateTownAll");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_RemoveEffectAll
-/* 0x001a7a28 size 72 */
-void CHARSYSTEM_RemoveEffectAll(void)
-{
-    INOTIA_TODO("CHARSYSTEM_RemoveEffectAll");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSYSTEM_SetLifeAll
-/* 0x001a7a70 size 96 */
-void CHARSYSTEM_SetLifeAll(int nLife, int nMaxLife)
-{
-    (void)nLife; (void)nMaxLife;
-    INOTIA_TODO("CHARSYSTEM_SetLifeAll");
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_pChar
-CHAR *PARTY_pChar[PARTY_MAX];
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_nSize
-uint8_t PARTY_nSize;
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_nMenuIndex
-int8_t PARTY_nMenuIndex;
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_nWipeoutX
-int16_t PARTY_nWipeoutX;
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_nWipeoutY
-int16_t PARTY_nWipeoutY;
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_Initialize
-/* 0x001d3a54 size 36 */
-void PARTY_Initialize(void)
-{
-    INOTIA_TODO("PARTY_Initialize");
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_GetMember
-/* 0x001d3a78 size 32 */
-CHAR *PARTY_GetMember(int nIndex)
-{
-    (void)nIndex;
-    INOTIA_TODO("PARTY_GetMember");
-    return NULL;
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_GetSize
-/* 0x001d3a98 size 96 */
-int PARTY_GetSize(void)
-{
-    INOTIA_TODO("PARTY_GetSize");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_SetMember
-/* 0x001d3af8 size 52 */
-int PARTY_SetMember(int nIndex, CHAR *pChar)
-{
-    (void)nIndex; (void)pChar;
-    INOTIA_TODO("PARTY_SetMember");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_AddMember
-/* 0x001d3b2c size 276 */
-int PARTY_AddMember(int nIndex, CHAR *pChar)
-{
-    (void)nIndex; (void)pChar;
-    INOTIA_TODO("PARTY_AddMember");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_Include
-/* 0x001d3c40 size 296 */
-int PARTY_Include(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("PARTY_Include");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_Exclude
-/* 0x001d3d68 size 744 */
-int PARTY_Exclude(CHAR *pChar, int bForce)
-{
-    (void)pChar; (void)bForce;
-    INOTIA_TODO("PARTY_Exclude");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_SetActivePlayer
-/* 0x001d4050 size 88 */
-int PARTY_SetActivePlayer(int nIndex)
-{
-    (void)nIndex;
-    INOTIA_TODO("PARTY_SetActivePlayer");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_IncludeEvent
-/* 0x001d40a8 size 332 */
-int PARTY_IncludeEvent(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("PARTY_IncludeEvent");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_ExcludeEvent
-/* 0x001d41f4 size 8 */
-int PARTY_ExcludeEvent(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("PARTY_ExcludeEvent");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_AddHPAsRate
-/* 0x001d41fc size 396 */
-void PARTY_AddHPAsRate(int nPercent, int nEffectID)
-{
-    (void)nPercent; (void)nEffectID;
-    INOTIA_TODO("PARTY_AddHPAsRate");
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_AddMPAsRate
-/* 0x001d4388 size 396 */
-void PARTY_AddMPAsRate(int nPercent, int nEffectID)
-{
-    (void)nPercent; (void)nEffectID;
-    INOTIA_TODO("PARTY_AddMPAsRate");
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_AddHPMPAsRate
-/* 0x001d4514 size 332 */
-int PARTY_AddHPMPAsRate(int nHPPercent, int nMPPercent, int nEffectID)
-{
-    (void)nHPPercent; (void)nMPPercent; (void)nEffectID;
-    INOTIA_TODO("PARTY_AddHPMPAsRate");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_AddHPMP
-/* 0x001d4660 size 552 */
-int PARTY_AddHPMP(int nHP, int nMP, int nEffectID)
-{
-    (void)nHP; (void)nMP; (void)nEffectID;
-    INOTIA_TODO("PARTY_AddHPMP");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_Swap
-/* 0x001d4888 size 60 */
-void PARTY_Swap(int nIndex1, int nIndex2)
-{
-    (void)nIndex1; (void)nIndex2;
-    INOTIA_TODO("PARTY_Swap");
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_IsVisible
-/* 0x001d48c4 size 8 */
-int PARTY_IsVisible(void)
-{
-    INOTIA_TODO("PARTY_IsVisible");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_GetDeadCount
-/* 0x001d48cc size 88 */
-int PARTY_GetDeadCount(void)
-{
-    INOTIA_TODO("PARTY_GetDeadCount");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_GetReviveCost
-/* 0x001d4924 size 124 */
-int PARTY_GetReviveCost(void)
-{
-    INOTIA_TODO("PARTY_GetReviveCost");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_IsWipeout
-/* 0x001d49a0 size 100 */
-int PARTY_IsWipeout(void)
-{
-    INOTIA_TODO("PARTY_IsWipeout");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_GetItemChance
-/* 0x001d4a04 size 148 */
-int PARTY_GetItemChance(void)
-{
-    INOTIA_TODO("PARTY_GetItemChance");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_SetPrevActivePlayer
-/* 0x001d4a98 size 364 */
-int PARTY_SetPrevActivePlayer(void)
-{
-    INOTIA_TODO("PARTY_SetPrevActivePlayer");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_SetNextActivePlayer
-/* 0x001d4c90 size 368 */
-int PARTY_SetNextActivePlayer(void)
-{
-    INOTIA_TODO("PARTY_SetNextActivePlayer");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_SetNextActivePlayerAnyway
-/* 0x001d4e00 size 384 */
-int PARTY_SetNextActivePlayerAnyway(void)
-{
-    INOTIA_TODO("PARTY_SetNextActivePlayerAnyway");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_FindMember
-/* 0x001d4c04 size 140 */
-CHAR *PARTY_FindMember(const CHAR *pChar, int *pnIndex)
-{
-    (void)pChar; (void)pnIndex;
-    INOTIA_TODO("PARTY_FindMember");
-    return NULL;
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_GetIndexAsMercenarySlot
-/* 0x001d4f80 size 136 */
-int PARTY_GetIndexAsMercenarySlot(int nSlot)
-{
-    (void)nSlot;
-    INOTIA_TODO("PARTY_GetIndexAsMercenarySlot");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_Follow
-/* 0x001d5008 size 204 */
-void PARTY_Follow(void)
-{
-    INOTIA_TODO("PARTY_Follow");
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_SetNextMenuIndex
-/* 0x001d50d4 size 140 */
-void PARTY_SetNextMenuIndex(int nStep)
-{
-    (void)nStep;
-    INOTIA_TODO("PARTY_SetNextMenuIndex");
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_SetDefaultMenuIndex
-/* 0x001d5160 size 96 */
-void PARTY_SetDefaultMenuIndex(void)
-{
-    INOTIA_TODO("PARTY_SetDefaultMenuIndex");
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_SetMenuIndex
-/* 0x001d51c0 size 40 */
-void PARTY_SetMenuIndex(int nIndex)
-{
-    (void)nIndex;
-    INOTIA_TODO("PARTY_SetMenuIndex");
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_GetMenuCharacter
-/* 0x001d51e8 size 44 */
-CHAR *PARTY_GetMenuCharacter(void)
-{
-    INOTIA_TODO("PARTY_GetMenuCharacter");
-    return NULL;
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_DrawNumber
-/* 0x001d5214 size 124 */
-void PARTY_DrawNumber(int x, int y, int nNumber)
-{
-    (void)x; (void)y; (void)nNumber;
-    INOTIA_TODO("PARTY_DrawNumber");
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_GetRestCost
-/* 0x001d5290 size 292 */
-int PARTY_GetRestCost(void)
-{
-    INOTIA_TODO("PARTY_GetRestCost");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_MoveBack
-/* 0x001d53b4 size 356 */
-void PARTY_MoveBack(void)
-{
-    INOTIA_TODO("PARTY_MoveBack");
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_DrawMember
-/* 0x001d5518 size 820 */
-void PARTY_DrawMember(int nMode, int x, int y)
-{
-    (void)nMode; (void)x; (void)y;
-    INOTIA_TODO("PARTY_DrawMember");
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_GetAlivePartySize
-/* 0x001d584c size 152 */
-int PARTY_GetAlivePartySize(void)
-{
-    INOTIA_TODO("PARTY_GetAlivePartySize");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_ApplyRest
-/* 0x001d58e4 size 244 */
-void PARTY_ApplyRest(void)
-{
-    INOTIA_TODO("PARTY_ApplyRest");
-}
-#endif
-
-#ifndef INOTIA_HAVE_PARTY_IsCombatAll
-/* 0x001d59d8 size 120 */
-int PARTY_IsCombatAll(void)
-{
-    INOTIA_TODO("PARTY_IsCombatAll");
-    return 0;
-}
-#endif
-
 #ifndef INOTIA_HAVE_GAMEINFO_nActiveSlot
 uint8_t GAMEINFO_nActiveSlot;
 #endif
@@ -2421,6 +1089,18 @@ int16_t EVTSYSTEM_nObjectType;
 int16_t EVTSYSTEM_nObjectID;
 #endif
 
+#ifndef INOTIA_HAVE_EVTSYSTEM_nState
+int EVTSYSTEM_nState;
+#endif
+
+#ifndef INOTIA_HAVE_EVTSYSTEM_pFocusChar
+CHAR *EVTSYSTEM_pFocusChar;
+#endif
+
+#ifndef INOTIA_HAVE_QUESTSYSTEM_pState
+uint8_t *QUESTSYSTEM_pState;
+#endif
+
 #ifndef INOTIA_HAVE_UIPlayPorting_bDrawFlag
 unsigned char UIPlayPorting_bDrawFlag;
 #endif
@@ -2429,8 +1109,12 @@ unsigned char UIPlayPorting_bDrawFlag;
 SCROLLTEXT SCROLLTEXT_Target;
 #endif
 
-#ifndef INOTIA_HAVE_MAP_bFocusMove
-uint8_t MAP_bFocusMove;
+#ifndef INOTIA_HAVE_t_barricadecheck
+uint8_t t_barricadecheck;
+#endif
+
+#ifndef INOTIA_HAVE_t_barricadesaveinfo
+uint8_t t_barricadesaveinfo;
 #endif
 
 #ifndef INOTIA_HAVE_t_levelupsaveinfo
@@ -2846,6 +1530,37 @@ void NPCBOX_Initialize(void)
 }
 #endif
 
+#ifndef INOTIA_HAVE_EVTSYSTEM_DoCheckLocationEvent
+/* 0x001ab878 size 208 */
+int EVTSYSTEM_DoCheckLocationEvent(int nWhen)
+{
+    (void)nWhen;
+    INOTIA_TODO("EVTSYSTEM_DoCheckLocationEvent");
+    return 0;
+}
+#endif
+
+#ifndef INOTIA_HAVE_EVTSYSTEM_SetEventAreaOff
+/* 0x001abe78 size 136 */
+void EVTSYSTEM_SetEventAreaOff(int nEvent, int nMapID)
+{
+    (void)nEvent; (void)nMapID;
+    INOTIA_TODO("EVTSYSTEM_SetEventAreaOff");
+}
+#endif
+
+#ifndef INOTIA_HAVE_INSTANTMSGSYSTEM_Add
+/* 0x001f21ac size 344 */
+int INSTANTMSGSYSTEM_Add(int nType, const char *szText, int x, int y, int nParam5, int nParam6,
+    int nParam7, void *pChar)
+{
+    (void)nType; (void)szText; (void)x; (void)y; (void)nParam5; (void)nParam6; (void)nParam7;
+    (void)pChar;
+    INOTIA_TODO("INSTANTMSGSYSTEM_Add");
+    return 0;
+}
+#endif
+
 #ifndef INOTIA_HAVE_ACTTRANSSYSTEM_Create
 /* 0x00180c50 size 380 */
 void ACTTRANSSYSTEM_Create(void)
@@ -2880,22 +1595,12 @@ void SCROLLTEXT_SetTarget(CHAR *pTarget)
 }
 #endif
 
-#ifndef INOTIA_HAVE_MAP_IsBlockingByPixel
-/* 0x001c608c size 524 */
-int MAP_IsBlockingByPixel(int nX, int nY)
+#ifndef INOTIA_HAVE_TutorialDelstate
+/* 0x0022a09c size 184 */
+void TutorialDelstate(int64_t nState)
 {
-    (void)nX; (void)nY;
-    INOTIA_TODO("MAP_IsBlockingByPixel");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_MAP_SetFocusMove
-/* 0x001c5d14 size 308 */
-void MAP_SetFocusMove(int nX, int nY, int nFrame)
-{
-    (void)nX; (void)nY; (void)nFrame;
-    INOTIA_TODO("MAP_SetFocusMove");
+    (void)nState;
+    INOTIA_TODO("TutorialDelstate");
 }
 #endif
 

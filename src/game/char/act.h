@@ -25,11 +25,46 @@ enum {
     ACT_DIE        = 4
 };
 
+/* ACTDATABASE nType: whom it is for (also nType of CHAR_MakeTargetList) */
+enum {
+    ACT_TARGET_SELF   = 1,
+    ACT_TARGET_ENEMY  = 2, /* the one it is started on */
+    ACT_TARGET_AREA   = 3, /* everybody around a place */
+    ACT_TARGET_HEAL   = 4, /* the weakest friend */
+    ACT_TARGET_PARTY  = 5,
+    ACT_TARGET_NEAR   = 6, /* the best enemy around */
+    ACT_TARGET_AROUND = 7,
+    ACT_TARGET_PICK   = 9, /* around an enemy that is chosen first */
+    ACT_TARGET_SUMMON = 10, /* its own summoned monsters */
+    ACT_TARGET_OTHERS = 12, /* the party without itself */
+    ACT_TARGET_OWN    = 13  /* like 1 */
+};
+/* ACTDATABASE nTarget: what follows it */
+enum {
+    ACT_NEXT_SAME    = 0, /* fight on after a fight, else stand */
+    ACT_NEXT_AGAIN   = 1,
+    ACT_NEXT_STAND   = 2,
+    ACT_NEXT_ATTACK  = 3
+};
+enum { /* more ACTDATABASE rows */
+    ACT_COMBO2        = 6, /* second and third blow of the default attack */
+    ACT_COMBO3        = 7,
+    ACT_DOUBLE_ATTACK = 0x13,
+    ACT_CHAIN_ATTACK  = 0x70, /* by the chance CHAR_ATTR_CHAIN_RATE */
+    ACT_FALL          = 0x74  /* mercenaries die with it */
+};
+
 /* ACTDATABASE nFlags */
 enum {
     ACT_FLAG_ATTACK  = 0x01, /* default attack */
     ACT_FLAG_SKILL   = 0x02, /* goes into the shortcut bar, has a cool time */
     ACT_FLAG_PASSIVE = 0x04
+};
+
+enum { /* BUFFDATABASE rows with a meaning in the code (names invented) */
+    BUFF_FROZEN = 0x4e, /* CHAR_Process does nothing else; heals three times the level per tick */
+    BUFF_DOOM   = 0x50, /* kills when it ends */
+    BUFF_BOMB   = 0x55
 };
 
 /* ACTUNITBASE nType */

@@ -6,6 +6,7 @@
 #include "game/core/appinfo.h"
 #include "game/core/core_extern.h"
 #include "game/draw/draw_extern.h"
+#include "game/draw/gobj.h"
 #include "game/draw/mapfeature.h"
 #include "game/draw/objviewpool.h"
 #include "game/draw/snasys_draw.h"
@@ -305,7 +306,7 @@ void MAP_DrawLayer(void)
     int nTop = MATH_Max(0, MAP_nDisplayBTY - 2) * MAP_CELL_PX;
     int nRight = MATH_Min(MAP_nW, MAP_nDisplayETX + 4) * MAP_CELL_PX;
     int nBottom = MATH_Min(MAP_nH, MAP_nDisplayETY + 6) * MAP_CELL_PX;
-    GOBJ_VIEW *pGObj;
+    GOBJ *pGObj;
     MAPFEATURE *pFeature, *pEnd;
     const OBJVIEW *pView;
     int i;
@@ -316,8 +317,8 @@ void MAP_DrawLayer(void)
     if (MAPITEMSYSTEM_nCount > 0)
         MAPITEMSYSTEM_Draw();
 
-    for (pGObj = (GOBJ_VIEW *)GOBJPOOL_pListUsed; pGObj != NULL; pGObj = pGObj->pNext) {
-        if (IS_IN_VIEW(pGObj) && pGObj->unk_4 == 0) {
+    for (pGObj = GOBJPOOL_pListUsed; pGObj != NULL; pGObj = pGObj->pNext) {
+        if (IS_IN_VIEW(pGObj) && pGObj->nType == 0) {
             map_AddObjView(OBJVIEW_GOBJ, pGObj, map_GetOrder(pGObj->nY, 0));
             map_AddObjView(OBJVIEW_GOBJ_FRONT, pGObj, map_GetOrder(pGObj->nY, 0xff));
         }
@@ -372,7 +373,7 @@ void MAP_DrawLayer(void)
         case OBJVIEW_GOBJ_FRONT: {
             int bFront = pView->nType == OBJVIEW_GOBJ_FRONT;
 
-            pGObj = (GOBJ_VIEW *)pView->pObj;
+            pGObj = (GOBJ *)pView->pObj;
             GOBJ_Draw(pGObj, MAP_SCREEN_X(pGObj->nX), MAP_SCREEN_Y(pGObj->nY) + (bFront ? 2 : 0),
                       bFront);
             break;

@@ -23,7 +23,9 @@ extern "C" {
 
 /* MAP_nBaseInfo bits. The low nibble is the attribute nibble of the file. */
 #define MAP_INFO_ATTR_MASK 0x0f
-#define MAP_INFO_SPECIAL   0x40 /* set for a fixed list of base tile ids (see MAP_LoadBase) */
+#define MAP_INFO_BLOCK     0x08 /* nobody can walk here */
+#define MAP_INFO_EVENT     0x20 /* walking here may start an event (MAP_SetEventAreaOn) */
+#define MAP_INFO_WATER     0x40 /* set for a fixed list of base tile ids (see MAP_LoadBase) */
 #define MAP_INFO_LINK      0x80 /* a MAPLINK starts in this cell */
 
 /* Map link (6 bytes, MAPSYSTEM_pLink). Roles of c/d are not known yet. */
@@ -85,6 +87,25 @@ int          MAP_AddTopTile(int16_t nTile, int nX, int nY);
 void         MAP_MakeMapLinkArea(void);
 int          MAP_GetMapLinkAreaCount(void);
 MAPLINKAREA *MAP_GetMapLinkArea(int nIndex);
+
+/* ---- map_play.c: what the running game asks the map ------------------------ */
+extern uint8_t MAP_bFocusMove; /* the view is gliding (MAP_SetFocusMove) */
+extern int     MAP_nFocusMoveBX, MAP_nFocusMoveBY, MAP_nFocusMoveEX, MAP_nFocusMoveEY;
+extern int     MAP_nFocusMoveFrame;
+extern int     MAP_nFocusMoveGap; /* pixels per frame */
+
+int  MAP_IsBlocking(int nCX, int nCY);                 /* a cell */
+int  MAP_IsBlockingByPixel(int nX, int nY);            /* a 16x16 body around the pixel */
+int  MAP_GetWaitCoordDistance(int x1, int y1, int x2, int y2); /* in 8-pixel units */
+int  MAP_GetNearestWaitCoord(int n);                   /* the nearest multiple of 8 */
+void MAP_GetNearWaitCoord(int nX, int nY, int nTX, int nTY, int nDistance, int *pnX, int *pnY);
+void MAP_SetEventAreaOn(int nBX, int nBY, int nEX, int nEY); /* cells */
+void MAP_SetFocusMove(int nX, int nY, int nGap);
+void MAP_MoveFocus(void);
+void MAP_InitializeShake(void);
+void MAP_SetShake(int nType); /* 1 shakes for 6 frames, 0 stops */
+void MAP_SetShakeOff(void);
+void MAP_ProcessShake(void);
 
 #ifdef __cplusplus
 }

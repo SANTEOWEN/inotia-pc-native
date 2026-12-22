@@ -62,7 +62,6 @@ void MAPSYSTEM_Create(void);
 void ITEMSYSTEM_Create(void);
 void EFFECTSYSTEM_Create(void);
 void MONSYSTEM_Create(void);
-void GOBJSYSTEM_Create(void);
 void EVTSYSTEM_Create(void);
 void QUESTSYSTEM_Create(void);
 void NPCSYSTEM_Create(void);
