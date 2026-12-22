@@ -852,8 +852,12 @@ void SGL_DrawTexturePart(SGL_Texture *texture, int x, int y, int sx, int sy, int
 
     s_aVertex[0] = x * 0x10000;
     s_aVertex[1] = y * 0x10000;
-    s_aVertex[4] = (scale * 0x10000 * texture->m_nWidth) / 100 + s_aVertex[0];
-    s_aVertex[3] = (scale * 0x10000 * texture->m_nHeight) / 100 + s_aVertex[1];
+    /* 32-bit products that wrap like the original's `mul w` (they overflow
+     * for scale 100 and sizes above 327). */
+    s_aVertex[4] = (int)((uint32_t)(scale * 0x10000) * (uint32_t)texture->m_nWidth) / 100
+                   + s_aVertex[0];
+    s_aVertex[3] = (int)((uint32_t)(scale * 0x10000) * (uint32_t)texture->m_nHeight) / 100
+                   + s_aVertex[1];
     s_aVertex[2] = s_aVertex[0];
     s_aVertex[5] = s_aVertex[1];
     s_aVertex[6] = s_aVertex[4];

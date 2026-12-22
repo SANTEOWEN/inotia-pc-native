@@ -16,6 +16,9 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+
+#include "platform/vfs.h"
 
 #ifndef SGL_HAVE_CS_LAYER
 void *CS_knlCalloc(size_t n) { return calloc(1, n); }
@@ -32,18 +35,41 @@ intptr_t CS_knlPrintk(const char *fmt, ...)
     va_end(ap);
     return n;
 }
+/* Resources are files of the data directory (platform/vfs), kept in memory
+ * from CS_knlGetResourceID until CS_knlGetResource. */
+#define SGL_FALLBACK_RESOURCES 64
+static void  *s_apResourceData[SGL_FALLBACK_RESOURCES];
+static size_t s_anResourceSize[SGL_FALLBACK_RESOURCES];
+
 intptr_t CS_knlGetResourceID(const char *name, uintptr_t *size_out)
 {
-    (void)name;
-    if (size_out) *size_out = 0;
-    return -1;
+    intptr_t id;
+
+    if (size_out)
+        *size_out = 0;
+    for (id = 0; id < SGL_FALLBACK_RESOURCES && s_apResourceData[id] != NULL; id++)
+        ;
+    if (id == SGL_FALLBACK_RESOURCES)
+        return -1;
+    s_apResourceData[id] = vfs_read_all(name, &s_anResourceSize[id]);
+    if (s_apResourceData[id] == NULL)
+        return -1;
+    if (size_out)
+        *size_out = s_anResourceSize[id];
+    return id;
 }
 intptr_t CS_knlGetResource(intptr_t id, unsigned char *buf, intptr_t buf_size)
 {
-    (void)id; (void)buf; (void)buf_size;
-    return -1;
-}
+    size_t n;
 
+    if (id < 0 || id >= SGL_FALLBACK_RESOURCES || s_apResourceData[id] == NULL)
+        return -1;
+    n = s_anResourceSize[id] < (size_t)buf_size ? s_anResourceSize[id] : (size_t)buf_size;
+    memcpy(buf, s_apResourceData[id], n);
+    free(s_apResourceData[id]);
+    s_apResourceData[id] = NULL;
+    return (intptr_t)n;
+}
 intptr_t CS_mdaVibrator(intptr_t on, intptr_t ms)
 {
     (void)on; (void)ms;

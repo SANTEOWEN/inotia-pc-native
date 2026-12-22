@@ -158,6 +158,23 @@ if(BUILD_TESTING)
     add_test(NAME tables COMMAND test_tables)
   endif()
   set_tests_properties(tables PROPERTIES SKIP_RETURN_CODE 77)
+
+  # Renderer smoke test (src/game/sgl on the GLES1 shim): needs a display
+  # (xvfb-run) and the decoded assets; skipped without them.
+  file(GLOB INOTIA_SGL_SOURCES CONFIGURE_DEPENDS
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/game/sgl/*.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/game/sgl/*.cpp)
+  add_executable(test_sgl_draw tests/test_sgl_draw.c ${INOTIA_SGL_SOURCES})
+  target_include_directories(test_sgl_draw PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
+  target_link_libraries(test_sgl_draw PRIVATE inotia_platform)
+  inotia_target_flags(test_sgl_draw)
+  if(INOTIA_TEST_DATA)
+    add_test(NAME sgl_draw COMMAND test_sgl_draw --data ${INOTIA_TEST_DATA} --frames 3
+             --screenshot ${CMAKE_CURRENT_BINARY_DIR}/sgl_draw.png)
+  else()
+    add_test(NAME sgl_draw COMMAND test_sgl_draw --data ${CMAKE_CURRENT_BINARY_DIR}/no-data)
+  endif()
+  set_tests_properties(sgl_draw PROPERTIES SKIP_RETURN_CODE 77)
 endif()
 
 # ---------------------------------------------------------------------------
