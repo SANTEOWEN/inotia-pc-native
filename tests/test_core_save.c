@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "game/core/appinfo.h"
+#include "game/core/base64.h"
 #include "game/core/core_extern.h"
 #include "game/core/encrypt.h"
 #include "game/core/hubsave.h"
@@ -180,6 +181,29 @@ static void test_encrypt(void)
     CHECK(memcmp(aData, aPlain, 16) == 0);
 }
 
+static void test_base64(void)
+{
+    static const char szText[] = "Inotia 4: Assassin of Berkel - a 64-byte line break test.......!!";
+    char szApache[128];
+    char *szOut = NULL;
+    uint8_t *pDecoded = NULL;
+    size_t nOut = 0, nDecoded = 0;
+    int n = (int)strlen(szText);
+
+    CHECK(Base64encode(szApache, "ABCD", 4) == 9 && strcmp(szApache, "QUJDRA==") == 0);
+    CHECK(Base64decode_len("QUJDRA==") == 7);
+    CHECK(Base64decode(szApache, "QUJDRA==") == 4 && memcmp(szApache, "ABCD", 5) == 0);
+
+    CHECK(Base64Encode((const uint8_t *)szText, (size_t)n, 1, &szOut, &nOut) == 0);
+    if (szOut != NULL) {
+        CHECK(strlen(szOut) == nOut && szOut[64] == '\r' && szOut[65] == '\n');
+        CHECK(Base64Decode(szOut, nOut, &pDecoded, &nDecoded) == 0);
+        CHECK(nDecoded == (size_t)n && pDecoded != NULL && memcmp(pDecoded, szText, (size_t)n) == 0);
+        free(pDecoded);
+        free(szOut);
+    }
+}
+
 static void test_util(void)
 {
     char sz[32];
@@ -214,6 +238,7 @@ int main(void)
 
     test_encrypt();
     test_util();
+    test_base64();
     test_appinfo();
     test_save();
 
