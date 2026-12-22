@@ -2,6 +2,8 @@
  * mercenary.h). */
 #include "game/char/mercenary.h"
 
+#include <stdio.h>
+
 #include "game/char/act.h"
 #include "game/char/char_extern.h"
 #include "game/char/charsystem.h"
@@ -11,6 +13,7 @@
 #include "game/core/save.h"
 #include "game/core/util.h"
 #include "game/data/tables.h"
+#include "game/sys/math.h"
 #include "game/sys/memorytext.h"
 #include "game/ui/popup.h"
 
@@ -421,4 +424,317 @@ int MERCENARYSYSTEM_CheckLevelForNextSkillLevel(CHAR *pChar, int nActID, int nLe
         nNeed += CAL_Calculate(MEMORYTEXT_GetText_E(EXPRESSBASE_GET(0x23)->nExpr), aParam, 3);
     }
     return nNeed + pTrain->nNeedLevel;
+}
+
+/* ---- making them ------------------------------------------------------------------------ */
+
+#define MERCENARY_GRADE_COUNT 5
+#define MERCENARY_RANDOM_CLASS (-1)
+#define SKILL_GROUP_COUNT 6 /* a class has six groups of up to three skills */
+#define NPC_FLAG_HIRE 8 /* NPCINFOBASE nFlags: may come out of a seal of grade 2 or 3 (name invented) */
+
+/* The seals: whom they give, and how likely each grade is in percent; the rest is grade 4 */
+static const struct {
+    uint16_t nItemID;
+    int8_t   nClass;
+    uint8_t  aRate[MERCENARY_GRADE_COUNT - 1];
+} s_aSeal[] = {
+    { 0x2a, 0, { 80, 20, 0, 0 } },
+    { 0x2b, 1, { 80, 20, 0, 0 } },
+    { 0x2c, 4, { 80, 20, 0, 0 } },
+    { 0x2d, 2, { 80, 20, 0, 0 } },
+    { 0x2e, 3, { 80, 20, 0, 0 } },
+    { 0x2f, 5, { 80, 20, 0, 0 } },
+    { 0x30, MERCENARY_RANDOM_CLASS, { 40, 40, 20, 0 } },
+    { 0x31, MERCENARY_RANDOM_CLASS, { 0, 0, 80, 20 } },
+    { 0x32, MERCENARY_RANDOM_CLASS, { 100, 0, 0, 0 } },
+    { 0x3a0, 0, { 0, 0, 80, 20 } },
+    { 0x3a1, 1, { 0, 0, 80, 20 } },
+    { 0x3a2, 2, { 0, 0, 80, 20 } },
+    { 0x3a3, 3, { 0, 0, 80, 20 } },
+    { 0x3a4, 4, { 0, 0, 80, 20 } },
+    { 0x3a5, 5, { 0, 0, 80, 20 } },
+};
+
+/* Removes one of the entries by chance and returns it (name invented). */
+static int mercenary_Draw(int16_t *pList, int *pnCount)
+{
+    int i = MATH_GetRandom(0, *pnCount - 1);
+    int nValue = pList[i];
+
+    pList[i] = pList[--*pnCount];
+    return nValue;
+}
+
+/* The character may learn a skill, up to the level it starts with (name invented). */
+static int mercenary_OpenSkill(CHAR *pChar, const SKILLTRAINBASE_Record *pTrain)
+{
+    CHAR_SetSkillOpenOn(pChar, pTrain->nSlot);
+    CHAR_SetActMaxLevel(pChar, pTrain->nActID, pTrain->nInitLevel);
+    return pTrain->nActID;
+}
+
+/* Grades 0 and 1: some skills out of each group, and one of its own. Fills pActID
+ * and returns how many (name invented) */
+static int mercenary_RollSkills(CHAR *pChar, int nGrade, int nInfo, int16_t *pActID)
+{
+    static const int8_t aSlot[SKILL_GROUP_COUNT][3] = { /* 0xb3c40 */
+        { 0, 6, 9 }, { 1, -1, 10 }, { 2, 7, 11 }, { 3, -1, 12 }, { 4, 8, 13 }, { 5, -1, 14 }
+    };
+    static const uint8_t aRate[2][SKILL_GROUP_COUNT][3] = { /* 0xb3c54: percent for one, two, three skills */
+        { { 70, 30, 0 }, { 70, 30, 0 }, { 50, 0, 0 }, { 50, 0, 0 }, { 50, 0, 0 }, { 0, 0, 0 } },
+        { { 30, 40, 30 }, { 70, 30, 0 }, { 70, 30, 0 }, { 70, 30, 0 }, { 70, 30, 0 }, { 50, 0, 0 } }
+    };
+    int nCount = 0;
+
+    for (int g = 0; g < SKILL_GROUP_COUNT; g++) {
+        int nRoll = MATH_GetRandom(0, 99);
+        int16_t aTrain[3];
+        int nTrain = 0;
+        int nPick = 0;
+
+        for (int i = 0, nSum = 0; i < 3 && nPick == 0; i++) {
+            nSum += aRate[nGrade][g][i];
+            if (nRoll < nSum) {
+                nPick = i + 1;
+            }
+        }
+        for (int i = 0; i < SKILLTRAINBASE_nRecordCount && nTrain < 3; i++) {
+            const SKILLTRAINBASE_Record *pTrain = SKILLTRAINBASE_GET(i);
+
+            if (pTrain->nClass == pChar->nClass &&
+                (pTrain->nSlot == aSlot[g][0] || pTrain->nSlot == aSlot[g][1] || pTrain->nSlot == aSlot[g][2])) {
+                aTrain[nTrain++] = (int16_t)i;
+            }
+        }
+        while (nPick-- > 0 && nTrain > 0) { /* PORT: the original takes for granted that there are enough */
+            pActID[nCount++] = (int16_t)mercenary_OpenSkill(pChar, SKILLTRAINBASE_GET(mercenary_Draw(aTrain, &nTrain)));
+        }
+    }
+    /* the row of MERCENARYSKILLBASE with the number of the mercenary, not the one its
+     * nSkillStart names (sic) */
+    if (MERCENARYINFOBASE_GET(nInfo)->nSkillStart >= 0 && nInfo < MERCENARYSKILLBASE_nRecordCount) {
+        int nTrain = ACTDATABASE_GET(MERCENARYSKILLBASE_GET(nInfo)->nActID)->nSkillTrain;
+
+        if (nTrain >= 0 && !CHAR_IsSkillOpen(pChar, SKILLTRAINBASE_GET(nTrain)->nSlot)) { /* PORT: first check */
+            pActID[nCount++] = (int16_t)mercenary_OpenSkill(pChar, SKILLTRAINBASE_GET(nTrain));
+        }
+    }
+    return nCount;
+}
+
+/* Grades 2 and 3: the skills listed for the mercenary (name invented) */
+static int mercenary_SetOwnSkills(CHAR *pChar, int nInfo, int16_t *pActID, int nMax)
+{
+    int nCount = 0;
+    int nRow = MERCENARYINFOBASE_GET(nInfo)->nSkillStart;
+
+    if (nRow < 0) {
+        return 0;
+    }
+    for (; nRow < MERCENARYSKILLBASE_nRecordCount && nCount < nMax; nRow++) {
+        const MERCENARYSKILLBASE_Record *pSkill = MERCENARYSKILLBASE_GET(nRow);
+        int nTrain = ACTDATABASE_GET(pSkill->nActID)->nSkillTrain;
+
+        if (pSkill->nMercenary == nInfo && nTrain >= 0) { /* PORT: second check */
+            CHAR_SetSkillOpenOn(pChar, SKILLTRAINBASE_GET(nTrain)->nSlot);
+            CHAR_SetActMaxLevel(pChar, pSkill->nActID, SKILLTRAINBASE_GET(nTrain)->nInitLevel);
+            pActID[nCount++] = pSkill->nActID;
+        }
+    }
+    return nCount;
+}
+
+/* Some of the skills cannot be learned that far (name invented). */
+static void mercenary_LowerSkills(CHAR *pChar, int16_t *pActID, int nCount)
+{
+    int aNumber[2]; /* as they are, one level less; the others two less */
+    int nDone = 0;
+
+    aNumber[0] = MATH_GetRandom(4, 7);
+    aNumber[1] = MATH_GetRandom(2, 6);
+    while (nCount > 0) {
+        int nActID = mercenary_Draw(pActID, &nCount);
+        int nLess = nDone < aNumber[0] ? 0 : nDone < aNumber[0] + aNumber[1] ? 1 : 2;
+
+        CHAR_SetActMaxLevel(pChar, nActID, CHAR_GetActMaxLevel(pChar, nActID) - nLess);
+        nDone++;
+    }
+}
+
+/* The skills that work for the whole party (name invented) */
+static void mercenary_RollGroupSkills(MERCENARYSLOT *pSlot, int nClass, int nGrade)
+{
+    int16_t aActID[32];
+    int nCount = 0;
+
+    for (int i = 0; i < MERCENARYGROUPSKILLBASE_nRecordCount && nCount < 32; i++) {
+        if (MERCENARYGROUPSKILLBASE_GET(i)->nGroup == nClass) {
+            aActID[nCount++] = (int16_t)MERCENARYGROUPSKILLBASE_GET(i)->nActID;
+        }
+    }
+    if (nCount > 0) {
+        pSlot->nGroupSkill1 = (int16_t)mercenary_Draw(aActID, &nCount);
+    }
+    if (nCount > 0 && nGrade >= 2) {
+        pSlot->nGroupSkill2 = (int16_t)mercenary_Draw(aActID, &nCount);
+    }
+}
+
+/* What the two makers do alike with a new character (name invented) */
+static void mercenary_Enter(CHAR *pChar, int nSlot, int nInfo)
+{
+    const MERCENARYINFOBASE_Record *pInfo = MERCENARYINFOBASE_GET(nInfo);
+    char szName[CHAR_NAME_SIZE];
+
+    pChar->nMercenarySlot = (int8_t)nSlot;
+    pChar->nDisplayFlags = (uint8_t)UTIL_SetBitValue(pChar->nDisplayFlags, 2, 4, pInfo->nGrade); /* bits 4..7 (sic) */
+    CHAR_SetSituation(pChar, CHAR_STATE_6);
+    snprintf(szName, sizeof szName, "%s", MEMORYTEXT_GetText(pInfo->nNameText)); /* CHAR_SetName may write to it */
+    CHAR_SetName(pChar, szName);
+    MERCENARYSYSTEM_Set(nSlot, CHAR_TYPE_NPC, pInfo->nNpcID, pChar->nClass, NULL);
+}
+
+/* 0x001cbb68 size 4328 : who is in the seal pItem; the seal is used up and the game
+ * saved. NULL when there is no room (or the item is no seal) */
+CHAR *MERCENARYSYSTEM_MakeMercenary(ITEM *pItem)
+{
+    int16_t aActID[32];
+    int16_t aInfo[32];
+    int nInfoCount = 0;
+    int nActCount = 0;
+    int aRate[MERCENARY_GRADE_COUNT - 1];
+    int nItemID;
+    unsigned nSeal = 0;
+    int nClass;
+    int nGrade;
+    int nInfo;
+    int nSlot;
+    int nLevel = 1;
+    int nRoll;
+    const CHAR *pHero;
+    CHAR *pChar;
+
+    if (pItem == NULL) {
+        return NULL;
+    }
+    nItemID = ITEM_GetID(pItem);
+    while (nSeal < sizeof s_aSeal / sizeof s_aSeal[0] && s_aSeal[nSeal].nItemID != nItemID) {
+        nSeal++;
+    }
+    if (nSeal == sizeof s_aSeal / sizeof s_aSeal[0]) {
+        return NULL;
+    }
+    nClass = s_aSeal[nSeal].nClass;
+    if (nClass == MERCENARY_RANDOM_CLASS) {
+        nClass = MATH_GetRandom(0, CHARCLASSBASE_nRecordCount - 1);
+    }
+    for (int i = 0; i < MERCENARY_GRADE_COUNT - 1; i++) {
+        aRate[i] = s_aSeal[nSeal].aRate[i];
+    }
+    if (MERCENARYGROUPSKILLSYSTEM_CheckCondition(0x86, 0) && !ITEMSYSTEM_IsMercenaryHeroSeal(nItemID)) {
+        aRate[0] -= 2;
+        aRate[2] += 2;
+    }
+    nRoll = MATH_GetRandom(0, 99);
+    for (nGrade = 0; nGrade < MERCENARY_GRADE_COUNT - 1 && nRoll >= aRate[nGrade]; nGrade++) {
+        nRoll -= aRate[nGrade];
+    }
+
+    for (int i = 0; i < MERCENARYINFOBASE_nRecordCount && nInfoCount < 32; i++) {
+        const MERCENARYINFOBASE_Record *pInfo = MERCENARYINFOBASE_GET(i);
+
+        if (pInfo->nGrade == nGrade && pInfo->nClass == nClass &&
+            ((nGrade != 2 && nGrade != 3) || (NPCINFOBASE_GET(pInfo->nNpcID)->nFlags & NPC_FLAG_HIRE))) {
+            aInfo[nInfoCount++] = (int16_t)i;
+        }
+    }
+    nSlot = MERCENARYSYSTEM_Allocate(CHAR_TYPE_NPC);
+    if (nInfoCount == 0 || nSlot < 0) { /* PORT: first check */
+        return NULL;
+    }
+    nInfo = aInfo[MATH_GetRandom(0, nInfoCount - 1)];
+    pChar = CHARSYSTEM_Produce(CHAR_TYPE_NPC, MERCENARYINFOBASE_GET(nInfo)->nNpcID);
+    if (pChar == NULL) {
+        return NULL;
+    }
+    pChar->nClass = (int8_t)nClass;
+    mercenary_Enter(pChar, nSlot, nInfo);
+
+    pChar->nLevel = 1;
+    pHero = CHARSYSTEM_Find(CHAR_TYPE_PLAYER, 0);
+    if (pHero != NULL) {
+        nLevel = MATH_Max(MATH_GetRandom(pHero->nLevel, pHero->nLevel - 3), 1);
+    }
+    CHAR_SetLevel(pChar, nLevel);
+    if (nGrade < 2) {
+        nActCount = mercenary_RollSkills(pChar, nGrade, nInfo, aActID);
+    } else if (nGrade < 4) {
+        nActCount = mercenary_SetOwnSkills(pChar, nInfo, aActID, 32);
+    }
+    mercenary_LowerSkills(pChar, aActID, nActCount);
+    mercenary_RollGroupSkills(&MERCENARYSYSTEM_pSlotList[nSlot], nClass, nGrade);
+    MERCENARYGROUPSKILLSYSTEM_Learn();
+    MERCENARYSYSTEM_UpdateSkillLevel(pChar, nLevel);
+    STATUSDICE_RollForMercenary(nClass, nLevel / 25, nGrade >= 2); /* which divides by 25 again (sic) */
+    for (int i = 0; i < CHAR_STAT_COUNT; i++) {
+        CHAR_SetStatBase(pChar, i, STATUSDICE_nStatus[i]);
+    }
+
+    if (INVEN_RemoveItem(pItem)) {
+        QUESTSYSTEM_ExceptionalQuestByItem(nItemID);
+        pChar->nLife = CHAR_GetAttr(pChar, CHAR_ATTR_MAX_HP);
+        pChar->nMana = CHAR_GetAttr(pChar, CHAR_ATTR_MAX_MP);
+        if (SAVE_Save()) {
+            return pChar;
+        }
+    }
+    CHARSYSTEM_Free(pChar);
+    MERCENARYSYSTEM_pSlotList[nSlot].nFlags &= (uint8_t)~MERCENARYSLOT_USED;
+    return NULL;
+}
+
+/* 0x001ccd50 size 872 : one of the story, in one of the last two places */
+CHAR *MERCENARYSYSTEM_MakeScenarioMercenary(int nNPCID)
+{
+    CHAR *pChar = CHARSYSTEM_Produce(CHAR_TYPE_NPC, nNPCID);
+    int nSlot = MERCENARYSYSTEM_nSlotCount - 2;
+    int16_t *apGroupSkill[2];
+    int nGroupSkill = 0;
+    int nInfo = 0;
+
+    if (pChar == NULL) {
+        return NULL;
+    }
+    while (nInfo < MERCENARYINFOBASE_nRecordCount && MERCENARYINFOBASE_GET(nInfo)->nNpcID != nNPCID) {
+        nInfo++;
+    }
+    if (MERCENARYSYSTEM_pSlotList[nSlot].nFlags & MERCENARYSLOT_USED) {
+        nSlot++;
+    }
+    if ((MERCENARYSYSTEM_pSlotList[nSlot].nFlags & MERCENARYSLOT_USED) ||
+        nInfo == MERCENARYINFOBASE_nRecordCount) { /* PORT: second check */
+        CHARSYSTEM_Free(pChar);
+        return NULL;
+    }
+    mercenary_Enter(pChar, nSlot, nInfo);
+    apGroupSkill[0] = &MERCENARYSYSTEM_pSlotList[nSlot].nGroupSkill1;
+    apGroupSkill[1] = &MERCENARYSYSTEM_pSlotList[nSlot].nGroupSkill2;
+    for (int i = MATH_Max(MERCENARYINFOBASE_GET(nInfo)->nSkillStart, 0); i < MERCENARYSKILLBASE_nRecordCount; i++) {
+        const MERCENARYSKILLBASE_Record *pSkill = MERCENARYSKILLBASE_GET(i);
+        int nTrain;
+
+        if (pSkill->nMercenary != nInfo) {
+            continue;
+        }
+        nTrain = ACTDATABASE_GET(pSkill->nActID)->nSkillTrain;
+        if (nTrain > 0) {
+            mercenary_OpenSkill(pChar, SKILLTRAINBASE_GET(nTrain));
+        } else if (nGroupSkill < 2 && MERCENARYGROUPSKILLSYSTEM_IsMercenaryGroupSkill(pSkill->nActID)) {
+            *apGroupSkill[nGroupSkill++] = pSkill->nActID;
+        }
+    }
+    MERCENARYSYSTEM_UpdateSkillLevel(pChar, pChar->nLevel);
+    MERCENARYGROUPSKILLSYSTEM_Learn();
+    return pChar;
 }

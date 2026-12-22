@@ -1215,7 +1215,7 @@ Mercenary. 47 records × 8 bytes.
 | off | type | field | conf | evidence / meaning |
 |---:|---|---|---|---|
 | 0 | u16 | `nNpcID` | high | NPCINFOBASE id (MERCENARYSYSTEM_MakeMercenary) |
-| 2 | u8 | `nScenario` | medium | read by MERCENARYSYSTEM_MakeScenarioMercenary |
+| 2 | u8 | `nGrade` | high | 0..4, the better the rarer (MERCENARYSYSTEM_MakeMercenary); stored in CHAR.nDisplayFlags bits 4-7 |
 | 3 | u8 | `nClass` | medium | read by MERCENARYSYSTEM_MakeMercenary |
 | 4 | u16 | `nNameText` | high | name (MERCENARYSYSTEM_MakeMercenary) |
 | 6 | s16 | `nSkillStart` | medium | MERCENARYSKILLBASE start, -1 none |

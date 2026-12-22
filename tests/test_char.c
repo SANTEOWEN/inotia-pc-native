@@ -10,6 +10,7 @@
 #include "game/char/char.h"
 #include "game/char/char_util.h"
 #include "game/char/charsystem.h"
+#include "game/char/mercenary.h"
 #include "game/char/player.h"
 #include "game/core/appinfo.h"
 #include "game/core/exceldata.h"
@@ -17,6 +18,7 @@
 #include "game/core/map.h"
 #include "game/core/mem.h"
 #include "game/core/res.h"
+#include "game/core/save.h"
 #include "game/core/snasys.h"
 #include "game/core/util.h"
 #include "game/data/tables.h"
@@ -36,6 +38,7 @@
 #include "game/sys/checktime.h"
 #include "game/sys/memorytext.h"
 #include "game/sys/notifier.h"
+#include "game/sys/securevar.h"
 #include "platform/platform.h"
 #include "test_char_systems.h"
 #include "test_platform.h"
@@ -99,6 +102,7 @@ static void InitGame(void)
     PARTY_Initialize();
     PLAYER_Initialize();
     EFFECTSYSTEM_initialize();
+    CHECK(APPINFO_Initialize()); /* also the key that saves need */
     APPINFO_SetDefaultEnv();
     APPINFO_SetShadow(1);
     GAMESTATE_nState = 0;
@@ -443,6 +447,66 @@ static void CheckItems(void)
     }
 }
 
+/* The people in seals of every kind, and each one of the story. */
+static void CheckMercenaries(void)
+{
+    static const int aSeal[] = { 0x2a, 0x2b, 0x2c, 0x2d, 0x2e, 0x2f, 0x30, 0x31, 0x32, 0x3a0, 0x3a5 };
+    int nMade = 0, nSkills = 0, nScenario = 0;
+
+    MERCENARYSYSTEM_Initialize();
+    MATH_SetRandom(1);
+    for (int i = 1; i < 7; i++)
+        MERCENARYSYSTEM_pSlotList[i].nFlags |= MERCENARYSLOT_FLAG_4; /* as a new game */
+    GAMEINFO_nActiveSlot = 2;
+    SV_MainCharacterSet(s_apHero[0]);
+    SV_GoldSet(INVEN_nMoney);
+    SV_TStatPointSet(CHAR_GetStatusPoint(s_apHero[0]));
+    SV_TSkillPointSet(CHAR_GetSkillPoint(s_apHero[0]));
+    s_apHero[0]->nMercenarySlot = 0;
+    MERCENARYSYSTEM_pSlotList[0].nFlags |= MERCENARYSLOT_USED;
+    SAVE_bSaveFlag = 1;
+    for (unsigned i = 0; i < sizeof aSeal / sizeof aSeal[0]; i++) {
+        for (int n = 0; n < 40; n++) {
+            CHAR *p;
+            int nItems;
+
+            INVEN_SaveItemData(aSeal[i], 1);
+            nItems = INVEN_GetItemCount(aSeal[i]);
+            CHECK_EQ(nItems, 1);
+            p = MERCENARYSYSTEM_MakeMercenary(INVEN_FindItem(aSeal[i]));
+            CHECK(p != NULL);
+            if (p == NULL)
+                return;
+            nMade++;
+            CHECK_EQ(INVEN_GetItemCount(aSeal[i]), 0);
+            CHECK(p->nLevel >= 1 && p->nLevel <= MATH_Max(s_apHero[0]->nLevel, 1));
+            CHECK(p->nLife > 0 && p->nLife == CHAR_GetAttr(p, CHAR_ATTR_MAX_HP));
+            CHECK(p->nMercenarySlot > 0);
+            CHECK(MERCENARYSYSTEM_pSlotList[p->nMercenarySlot].nGroupSkill1 >= 0);
+            for (int j = 0; j < CHAR_STAT_COUNT; j++)
+                CHECK(CHAR_GetStatBase(p, j) > 0);
+            for (int j = 0; j < 16; j++)
+                nSkills += CHAR_IsSkillOpen(p, j) != 0;
+            MERCENARYSYSTEM_Release(p->nMercenarySlot);
+            CHARSYSTEM_Free(p);
+        }
+    }
+    CHECK(MERCENARYSYSTEM_MakeMercenary(INVEN_FindItem(5)) == NULL); /* a potion */
+    for (int i = 0; i < MERCENARYINFOBASE_nRecordCount; i++) {
+        CHAR *p;
+
+        MERCENARYSYSTEM_Initialize();
+        p = MERCENARYSYSTEM_MakeScenarioMercenary(MERCENARYINFOBASE_GET(i)->nNpcID);
+        CHECK(p != NULL && p->nMercenarySlot >= MERCENARYSYSTEM_nSlotCount - 2);
+        if (p == NULL)
+            return;
+        nScenario++;
+        CHARSYSTEM_Free(p);
+    }
+    MERCENARYSYSTEM_Initialize();
+    printf("%d mercenaries out of seals with %d skills, %d of the story\n", nMade, nSkills, nScenario);
+}
+
 static int Scene_Init(void *user)
 {
     int w, h;
@@ -466,6 +530,7 @@ static int Scene_Init(void *user)
     CheckFight(s_apHero[0]);
     CheckItems();
     CheckSkills();
+    CheckMercenaries();
     for (int i = 0; i < CHAR_CLASS_COUNT; i++)
         Place(s_apHero[i], s_nX - 80 + i * 32, s_nY);
     CHAR_AddLife(s_apHero[0], 10000);

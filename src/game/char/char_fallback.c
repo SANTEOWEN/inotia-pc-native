@@ -133,6 +133,16 @@ int QUESTSYSTEM_GetUseItemCompleteIndex(int nIndex, int nNPCID)
 }
 #endif
 
+#ifndef INOTIA_HAVE_QUESTSYSTEM_ExceptionalQuestByItem
+/* 0x001d9360 size 240 */
+int QUESTSYSTEM_ExceptionalQuestByItem(int nItemID)
+{
+    (void)nItemID;
+    INOTIA_TODO("QUESTSYSTEM_ExceptionalQuestByItem");
+    return 0;
+}
+#endif
+
 #ifndef INOTIA_HAVE_NPCBOX_Initialize
 /* 0x001f2c3c size 64 */
 void NPCBOX_Initialize(void)

@@ -36,6 +36,7 @@ int   QUESTSYSTEM_IsReadyToBegin(int nQuestID);
 void  QUESTSYSTEM_OnEvent(int nEvent, int nID, int nCount); /* 0 item, 1 monster killed */
 int   EVTSYSTEM_GetTalkEvent(int nNPCID); /* -1 none */
 int   QUESTSYSTEM_GetUseItemCompleteIndex(int nIndex, int nNPCID); /* -1 none */
+int   QUESTSYSTEM_ExceptionalQuestByItem(int nItemID); /* the quest that using a seal fulfils */
 void  NPCBOX_Initialize(void);
 extern CHAR *EVTSYSTEM_pObject; /* who an event of time 5 (life gets low) is about */
 int   QUESTSYSTEM_CheckQuestObjectChange(CHAR *pChar); /* 1: it turns into somebody else */

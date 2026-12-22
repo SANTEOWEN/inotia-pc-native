@@ -52,6 +52,9 @@ int  MERCENARYSYSTEM_ExcludeParty(CHAR *pChar);
 int  MERCENARYSYSTEM_SetLocation(CHAR *pChar, int nMapID, int nX, int nY);
 void MERCENARYSYSTEM_AddExperience(CHAR *pDead);
 void MERCENARYSYSTEM_AddExpFixed(int nExperience);
+struct ITEM;
+CHAR *MERCENARYSYSTEM_MakeMercenary(struct ITEM *pItem); /* pItem: a seal */
+CHAR *MERCENARYSYSTEM_MakeScenarioMercenary(int nNPCID);
 int  MERCENARYSYSTEM_CheckLevelForNextSkillLevel(CHAR *pChar, int nActID, int nLevel);
 
 void MERCENARYGROUPSKILLSYSTEM_Initialize(void);

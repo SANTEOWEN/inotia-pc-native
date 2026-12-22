@@ -940,7 +940,7 @@ typedef struct COLORRATEDATABASE_Record {
 /* table 91: mercenary, 8 bytes (47 records in v1.4.2) */
 typedef struct MERCENARYINFOBASE_Record {
     uint16_t nNpcID;                     /* +0 NPCINFOBASE id */
-    uint8_t nScenario;                   /* +2 read by MERCENARYSYSTEM_MakeScenarioMercenary */
+    uint8_t nGrade;                      /* +2 0..4, the better the rarer; into CHAR.nDisplayFlags bits 4-7 */
     uint8_t nClass;                      /* +3 read by MERCENARYSYSTEM_MakeMercenary */
     uint16_t nNameText;                  /* +4 name */
     int16_t nSkillStart;                 /* +6 MERCENARYSKILLBASE start, -1 none */
