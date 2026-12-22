@@ -20,6 +20,7 @@ extern "C" {
 
 struct ITEM;
 struct EFFECT;
+struct UTILBOX;
 struct CHAR;
 
 /* CHAR.nState (CHAR_SetSituation) */
@@ -199,13 +200,15 @@ typedef struct MONSTERSKILL {
     uint8_t  unk_0;      /* +0 cleared */
     uint8_t  nAIType;    /* +1 MONSKILLBASE nAIType, 0xff = unused entry */
     uint16_t nActID;     /* +2 */
-    uint8_t  aParam[3];  /* +4 MONSKILLBASE nParam2..nParam4 */
+    uint8_t  nParam2;    /* +4 MONSKILLBASE */
+    int8_t   nRepeat;    /* +5 0 = once per life, -1 = never */
+    uint8_t  bUse;       /* +6 */
     uint8_t  unk_7;
 } MONSTERSKILL;
 #define MONSTERAI_SKILL_COUNT 7
 
 struct CHAR;
-typedef int (*MONSTERAI_CombatProc)(struct CHAR *pChar);
+typedef int (*MONSTERAI_CombatProc)(struct CHAR *pChar, struct CHAR *pTarget, ACT **ppAct);
 typedef void (*CHAR_MoveProc)(struct CHAR *pChar);
 
 /* AI part of a character (MONSTERAI_Init clears it). */
@@ -363,6 +366,394 @@ CHAR_STATIC_ASSERT(offsetof(CHAR, pfnMoveEnd) == 0x400);
 CHAR_STATIC_ASSERT(offsetof(CHAR, pForcedTarget) == 0x410);
 CHAR_STATIC_ASSERT(offsetof(CHAR, szName) == 0x41a);
 CHAR_STATIC_ASSERT(sizeof(CHAR) == 0x430);
+
+/* The functions are in char_*.c. Unless noted, "Is..." and "Can..." return 1
+ * or 0 and the others 1 when they did something. */
+
+/* ---- basic accessors ----------------------------------------------------- */
+void     CHAR_Initialize(CHAR *pChar);
+void     CHAR_Destroy(CHAR *pChar);
+void     CHAR_SetDefaultInfo(CHAR *pChar);
+void     CHAR_SetSituation(CHAR *pChar, int nState);
+int      CHAR_IsNormalDying(CHAR *pChar);
+struct ITEM *CHAR_GetEquipItem(const CHAR *pChar, int nSlot);
+void     CHAR_SetEquipItem(CHAR *pChar, int nSlot, struct ITEM *pItem);
+void     CHAR_ResetEquipItem(CHAR *pChar, int nSlot);
+void     CHAR_RemoveEquipItemAll(CHAR *pChar);
+int      CHAR_GetExperience(const CHAR *pChar);
+void     CHAR_SetExperience(CHAR *pChar, int nExperience);
+int      CHAR_GetNextExperience(CHAR *pChar);
+void     CHAR_SetNextExperience(CHAR *pChar, int nExperience);
+int      CHAR_GetSkillPoint(const CHAR *pChar);
+void     CHAR_SetSkillPoint(CHAR *pChar, int nPoint);
+int      CHAR_GetStatusPoint(const CHAR *pChar);
+void     CHAR_SetStatusPoint(CHAR *pChar, int nPoint);
+const char *CHAR_GetName(const CHAR *pChar);
+void     CHAR_SetName(CHAR *pChar, char *szName);
+int      CHAR_GetMap(const CHAR *pChar);
+void     CHAR_SetMap(CHAR *pChar, int nMapID);
+int      CHAR_GetShortcutType(const CHAR *pChar, int nIndex);
+void     CHAR_SetShortcutType(CHAR *pChar, int nIndex, int nType);
+int      CHAR_GetShortcutID(const CHAR *pChar, int nIndex);
+void     CHAR_SetShortcutID(CHAR *pChar, int nIndex, int nID);
+int      CHAR_AddShortcut(CHAR *pChar, int nType, int nID);
+int      CHAR_IsSkillOpen(const CHAR *pChar, int nIndex);
+void     CHAR_SetSkillOpenOn(CHAR *pChar, int nIndex);
+void     CHAR_SetSkillOpenOff(CHAR *pChar, int nIndex);
+int      CHAR_IsSkillOpenAll(const CHAR *pChar);
+void     CHAR_OpenAllSkill(CHAR *pChar);
+void     CHAR_CloseAllSkill(CHAR *pChar);
+int      CHAR_GetSkillUsage(const CHAR *pChar);
+void     CHAR_SetSkillUsage(CHAR *pChar, int nUsage);
+int      CHAR_GetAutoAttack(const CHAR *pChar);
+void     CHAR_SetAutoAttack(CHAR *pChar, int nAutoAttack);
+int      CHAR_GetActGrade(CHAR *pChar, int nActID);
+int      CHAR_SetActGrade(CHAR *pChar, int nActID, int nGrade);
+int      CHAR_GetActMaxLevel(CHAR *pChar, int nActID);
+int      CHAR_SetActMaxLevel(CHAR *pChar, int nActID, int nLevel);
+void     CHAR_InitAIRepeatCount(CHAR *pChar);
+void     CHAR_AddAIRepeatCount(CHAR *pChar, int nIndex);
+int      CHAR_GetAIRepeatCount(const CHAR *pChar, int nIndex);
+void     CHAR_SetLifeValueForTest(CHAR *pChar, int nLife, int nMaxLife);
+int      CHAR_IsMercenary(const CHAR *pChar);
+int      CHAR_GetPartyIndex(const CHAR *pChar); /* -1: not in the party */
+int      CHAR_IsInPartyGroup(CHAR *pChar);      /* in the party or summoned by a member */
+int      CHAR_IsActivePlayerGroup(CHAR *pChar);
+int      CHAR_IsSpecialNPC(const CHAR *pChar);
+int      CHAR_IsSiegeBase(const CHAR *pChar);
+int      CHAR_IsSiegeGateKeeper(const CHAR *pChar);
+int      CHAR_GetInfoState(CHAR *pChar);
+void     CHAR_SetInfoState(CHAR *pChar, int nInfoState);
+void     CHAR_UpdateInfoState(CHAR *pChar);
+int      CHAR_GetInfoStateFromQuest(CHAR *pChar);
+void     CHAR_SetOnWater(CHAR *pChar, int bOnWater);
+void     CHAR_SetWaitCoord(CHAR *pChar, int nDirection);
+
+/* ---- stats and attributes ------------------------------------------------ */
+int      CHAR_GetStat(CHAR *pChar, int nStat);
+int      CHAR_GetStatBase(const CHAR *pChar, int nStat);
+int      CHAR_GetStatMain(const CHAR *pChar, int nStat);
+int      CHAR_GetStatBonus(const CHAR *pChar, int nStat);
+int      CHAR_GetStatSub(CHAR *pChar, int nStat);
+int      CHAR_GetStatWithoutBase(CHAR *pChar, int nStat);
+void     CHAR_SetStatBase(CHAR *pChar, int nStat, int nValue);
+void     CHAR_SetStatMain(CHAR *pChar, int nStat, int nValue);
+void     CHAR_SetStatBonus(CHAR *pChar, int nStat, int nValue);
+void     CHAR_SetStatSub(CHAR *pChar, int nStat, int nValue);
+int      CHAR_IsCalculateStatusOn(const CHAR *pChar, int nStat);
+void     CHAR_SetCalculateStatusOn(CHAR *pChar, int nStat);
+void     CHAR_SetCalculateStatusOff(CHAR *pChar, int nStat);
+void     CHAR_CalculateStatus(CHAR *pChar, int nStat);
+void     CHAR_CalculateStatusFromEquip(CHAR *pChar, int nStat);
+void     CHAR_CalculateStatusFromEquipDetail(CHAR *pChar, int nStat, struct ITEM *pItem);
+void     CHAR_CalculateStatusFromSkill(CHAR *pChar, int nStat);
+void     CHAR_CalculateStatusFromSkillDetail(CHAR *pChar, int nStat, ACT *pAct);
+void     CHAR_CalculateStatusFromBuff(CHAR *pChar, int nStat);
+void     CHAR_CalculateStatusFromBuffDetail(CHAR *pChar, int nStat, BUFF *pBuff);
+
+int      CHAR_GetAttr(CHAR *pChar, int nAttr);
+int      CHAR_GetAttrEx(CHAR *pChar, CHAR *pTarget, int nAttr);
+int      CHAR_IsAttrUpdated(const CHAR *pChar, int nAttr);
+void     CHAR_SetAttrUpdated(CHAR *pChar, int nAttr);
+void     CHAR_ResetAttrUpdated(CHAR *pChar, int nAttr);
+void     CHAR_ResetAttrUpdatedAll(CHAR *pChar);
+void     CHAR_SetAttribute(CHAR *pChar, int nAttr, int nValue);
+void     CHAR_ResetAttrFromStat(CHAR *pChar, int nStat);
+void     CHAR_ResetAttrFromActData(CHAR *pChar, const uint8_t *pActData);
+void     CHAR_ResetAttributeFromCharState(CHAR *pChar, int nCharState);
+void     CHAR_UpdateAttr(CHAR *pChar, int nAttr);
+void     CHAR_UpdateAttrFromEquip(CHAR *pChar, int nAttr, int nSlot);
+void     CHAR_UpdateAttrFromEquipOpt(CHAR *pChar, int nAttr, int nSlot);
+void     CHAR_UpdateAttrFromStat(CHAR *pChar, int nAttr);
+void     CHAR_UpdateAttrFromActID(CHAR *pChar, int nAttr, int nActID, int nActLevel);
+void     CHAR_UpdateAttrFromSkill(CHAR *pChar, int nAttr);
+void     CHAR_UpdateAttrFromMercenaryGroupSkill(CHAR *pChar, int nAttr);
+void     CHAR_UpdateAttrFromBuff(CHAR *pChar, int nAttr);
+void     CHAR_UpdateAttrFromMonster(CHAR *pChar, int nAttr);
+int      CHAR_GetAttrFromSummonMonster(CHAR *pChar, int nAttr, int nValue);
+int      CHAR_GetAttrFromControlMonster(CHAR *pChar, int nAttr, int nValue);
+int      CHAR_GetAttrFromNetworkMine(CHAR *pChar, int nAttr, int nValue);
+int      CHAR_GetAttrFromDifficultyMap(CHAR *pChar, int nAttr, int nValue);
+int      CHAR_GetAttrFromGateKeeper(CHAR *pChar, int nAttr, int nValue);
+int      CHAR_CheckCondition(CHAR *pChar, int nCondition); /* CONDITIONBASE row */
+int      CHAR_GetSight(CHAR *pChar); /* pixels */
+int      CHAR_GetNormalDamage(CHAR *pChar);
+int      CHAR_GetNormalMagicDamage(CHAR *pChar);
+int      CHAR_GetBestNormalDamage(CHAR *pChar);
+int      CHAR_GetPhysicalDamage(CHAR *pChar);
+int      CHAR_GetMagicalDamage(CHAR *pChar);
+int      CHAR_GetLeftDamage(CHAR *pChar, int nDamage);
+int      CHAR_GetDisplayDamageReduceRate(CHAR *pChar);
+int      CHAR_GetNormalEvasionRate1000(CHAR *pChar);
+int      CHAR_GetNormalHitRate1000(CHAR *pChar);
+void     CHAR_SetEvasionLimit(int *pnRate);
+
+void     CHAR_InitializeFromLevel(CHAR *pChar, int nLevel);
+void     CHAR_InitializeFromSkill(CHAR *pChar, int nActID);
+void     CHAR_InitializeFromEquip(CHAR *pChar, struct ITEM *pItem, int bEquip);
+void     CHAR_InitializeFromBuff(CHAR *pChar, BUFF *pBuff, int bOn);
+void     CHAR_InitializeStatus(CHAR *pChar);
+void     CHAR_InitializeSkill(CHAR *pChar);
+int      CHAR_SetLevel(CHAR *pChar, int nLevel);
+void     CHAR_AddExperience(CHAR *pChar, int nExperience, int bShow);
+
+/* ---- learned actions ----------------------------------------------------- */
+ACT     *CHAR_FindAction(CHAR *pChar, int nActID);
+ACT     *CHAR_FindActionSure(CHAR *pChar, int nActID); /* learns it when missing */
+ACT     *CHAR_FindActionForce(CHAR *pChar, int nActID);
+ACT     *CHAR_LearnAction(CHAR *pChar, int nActID, int nLevel);
+ACT     *CHAR_LearnActionDirect(CHAR *pChar, int nActID, int nLevel);
+int      CHAR_LearnMonSkillSheet(CHAR *pChar, int nSheet, int nLevel);
+int      CHAR_AddAction(CHAR *pChar, ACT *pAct);
+int      CHAR_UpdateActionInfo(CHAR *pChar, ACT *pAct);
+void     CHAR_UpdateActionInfoAll(CHAR *pChar);
+int      CHAR_FindAnimationDefine(CHAR *pChar, int nActID);
+int      CHAR_MakeDefaultAttack(CHAR *pChar);
+ACT     *CHAR_GetDefaultAttack(const CHAR *pChar);
+int      CHAR_IsDefaultAttack(CHAR *pChar, ACT *pAct);
+int      CHAR_IsDoubleAttackOn(CHAR *pChar);
+int      CHAR_HaveWeaponInHands(CHAR *pChar);
+int      CHAR_GetNeededLevelForSkill(CHAR *pChar, int nActID, int nActLevel);
+int64_t  CHAR_GetActionCoolTime(CHAR *pChar, ACT *pAct);
+void     CHAR_SetActionCoolTimeAll(CHAR *pChar, int nRate);
+void     CHAR_InitCoolTime(CHAR *pChar);
+
+/* ---- looks --------------------------------------------------------------- */
+void     CHAR_MakeDisplayInfo(CHAR *pChar);
+int      CHAR_GetDisplayType(CHAR *pChar);
+int      CHAR_GetDisplayInfo(CHAR *pChar);
+int      CHAR_GetAnimationType(const CHAR *pChar);
+int      CHAR_GetPaletteID(const CHAR *pChar);
+void     CHAR_SetAreaType(CHAR *pChar);
+int      CHAR_GetAreaType(const CHAR *pChar);
+int      CHAR_GetCostumeItemClass(CHAR *pChar, int nSlot);
+int      CHAR_CalculateCostumePieceIndex(CHAR *pChar, int nPart, int *pnPalette);
+int      CHAR_GetCostumePieceIndex(const CHAR *pChar, int nPart);
+int      CHAR_GetCostumePaletteID(const CHAR *pChar, int nPart);
+void     CHAR_UpdateCostumePieceIndex(CHAR *pChar);
+void     CHAR_SetShowHelmet(CHAR *pChar, int bShow);
+void     CHAR_UpdateTownAsMap(CHAR *pChar);
+int      CHAR_GetFaceOffset(CHAR *pChar, int *pnX, int *pnY);
+int      CHAR_GetAnimationFrame(CHAR *pChar); /* -1: the action is over */
+int      CHAR_IsAlpha(CHAR *pChar);
+int      CHAR_IsDrawShadow(CHAR *pChar);
+void     CHAR_Draw(CHAR *pChar, int x, int y);
+void     CHAR_DrawEx(CHAR *pChar, int x, int y, int nDirection, int nAnimation, int nFrame);
+void     CHAR_DrawDefault(CHAR *pChar, int x, int y);
+void     CHAR_DrawStand(CHAR *pChar, int x, int y);
+void     CHAR_DrawFace(CHAR *pChar, int x, int y, int bFlip);
+void     CHAR_DrawRevive(CHAR *pChar, int x, int y, int nFrame);
+void     CHAR_DrawDying(CHAR *pChar, int x, int y, int nFrame);
+void     CHAR_SetColorRate(int nColorRate, int nFrame);
+void     CHAR_RemoveColorRate(void);
+int      CHAR_ApplyColorRate(CHAR *pChar);
+void     CHAR_SetToxicFilter(int nFrame);
+void     CHAR_RemoveToxicFilter(void);
+void     CHAR_SetBloodFilter(int nFrame);
+void     CHAR_RemoveBloodFilter(void);
+void     CHAR_SetDestructionFilter(int nFrame);
+void     CHAR_RemoveDestructionFilter(void);
+void     CHAR_SetInternalDarknessFilter(int nFrame);
+void     CHAR_RemoveInternalDarknessFilter(void);
+int      CHAR_GetTargetColor(CHAR *pChar, CHAR *pTarget);
+
+/* ---- actions ------------------------------------------------------------- */
+void     CHAR_SetAction(CHAR *pChar, ACT *pAct, CHAR *pTarget);
+void     CHAR_SetActionID(CHAR *pChar, int nActID, CHAR *pTarget);
+void     CHAR_SetActionForEvent(CHAR *pChar, ACT *pAct);
+void     CHAR_SetNextAction(CHAR *pChar, ACT *pAct, CHAR *pTarget);
+void     CHAR_SetFrameNum(CHAR *pChar, int nFrame);
+void     CHAR_SetActionNextTime(CHAR *pChar, ACT *pAct);
+int      CHAR_BeginAction(CHAR *pChar, ACT *pAct, CHAR *pTarget);
+int      CHAR_BeginActionID(CHAR *pChar, int nActID, CHAR *pTarget);
+int      CHAR_StartAction(CHAR *pChar, ACT *pAct);
+int      CHAR_StartActionEx(CHAR *pChar, ACT *pAct, int bNear);
+int      CHAR_StartActionID(CHAR *pChar, int nActID);
+int      CHAR_StartActionNext(CHAR *pChar);
+int      CHAR_ActionAI(CHAR *pChar, ACT *pAct);
+int      CHAR_IsActionWalk(CHAR *pChar, const ACT *pAct);
+int      CHAR_IsCurrentActionWalk(CHAR *pChar);
+int      CHAR_IsCurrentActionStand(CHAR *pChar);
+int      CHAR_IsSkillOn(CHAR *pChar);
+int      CHAR_GetActionState(CHAR *pChar, ACT *pAct, int bCheckTime);
+int      CHAR_GetActDistance(CHAR *pChar, const ACT *pAct);
+int      CHAR_ProcessShortcut(CHAR *pChar, int nIndex);
+int      CHAR_UseItemEx(CHAR *pChar, struct ITEM *pItem, int bCheck);
+void     CHAR_Process(CHAR *pChar);
+void     CHAR_ProcessAction(CHAR *pChar);
+int      CHAR_ProcessActionDirect(CHAR *pChar, CHAR *pTarget, int nActID, int nLevel, int nParam5, int nParam6);
+int      CHAR_ProcessActUnit(CHAR *pChar, CHAR *pTarget, int nActID, int nLevel, int nUnit, int nParam6,
+                             int x, int y, int nParam9);
+struct ACTTRANS;
+int      CHAR_ProcessActionDirectByActTrans(struct ACTTRANS *pTrans);
+void     CHAR_ProcessDying(CHAR *pChar);
+void     CHAR_ProcessAIDying(CHAR *pChar);
+
+/* ---- movement ------------------------------------------------------------ */
+void     CHAR_SetDirection(CHAR *pChar, int nDirection);
+void     CHAR_SetDirectionEx(CHAR *pChar, int nDirection, int nDirection3);
+void     CHAR_SetDirectionFromCoord(CHAR *pChar, int nX, int nY, int nTX, int nTY);
+int      CHAR_GetDirectionForCharacter(CHAR *pChar, CHAR *pTarget);
+int      CHAR_GetDistance(CHAR *pChar, CHAR *pTarget);
+int      CHAR_GetFeatureBlock(CHAR *pChar);
+void     CHAR_GetAreaRect(CHAR *pChar, int nX, int nY, struct UTILBOX *pBox);
+int      CHAR_IsBlockedFromObject(CHAR *pChar, int nX, int nY);
+int      CHAR_IsBlockedFromMapFeature(CHAR *pChar, int nX, int nY);
+int      CHAR_IsNoMove(CHAR *pChar);
+int      CHAR_CanLocate(CHAR *pChar, int nX, int nY);
+int      CHAR_Move(CHAR *pChar, int nDirection, int nDistance, int bForce);
+int      CHAR_MoveAsBlock(CHAR *pChar);
+void     CHAR_MoveAsPath(CHAR *pChar);
+void     CHAR_MoveOnWaitCoord(CHAR *pChar);
+int      CHAR_MakeMove(CHAR *pChar, int nDirection, int nDistance);
+void     CHAR_CheckOnWater(CHAR *pChar);
+void     CHAR_CheckActivePlayerNear(CHAR *pChar);
+void     CHAR_RemovePath(CHAR *pChar);
+int      CHAR_SearchPath(CHAR *pChar, int nX, int nY, int nDistance);
+int      CHAR_SearchSimplePath(CHAR *pChar, int nX, int nY, int nTX, int nTY);
+int      CHAR_SearchPathAsTarget(CHAR *pChar, CHAR *pTarget, int nDistance);
+int      CHAR_SearchPathAsTargetAndNotify(CHAR *pChar, CHAR *pTarget, int nDistance, CHAR_MoveProc pfnEnd);
+int      CHAR_SearchPathAsLocation(CHAR *pChar, int nX, int nY, int nDistance);
+int      CHAR_SearchPathAsLocationAndNotify(CHAR *pChar, int nX, int nY, int nDistance, CHAR_MoveProc pfnEnd);
+int      CHAR_SearchPathAsLocationEx(CHAR *pChar, int nX, int nY, int nDistance, int bIgnoreCharacter);
+int      CHAR_FindValidLocationEx(CHAR *pChar, int nX, int nY, int nDistance, const int16_t *pOrder,
+                                  int *pnX, int *pnY);
+int      CHAR_FindCharacterLocation(CHAR *pChar, CHAR *pTarget, int nX, int nY, int nDistance, int *pnX,
+                                    int *pnY);
+int      CHAR_FindCharacterBackLocation(CHAR *pChar, CHAR *pTarget, int *pnX, int *pnY);
+void     CHAR_AppearFromCharacter(CHAR *pChar, CHAR *pTarget, int nDirection, int bFar);
+void     CHAR_Knockback(CHAR *pChar, CHAR *pTarget);
+
+/* ---- targets and AI ------------------------------------------------------ */
+extern int CHAR_nTargetFrame; /* frames left of the target mark's opening animation */
+void     CHAR_SetTarget(CHAR *pChar, CHAR *pTarget);
+int      CHAR_IsHostile(const CHAR *pChar, const CHAR *pTarget);
+int      CHAR_IsFriendly(const CHAR *pChar, const CHAR *pTarget);
+CHAR    *CHAR_FindPartyTarget(CHAR *pChar);
+CHAR    *CHAR_FindTargetAsAI(CHAR *pChar);
+CHAR    *CHAR_FindAttackCharacter(CHAR *pChar);
+CHAR    *CHAR_FindBestTarget(CHAR *pChar, int nDistance);
+CHAR    *CHAR_FindBestTargetByAct(CHAR *pChar, ACT *pAct);
+CHAR    *CHAR_FindNextTarget(CHAR *pChar, CHAR *pTarget);
+CHAR    *CHAR_FindSkillDisturbTarget(CHAR *pChar, int nDistance);
+CHAR    *CHAR_SelectHealTarget(CHAR *pChar, int nDistance);
+CHAR    *CHAR_GetEnemyTarget(CHAR *pChar, ACT *pAct, int bNear);
+CHAR    *CHAR_LookAroundEnemy(CHAR *pChar);
+void     CHAR_SetOneTarget(CHAR *pChar, int nDistance);
+int      CHAR_MakeTargetList(CHAR *pChar, CHAR *pTarget, int nX, int nY, int nType, int nDistance,
+                             CHAR **ppList, int nMax);
+int      CHAR_CanCatchTarget(CHAR *pChar, CHAR *pTarget, int nX, int nY, int nParam5, int nDistance);
+void     CHAR_SetCombatOn(CHAR *pChar);
+void     CHAR_StopCombat(CHAR *pChar);
+int      CHAR_CanBeActive(CHAR *pChar);
+void     CHAR_ProcessAI(CHAR *pChar);
+int      CHAR_ProcessAIByType(CHAR *pChar);
+int      CHAR_ProcessAITarget(CHAR *pChar);
+void     CHAR_ProcessAIOnCombat(CHAR *pChar, CHAR *pTarget);
+int      CHAR_ProcessNormalAIOnCombat(CHAR *pChar, CHAR *pTarget, ACT **ppAct); /* picks the action */
+void     CHAR_Flee(CHAR *pChar, CHAR *pTarget);
+void     CHAR_Follow(CHAR *pChar, CHAR *pTarget);
+void     CHAR_Wander(CHAR *pChar);
+void     CHAR_Taunt(CHAR *pChar, CHAR *pTarget);
+
+/* ---- combat -------------------------------------------------------------- */
+int      CHAR_AddDamage(CHAR *pChar, CHAR *pTarget, int nDamage, int nType, int bEffect);
+void     CHAR_AddDamageEffect(CHAR *pChar, int nDamage, int nType);
+int      CHAR_AddDamageByDefaultCheck(CHAR *pChar, CHAR *pTarget, int nDamage, int nType);
+void     CHAR_AddLife(CHAR *pChar, int nLife);
+void     CHAR_AddMana(CHAR *pChar, int nMana);
+int      CHAR_CalcPhysicalDefense(CHAR *pChar, CHAR *pTarget, int nDamage);
+int      CHAR_CalcMagicalDefense(CHAR *pChar, CHAR *pTarget, int nDamage);
+int      CHAR_GetCriticalDamage(CHAR *pChar, CHAR *pTarget, int nDamage);
+int      CHAR_GetHitRate1000(CHAR *pChar, CHAR *pTarget);
+int      CHAR_AttrAttackDamageByType(CHAR *pChar, CHAR *pTarget, int nParam3, int nParam4, int nParam5);
+int      CHAR_AttrAttackDamage(CHAR *pChar, CHAR *pTarget);
+int      CHAR_Act_DD(CHAR *pChar, CHAR *pTarget, int nParam3, int nParam4);
+int      CHAR_Act_M_DD(CHAR *pChar, CHAR *pTarget, int nParam3, int nParam4);
+int      CHAR_Act_Heal(CHAR *pChar, CHAR *pTarget, int nValue);
+int      CHAR_Act_Summon(CHAR *pChar, int nID, int nParam3, int nParam4);
+int      CHAR_Act_Action(CHAR *pChar, CHAR *pTarget, int nParam3, int nParam4);
+int      CHAR_Act_State(CHAR *pChar, CHAR *pTarget, int nParam3, int nParam4, int nParam5);
+void     CHAR_SuccessOnMiss(CHAR *pChar, CHAR *pTarget);
+int      CHAR_SuccessOnPhysicalAttack(CHAR *pChar, CHAR *pTarget, int nDamage, int nParam4, int nParam5);
+int      CHAR_SuccessOnMagicalAttack(CHAR *pChar, CHAR *pTarget, int nDamage, int nParam4, int nParam5);
+int      CHAR_SuccessOnShieldBlock(CHAR *pChar, CHAR *pTarget, int nDamage);
+int      CHAR_AddActEffect(CHAR *pChar, CHAR *pTarget, int nEffectID);
+void     CHAR_AddEffect(CHAR *pCaster, CHAR *pChar, int nEffectID);
+void     CHAR_RemoveEffect(CHAR *pChar, int nEffectID);
+int      CHAR_RemoveEffectAll(CHAR *pChar);
+void     CHAR_AddSound(CHAR *pChar, int nSound);
+void     CHAR_AddDefaultAttackSound(CHAR *pChar, CHAR *pTarget, int bHit);
+
+/* ---- buffs and states ---------------------------------------------------- */
+BUFF    *CHAR_FindBuff(CHAR *pChar, int nBuffID);
+void     CHAR_AddBuff(CHAR *pChar, BUFF *pBuff);
+int      CHAR_CreateBuff(CHAR *pCaster, CHAR *pChar, int nBuffID, int nLevel);
+BUFF    *CHAR_RemoveBuff(CHAR *pChar, BUFF *pBuff); /* the one after it */
+void     CHAR_RemoveBuffbyID(CHAR *pChar, int nBuffID);
+void     CHAR_RemoveBuffAll(CHAR *pChar);
+void     CHAR_CancelBuff(CHAR *pChar, BUFF *pBuff);
+void     CHAR_RemoveDebuff(CHAR *pChar);
+void     CHAR_RemoveBadState(CHAR *pChar);
+int      CHAR_InitializeColorRateByBuffID(CHAR *pChar, int nBuffID);
+void     CHAR_InitializeColorRateByRemoveBuff(CHAR *pChar, int nBuffID);
+void     CHAR_ApplyDot(CHAR *pChar, BUFF *pBuff);
+int      CHAR_IsInStateGroup(const CHAR *pChar, int nStateMask);
+void     CHAR_CancelStateGroup(CHAR *pChar, int nStateMask);
+CHARSTATE *CHAR_FindCharState(CHAR *pChar, int nCharState);
+int      CHAR_SetCharState(CHAR *pCaster, CHAR *pChar, int nCharState, int nDuration);
+void     CHAR_CreateCharState(CHAR *pCaster, CHAR *pChar, int nCharState, int nDuration);
+void     CHAR_SetCharStateOn(CHAR *pChar, int nCharState);
+void     CHAR_SetCharStateOff(CHAR *pChar, int nCharState);
+void     CHAR_RemoveState(CHAR *pChar, int nCharState);
+void     CHAR_RemoveStateAll(CHAR *pChar);
+CHAR    *CHAR_FindSummoner(CHAR *pChar);
+CHAR    *CHAR_GetSummoner(CHAR *pChar);
+
+/* ---- per-skill processing (one call per frame) --------------------------- */
+void     CHAR_ProcessBuffHolySacrifice(CHAR *pChar, BUFF *pBuff);
+void     CHAR_ProcessBuffSpiritOfNature(CHAR *pChar, BUFF *pBuff);
+void     CHAR_ProcessWheelWind(CHAR *pChar);
+void     CHAR_ProcessMultiflyShoot(CHAR *pChar);
+void     CHAR_ProcessDarknessAssault(CHAR *pChar);
+void     CHAR_ProcessShowerHitting(CHAR *pChar);
+void     CHAR_ProcessHellFire(CHAR *pChar);
+void     CHAR_ProcessFingerOfPain(CHAR *pChar);
+void     CHAR_ProcessSwordDancingOfDeath(CHAR *pChar);
+void     CHAR_ProcessFlameStorm(CHAR *pChar);
+void     CHAR_ProcessShieldBash(CHAR *pChar);
+void     CHAR_ProcessMeteo(CHAR *pChar, int nEffectID);
+void     CHAR_ProcessThunder(CHAR *pChar);
+void     CHAR_ProcessDeadSpace(CHAR *pChar);
+void     CHAR_ProcessShinyLight(CHAR *pChar);
+void     CHAR_ProcessDoubleAttack(CHAR *pChar);
+void     CHAR_ProcessShadowAttack(CHAR *pChar);
+
+/* ---- equipment and items ------------------------------------------------- */
+int      CHAR_CanUnequipItem(CHAR *pChar, struct ITEM *pItem);
+int      CHAR_CanChangeEquip(CHAR *pChar);
+int      CHAR_CanEquipItem(CHAR *pChar, struct ITEM *pItem);
+int      CHAR_FindEquipSlot(CHAR *pChar, struct ITEM *pItem);   /* -1 none */
+int      CHAR_FindSlotInEquip(CHAR *pChar, struct ITEM *pItem); /* -1 none */
+int      CHAR_EquipItem(CHAR *pChar, struct ITEM *pItem);
+int      CHAR_EquipItemFromInven(CHAR *pChar, int nBag, int nIndex);
+int      CHAR_EquipItemFromInvenToSlot(CHAR *pChar, int nBag, int nIndex, int nSlot);
+int      CHAR_EquipItemInInven(CHAR *pChar, struct ITEM *pItem);
+int      CHAR_UnequipItemToInven(CHAR *pChar, int nSlot);
+int      CHAR_UnequipItemToInvenSlot(CHAR *pChar, int nSlot, int nBag, int nIndex);
+int      CHAR_PickManaGem(CHAR *pChar, int nRange);
+int      CHAR_PickItemAll(CHAR *pChar, int nRange);
+void     CHAR_ActivePickupEvent(CHAR *pChar);
+int      CHAR_FindReviveStateInParty(CHAR *pChar);
+CHAR    *CHAR_FindReviveTarget(CHAR *pChar, int *pnX, int *pnY);
+int      CHAR_ProcessReviveScroll(CHAR *pChar, int nItemID);
+int      CHAR_ProcessSuperPotion(CHAR *pChar);
+int      CHAR_ProcessSkillBook(CHAR *pChar, struct ITEM *pItem);
+int      CHAR_ProcessRecipe(CHAR *pChar, struct ITEM *pItem);
+struct MAPFEATURE;
+int      CHAR_MakeSpring(int nSpring);
+void     CHAR_DrinkSpring(CHAR *pChar, struct MAPFEATURE *pSpring);
+void     CHAR_OpenTreasureBox(CHAR *pChar, struct MAPFEATURE *pBox);
 
 #ifdef __cplusplus
 }
