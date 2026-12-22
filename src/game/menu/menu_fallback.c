@@ -13,6 +13,8 @@
 #include "game/core/map.h"
 #include "game/data/tables.h"
 #include "game/draw/map_draw.h"
+#include "game/state/state.h"
+#include "game/sys/securevar.h"
 #include "game/todo.h"
 
 #if defined(__GNUC__) || defined(__clang__)
@@ -34,9 +36,6 @@ ITEM *INVEN_pItem[INVEN_BAG_COUNT][INVEN_SLOT_COUNT];
 #endif
 #ifndef INOTIA_HAVE_INVEN_GetMoney
 int64_t INVEN_GetMoney(void) { return INVEN_nMoney; }
-#endif
-#ifndef INOTIA_HAVE_INVEN_SaveItem
-int INVEN_SaveItem(ITEM *pItem) { (void)pItem; return 0; }
 #endif
 #ifndef INOTIA_HAVE_INVEN_Initialize
 void INVEN_Initialize(void)
@@ -75,9 +74,6 @@ int ITEM_AddOptionEx(ITEM *pItem, int nKind, int nID, int nValue)
     (*pp)->nValue = (int16_t)nValue;
     return 1;
 }
-#endif
-#ifndef INOTIA_HAVE_ITEMSYSTEM_CreateItem
-ITEM *ITEMSYSTEM_CreateItem(int nItemID) { (void)nItemID; return NULL; }
 #endif
 
 /* ---- mercenaries ----------------------------------------------------------- */
@@ -361,13 +357,6 @@ void PLAYER_Initialize(void)
     PLAYER_pActivePlayer = NULL;
 }
 #endif
-#ifndef INOTIA_HAVE_PLAYER_SetMainPlayer
-int PLAYER_SetMainPlayer(CHAR *pChar)
-{
-    PLAYER_pMainPlayer = pChar;
-    return 1;
-}
-#endif
 #ifndef INOTIA_HAVE_PLAYER_SetActivePlayer
 int PLAYER_SetActivePlayer(CHAR *pChar)
 {
@@ -438,12 +427,80 @@ int NAMEHIDESYSTEM_Add(int nType, int nID)
     return 1;
 }
 #endif
+#ifndef INOTIA_HAVE_CHAR_StopCombat
+void CHAR_StopCombat(CHAR *pChar) { (void)pChar; }
+#endif
+#ifndef INOTIA_HAVE_CHARSYSTEM_Produce
+CHAR *CHARSYSTEM_Produce(int nType, int nID)
+{
+    CHAR *pChar = CHARSYSTEM_Allocate();
+    int i;
+
+    if (pChar == NULL)
+        return NULL;
+    pChar->nType = (int8_t)nType;
+    pChar->nClass = (int8_t)(nType == CHAR_TYPE_PLAYER ? nID : CHAR_CLASS_WARLOCK);
+    pChar->nID = (uint16_t)(nType == CHAR_TYPE_PLAYER ? 0 : nID);
+    pChar->nLevel = 1;
+    if (nType == CHAR_TYPE_PLAYER)
+        for (i = 0; i < CHAR_STAT_COUNT; i++)
+            CHAR_SetStatBase(pChar, i, CHARCLASSBASE_GET(nID)->nStatBase[i]);
+    return pChar;
+}
+#endif
+#ifndef INOTIA_HAVE_PLAYER_SetMainPlayer
+int PLAYER_SetMainPlayer(CHAR *pChar)
+{
+    PLAYER_pMainPlayer = pChar;
+    pChar->nMercenarySlot = 0;
+    MERCENARYSYSTEM_pSlotList[0].nFlags |= MERCENARYSLOT_USED;
+    PARTY_AddMember(0, pChar);
+    SV_MainCharacterSet(pChar);
+    return 1;
+}
+#endif
+#ifndef INOTIA_HAVE_INVEN_SaveItem
+int INVEN_SaveItem(ITEM *pItem)
+{
+    int i;
+
+    for (i = 0; i < INVEN_SLOT_COUNT; i++) {
+        if (INVEN_pItem[0][i] == NULL) {
+            INVEN_pItem[0][i] = pItem;
+            return 1;
+        }
+    }
+    return 0;
+}
+#endif
+#ifndef INOTIA_HAVE_ITEMSYSTEM_CreateItem
+ITEM *ITEMSYSTEM_CreateItem(int nItemID)
+{
+    ITEM *pItem = ITEMPOOL_Allocate();
+
+    if (pItem != NULL) {
+        pItem->nInfo = (uint16_t)(nItemID << 6);
+        pItem->nValue = nItemID == 4 ? INVEN_SLOT_COUNT : 1; /* 4: the first bag */
+    }
+    return pItem;
+}
+#endif
+#ifndef INOTIA_HAVE_EVTSYSTEM_SetReady
+void EVTSYSTEM_SetReady(int nEvent)
+{
+    INOTIA_TODO("EVTSYSTEM_SetReady");
+    /* The opening is not played: go to the map and cell its first commands use */
+    if (nEvent == 0) {
+        MAPCHANGE_Set(0, 7, 19, 0);
+        GAMESTATE_SetState(GAMESTATE_MAPCHANGE);
+    }
+}
+#endif
 
 /* ---- quests, events, recipes, map state ------------------------------------ */
 MENU_FALLBACK_UNUSED static uint8_t fallback_aEventState[256];
 MENU_FALLBACK_UNUSED static uint8_t fallback_aRecipeBook[256];
 MENU_FALLBACK_UNUSED static uint8_t fallback_aTrash[MAPTRASHSYSTEM_COUNT * 8];
-MENU_FALLBACK_UNUSED static uint8_t fallback_aSaveNotice[256];
 #ifndef INOTIA_HAVE_QUESTSYSTEM_Add
 int QUESTSYSTEM_Add(int nQuestID)
 {
@@ -496,9 +553,6 @@ void EVTSYSTEM_Initialize(void)
 #ifndef INOTIA_HAVE_EVTSYSTEM_InitializeVariable
 void EVTSYSTEM_InitializeVariable(void) {}
 #endif
-#ifndef INOTIA_HAVE_EVTSYSTEM_SetReady
-void EVTSYSTEM_SetReady(int nEvent) { INOTIA_TODO("EVTSYSTEM_SetReady"); (void)nEvent; }
-#endif
 #ifndef INOTIA_HAVE_MIXSYSTEM_pRecipeBook
 uint8_t *MIXSYSTEM_pRecipeBook = fallback_aRecipeBook;
 #endif
@@ -518,41 +572,47 @@ uint8_t *MAPTRASHSYSTEM_pTrash = fallback_aTrash;
 #ifndef INOTIA_HAVE_MAPTRASHSYSTEM_Initialize
 void MAPTRASHSYSTEM_Initialize(void) { memset(MAPTRASHSYSTEM_pTrash, 0, MAPTRASHSYSTEM_COUNT * 8); }
 #endif
-#ifndef INOTIA_HAVE_MAPSYSTEM_pSaveNotice
-uint8_t *MAPSYSTEM_pSaveNotice = fallback_aSaveNotice;
-#endif
-#ifndef INOTIA_HAVE_MAPSYSTEM_GetSaveNoticeSize
-int MAPSYSTEM_GetSaveNoticeSize(void) { return (MAPINFOBASE_nRecordCount + 7) >> 3; }
-#endif
-#ifndef INOTIA_HAVE_MAPSYSTEM_InitializeSaveNotice
-void MAPSYSTEM_InitializeSaveNotice(void) { memset(MAPSYSTEM_pSaveNotice, 0, (size_t)MAPSYSTEM_GetSaveNoticeSize()); }
-#endif
 #ifndef INOTIA_HAVE_MAP_bFocusMove
 uint8_t MAP_bFocusMove;
 #endif
 #ifndef INOTIA_HAVE_MAP_IsBlockingByPixel
 int MAP_IsBlockingByPixel(int nX, int nY) { (void)nX; (void)nY; return 0; }
 #endif
-#ifndef INOTIA_HAVE_MAP_Initialize
-void MAP_Initialize(void) {}
-#endif
-#ifndef INOTIA_HAVE_MAP_SetEffect
-void MAP_SetEffect(int nEffect) { (void)nEffect; }
-#endif
-#ifndef INOTIA_HAVE_MAPSYSTEM_ChangeMap
-void MAPSYSTEM_ChangeMap(int nMapID, int nX, int nY, int nDirection)
-{
-    MAP_Load(nMapID, 1);
-    if (PLAYER_pActivePlayer != NULL) {
-        PLAYER_pActivePlayer->nX = (int16_t)(nX * 16 + 8);
-        PLAYER_pActivePlayer->nY = (int16_t)(nY * 16 + 8);
-        PLAYER_pActivePlayer->nDirection = (uint8_t)nDirection;
-        MAP_SetFocus(PLAYER_pActivePlayer->nX, PLAYER_pActivePlayer->nY);
-    }
-}
-#endif
 
 /* ---- what else GAME_Initialize resets -------------------------------------- */
+#ifndef INOTIA_HAVE_PLAYER_pGazeTarget
+CHAR *PLAYER_pGazeTarget;
+#endif
+#ifndef INOTIA_HAVE_PLAYER_pNearNPC
+CHAR *PLAYER_pNearNPC;
+#endif
+#ifndef INOTIA_HAVE_INSTANTEFFECT_RemoveAll
+void INSTANTEFFECT_RemoveAll(void) {}
+#endif
+#ifndef INOTIA_HAVE_CHARSYSTEM_UpdateTownAll
+void CHARSYSTEM_UpdateTownAll(void) {}
+#endif
+#ifndef INOTIA_HAVE_CHARSYSTEM_InitializeMap
+void CHARSYSTEM_InitializeMap(void) {}
+#endif
+#ifndef INOTIA_HAVE_MAPITEMSYSTEM_Create
+void MAPITEMSYSTEM_Create(void) {}
+#endif
+#ifndef INOTIA_HAVE_MAPITEMSYSTEM_Destroy
+void MAPITEMSYSTEM_Destroy(void) {}
+#endif
+#ifndef INOTIA_HAVE_MAPITEMSYSTEM_Unload
+void MAPITEMSYSTEM_Unload(void) {}
+#endif
+#ifndef INOTIA_HAVE_WEATHERSYSTEM_Create
+void WEATHERSYSTEM_Create(void) {}
+#endif
+#ifndef INOTIA_HAVE_WEATHERSYSTEM_Destroy
+void WEATHERSYSTEM_Destroy(void) {}
+#endif
+#ifndef INOTIA_HAVE_GOBJSYSTEM_RemoveAll
+void GOBJSYSTEM_RemoveAll(void) {}
+#endif
 #ifndef INOTIA_HAVE_ACTPOOL_Initialize
 void ACTPOOL_Initialize(void) {}
 #endif
@@ -596,9 +656,6 @@ void HATESYSTEM_Initialize(void) {}
 /* ---- the running game ------------------------------------------------------ */
 #ifndef INOTIA_HAVE_SURFACE_nType
 int SURFACE_nType;
-#endif
-#ifndef INOTIA_HAVE_MAP_nBaseEffect
-uint8_t MAP_nBaseEffect;
 #endif
 #ifndef INOTIA_HAVE_GAMEPLAY_nFillTrans
 int GAMEPLAY_nFillTrans = 100;

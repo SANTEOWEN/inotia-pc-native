@@ -90,19 +90,11 @@ int  MIXSYSTEM_GetRecipeBookSize(void);
 #define MAPTRASHSYSTEM_COUNT 256
 extern uint8_t *MAPTRASHSYSTEM_pTrash; /* MAPTRASHSYSTEM_COUNT entries of 8 bytes */
 void MAPTRASHSYSTEM_Initialize(void);
-extern uint8_t *MAPSYSTEM_pSaveNotice; /* a bit per map */
-int  MAPSYSTEM_GetSaveNoticeSize(void);
-void MAPSYSTEM_InitializeSaveNotice(void);
 
 extern uint8_t MAP_bFocusMove;
 int  MAP_IsNoSave(int nMapID);
 int  MAP_IsBlockingByPixel(int nX, int nY);
 void MAP_LoadDeadMercenary(void);
-void MAP_Initialize(void);
-void MAP_SetEffect(int nEffect);
-struct MAPLINK;
-extern struct MAPLINK *MAPSYSTEM_pLink;
-extern uint8_t MAPSYSTEM_nLinkCount;
 
 /* ---- the rest of what GAME_Initialize resets --------------------------------------- */
 void ACTTRANSSYSTEM_Initialize(void);
@@ -116,12 +108,19 @@ void ITEMSYSTEM_Initialize(void);
 void WEATHERSYSTEM_Initialize(void);
 void WEATHERSYSTEM_Draw(void);
 void MAPITEMSYSTEM_Initialize(void);
+void MAPITEMSYSTEM_Create(void);
+void MAPITEMSYSTEM_Destroy(void);
+void MAPITEMSYSTEM_Unload(void);
+void MAPITEMPICKUPMSG_Create(void);
+void WEATHERSYSTEM_Create(void);
+void WEATHERSYSTEM_Destroy(void);
+void GOBJSYSTEM_RemoveAll(void);
+void INSTANTEFFECT_RemoveAll(void);
 void INSTANTMSGSYSTEM_Unload(void);
 void DEALSYSTEM_Initialize(void);
 
 /* ---- the running game (state_game.c) ------------------------------------------------ */
 extern int      SURFACE_nType; /* 0: no full-screen surface (store, help) */
-extern uint8_t  MAP_nBaseEffect; /* 1: colour tone over the map */
 extern int      GAMEPLAY_nFillTrans; /* percent; 100: no veil */
 extern int      GAMEPLAY_nFillColor;
 extern int64_t  GENSYSTEM_nCheckTime;
@@ -156,7 +155,6 @@ void MAPITEMSYSTEM_MakeMsg(int nX, int nY);
 void MAPITEMSYSTEM_ProcessMsg(void);
 void MAPITEMSYSTEM_ProcessPickupMsg(void);
 void MAPITEMSYSTEM_ProcessDrop(void);
-void MAPSYSTEM_ChangeMap(int nMapID, int nX, int nY, int nDirection); /* cells */
 void NOTIFIER_Process(int nKind);
 void UIGameMenu_SetGamePlayShortcutIndex(int nIndex);
 int  UIGameMenu_GetShortcutMenuIndex(int64_t nCode);

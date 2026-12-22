@@ -375,9 +375,6 @@ int MATH_GetDistance(int x1, int y1, int x2, int y2)
 #ifndef INOTIA_HAVE_PLAYER_pActivePlayer
 CHAR_POSITION *PLAYER_pActivePlayer;
 #endif
-#ifndef INOTIA_HAVE_CHARSYSTEM_Produce
-void *CHARSYSTEM_Produce(int nType, int nID) { (void)nType; (void)nID; return NULL; }
-#endif
 #ifndef INOTIA_HAVE_CHARSYSTEM_RemoveMap
 void CHARSYSTEM_RemoveMap(void) {}
 #endif

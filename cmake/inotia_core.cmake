@@ -20,7 +20,7 @@ target_link_libraries(inotia_game PUBLIC inotia_lzma inotia_crypto_ref)
 # Core tests.
 # ---------------------------------------------------------------------------
 if(BUILD_TESTING)
-  foreach(_t core_data core_save core_cpp ui)
+  foreach(_t core_data core_save core_cpp ui menu)
     if(EXISTS ${CMAKE_SOURCE_DIR}/tests/test_${_t}.cpp)
       add_executable(test_${_t} ${CMAKE_SOURCE_DIR}/tests/test_${_t}.cpp)
     else()

@@ -70,6 +70,7 @@ void GAME_ExitSaveSlotSelectCharacter(void); /* prepares the class selection */
 void GAME_ExitSelectCharacter(void);
 void GAME_StartNewGame(int nSlot, int nClass, const char *szName);
 void GAME_StartResumeGame(int nSlot);
+void GAME_ChangeMap(void); /* unloads the map */
 void GAME_Exit(void); /* unloads everything, back to the main menu */
 
 #ifdef __cplusplus

@@ -207,6 +207,7 @@ static void test_map(void)
     CHECK(FILEPACK_Load());
     CHECK(RES_MoveToFileEx("i_tile.dat", 1));
     CHECK(RES_MoveToFileEx("i_mapfeature.dat", 1));
+    MAPSYSTEM_Create();
 
     MAP_Load(1, 1);
     printf("m1.dat: %d x %d cells, %d tiles, %u links, %d link areas\n", MAP_nW, MAP_nH,

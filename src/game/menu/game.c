@@ -157,3 +157,21 @@ void GAME_Exit(void)
     GRP_InitializeColorTone();
     UI_SetPopupProcessInfo(UIPOPUPPROCESS_CLEAR, 0);
 }
+
+/* 0x1b2e30 size 100 */
+void GAME_ChangeMap(void)
+{
+    MAP_Initialize();
+    SNASYS_UnloadAll();
+    DEALSYSTEM_UnloadAll();
+    PLAYER_pGazeTarget = NULL;
+    PLAYER_pNearNPC = NULL;
+    GENSYSTEM_Initialize();
+    MAP_UnloadTile();
+    MAPFEATURESYSTEM_Destroy();
+    MAPITEMSYSTEM_Unload();
+    WEATHERSYSTEM_Initialize();
+    INSTANTMSGSYSTEM_Unload();
+    MAP_nTileCount = 0;
+    MAP_bFocusMove = 0;
+}

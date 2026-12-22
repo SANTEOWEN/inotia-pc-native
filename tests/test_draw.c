@@ -377,8 +377,7 @@ static void InitMap(void)
 
     CHECK(RES_MoveToFileEx("i_tile.dat", 1));
     CHECK(RES_MoveToFileEx("i_mapfeature.dat", 1));
-    MAPPALETTE_Initialize();
-    CHECK(MAPPALETTE_CreateGroup());
+    MAPSYSTEM_Create();
     OBJVIEWPOOL_Create();
     EFFECTSYSTEM_Create();
     EFFECTSYSTEM_initialize();
