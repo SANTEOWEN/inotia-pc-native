@@ -84,6 +84,9 @@ static inline unsigned UIITEM_GetFlags(const struct ITEM *pItem)
     return p[0] | (unsigned)p[1] << 8;
 }
 
+/* ---- characters ------------------------------------------------------------ */
+int CHAR_GetStatBase(void *pChar, int nStat);
+
 /* ---- system ---------------------------------------------------------------- */
 void    SOUNDSYSTEM_Play(int nEffect);
 void    Massert_Check(int bOK, int nLine, const char *szFile, const char *szDesc);

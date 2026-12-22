@@ -125,7 +125,7 @@ void POPUPSTATE_Process(void)
 }
 
 /* 0x1d71b4 size 100 */
-int POPUPSTATE_Event(int64_t nType, intptr_t nParam, int64_t nParam2)
+unsigned char POPUPSTATE_Event(int64_t nType, intptr_t nParam, int64_t nParam2)
 {
     const POPUPSTATE *pState = ArrayStack_GetTop(&g_arrPopupStack);
 

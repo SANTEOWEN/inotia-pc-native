@@ -66,7 +66,7 @@ POPUPSTATE   *POPUPSTATE_Push(int64_t nID); /* NULL when the stack is full */
 void          POPUPSTATE_SetEvent(POPUPSTATE *pState, POPUPSTATE_EVENTPROC fpEvent);
 void          POPUPSTATE_Pop(void);
 void          POPUPSTATE_Process(void);
-int           POPUPSTATE_Event(int64_t nType, intptr_t nParam, int64_t nParam2); /* 1 = used */
+unsigned char POPUPSTATE_Event(int64_t nType, intptr_t nParam, int64_t nParam2); /* 1 = used */
 void          POPUPSTATE_Clear(void);
 void          POPUPSTATE_DrawGameMenuBack(void); /* runs all, bottom to top */
 

@@ -253,3 +253,13 @@ void CloseActivity(void)
     jCloseActivity();
 }
 #endif
+
+#ifndef INOTIA_HAVE_CHAR_GetStatBase
+int CHAR_GetStatBase(void *pChar, int nStat)
+{
+    (void)pChar;
+    (void)nStat;
+    INOTIA_TODO("CHAR_GetStatBase");
+    return 0;
+}
+#endif
