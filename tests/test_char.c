@@ -24,6 +24,7 @@
 #include "game/draw/map_draw.h"
 #include "game/draw/mappalette.h"
 #include "game/draw/objviewpool.h"
+#include "game/item/acttrans.h"
 #include "game/item/item.h"
 #include "game/sgl/grp.h"
 #include "game/sgl/grpx.h"
@@ -189,6 +190,7 @@ static void Tick(int nKeyDirection)
     g_nGlobalFrame++;
     NOTIFIER_Process(1);
     CHARSYSTEM_Process();
+    ACTTRANSSYSTEM_Process();
 }
 
 /* With the keys in the four directions until something stops him. */
@@ -319,6 +321,62 @@ static void CheckFight(CHAR *p)
     CHECK(p->nExperience > nExperience);
 }
 
+/* Every action of the player classes once against a strong monster: it ends by
+ * itself, and nobody lands in a wall. */
+static void CheckSkills(void)
+{
+    int nCount = 0, nHurt = 0;
+
+    for (int i = 0; i < SKILLTRAINBASE_nRecordCount; i++) {
+        const SKILLTRAINBASE_Record *pTrain = SKILLTRAINBASE_GET(i);
+        CHAR *p, *pMonster;
+        ACT *pAct;
+        int nLife, f;
+
+        if (pTrain->nMaxLevel == 0 || pTrain->nClass < 0 || pTrain->nClass >= CHAR_CLASS_COUNT)
+            continue;
+        p = CHARSYSTEM_Produce(CHAR_TYPE_PLAYER, pTrain->nClass);
+        pMonster = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, 6);
+        CHECK(p != NULL && pMonster != NULL);
+        if (p == NULL || pMonster == NULL)
+            return;
+        p->nTeam = CHAR_TEAM_PARTY;
+        CHAR_SetLevel(p, 60);
+        CHAR_SetLevel(pMonster, 60);
+        Place(p, s_nX, s_nY);
+        Place(pMonster, s_nX + 40, s_nY);
+        pMonster->nLife = nLife = 1000000;
+        p->nLife = 1000000;
+        p->nMana = 100000;
+        pAct = CHAR_LearnAction(p, pTrain->nActID, 1);
+        CHECK(pAct != NULL);
+        if (pAct != NULL && !(ACTDATABASE_GET(pAct->nID)->nFlags & ACT_FLAG_PASSIVE)) {
+            CHAR_SetTarget(p, pMonster);
+            CHAR_BeginAction(p, pAct, pMonster);
+            CHECK(p->pAction != NULL);
+            for (f = 0; f < 300 && p->pAction == pAct; f++) {
+                Tick(-1);
+                CHECK(!MAP_IsBlockingByPixel(p->nX, p->nY));
+            }
+            if (f == 300)
+                fprintf(stderr, "act %d does not end\n", pAct->nID);
+            CHECK(f < 300);
+            for (f = 0; f < 60; f++) /* arrows are still flying */
+                Tick(-1);
+            nCount++;
+            nHurt += pMonster->nLife < nLife;
+        }
+        CHARSYSTEM_Remove(pMonster);
+        CHARSYSTEM_Remove(p);
+        CHAR_FOR_EACH (pChar) { /* the summoned */
+            if (pChar->nType == CHAR_TYPE_MONSTER)
+                CHARSYSTEM_Remove(pChar);
+        }
+    }
+    printf("%d skills used, %d of them hurt\n", nCount, nHurt);
+    CHECK(nCount > 30 && nHurt > 15);
+}
+
 /* Lifting items from the ground, the bag, potions, changing weapons, a skill, a spring. */
 static void CheckItems(void)
 {
@@ -405,6 +463,7 @@ static int Scene_Init(void *user)
     CheckBuff(s_apHero[0]);
     CheckFight(s_apHero[0]);
     CheckItems();
+    CheckSkills();
     for (int i = 0; i < CHAR_CLASS_COUNT; i++)
         Place(s_apHero[i], s_nX - 80 + i * 32, s_nY);
     CHAR_AddLife(s_apHero[0], 10000);

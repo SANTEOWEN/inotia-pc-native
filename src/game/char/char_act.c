@@ -532,14 +532,6 @@ static void char_ProcessActEffects(CHAR *pChar, int nActID, const ANIMATIONDEFIN
     }
 }
 
-/* nMask has a bit for each frame in which the skill strikes (name invented) */
-static void char_ProcessActionOnFrames(CHAR *pChar, unsigned nMask)
-{
-    if ((uint8_t)pChar->nActFrame < 32 && (nMask >> pChar->nActFrame & 1)) {
-        CHAR_ProcessAction(pChar);
-    }
-}
-
 /* A frame of what is not walking (name invented). */
 static void char_ProcessCurrentAction(CHAR *pChar, ACT *pAct)
 {
@@ -556,10 +548,10 @@ static void char_ProcessCurrentAction(CHAR *pChar, ACT *pAct)
         CHAR_ProcessShieldBash(pChar);
         break;
     case 0x19:
-        char_ProcessActionOnFrames(pChar, 1u << 10);
+        CHAR_ProcessSwordDancingOfDeath(pChar);
         break;
     case 0x23:
-        char_ProcessActionOnFrames(pChar, 1u << 1 | 1u << 7 | 1u << 11);
+        CHAR_ProcessShowerHitting(pChar);
         break;
     case 0x27:
         CHAR_ProcessDarknessAssault(pChar);
@@ -572,7 +564,7 @@ static void char_ProcessCurrentAction(CHAR *pChar, ACT *pAct)
         break;
     case 0x46:
     case 0x9c:
-        char_ProcessActionOnFrames(pChar, 1u << 3 | 1u << 6 | 1u << 9 | 1u << 12 | 1u << 15);
+        CHAR_ProcessWheelWind(pChar);
         break;
     case 0x54:
         CHAR_ProcessShinyLight(pChar);

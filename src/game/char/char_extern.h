@@ -53,6 +53,8 @@ int GAMEPLAY_GoMapLinkByChar(CHAR *pChar, int nCX, int nCY, int bParam4); /* 1: 
 
 /* ---- the screen -------------------------------------------------------------------- */
 extern int     GAMESTATE_nState;
+extern int     GAMEPLAY_nFillTrans; /* percent; 100: no veil */
+extern int     GAMEPLAY_nFillColor;
 extern unsigned char UIPlayPorting_bDrawFlag;
 void GAMESTATE_SetState(int nState);
 extern SCROLLTEXT SCROLLTEXT_Target; /* name of the active player's target */

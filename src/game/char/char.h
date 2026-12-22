@@ -778,7 +778,7 @@ void     CHAR_ProcessFingerOfPain(CHAR *pChar);
 void     CHAR_ProcessSwordDancingOfDeath(CHAR *pChar);
 void     CHAR_ProcessFlameStorm(CHAR *pChar);
 void     CHAR_ProcessShieldBash(CHAR *pChar);
-void     CHAR_ProcessMeteo(CHAR *pChar, int nEffectID);
+void     CHAR_ProcessMeteo(CHAR *pChar, int nActID);
 void     CHAR_ProcessThunder(CHAR *pChar);
 void     CHAR_ProcessDeadSpace(CHAR *pChar);
 void     CHAR_ProcessShinyLight(CHAR *pChar);

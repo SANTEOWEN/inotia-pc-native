@@ -10,159 +10,6 @@
 #include "game/char/player.h"
 #include "game/todo.h"
 
-#ifndef INOTIA_HAVE_CHAR_ProcessBuffHolySacrifice
-/* 0x0019c694 size 148 */
-void CHAR_ProcessBuffHolySacrifice(CHAR *pChar, BUFF *pBuff)
-{
-    (void)pChar; (void)pBuff;
-    INOTIA_TODO("CHAR_ProcessBuffHolySacrifice");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_ProcessBuffSpiritOfNature
-/* 0x0019c728 size 144 */
-void CHAR_ProcessBuffSpiritOfNature(CHAR *pChar, BUFF *pBuff)
-{
-    (void)pChar; (void)pBuff;
-    INOTIA_TODO("CHAR_ProcessBuffSpiritOfNature");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_ProcessWheelWind
-/* 0x0019c7b8 size 40 */
-void CHAR_ProcessWheelWind(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_ProcessWheelWind");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_ProcessMultiflyShoot
-/* 0x0019c7e0 size 812 */
-void CHAR_ProcessMultiflyShoot(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_ProcessMultiflyShoot");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_ProcessDarknessAssault
-/* 0x0019cb0c size 368 */
-void CHAR_ProcessDarknessAssault(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_ProcessDarknessAssault");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_ProcessShowerHitting
-/* 0x0019cf58 size 40 */
-void CHAR_ProcessShowerHitting(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_ProcessShowerHitting");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_ProcessHellFire
-/* 0x0019cf80 size 216 */
-void CHAR_ProcessHellFire(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_ProcessHellFire");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_ProcessFingerOfPain
-/* 0x0019d058 size 244 */
-void CHAR_ProcessFingerOfPain(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_ProcessFingerOfPain");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_ProcessSwordDancingOfDeath
-/* 0x0019d14c size 20 */
-void CHAR_ProcessSwordDancingOfDeath(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_ProcessSwordDancingOfDeath");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_ProcessFlameStorm
-/* 0x0019d160 size 20 */
-void CHAR_ProcessFlameStorm(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_ProcessFlameStorm");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_ProcessShieldBash
-/* 0x0019d174 size 776 */
-void CHAR_ProcessShieldBash(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_ProcessShieldBash");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_ProcessMeteo
-/* 0x0019d47c size 652 */
-void CHAR_ProcessMeteo(CHAR *pChar, int nEffectID)
-{
-    (void)pChar; (void)nEffectID;
-    INOTIA_TODO("CHAR_ProcessMeteo");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_ProcessThunder
-/* 0x0019d708 size 216 */
-void CHAR_ProcessThunder(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_ProcessThunder");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_ProcessDeadSpace
-/* 0x0019d7e0 size 580 */
-void CHAR_ProcessDeadSpace(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_ProcessDeadSpace");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_ProcessShinyLight
-/* 0x0019da24 size 120 */
-void CHAR_ProcessShinyLight(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_ProcessShinyLight");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_ProcessDoubleAttack
-/* 0x0019da9c size 216 */
-void CHAR_ProcessDoubleAttack(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_ProcessDoubleAttack");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_ProcessShadowAttack
-/* 0x0019e280 size 368 */
-void CHAR_ProcessShadowAttack(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_ProcessShadowAttack");
-}
-#endif
-
 #ifndef INOTIA_HAVE_EVTSYSTEM_nObjectType
 int16_t EVTSYSTEM_nObjectType;
 #endif
@@ -181,6 +28,14 @@ int EVTSYSTEM_nState;
 
 #ifndef INOTIA_HAVE_EVTSYSTEM_pFocusChar
 CHAR *EVTSYSTEM_pFocusChar;
+#endif
+
+#ifndef INOTIA_HAVE_GAMEPLAY_nFillTrans
+int GAMEPLAY_nFillTrans;
+#endif
+
+#ifndef INOTIA_HAVE_GAMEPLAY_nFillColor
+int GAMEPLAY_nFillColor;
 #endif
 
 #ifndef INOTIA_HAVE_SCROLLTEXT_Target
