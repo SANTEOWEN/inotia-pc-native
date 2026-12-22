@@ -62,7 +62,7 @@ void TEXTCTRL2_Set(TEXTCTRL2 *pCtrl, const char *szText, int nWidth, int nHeight
     if (nLineHeight != 0)
         pCtrl->nVisibleLines = (uint16_t)((nHeight + nSpacing) / nLineHeight);
     pCtrl->nBoxColor = TEXTCTRL2_COLOR_NONE;
-    pCtrl->unk_5c = 0xffff;
+    pCtrl->nCaret = TEXTCTRL2_CARET_NONE;
     pCtrl->nFont = nFont;
     s_nSpaceWidth = GRPX_GetTextWidthWithFont(" ", 1, nFont);
     fvector_createex(&pCtrl->units, sizeof(TEXTUNIT), 16, 4);

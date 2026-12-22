@@ -36,6 +36,7 @@ enum { /* TEXTUNIT.nEnd and TEXTCTRL2_LineProcess: what ended a run of text */
 };
 
 #define TEXTCTRL2_COLOR_NONE 0xabcabcdeLL
+#define TEXTCTRL2_CARET_NONE 0xffff
 
 /* A run of text in one colour on one line; the elements of TEXTCTRL2.units. */
 typedef struct TEXTUNIT { /* 0x20 bytes in the original */
@@ -76,7 +77,7 @@ typedef struct TEXTCTRL2 { /* 0x80 bytes in the original */
     uint8_t    *pPage;     /* 0x50 MEM: first line of each page */
     uint16_t    nPageCount;   /* 0x58 */
     uint16_t    nCurrentPage; /* 0x5a */
-    uint16_t    unk_5c;    /* 0x5c 0xffff */
+    uint16_t    nCaret;    /* 0x5c byte offset or CARET_NONE; written only, no caret is drawn */
     uint16_t    nTypeLine; /* 0x5e first line of the page being typed; never read */
     int         nTypeCount;   /* 0x60 used by the unused draw mode of LineProcess */
     uint8_t     bBox;      /* 0x64 between &C and &C */
