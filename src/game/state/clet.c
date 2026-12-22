@@ -349,8 +349,10 @@ void handleCletEventImpl(int nType, intptr_t nParam1, intptr_t nParam2)
             break;
         KEY_bPressed = 0;
         KEY_bReleased = 1;
+        /* PORT: the original passes the Android code, so that Enter does nothing
+         * in the main menu (a gamepad's A button does, both codes are in KEYSET) */
         if (STATE_fpReleaseKey != NULL)
-            STATE_fpReleaseKey((int)nParam);
+            STATE_fpReleaseKey((int)KEY_SwaptoAndroid(nParam));
         break;
     case EVENT_POINTER_PRESS:
     case EVENT_POINTER_RELEASE:

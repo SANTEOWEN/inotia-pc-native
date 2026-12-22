@@ -63,7 +63,7 @@ int input_map_key(SDL_Keycode k)
     case SDLK_LEFT: return AKEY_DPAD_LEFT;
     case SDLK_RIGHT: return AKEY_DPAD_RIGHT;
     case SDLK_RETURN: case SDLK_KP_ENTER: return AKEY_ENTER;
-    case SDLK_SPACE: return AKEY_DPAD_CENTER;
+    case SDLK_SPACE: return AKEY_ENTER; /* the game does not know DPAD_CENTER */
     case SDLK_ESCAPE: case SDLK_AC_BACK: return AKEY_BACK;
     case SDLK_BACKSPACE: return AKEY_DEL;
     case SDLK_TAB: case SDLK_MENU: return AKEY_MENU;
@@ -80,7 +80,7 @@ static int map_pad_button(Uint8 b)
     case SDL_CONTROLLER_BUTTON_DPAD_DOWN: return AKEY_DPAD_DOWN;
     case SDL_CONTROLLER_BUTTON_DPAD_LEFT: return AKEY_DPAD_LEFT;
     case SDL_CONTROLLER_BUTTON_DPAD_RIGHT: return AKEY_DPAD_RIGHT;
-    case SDL_CONTROLLER_BUTTON_A: return AKEY_DPAD_CENTER;
+    case SDL_CONTROLLER_BUTTON_A: return AKEY_ENTER;
     case SDL_CONTROLLER_BUTTON_B: return AKEY_BACK;
     case SDL_CONTROLLER_BUTTON_X: return AKEY_BUTTON_X;
     case SDL_CONTROLLER_BUTTON_Y: return AKEY_BUTTON_Y;
