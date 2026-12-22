@@ -1,14 +1,27 @@
-/* main.c - entry point. Until decompiled game code lands in src/game/, this
- * runs a shim test scene: everything is drawn with the GLES1 API exactly the
- * way the game uses it (GL_FIXED client arrays, glOrthox/glTranslatex/
- * glRotatex, glColor4x, glTexEnvx) through gles1_compat. No game assets.
+/* main.c - entry point.
  *
- *   inotia4 --frames 10 --screenshot shot.png   # headless proof
+ * With game code linked (INOTIA_HAVE_GAME) it runs the Android wrapper
+ * lifecycle on top of the CS platform layer, in the CWrapperActivity /
+ * CWrapperKernel order (docs/platform-layer.md sections 2-3):
+ *   CWrapperData init + screen size -> nativeStart -> nativeStartClet ->
+ *   nativeProcess every tick (input ring, timers, deferred SDK answers) ->
+ *   nativePauseClet/nativeResumeClet on minimise -> nativeDestroyClet ->
+ *   nativeDestroy.
+ *
+ * `--test-scene` (or a build without game code) runs the shim test scene
+ * instead: everything drawn with the GLES1 API exactly the way the game uses
+ * it (GL_FIXED client arrays, glOrthox/glTranslatex/glRotatex, glColor4x,
+ * glTexEnvx) through gles1_compat. No game assets.
+ *
+ *   inotia4 --test-scene --frames 10 --screenshot shot.png   # headless proof
  */
 #include <GLES/gl.h>
 #include <android/log.h>
 
 #include "platform/platform.h"
+#ifdef INOTIA_HAVE_GAME
+#include "cs_internal.h"
+#endif
 
 #include <SDL.h>
 #include <stdlib.h>
@@ -156,16 +169,124 @@ static void scene_shutdown(void *user)
     glDeleteTextures(1, &s->tex);
 }
 
+#ifdef INOTIA_HAVE_GAME
+/* ---- the game: CWrapperKernel lifecycle ------------------------------------ */
+
+typedef struct {
+    int headless;
+    int started;
+} Game;
+
+static int game_init(void *user)
+{
+    Game *g = (Game *)user;
+    cs_config c;
+    int lw, lh;
+
+    plat_get_logical_size(&lw, &lh);
+    cs_config_defaults(&c);
+    c.display_w = lw;     /* GL drawing size the game sees */
+    c.display_h = lh;
+    c.device_w = lw;      /* window/letterbox scaling is the platform's job */
+    c.device_h = lh;
+    c.no_dialogs = g->headless;
+    if (cs_platform_init(&c) != 0) return -1;   /* CWrapperData.nativeInitialize + nativeSetScreenSize */
+    Java_com_com2us_wrapper_kernel_CWrapperKernel_nativeStart();
+    Java_com_com2us_wrapper_kernel_CWrapperKernel_nativeStartClet();
+    g->started = 1;
+    return 0;
+}
+
+/* One CWrapperTimer step: the game draws from its timer callbacks. */
+static void game_update(void *user, double dt)
+{
+    (void)user; (void)dt;
+    Java_com_com2us_wrapper_kernel_CWrapperKernel_nativeProcess();
+    cs_render_requested(1);
+    if (cs_exit_requested()) plat_request_quit();
+}
+
+/* CTouchListener / CWrapperActivity.onKeyDown|Up -> CEventHandler ring. */
+static void game_input(void *user, const plat_input_event *ev)
+{
+    (void)user;
+    if (cs_textinput_handle_event(ev)) return;
+    switch (ev->type) {
+    case PIN_TOUCH_DOWN: jEventQueuePush(JEV_TOUCH_PRESS, ev->x, ev->y, ev->pointer + 1, 1); break;
+    case PIN_TOUCH_MOVE: jEventQueuePush(JEV_TOUCH_DRAG, ev->x, ev->y, ev->pointer + 1, 1); break;
+    case PIN_TOUCH_UP:   jEventQueuePush(JEV_TOUCH_RELEASE, ev->x, ev->y, ev->pointer + 1, 1); break;
+    case PIN_KEY_DOWN:
+    case PIN_KEY_UP:
+        /* Volume keys stayed with Android; BACK (4) is forwarded. */
+        if (ev->key == AKEY_VOLUME_UP || ev->key == AKEY_VOLUME_DOWN) break;
+        jEventQueuePush(ev->type == PIN_KEY_DOWN ? JEV_KEY_PRESS : JEV_KEY_RELEASE, ev->key, -1, 0xff, 0xff);
+        break;
+    default: break;
+    }
+}
+
+static void game_pause(void *user, int paused)
+{
+    (void)user;
+    if (paused) {
+        Java_com_com2us_wrapper_kernel_CWrapperKernel_nativePauseClet();
+        Java_com_com2us_wrapper_kernel_CWrapperKernel_nativePause();
+        cs_audio_pause_all(1);
+    } else {
+        cs_audio_pause_all(0);
+        Java_com_com2us_wrapper_kernel_CWrapperKernel_nativeResume();
+        Java_com_com2us_wrapper_kernel_CWrapperKernel_nativeResumeClet();
+    }
+}
+
+static void game_shutdown(void *user)
+{
+    Game *g = (Game *)user;
+    if (!g->started) return;
+    Java_com_com2us_wrapper_kernel_CWrapperKernel_nativeDestroyClet();
+    Java_com_com2us_wrapper_kernel_CWrapperKernel_nativeDestroy();
+    cs_platform_shutdown();
+}
+#endif
+
 int main(int argc, char **argv)
 {
     plat_config cfg;
+    int test_scene = 0;
+    int nargs = 1;
+
+    /* --test-scene is ours; everything else goes to plat_parse_args. */
+    for (int i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "--test-scene")) test_scene = 1;
+        else argv[nargs++] = argv[i];
+    }
+    argc = nargs;
+#ifndef INOTIA_HAVE_GAME
+    test_scene = 1;
+#endif
+
     plat_config_defaults(&cfg);
+    if (!test_scene) cfg.update_hz = 100;   /* the game's main timer is 10 ms */
     int r = plat_parse_args(&cfg, argc, argv);
     if (r != 0) return r > 0 ? 0 : 2;
 
-    static Scene scene;
     plat_app app;
     memset(&app, 0, sizeof app);
+#ifdef INOTIA_HAVE_GAME
+    if (!test_scene) {
+        static Game game;
+        game.headless = cfg.max_frames > 0;
+        app.title = "Inotia 4";
+        app.user = &game;
+        app.init = game_init;
+        app.update = game_update;
+        app.input = game_input;
+        app.pause = game_pause;
+        app.shutdown = game_shutdown;
+        return plat_run(&app, &cfg);
+    }
+#endif
+    static Scene scene;
     app.title = "Inotia 4 PC (shim test scene)";
     app.user = &scene;
     app.init = scene_init;

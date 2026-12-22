@@ -130,6 +130,8 @@ add_library(inotia_cs STATIC
   src/platform/cs/cs_ui.c
   src/platform/cs/cs_hive.c
   src/platform/cs/cs_gem.c
+  src/platform/cs/cs_event.c
+  src/platform/cs/cs_kernel.c
   src/platform/cs/stb_impl.c
   third_party/stb/stb_vorbis.c)
 set_source_files_properties(third_party/stb/stb_vorbis.c src/platform/cs/stb_impl.c PROPERTIES COMPILE_OPTIONS "$<IF:$<C_COMPILER_ID:MSVC>,/w,-w>")
@@ -149,7 +151,8 @@ file(GLOB_RECURSE INOTIA_GAME_SOURCES CONFIGURE_DEPENDS
   ${CMAKE_CURRENT_SOURCE_DIR}/src/game/*.cpp)
 
 add_executable(inotia4 src/main.c ${INOTIA_GAME_SOURCES})
-target_link_libraries(inotia4 PRIVATE inotia_platform)
+target_link_libraries(inotia4 PRIVATE inotia_cs inotia_platform)
+target_include_directories(inotia4 PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/cs)
 if(INOTIA_GAME_SOURCES)
   target_compile_definitions(inotia4 PRIVATE INOTIA_HAVE_GAME=1)
 endif()
@@ -164,6 +167,7 @@ if(MINGW)
   target_link_options(inotia4 PRIVATE -static -static-libgcc -static-libstdc++)
 endif()
 inotia_target_flags(inotia4)
+include(cmake/inotia_cs_fallback.cmake)
 
 # Ship SDL2.dll next to the exe when SDL is dynamic on Windows.
 if(WIN32 AND TARGET SDL2::SDL2 AND NOT INOTIA_SDL2_LIB STREQUAL "SDL2::SDL2-static")
@@ -196,6 +200,18 @@ if(BUILD_TESTING)
   endif()
   set_tests_properties(tables PROPERTIES SKIP_RETURN_CODE 77)
 
+  # CS platform layer: input ring, offline Hub/ActiveUser/IAP, helpers.
+  # The test file stands in for handleCletEventImpl and _isGuestUserLogined;
+  # cs_fallback.c (its own copy, so the test's definitions win) does the rest.
+  set(_cs_test_fallback ${CMAKE_CURRENT_BINARY_DIR}/test_cs_fallback.c)
+  configure_file(src/platform/cs/cs_fallback.c ${_cs_test_fallback} COPYONLY)
+  add_executable(test_cs_layer tests/test_cs_layer.c ${_cs_test_fallback})
+  target_include_directories(test_cs_layer PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/cs)
+  target_link_libraries(test_cs_layer PRIVATE inotia_cs)
+  set_source_files_properties(${_cs_test_fallback} PROPERTIES COMPILE_DEFINITIONS
+    "${INOTIA_CS_FALLBACK_DEFS};INOTIA_HAVE_handleCletEventImpl=1;INOTIA_HAVE__isGuestUserLogined=1")
+  inotia_target_flags(test_cs_layer)
+  add_test(NAME cs_layer COMMAND test_cs_layer WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 endif()
 
 # ---------------------------------------------------------------------------
