@@ -209,15 +209,11 @@ if(BUILD_TESTING)
   set_tests_properties(tables PROPERTIES SKIP_RETURN_CODE 77)
 
   # CS platform layer: input ring, offline Hub/ActiveUser/IAP, helpers.
-  # The test file stands in for handleCletEventImpl and _isGuestUserLogined;
-  # cs_fallback.c (its own copy, so the test's definitions win) does the rest.
-  set(_cs_test_fallback ${CMAKE_CURRENT_BINARY_DIR}/test_cs_fallback.c)
-  configure_file(src/platform/cs/cs_fallback.c ${_cs_test_fallback} COPYONLY)
-  add_executable(test_cs_layer tests/test_cs_layer.c ${_cs_test_fallback})
+  # --wrap sends cs_kernel.c's handleCletEventImpl calls to the test's recorder.
+  add_executable(test_cs_layer tests/test_cs_layer.c)
   target_include_directories(test_cs_layer PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/cs)
   target_link_libraries(test_cs_layer PRIVATE inotia_cs)
-  set_source_files_properties(${_cs_test_fallback} PROPERTIES COMPILE_DEFINITIONS
-    "${INOTIA_CS_FALLBACK_DEFS};INOTIA_HAVE_handleCletEventImpl=1;INOTIA_HAVE__isGuestUserLogined=1")
+  target_link_options(test_cs_layer PRIVATE -Wl,--wrap=handleCletEventImpl)
   inotia_target_flags(test_cs_layer)
   add_test(NAME cs_layer COMMAND test_cs_layer WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 

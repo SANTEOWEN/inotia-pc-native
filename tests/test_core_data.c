@@ -22,6 +22,7 @@
 #include "game/core/snasys.h"
 #include "game/core/util.h"
 #include "game/sgl/grp.h"
+#include "game/sys/memorytext.h"
 #include "platform/core_os.h"
 #include "platform/vfs.h"
 #include "test_platform.h"
@@ -264,12 +265,14 @@ int main(int argc, char **argv)
     GRP_procGetPixelFromRGB = GRP_GetPixelFromRGB_565;
     GRP_procConvertPalette = GRP_ConvertPalette_565;
 
+    MEMORYTEXT_Create_E("memorytext_e.dat"); /* file names */
     test_game_dat();
     test_eventdata();
     test_memorytext();
     test_sprite_pack();
     test_map();
 
+    MEMORYTEXT_Destroy_E();
     EXCELDATA_UnloadGameData();
     MEM_Destroy();
     if (s_nFailed != 0) {
