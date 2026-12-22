@@ -158,7 +158,7 @@ void PopupHiveLoginChoice(void *pParam)
 {
     (void)pParam;
     CloseActivity();
-    UIPopupMsg_CreateYesNo(hubConfigText("HUB_LOGIN_INFO"), 2, 0, 0, hubPopupLogin,
+    UIPopupMsg_CreateYesNo(hubConfigText("HUB_LOGIN_INFO"), UTIL_TEXT_COPY, 0, 0, hubPopupLogin,
                            hubPopupLoginCancel, 0);
 }
 
@@ -166,14 +166,14 @@ void PopupHiveLoginChoice(void *pParam)
 void PopupLogout(void *pParam)
 {
     (void)pParam;
-    UIPopupMsg_CreateOK(hubConfigText("OK_LOGOUT"), 2, 0, hubPopupExit, 0);
+    UIPopupMsg_CreateOK(hubConfigText("OK_LOGOUT"), UTIL_TEXT_COPY, 0, hubPopupExit, 0);
 }
 
 /* 0x1304a0 size 64 */
 void PopupDeleteAccountSuccess(void *pParam)
 {
     (void)pParam;
-    UIPopupMsg_CreateOK(hubConfigText("DELETE_USER_ACCOUNT_SUCCESS"), 2, 0,
+    UIPopupMsg_CreateOK(hubConfigText("DELETE_USER_ACCOUNT_SUCCESS"), UTIL_TEXT_COPY, 0,
                         hubPopupExit, 0);
 }
 
@@ -181,7 +181,7 @@ void PopupDeleteAccountSuccess(void *pParam)
 void PopupDeleteAccountFailed(void *pParam)
 {
     (void)pParam;
-    UIPopupMsg_CreateOK(hubConfigText("DELETE_USER_ACCOUNT_FAILED"), 2, 0, NULL, 0);
+    UIPopupMsg_CreateOK(hubConfigText("DELETE_USER_ACCOUNT_FAILED"), UTIL_TEXT_COPY, 0, NULL, 0);
 }
 
 /* ---- reply handlers -------------------------------------------------------- */
