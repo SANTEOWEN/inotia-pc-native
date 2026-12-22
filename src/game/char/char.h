@@ -126,6 +126,8 @@ enum {
 #define CHAR_EQUIP_BODY    3
 #define CHAR_EQUIP_WEAPON  5
 #define CHAR_EQUIP_OFFHAND 6 /* shield or second weapon */
+#define CHAR_EQUIP_RING    8
+#define CHAR_EQUIP_RING2   9
 #define CHAR_EQUIP_COUNT   10
 
 #define CHAR_SHORTCUT_COUNT 12
@@ -620,7 +622,7 @@ enum { /* CHAR_GetActionState */
 };
 int      CHAR_GetActionState(CHAR *pChar, ACT *pAct, int bCheckMana);
 int      CHAR_GetActDistance(CHAR *pChar, const ACT *pAct);
-int      CHAR_ProcessShortcut(CHAR *pChar, int nIndex);
+int      CHAR_ProcessShortcut(CHAR *pChar, int nKeyCode);
 int      CHAR_UseItemEx(CHAR *pChar, struct ITEM *pItem, int bCheck);
 void     CHAR_Process(CHAR *pChar);
 void     CHAR_ProcessAction(CHAR *pChar);
@@ -797,17 +799,17 @@ int      CHAR_UnequipItemToInven(CHAR *pChar, int nSlot);
 int      CHAR_UnequipItemToInvenSlot(CHAR *pChar, int nSlot, int nBag, int nIndex);
 int      CHAR_PickManaGem(CHAR *pChar, int nRange);
 int      CHAR_PickItemAll(CHAR *pChar, int nRange);
-void     CHAR_ActivePickupEvent(CHAR *pChar);
+struct NOTIFIER;
+void     CHAR_ActivePickupEvent(struct NOTIFIER *pNotifier);
 int      CHAR_FindReviveStateInParty(CHAR *pChar);
 CHAR    *CHAR_FindReviveTarget(CHAR *pChar, int *pnX, int *pnY);
 int      CHAR_ProcessReviveScroll(CHAR *pChar, int nItemID);
 int      CHAR_ProcessSuperPotion(CHAR *pChar);
 int      CHAR_ProcessSkillBook(CHAR *pChar, struct ITEM *pItem);
-int      CHAR_ProcessRecipe(CHAR *pChar, struct ITEM *pItem);
-struct MAPFEATURE;
-int      CHAR_MakeSpring(int nSpring);
-void     CHAR_DrinkSpring(CHAR *pChar, struct MAPFEATURE *pSpring);
-void     CHAR_OpenTreasureBox(CHAR *pChar, struct MAPFEATURE *pBox);
+int      CHAR_ProcessRecipe(int nItemID);
+int      CHAR_MakeSpring(int nLevel); /* MONDATABASE row */
+void     CHAR_DrinkSpring(CHAR *pChar, CHAR *pSpring);
+void     CHAR_OpenTreasureBox(CHAR *pChar, CHAR *pBox);
 
 #ifdef __cplusplus
 }

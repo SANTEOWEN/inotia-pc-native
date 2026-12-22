@@ -10,26 +10,6 @@
 #include "game/char/player.h"
 #include "game/todo.h"
 
-#ifndef INOTIA_HAVE_CHAR_ProcessShortcut
-/* 0x0018e17c size 788 */
-int CHAR_ProcessShortcut(CHAR *pChar, int nIndex)
-{
-    (void)pChar; (void)nIndex;
-    INOTIA_TODO("CHAR_ProcessShortcut");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_UseItemEx
-/* 0x0018e77c size 2408 */
-int CHAR_UseItemEx(CHAR *pChar, struct ITEM *pItem, int bCheck)
-{
-    (void)pChar; (void)pItem; (void)bCheck;
-    INOTIA_TODO("CHAR_UseItemEx");
-    return 0;
-}
-#endif
-
 #ifndef INOTIA_HAVE_CHAR_ProcessBuffHolySacrifice
 /* 0x0019c694 size 148 */
 void CHAR_ProcessBuffHolySacrifice(CHAR *pChar, BUFF *pBuff)
@@ -183,183 +163,6 @@ void CHAR_ProcessShadowAttack(CHAR *pChar)
 }
 #endif
 
-#ifndef INOTIA_HAVE_CHAR_EquipItem
-/* 0x001a1374 size 376 */
-int CHAR_EquipItem(CHAR *pChar, struct ITEM *pItem)
-{
-    (void)pChar; (void)pItem;
-    INOTIA_TODO("CHAR_EquipItem");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_EquipItemFromInven
-/* 0x001a1cd4 size 140 */
-int CHAR_EquipItemFromInven(CHAR *pChar, int nBag, int nIndex)
-{
-    (void)pChar; (void)nBag; (void)nIndex;
-    INOTIA_TODO("CHAR_EquipItemFromInven");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_EquipItemFromInvenToSlot
-/* 0x001a14ec size 1296 */
-int CHAR_EquipItemFromInvenToSlot(CHAR *pChar, int nBag, int nIndex, int nSlot)
-{
-    (void)pChar; (void)nBag; (void)nIndex; (void)nSlot;
-    INOTIA_TODO("CHAR_EquipItemFromInvenToSlot");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_EquipItemInInven
-/* 0x001a1d60 size 220 */
-int CHAR_EquipItemInInven(CHAR *pChar, struct ITEM *pItem)
-{
-    (void)pChar; (void)pItem;
-    INOTIA_TODO("CHAR_EquipItemInInven");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_UnequipItemToInven
-/* 0x001a1ad4 size 236 */
-int CHAR_UnequipItemToInven(CHAR *pChar, int nSlot)
-{
-    (void)pChar; (void)nSlot;
-    INOTIA_TODO("CHAR_UnequipItemToInven");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_UnequipItemToInvenSlot
-/* 0x001a1a50 size 132 */
-int CHAR_UnequipItemToInvenSlot(CHAR *pChar, int nSlot, int nBag, int nIndex)
-{
-    (void)pChar; (void)nSlot; (void)nBag; (void)nIndex;
-    INOTIA_TODO("CHAR_UnequipItemToInvenSlot");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_PickManaGem
-/* 0x001a0cb8 size 408 */
-int CHAR_PickManaGem(CHAR *pChar, int nRange)
-{
-    (void)pChar; (void)nRange;
-    INOTIA_TODO("CHAR_PickManaGem");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_PickItemAll
-/* 0x001a10a0 size 724 */
-int CHAR_PickItemAll(CHAR *pChar, int nRange)
-{
-    (void)pChar; (void)nRange;
-    INOTIA_TODO("CHAR_PickItemAll");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_ActivePickupEvent
-/* 0x001a0e50 size 592 */
-void CHAR_ActivePickupEvent(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_ActivePickupEvent");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_FindReviveStateInParty
-/* 0x001a21cc size 128 */
-int CHAR_FindReviveStateInParty(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_FindReviveStateInParty");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_FindReviveTarget
-/* 0x001a224c size 216 */
-CHAR *CHAR_FindReviveTarget(CHAR *pChar, int *pnX, int *pnY)
-{
-    (void)pChar; (void)pnX; (void)pnY;
-    INOTIA_TODO("CHAR_FindReviveTarget");
-    return NULL;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_ProcessReviveScroll
-/* 0x001a2324 size 552 */
-int CHAR_ProcessReviveScroll(CHAR *pChar, int nItemID)
-{
-    (void)pChar; (void)nItemID;
-    INOTIA_TODO("CHAR_ProcessReviveScroll");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_ProcessSuperPotion
-/* 0x001a254c size 132 */
-int CHAR_ProcessSuperPotion(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("CHAR_ProcessSuperPotion");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_ProcessSkillBook
-/* 0x001a27a4 size 652 */
-int CHAR_ProcessSkillBook(CHAR *pChar, struct ITEM *pItem)
-{
-    (void)pChar; (void)pItem;
-    INOTIA_TODO("CHAR_ProcessSkillBook");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_ProcessRecipe
-/* 0x001a2a30 size 196 */
-int CHAR_ProcessRecipe(CHAR *pChar, struct ITEM *pItem)
-{
-    (void)pChar; (void)pItem;
-    INOTIA_TODO("CHAR_ProcessRecipe");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_MakeSpring
-/* 0x001a32b4 size 112 */
-int CHAR_MakeSpring(int nSpring)
-{
-    (void)nSpring;
-    INOTIA_TODO("CHAR_MakeSpring");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_DrinkSpring
-/* 0x001a3324 size 1060 */
-void CHAR_DrinkSpring(CHAR *pChar, struct MAPFEATURE *pSpring)
-{
-    (void)pChar; (void)pSpring;
-    INOTIA_TODO("CHAR_DrinkSpring");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHAR_OpenTreasureBox
-/* 0x001a3748 size 48 */
-void CHAR_OpenTreasureBox(CHAR *pChar, struct MAPFEATURE *pBox)
-{
-    (void)pChar; (void)pBox;
-    INOTIA_TODO("CHAR_OpenTreasureBox");
-}
-#endif
-
 #ifndef INOTIA_HAVE_EVTSYSTEM_nObjectType
 int16_t EVTSYSTEM_nObjectType;
 #endif
@@ -388,6 +191,22 @@ SCROLLTEXT SCROLLTEXT_Target;
 uint8_t t_levelupsaveinfo;
 #endif
 
+#ifndef INOTIA_HAVE_tutorialpotion
+uint8_t tutorialpotion;
+#endif
+
+#ifndef INOTIA_HAVE_tutorialhpotioncheck
+uint8_t tutorialhpotioncheck;
+#endif
+
+#ifndef INOTIA_HAVE_t_hpsaveinfo
+uint8_t t_hpsaveinfo;
+#endif
+
+#ifndef INOTIA_HAVE_t_inappmarketinfo
+uint8_t t_inappmarketinfo;
+#endif
+
 #ifndef INOTIA_HAVE_SAVE_LoadCharacterEx
 /* 0x001de9ac size 176 */
 CHAR *SAVE_LoadCharacterEx(int nSaveSlot, int nMercenarySlot)
@@ -410,9 +229,9 @@ int MONSYSTEM_GetMoney(CHAR *pChar)
 
 #ifndef INOTIA_HAVE_GENSYSTEM_Reset
 /* 0x001b3738 size 220 */
-void GENSYSTEM_Reset(int nType, CHAR *pChar)
+void GENSYSTEM_Reset(int nType, void *pObject)
 {
-    (void)nType; (void)pChar;
+    (void)nType; (void)pObject;
     INOTIA_TODO("GENSYSTEM_Reset");
 }
 #endif
@@ -568,6 +387,15 @@ void TutorialDelstate(int64_t nState)
 void Tutorialaddstate(void)
 {
     INOTIA_TODO("Tutorialaddstate");
+}
+#endif
+
+#ifndef INOTIA_HAVE_Tutorialgetstate
+/* 0x0022a05c size 64 */
+int64_t Tutorialgetstate(void)
+{
+    INOTIA_TODO("Tutorialgetstate");
+    return 0;
 }
 #endif
 

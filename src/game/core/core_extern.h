@@ -15,6 +15,7 @@
  * src/game/data (lane D). */
 #include "game/char/char.h"
 #include "game/data/tables.h"
+#include "game/sys/notifier.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -128,7 +129,7 @@ void  WEATHERSYSTEM_Initialize(void);
 int   WEATHERSYSTEM_Add(int nID, int x, int y);
 void  SOUNDSYSTEM_StopAll(void);
 void  SOUNDSYSTEM_SetBGM(int nBGM, int nFade);
-void  NOTIFIER_RemoveAll(int nKind);
+
 void  QUESTSYSTEM_LoadGenInfo(void);
 void  EVTSYSTEM_CheckOnMapLoad(void);
 void  ACTTRANSSYSTEM_Initialize(void);

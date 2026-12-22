@@ -25,7 +25,7 @@ int   SAVE_IsSaveLocation(void);
 /* ---- monsters ------------------------------------------------------------------- */
 int  MONSYSTEM_GetMoney(CHAR *pChar);
 int  GENSYSTEM_Add(int nType, int nMonster, int x, int y, int nInterval);
-void GENSYSTEM_Reset(int nType, CHAR *pChar);
+void GENSYSTEM_Reset(int nType, void *pObject); /* 0: a CHAR has died, 1: an ITEM was taken */
 
 /* ---- quests and events ------------------------------------------------------------ */
 extern int16_t  EVTSYSTEM_nObjectType; /* who the event is about */
@@ -66,6 +66,11 @@ extern uint8_t t_levelupsaveinfo; /* the tutorial about new levels is done */
 extern uint8_t tutorialdraw;
 extern int64_t tutorialstate;
 void Tutorialaddstate(void);
+int64_t Tutorialgetstate(void); /* takes the next lesson off the list; 99 none */
+extern uint8_t tutorialpotion; /* the lesson about potions */
+extern uint8_t tutorialhpotioncheck;
+extern uint8_t t_hpsaveinfo; /* and it is done */
+extern uint8_t t_inappmarketinfo;
 
 /* ---- achievements ------------------------------------------------------------------- */
 void UnlockAchievement(const char *szID);

@@ -44,7 +44,7 @@ extern unsigned char UIPlayPorting_bDrawFlag;
 void UIGameMenu_SetGamePlayShortcutIndex(int nIndex);
 void UIGameMenu_RealignBackButtons(void);
 void UIGameMenu_RefreshForScreenChange(void);
-void NOTIFIER_Process(int nKind);
+#include "game/sys/notifier.h"
 
 /* ---- online ------------------------------------------------------------------------- */
 int64_t Network_GetState(void);

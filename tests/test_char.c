@@ -32,7 +32,9 @@
 #include "game/sys/color.h"
 #include "game/sys/key.h"
 #include "game/sys/math.h"
+#include "game/sys/checktime.h"
 #include "game/sys/memorytext.h"
+#include "game/sys/notifier.h"
 #include "platform/platform.h"
 #include "test_char_systems.h"
 #include "test_platform.h"
@@ -185,6 +187,7 @@ static void Tick(int nKeyDirection)
         PLAYER_WalkByKey(nKeyDirection);
     EFFECTSYSTEM_Process();
     g_nGlobalFrame++;
+    NOTIFIER_Process(1);
     CHARSYSTEM_Process();
 }
 
@@ -305,13 +308,79 @@ static void CheckFight(CHAR *p)
             CHAR_StartAction(p, p->pDefaultAttack);
         Tick(-1);
     }
-    printf("fight: %d frames, hero %d, monster %d (state %d), experience +%d\n", i, p->nLife, pMonster->nLife,
-           pMonster->nState, (int)(p->nExperience - nExperience));
+    printf("fight: %d frames, hero %d, monster %d\n", i, p->nLife, pMonster->nLife);
     CHECK(i > 1 && i < 2000);
     CHECK(pMonster->nLife <= 0 || p->nLife <= 0);
     for (i = 0; i < 60; i++) /* it falls and goes */
         Tick(-1);
     CHECK(CHARSYSTEM_FindCharacter(CHAR_TYPE_MONSTER, nID) == NULL);
+    printf("experience %+d of %d (%s)\n", (int)(p->nExperience - nExperience), CHAR_GetNextExperience(p),
+           MEMORYTEXT_GetText_E(EXPRESSBASE_GET(3)->nExpr));
+    CHECK(p->nExperience > nExperience);
+}
+
+/* Lifting items from the ground, the bag, potions, changing weapons, a skill, a spring. */
+static void CheckItems(void)
+{
+    CHAR *p = s_apHero[0];
+    CHAR *pWarrior = s_apHero[CHAR_CLASS_WARRIOR];
+    ITEM *pBlade, *pPotion;
+    int nDamage, nMana, i;
+
+    Place(p, s_nX, s_nY);
+    for (i = 0; i < ITEMSTATICBASE_nRecordCount - 1 && ITEMSTATICBASE_GET(i)->nValue != INVEN_SLOT_COUNT; i++)
+        ; /* the biggest bag */
+    INVEN_pBagSlot[0] = ITEMSYSTEM_CreateItem(ITEMSTATICBASE_GET(i)->nItemID);
+    INVEN_SaveItemData(5, 3);
+    CHECK_EQ(INVEN_GetItemCount(5), 3);
+
+    MAPITEMSYSTEM_CreateItem(5, 1, s_nX + 24, s_nY);
+    MAPITEMSYSTEM_CreateItem(9, 1, s_nX + 24, s_nY); /* a mana gem works where it lies */
+    p->nMana = 1;
+    nMana = MAPITEMSYSTEM_nCount;
+    CHECK(nMana >= 2);
+    for (i = 0; i < 6; i++)
+        Tick(DIR_RIGHT);
+    printf("items on the map %d -> %d, mana 1 -> %d\n", nMana, MAPITEMSYSTEM_nCount, p->nMana);
+    CHECK_EQ(INVEN_GetItemCount(5), 4);
+    CHECK_EQ(MAPITEMSYSTEM_nCount, nMana - 2);
+    CHECK(p->nMana > 8);
+
+    p->nLife = 100;
+    g_nGlobalCoolTimeCount = CHECKTIME_nPotionTick + 1;
+    pPotion = INVEN_FindItem(5);
+    CHECK(pPotion != NULL && CHAR_UseItemEx(p, pPotion, 0));
+    CHECK(p->nLife > 100);
+    CHECK_EQ(INVEN_GetItemCount(5), 3);
+    CHECK(!CHAR_UseItemEx(p, INVEN_FindItem(5), 0)); /* 165 ticks later */
+
+    /* a warrior's second blade */
+    PARTY_AddMember(1, pWarrior);
+    nDamage = CHAR_GetAttr(pWarrior, CHAR_ATTR_DAMAGE);
+    pBlade = CHAR_GetEquipItem(pWarrior, CHAR_EQUIP_WEAPON);
+    CHECK(CHAR_UnequipItemToInven(pWarrior, CHAR_EQUIP_WEAPON));
+    CHECK(CHAR_GetEquipItem(pWarrior, CHAR_EQUIP_WEAPON) == NULL);
+    CHECK(CHAR_GetAttr(pWarrior, CHAR_ATTR_DAMAGE) < nDamage);
+    CHECK(CHAR_EquipItemInInven(pWarrior, pBlade));
+    CHECK(CHAR_GetEquipItem(pWarrior, CHAR_EQUIP_WEAPON) == pBlade);
+    CHECK_EQ(CHAR_GetAttr(pWarrior, CHAR_ATTR_DAMAGE), nDamage);
+    CHECK(!CHAR_EquipItemInInven(pWarrior, pBlade)); /* no longer in a bag */
+
+    for (i = 0; i < 40; i++) {
+        CHAR *pSpring = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, CHAR_MakeSpring(MAPINFOBASE_GET(s_nMap)->nLevel));
+
+        CHECK(pSpring != NULL);
+        if (pSpring == NULL)
+            break;
+        Place(pSpring, s_nX + 64, s_nY);
+        CHAR_DrinkSpring(p, pSpring);
+        CHECK_EQ(pSpring->nID, 0x26);
+        CHARSYSTEM_Remove(pSpring);
+    }
+    CHAR_FOR_EACH (pChar) { /* what came out of them */
+        if (pChar->nType == CHAR_TYPE_MONSTER)
+            CHARSYSTEM_Remove(pChar);
+    }
 }
 
 static int Scene_Init(void *user)
@@ -335,6 +404,7 @@ static int Scene_Init(void *user)
     CheckPath(s_apHero[0]);
     CheckBuff(s_apHero[0]);
     CheckFight(s_apHero[0]);
+    CheckItems();
     for (int i = 0; i < CHAR_CLASS_COUNT; i++)
         Place(s_apHero[i], s_nX - 80 + i * 32, s_nY);
     CHAR_AddLife(s_apHero[0], 10000);
