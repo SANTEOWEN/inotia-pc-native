@@ -503,8 +503,8 @@ void MAP_Load(int nID, int bForce)
 
         pLink->nX = MEM_ReadUint8_S(&p);
         pLink->nY = MEM_ReadUint8_S(&p);
-        pLink->nC = MEM_ReadUint8_S(&p);
-        pLink->nD = MEM_ReadUint8_S(&p);
+        pLink->nTargetX = MEM_ReadUint8_S(&p);
+        pLink->nTargetY = MEM_ReadUint8_S(&p);
         nHigh = MEM_ReadUint8_S(&p);
         pLink->nTarget = (uint16_t)(nHigh << 8 | MEM_ReadUint8_S(&p));
         MAPSYSTEM_nLinkCount++;

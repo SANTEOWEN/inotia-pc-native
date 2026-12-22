@@ -57,7 +57,6 @@ void EVTSYSTEM_SetReady(int nEvent);
 extern uint8_t *MAPTRASHSYSTEM_pTrash; /* MAPTRASHSYSTEM_COUNT entries of 8 bytes */
 void MAPTRASHSYSTEM_Initialize(void);
 
-int  MAP_IsNoSave(int nMapID);
 void MAP_LoadDeadMercenary(void);
 
 /* ---- the rest of what GAME_Initialize resets --------------------------------------- */
@@ -84,7 +83,6 @@ void DEALSYSTEM_UnloadAll(void);
 void EVTSYSTEM_Process(void);
 void EVTSYSTEM_PressKey(int nCode);
 void EVTSYSTEMPorting_Draw(void);
-void GAMESTATE_PressKeyPlay(int nCode);
 void GENSYSTEM_Process(void);
 void GOBJSYSTEM_Process(void);
 void INSTANTMSGSYSTEM_Process(void);

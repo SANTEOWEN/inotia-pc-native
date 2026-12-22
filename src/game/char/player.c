@@ -12,6 +12,7 @@
 #include "game/sys/math.h"
 #include "game/sys/securevar.h"
 #include "game/state/clet.h"
+#include "game/state/gameplay.h"
 #include "game/sys/checktime.h"
 #include "game/ui/ui.h"
 

@@ -2,8 +2,12 @@
  * glides to another place, shaking. MAP_SetFocus is in draw/map_draw.c. */
 #include "game/core/map.h"
 
+#include <stddef.h>
+
 #include "game/char/player.h"
+#include "game/core/save.h"
 #include "game/core/util.h"
+#include "game/data/tables.h"
 #include "game/draw/map_draw.h"
 #include "game/sys/math.h"
 
@@ -11,6 +15,39 @@ uint8_t MAP_bFocusMove;
 int     MAP_nFocusMoveBX, MAP_nFocusMoveBY, MAP_nFocusMoveEX, MAP_nFocusMoveEY;
 int     MAP_nFocusMoveFrame;
 int     MAP_nFocusMoveGap;
+
+/* ---- ways to other maps ------------------------------------------------------------- */
+
+/* 0x001c5784 size 108 */
+const MAPLINK *MAP_FindMapLink(int nCX, int nCY, int nDirection)
+{
+    for (int i = 0; i < MAPSYSTEM_nLinkCount; i++) {
+        const MAPLINK *pLink = &MAPSYSTEM_pLink[i];
+
+        if (pLink->nX == nCX && pLink->nY == nCY &&
+            (MAPLINK_GetDirection(pLink) == MAPLINK_ANY_DIRECTION || MAPLINK_GetDirection(pLink) == nDirection)) {
+            return pLink;
+        }
+    }
+    return NULL;
+}
+
+/* 0x001c57f0 size 84 */
+const MAPLINK *MAP_FindMapLinkNoDir(int nCX, int nCY)
+{
+    for (int i = 0; i < MAPSYSTEM_nLinkCount; i++) {
+        if (MAPSYSTEM_pLink[i].nX == nCX && MAPSYSTEM_pLink[i].nY == nCY) {
+            return &MAPSYSTEM_pLink[i];
+        }
+    }
+    return NULL;
+}
+
+/* 0x001c14d8 size 84 */
+int MAP_IsNoSave(int nMapID)
+{
+    return (MAPINFOBASE_GET(nMapID)->nFlags & 1) || !SAVE_bSaveFlag;
+}
 
 /* ---- walking ---------------------------------------------------------------------- */
 

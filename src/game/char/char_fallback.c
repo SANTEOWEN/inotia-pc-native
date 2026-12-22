@@ -50,6 +50,10 @@ uint8_t t_hpsaveinfo;
 uint8_t t_inappmarketinfo;
 #endif
 
+#ifndef INOTIA_HAVE_t_inappmarketcheck
+uint8_t t_inappmarketcheck;
+#endif
+
 #ifndef INOTIA_HAVE_MONSYSTEM_GetMoney
 /* 0x001d027c size 160 */
 int MONSYSTEM_GetMoney(CHAR *pChar)
@@ -178,13 +182,46 @@ int INSTANTMSGSYSTEM_Add(int nType, const char *szText, int x, int y, int nParam
 }
 #endif
 
-#ifndef INOTIA_HAVE_GAMEPLAY_GoMapLinkByChar
-/* 0x0013c768 size 96 */
-int GAMEPLAY_GoMapLinkByChar(CHAR *pChar, int nCX, int nCY, int bParam4)
+#ifndef INOTIA_HAVE_NPCSYSTEM_CheckFunctionDisplay
+/* 0x001d2cb0 size 972 */
+int NPCSYSTEM_CheckFunctionDisplay(int nNPCID)
 {
-    (void)pChar; (void)nCX; (void)nCY; (void)bParam4;
-    INOTIA_TODO("GAMEPLAY_GoMapLinkByChar");
+    (void)nNPCID;
+    INOTIA_TODO("NPCSYSTEM_CheckFunctionDisplay");
     return 0;
+}
+#endif
+
+#ifndef INOTIA_HAVE_UINpc_InitNPC
+/* 0x0016a1cc size 112 */
+int UINpc_InitNPC(void)
+{
+    INOTIA_TODO("UINpc_InitNPC");
+    return 0;
+}
+#endif
+
+#ifndef INOTIA_HAVE_UINpc_ExeCurrentNpcTask
+/* 0x0016a550 size 80 */
+void UINpc_ExeCurrentNpcTask(void)
+{
+    INOTIA_TODO("UINpc_ExeCurrentNpcTask");
+}
+#endif
+
+#ifndef INOTIA_HAVE_UIPlay_NextMap
+/* 0x00170af0 size 72 */
+void UIPlay_NextMap(void)
+{
+    INOTIA_TODO("UIPlay_NextMap");
+}
+#endif
+
+#ifndef INOTIA_HAVE_UIPlay_CallInAppShopProc
+/* 0x0016ff70 size 180 */
+void UIPlay_CallInAppShopProc(void)
+{
+    INOTIA_TODO("UIPlay_CallInAppShopProc");
 }
 #endif
 

@@ -14,6 +14,7 @@
 #include "game/draw/map_draw.h"
 #include "game/menu/menu.h"
 #include "game/menu/menu_extern.h"
+#include "game/state/gameplay.h"
 #include "game/sgl/grp.h"
 #include "game/sgl/grpx.h"
 #include "game/sgl/sgl.h"

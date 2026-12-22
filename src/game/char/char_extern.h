@@ -48,12 +48,16 @@ extern uint8_t *QUESTSYSTEM_pState; /* per QUESTINFOBASE row: 0 not begun, 1 goi
 int   INSTANTMSGSYSTEM_Add(int nType, const char *szText, int x, int y, int nParam5, int nParam6,
                            int nParam7, void *pChar);
 
-int GAMEPLAY_GoMapLinkByChar(CHAR *pChar, int nCX, int nCY, int bParam4); /* 1: goes to another map */
+int  NPCSYSTEM_CheckFunctionDisplay(int nNPCID); /* 0: show the menu, 1: run its only task, more: nothing */
+int  UINpc_InitNPC(void);
+void UINpc_ExeCurrentNpcTask(void);
 
 /* ---- the screen -------------------------------------------------------------------- */
 extern int     GAMESTATE_nState;
 extern int     GAMEPLAY_nFillTrans; /* percent; 100: no veil */
 extern int     GAMEPLAY_nFillColor;
+void UIPlay_NextMap(void); /* the small map: next size */
+void UIPlay_CallInAppShopProc(void);
 extern unsigned char UIPlayPorting_bDrawFlag;
 void GAMESTATE_SetState(int nState);
 extern SCROLLTEXT SCROLLTEXT_Target; /* name of the active player's target */
@@ -72,6 +76,8 @@ extern uint8_t tutorialpotion; /* the lesson about potions */
 extern uint8_t tutorialhpotioncheck;
 extern uint8_t t_hpsaveinfo; /* and it is done */
 extern uint8_t t_inappmarketinfo;
+extern uint8_t t_inappmarketcheck;
+extern uint8_t t_dealersaveinfo;
 
 /* ---- achievements ------------------------------------------------------------------- */
 void UnlockAchievement(const char *szID);

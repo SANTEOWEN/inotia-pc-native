@@ -33,7 +33,14 @@ enum {
     KEYSET_UP = 2,
     KEYSET_DOWN = 3,
     KEYSET_OK = 4,
+    KEYSET_SHORTCUT = 5, /* and the next five */
+    KEYSET_NEXT_MEMBER = 12, /* of the party */
+    KEYSET_PREV_MEMBER = 13,
+    KEYSET_NEXT_MAP = 15, /* UIPlay_NextMap: the small map */
     KEYSET_BACK = 19,
+    KEYSET_SCROLL_SHORTCUT = 20,
+    KEYSET_SHOP = 28,
+    KEYSET_MAP_NAME = 29,
     KEYSET_MENU = 32,
     KEYSET_COUNT = 33
 };

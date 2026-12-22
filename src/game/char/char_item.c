@@ -690,7 +690,7 @@ int CHAR_ProcessShortcut(CHAR *pChar, int nKeyCode)
     int nSymbol;
 
     for (int i = 0; i < 6 && pShortcut == NULL; i++) {
-        if (KEYSET_HasCodeImpl(nKeyCode, 5 + i)) {
+        if (KEYSET_HasCodeImpl(nKeyCode, KEYSET_SHORTCUT + i)) {
             pShortcut = &PLAYER_ShortcutBar[PLAYER_nShortcutIndex + i];
         }
     }

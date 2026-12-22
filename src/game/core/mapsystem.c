@@ -28,10 +28,7 @@ uint8_t  MAPSYSTEM_nQuestLinkCount;
 uint8_t *MAPSYSTEM_pSaveNotice; /* a bit for each map */
 uint8_t  MAP_nBaseEffect;
 
-/* Where the last map was left, 0x2ff508 */
-static struct {
-    int16_t nMapID, nX, nY, nDirection;
-} MAPPREVLINK_Info;
+MAPPREVLINK MAPPREVLINK_Info;
 
 /* 0x1c4000 size 496: no map */
 void MAP_Initialize(void)
@@ -120,6 +117,35 @@ void MAPSYSTEM_InitializeSaveNotice(void)
 {
     if (MAPSYSTEM_pSaveNotice != NULL)
         memset(MAPSYSTEM_pSaveNotice, 0, (size_t)MAPSYSTEM_GetSaveNoticeSize());
+}
+
+/* 0x1c6eac size 168 */
+int MAPSYSTEM_IsSaveNotice(int nMapID)
+{
+    if (nMapID < 0 || nMapID >= MAPINFOBASE_nRecordCount)
+        return 0;
+    if (MAPINFOBASE_GET(nMapID)->nFlags & 0x20)
+        return 1;
+    return MAPSYSTEM_pSaveNotice[nMapID >> 3] >> (nMapID & 7) & 1;
+}
+
+/* 0x1c6f54 size 84 */
+void MAPSYSTEM_SetSaveNoticeOn(int nMapID)
+{
+    if (nMapID >= 0 && nMapID < MAPINFOBASE_nRecordCount)
+        MAPSYSTEM_pSaveNotice[nMapID >> 3] |= (uint8_t)(1 << (nMapID & 7));
+}
+
+/* 0x1c5614 size 368: the bodies of dead members lie on the map where they fell */
+void MAP_LoadDeadMercenary(void)
+{
+    for (int i = 0; i < PARTY_MAX; i++) {
+        const CHAR *pChar = PARTY_GetMember(i);
+
+        if (pChar != NULL && pChar->nState == CHAR_STATE_DEAD && pChar->nMercenarySlot >= 0 &&
+            MERCENARYSYSTEM_pSlotList[pChar->nMercenarySlot].nMapID == MAP_nID && !INVEN_HaveDeadMercenary())
+            MAPITEMSYSTEM_AddDeadMercenary();
+    }
 }
 
 /* Puts a character at the way in (part of the next function, name invented) */

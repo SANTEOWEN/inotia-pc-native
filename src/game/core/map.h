@@ -28,14 +28,27 @@ extern "C" {
 #define MAP_INFO_WATER     0x40 /* set for a fixed list of base tile ids (see MAP_LoadBase) */
 #define MAP_INFO_LINK      0x80 /* a MAPLINK starts in this cell */
 
-/* Map link (6 bytes, MAPSYSTEM_pLink). Roles of c/d are not known yet. */
+/* A way to another map (6 bytes, MAPSYSTEM_pLink) */
 typedef struct MAPLINK {
     uint8_t  nX;        /* cell */
     uint8_t  nY;
-    uint8_t  nC;
-    uint8_t  nD;
-    uint16_t nTarget;   /* stored big-endian in the file */
+    uint8_t  nTargetX;  /* cell on the other map */
+    uint8_t  nTargetY;
+    uint16_t nTarget;   /* bits 0-9: map, 10-12: direction there, 13-15: the direction one has to
+                         * walk in, 4 = any; stored big-endian in the file */
 } MAPLINK;
+
+/* Names invented */
+#define MAPLINK_ANY_DIRECTION 4
+#define MAPLINK_GetMapID(pLink)           ((pLink)->nTarget & 0x3ff)
+#define MAPLINK_GetTargetDirection(pLink) ((pLink)->nTarget >> 10 & 7)
+#define MAPLINK_GetDirection(pLink)       ((pLink)->nTarget >> 13)
+
+/* Where the last map was left (the type's name is invented) */
+typedef struct MAPPREVLINK {
+    int16_t nMapID, nX, nY, nDirection;
+} MAPPREVLINK;
+extern MAPPREVLINK MAPPREVLINK_Info; /* 0x2ff508 */
 
 /* A rectangle of adjacent link cells, in cells (g_rtMapLinkAreaList). */
 typedef UTILRECT MAPLINKAREA;
@@ -101,6 +114,9 @@ int  MAP_IsBlockingByPixel(int nX, int nY);            /* a 16x16 body around th
 int  MAP_GetWaitCoordDistance(int x1, int y1, int x2, int y2); /* in 8-pixel units */
 int  MAP_GetNearestWaitCoord(int n);                   /* the nearest multiple of 8 */
 void MAP_GetNearWaitCoord(int nX, int nY, int nTX, int nTY, int nDistance, int *pnX, int *pnY);
+const MAPLINK *MAP_FindMapLink(int nCX, int nCY, int nDirection); /* NULL: none */
+const MAPLINK *MAP_FindMapLinkNoDir(int nCX, int nCY);
+int  MAP_IsNoSave(int nMapID);
 void MAP_SetEventAreaOn(int nBX, int nBY, int nEX, int nEY); /* cells */
 void MAP_SetFocusMove(int nX, int nY, int nGap);
 void MAP_MoveFocus(void);
@@ -120,6 +136,8 @@ void         MAPSYSTEM_Create(void);
 void         MAPSYSTEM_Destroy(void);
 int          MAPSYSTEM_GetSaveNoticeSize(void);
 void         MAPSYSTEM_InitializeSaveNotice(void);
+int          MAPSYSTEM_IsSaveNotice(int nMapID); /* 1: need not be announced (again) */
+void         MAPSYSTEM_SetSaveNoticeOn(int nMapID);
 void         MAPSYSTEM_ChangeMap(int nMapID, int nX, int nY, int nDirection); /* cells */
 
 #ifdef __cplusplus
