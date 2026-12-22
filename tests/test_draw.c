@@ -30,6 +30,8 @@
 #include "game/sgl/sgl.h"
 #include "platform/core_os.h"
 #include "platform/platform.h"
+#include "game/sys/color.h"
+#include "game/sys/memorytext.h"
 #include "platform/vfs.h"
 #include "test_platform.h"
 
@@ -227,7 +229,9 @@ static int Scene_Init(void *user)
     MEM_Create();
     SGL_grpInitialize(NULL, NULL, NULL);
     CHECK(GRP_Initialize());
+    COLOR_Initialize();
     CHECK(EXCELDATA_Create());
+    MEMORYTEXT_Create_E("memorytext_e.dat"); /* file names */
     CHECK(FILEPACK_Create());
     for (i = 0; i < FILEPACK_nCount; i++)
         CHECK(FILEPACK_Install(i));

@@ -543,15 +543,6 @@ int HubSave_MigrateLegacySlot(int nSlot) { (void)nSlot; return 0; }
 #ifndef INOTIA_HAVE_MAP_IsNoSave
 int MAP_IsNoSave(int nMapID) { (void)nMapID; return 0; }
 #endif
-#ifndef INOTIA_HAVE_UIPopupMsg_CreateOKFromTextData
-void UIPopupMsg_CreateOKFromTextData(int nText, int nParam, void *pCallback, int nFlags)
-{
-    (void)nText; (void)nParam; (void)pCallback; (void)nFlags;
-}
-#endif
-#ifndef INOTIA_HAVE_UIPopupMsg_i32EventWaitFrame
-int UIPopupMsg_i32EventWaitFrame;
-#endif
 #ifndef INOTIA_HAVE_KEY_ResetActive
 void KEY_ResetActive(void) {}
 #endif

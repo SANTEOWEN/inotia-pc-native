@@ -224,8 +224,8 @@ void STATE_EnterMainMenu(void)
     GRP_Clear(0, 0, 0);
 
     mainMenuButtonGraph.pCurrent = &gameStartButtonNode;
-    mainMenuButtonGraph.fpOnEnter = STATE_OnEnterSelectButtonNodeChangeMainMenu;
-    mainMenuButtonGraph.fpOnExit = STATE_OnExitSelectButtonNodeChangeMainMenu;
+    mainMenuButtonGraph.fpOnSelect = STATE_OnEnterSelectButtonNodeChangeMainMenu;
+    mainMenuButtonGraph.fpOnDeselect = STATE_OnExitSelectButtonNodeChangeMainMenu;
     gameStartButtonNode.pLeft = &settingButtonNode;
     gameStartButtonNode.pRight = &moreGameButtonNode;
     settingButtonNode.pLeft = &moreGameButtonNode;
@@ -340,7 +340,7 @@ void STATE_TouchMainMenu(void)
 void STATE_ShowModuleMainMenu(void)
 {
     if (KEY_usingInputCategory == 0)
-        mainMenuButtonGraph.fpOnEnter(mainMenuButtonGraph.pCurrent);
+        mainMenuButtonGraph.fpOnSelect(mainMenuButtonGraph.pCurrent);
 }
 
 /* 0x20c320 size 4: empty */

@@ -48,7 +48,9 @@ Read this first. It overrides the skills in `.claude/skills/`.
 
 - All of `src/game` builds into the static library `inotia_game`; tests link that, not hand-picked sources.
 - A symbol nobody has decompiled yet gets a stand-in in a `*_fallback.c` file inside `#ifndef INOTIA_HAVE_<name>`.
-  CMake compiles it out once a real definition exists. No weak symbols: they do not link on Windows.
+  CMake compiles it out once a real definition exists, or when an earlier fallback file already has it
+  (`cmake/inotia_fallback.cmake`; new `*_fallback.c` files are picked up by name). No weak symbols: they do not
+  link on Windows.
 - A definition must start in column 0 with its name on the first line, or the scanner misses it.
 - Include the owning module's header instead of redeclaring a prototype. Two lanes guessed different types for
   the same function six times in the first round.

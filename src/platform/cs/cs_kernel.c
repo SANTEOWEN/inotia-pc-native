@@ -119,8 +119,8 @@ void destroyClet(void)
  * input, key events (2, 3) to key input. */
 void handleCletEvent(int type, intptr_t p1, intptr_t p2)
 {
-    if ((unsigned)(type - 0x17) < 4) KEY_usingInputCategory = 1;
-    else if ((unsigned)(type - 2) < 2) KEY_usingInputCategory = 0;
+    if ((unsigned)type - 0x17u < 4) KEY_usingInputCategory = 1;
+    else if ((unsigned)type - 2u < 2) KEY_usingInputCategory = 0;
     handleCletEventImpl(type, p1, p2);
 }
 

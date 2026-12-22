@@ -94,7 +94,7 @@ int      SAVE_CheckFile(void);
 void     SAVE_FileDelete(void);
 void     SAVE_DeleteSlotFile(unsigned nSlot);
 int      SAVE_IsOK(void);
-void     SAVE_ProcessSave(void *pCallback);
+void     SAVE_ProcessSave(void (*fpCallback)(intptr_t));
 int      SAVE_IsSaveLocation(void);
 SAVESLOT *SAVE_GetSaveSlot(unsigned nSlot);
 int      SAVE_GetLastRestoreError(void);
