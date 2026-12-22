@@ -66,6 +66,8 @@ CHAR *EVTSYSTEM_FindCharacter(int nType, int nID);
 int   EVTSYSTEM_DoCheckAllEvent(int nWhen);
 int   QUESTSYSTEM_IsReadyToBegin(int nQuestID);
 void  QUESTSYSTEM_OnEvent(int nEvent, int nID, int nCount); /* 0 item, 1 monster killed */
+int   EVTSYSTEM_GetTalkEvent(int nNPCID); /* -1 none */
+int   QUESTSYSTEM_GetUseItemCompleteIndex(int nIndex, int nNPCID); /* -1 none */
 void  NPCBOX_Initialize(void);
 
 /* ---- projectiles -------------------------------------------------------------------- */
@@ -83,6 +85,12 @@ void SCROLLTEXT_SetTarget(CHAR *pTarget);
 extern uint8_t MAP_bFocusMove;
 int  MAP_IsBlockingByPixel(int nX, int nY);
 void MAP_SetFocusMove(int nX, int nY, int nFrame);
+
+/* ---- tutorial ------------------------------------------------------------------------ */
+extern uint8_t t_levelupsaveinfo; /* the tutorial about new levels is done */
+extern uint8_t tutorialdraw;
+extern int64_t tutorialstate;
+void Tutorialaddstate(void);
 
 /* ---- achievements ------------------------------------------------------------------- */
 void UnlockAchievement(const char *szID);

@@ -176,7 +176,7 @@ void MERCENARYSYSTEM_Release(int nSlot)
     if (pChar != NULL) {
         MERCENARYGROUPSKILLSYSTEM_Remove();
         pChar->nMercenarySlot = -1;
-        pChar->nDisplayFlags = (uint8_t)UTIL_SetBitValue(pChar->nDisplayFlags, 4, 2, -1);
+        pChar->nDisplayFlags = (uint8_t)UTIL_SetBitValue(pChar->nDisplayFlags, 2, 4, -1);
         CHAR_SetSituation(pChar, CHAR_STATE_FADE_OUT);
     }
     GAMESTATE_SetState(0);

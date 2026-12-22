@@ -98,6 +98,7 @@ enum {
     CHAR_ATTR_HIT                  = 0x0f, /* 4 per DEX or MEN */
     CHAR_ATTR_SIGHT                = 0x10, /* map cells */
     CHAR_ATTR_DEFENSE              = 0x11,
+    CHAR_ATTR_DEFENSE_RATE         = 0x12, /* added to 1000 */
     CHAR_ATTR_WEAPON_BLOCK_RATE    = 0x13,
     CHAR_ATTR_SHIELD_BLOCK_RATE    = 0x14,
     CHAR_ATTR_ATTACK_SPEED         = 0x15, /* 1000 = normal */
@@ -106,6 +107,7 @@ enum {
     CHAR_ATTR_MAX_HP               = 0x1e,
     CHAR_ATTR_MAX_MP               = 0x1f,
     CHAR_ATTR_HP_ABSORB            = 0x21,
+    CHAR_ATTR_LEFT_DAMAGE_RATE     = 0x34, /* second weapon: Assassin and Warrior */
     CHAR_ATTR_ACT_RANGE            = 0x4b, /* added to ACTDATABASE nRange */
     CHAR_ATTR_AGGRO_REDUCTION      = 0x54,
     CHAR_ATTR_MOVE_SPEED           = 0x5b, /* pixels per frame */
@@ -117,6 +119,7 @@ enum {
 };
 
 /* CHAR.pEquip slots */
+#define CHAR_EQUIP_BODY    3
 #define CHAR_EQUIP_WEAPON  5
 #define CHAR_EQUIP_OFFHAND 6 /* shield or second weapon */
 #define CHAR_EQUIP_COUNT   10
@@ -143,8 +146,9 @@ enum {
 /* CHAR.nFlags */
 #define CHAR_FLAG_COMBAT 0x04
 /* CHAR.nDisplayFlags */
-#define CHAR_DISPLAYFLAG_HELMET 0x02 /* CHAR_SetShowHelmet; bits 2..4: MERCENARY/CHAR info, 3 bits, 7 at start */
+#define CHAR_DISPLAYFLAG_HELMET 0x02 /* CHAR_SetShowHelmet; bits 4..7: quality of a mercenary, 15 none */
 /* CHAR.nTownFlags */
+#define CHAR_TOWNFLAG_HARD 0x08 /* monster of a hard map */
 #define CHAR_TOWNFLAG_TOWN 0x02 /* town map: the unarmed stand and walk (ACT 1 and 3) */
 
 /* A learned action or skill. Nodes of ACTPOOL, listed in CHAR.pActList. */
@@ -426,7 +430,7 @@ int      CHAR_SetActMaxLevel(CHAR *pChar, int nActID, int nLevel);
 void     CHAR_InitAIRepeatCount(CHAR *pChar);
 void     CHAR_AddAIRepeatCount(CHAR *pChar, int nIndex);
 int      CHAR_GetAIRepeatCount(const CHAR *pChar, int nIndex);
-void     CHAR_SetLifeValueForTest(CHAR *pChar, int nLife, int nMaxLife);
+void     CHAR_SetLifeValueForTest(CHAR *pChar, int nType, int nLife);
 int      CHAR_IsMercenary(const CHAR *pChar);
 int      CHAR_GetPartyIndex(const CHAR *pChar); /* -1: not in the party */
 int      CHAR_IsInPartyGroup(CHAR *pChar);      /* in the party or summoned by a member */
@@ -437,7 +441,7 @@ int      CHAR_IsSiegeGateKeeper(const CHAR *pChar);
 int      CHAR_GetInfoState(CHAR *pChar);
 void     CHAR_SetInfoState(CHAR *pChar, int nInfoState);
 void     CHAR_UpdateInfoState(CHAR *pChar);
-int      CHAR_GetInfoStateFromQuest(CHAR *pChar);
+int      CHAR_GetInfoStateFromQuest(CHAR *pChar, int nQuestID);
 void     CHAR_SetOnWater(CHAR *pChar, int bOnWater);
 void     CHAR_SetWaitCoord(CHAR *pChar, int nDirection);
 
@@ -464,7 +468,7 @@ void     CHAR_CalculateStatusFromBuff(CHAR *pChar, int nStat);
 void     CHAR_CalculateStatusFromBuffDetail(CHAR *pChar, int nStat, BUFF *pBuff);
 
 int      CHAR_GetAttr(CHAR *pChar, int nAttr);
-int      CHAR_GetAttrEx(CHAR *pChar, CHAR *pTarget, int nAttr);
+int      CHAR_GetAttrEx(CHAR *pChar, int nAttr, int nKind);
 int      CHAR_IsAttrUpdated(const CHAR *pChar, int nAttr);
 void     CHAR_SetAttrUpdated(CHAR *pChar, int nAttr);
 void     CHAR_ResetAttrUpdated(CHAR *pChar, int nAttr);
@@ -488,7 +492,7 @@ int      CHAR_GetAttrFromNetworkMine(CHAR *pChar, int nAttr, int nValue);
 int      CHAR_GetAttrFromDifficultyMap(CHAR *pChar, int nAttr, int nValue);
 int      CHAR_GetAttrFromGateKeeper(CHAR *pChar, int nAttr, int nValue);
 int      CHAR_CheckCondition(CHAR *pChar, int nCondition); /* CONDITIONBASE row */
-int      CHAR_GetSight(CHAR *pChar); /* pixels */
+int      CHAR_GetSight(CHAR *pChar); /* map cells */
 int      CHAR_GetNormalDamage(CHAR *pChar);
 int      CHAR_GetNormalMagicDamage(CHAR *pChar);
 int      CHAR_GetBestNormalDamage(CHAR *pChar);
@@ -502,7 +506,7 @@ void     CHAR_SetEvasionLimit(int *pnRate);
 
 void     CHAR_InitializeFromLevel(CHAR *pChar, int nLevel);
 void     CHAR_InitializeFromSkill(CHAR *pChar, int nActID);
-void     CHAR_InitializeFromEquip(CHAR *pChar, struct ITEM *pItem, int bEquip);
+void     CHAR_InitializeFromEquip(CHAR *pChar, struct ITEM *pItem, int nSlot);
 void     CHAR_InitializeFromBuff(CHAR *pChar, BUFF *pBuff, int bOn);
 void     CHAR_InitializeStatus(CHAR *pChar);
 void     CHAR_InitializeSkill(CHAR *pChar);
@@ -527,7 +531,7 @@ int      CHAR_IsDoubleAttackOn(CHAR *pChar);
 int      CHAR_HaveWeaponInHands(CHAR *pChar);
 int      CHAR_GetNeededLevelForSkill(CHAR *pChar, int nActID, int nActLevel);
 int64_t  CHAR_GetActionCoolTime(CHAR *pChar, ACT *pAct);
-void     CHAR_SetActionCoolTimeAll(CHAR *pChar, int nRate);
+void     CHAR_SetActionCoolTimeAll(CHAR *pChar, int nSecond);
 void     CHAR_InitCoolTime(CHAR *pChar);
 
 /* ---- looks --------------------------------------------------------------- */
@@ -553,7 +557,7 @@ void     CHAR_Draw(CHAR *pChar, int x, int y);
 void     CHAR_DrawEx(CHAR *pChar, int x, int y, int nDirection, int nAnimation, int nFrame);
 void     CHAR_DrawDefault(CHAR *pChar, int x, int y);
 void     CHAR_DrawStand(CHAR *pChar, int x, int y);
-void     CHAR_DrawFace(CHAR *pChar, int x, int y, int bFlip);
+void     CHAR_DrawFace(CHAR *pChar, int x, int y, int bStill);
 void     CHAR_DrawRevive(CHAR *pChar, int x, int y, int nFrame);
 void     CHAR_DrawDying(CHAR *pChar, int x, int y, int nFrame);
 void     CHAR_SetColorRate(int nColorRate, int nFrame);

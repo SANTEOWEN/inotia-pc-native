@@ -34,7 +34,9 @@ enum {
 
 /* ACTUNITBASE nType */
 enum {
-    ACTUNIT_BUFF = 2 /* gives the target the buff nBuffID */
+    ACTUNIT_BUFF = 2, /* gives the target the buff nBuffID */
+    ACTUNIT_ATTR = 4, /* passive: changes the attribute nBuffID */
+    ACTUNIT_STAT = 14 /* passive: changes the stat nBuffID */
 };
 
 #define ACTPOOL_COUNT  512

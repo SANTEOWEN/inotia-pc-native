@@ -50,7 +50,7 @@ int   CHARSYSTEM_GetDefaultAttributeValue(int nType, int nAttr);
 void  CHARSYSTEM_ResetAttributeAsParty(void);
 void  CHARSYSTEM_RemoveAsSave(void);
 void  CHARSYSTEM_ResetInfoState(void);
-int   CHARSYSTEM_GetInfoStateFromQuest(int nType, int nID);
+int   CHARSYSTEM_GetInfoStateFromQuest(int nNPCID, int nQuestID);
 int   CHARSYSTEM_FindPortrait(int nType, int nID); /* PORTRAITBASE row, -1 none */
 int   CHARSYSTEM_IsCombatWin(void);
 int   CHARSYSTEM_GetSkillList(void);

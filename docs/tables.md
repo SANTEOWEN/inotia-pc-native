@@ -504,9 +504,10 @@ Action unit. 267 records × 21 bytes.
 |---:|---|---|---|---|
 | 0 | s8 | `nType` | high | unit type; 2 = applies a buff (ACTSYSTEM_FindBuffID) |
 | 1 | u8 | `unk_1` | low | 0..2 |
-| 2 | s16 | `unk_2` | low | small value |
-| 4 | s16 | `nBuffID` | high | BUFFDATABASE id when nType == 2 (ACTSYSTEM_FindBuffID) |
-| 6 | u8 | `unk_6` | low | 0, 2, 6 |
+| 2 | u8 | `unk_2` | low | small value |
+| 3 | u8 | `nCondition` | high | CONDITIONBASE id (CHAR_UpdateAttrFromActID) |
+| 4 | s16 | `nBuffID` | high | BUFFDATABASE id when nType == 2 (ACTSYSTEM_FindBuffID); attribute when 4, stat when 14 |
+| 6 | s8 | `nCalcOp` | high | UTIL_Calculate operator (CHAR_UpdateAttrFromActID) |
 | 7 | u16 | `nExpr1` | low | memorytext_e formula id (pattern only) |
 | 9 | u16 | `nExpr2` | low | memorytext_e formula id (pattern only) |
 | 11 | u8[5] | `unk_11` | unknown | mostly 0 |

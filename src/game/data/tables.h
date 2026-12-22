@@ -250,7 +250,7 @@ typedef struct ITEMDATABASE_Record {
 /* table 14: item class, 31 bytes (36 records in v1.4.2) */
 typedef struct ITEMCLASSBASE_Record {
     uint16_t nNameText;                  /* +0 class name */
-    uint8_t nFlags;                      /* +2 bit0: has durability/enchant; bit1: weapon */
+    uint8_t nFlags;                      /* +2 bit0: has durability/enchant; bit1: weapon; bit2: armour; bit6: shield */
     uint8_t nStoreCategory;              /* +3 store tab filter */
     uint8_t nEquipSlot;                  /* +4 equipment slot */
     uint8_t nClassMask;                  /* +5 bit per character class allowed to equip */
@@ -415,9 +415,10 @@ typedef struct ACTDATABASE_Record {
 typedef struct ACTUNITBASE_Record {
     int8_t nType;                        /* +0 unit type; 2 = applies a buff */
     uint8_t unk_1;                       /* +1 0..2 */
-    int16_t unk_2;                       /* +2 small value */
-    int16_t nBuffID;                     /* +4 BUFFDATABASE id when nType == 2 */
-    uint8_t unk_6;                       /* +6 0, 2, 6 */
+    uint8_t unk_2;                       /* +2 small value */
+    uint8_t nCondition;                  /* +3 CONDITIONBASE id */
+    int16_t nBuffID;                     /* +4 BUFFDATABASE id when nType == 2, attribute when 4, stat when 14 */
+    int8_t nCalcOp;                      /* +6 UTIL_Calculate operator */
     uint16_t nExpr1;                     /* +7 memorytext_e formula id */
     uint16_t nExpr2;                     /* +9 memorytext_e formula id */
     uint8_t unk_11[5];                   /* +11 mostly 0 */
