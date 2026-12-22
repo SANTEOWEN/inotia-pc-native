@@ -8,6 +8,7 @@
 #include <stdint.h>
 
 #include "game/core/spr.h"
+#include "game/core/util.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -34,13 +35,8 @@ typedef struct MAPLINK {
     uint16_t nTarget;   /* stored big-endian in the file */
 } MAPLINK;
 
-/* A rectangle of adjacent link cells (g_rtMapLinkAreaList, 16 bytes). */
-typedef struct MAPLINKAREA {
-    int nX;
-    int nY;
-    int nW;
-    int nH;
-} MAPLINKAREA;
+/* A rectangle of adjacent link cells, in cells (g_rtMapLinkAreaList). */
+typedef UTILRECT MAPLINKAREA;
 
 extern int      MAP_nID;
 extern int      MAP_nW;

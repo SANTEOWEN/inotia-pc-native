@@ -80,6 +80,9 @@ void SNASYS_DrawAnimationAsPaletteID(int nPack, int nAnimation, int nFrame, int 
                                      int nFlags, int nPaletteID);
 
 intptr_t CS_knlPrintk(const char *fmt, ...);
+int64_t  CS_knlCurrentTime2(void);
+/* MD5 of n bytes into a 16-byte digest (jGenerateHash on Android). */
+void     CC_MD5(const void *pData, uint32_t nSize, uint8_t aDigest[16]);
 intptr_t CS_knlGetSystemProperty(const char *name, char *out, size_t out_size);
 
 /* ---- GRP drawing (renderer, lane B) ------------------------------------- */
@@ -97,6 +100,19 @@ int         MATH_GetRandom(int nMin, int nMax);
 int         MATH_GetDistance(int x1, int y1, int x2, int y2);
 int         MATH_Abs(int n);
 const char *MEMORYTEXT_GetText_E(int nTextID);
+
+/* ---- systems SAVE uses ----------------------------------------------------- */
+extern uint8_t GAMEINFO_nActiveSlot;
+extern int64_t GAMEINFO_nConnectCount;
+extern int64_t GAMEINFO_nCreateTime;
+int   HubSave_BackupFile(const char *szName);
+int   HubSave_MigrateLegacySlot(int nSlot);
+int   MAP_IsNoSave(int nMapID);
+void  UIPopupMsg_CreateOKFromTextData(int nText, int nParam, void *pCallback, int nFlags);
+extern int UIPopupMsg_i32EventWaitFrame;
+void  KEY_ResetActive(void);
+void  KEY_SetActive(void);
+void  Tutorialchecksave(void);
 
 /* ---- systems MAP_Load drives (gameplay modules) --------------------------
  * CHAR: only the position fields map loading writes are known here. */

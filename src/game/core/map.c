@@ -345,21 +345,8 @@ void MAP_MakeMapLinkArea(void)
 
         pArea = &g_rtMapLinkAreaList[g_nMapLinkAreaCount];
         *pArea = aGroup[0];
-        for (k = 1; k < nGroup; k++) {
-            int nX0 = pArea->nX < aGroup[k].nX ? pArea->nX : aGroup[k].nX;
-            int nY0 = pArea->nY < aGroup[k].nY ? pArea->nY : aGroup[k].nY;
-            int nX1 = pArea->nX + pArea->nW;
-            int nY1 = pArea->nY + pArea->nH;
-
-            if (aGroup[k].nX + aGroup[k].nW > nX1)
-                nX1 = aGroup[k].nX + aGroup[k].nW;
-            if (aGroup[k].nY + aGroup[k].nH > nY1)
-                nY1 = aGroup[k].nY + aGroup[k].nH;
-            pArea->nX = nX0;
-            pArea->nY = nY0;
-            pArea->nW = nX1 - nX0;
-            pArea->nH = nY1 - nY0;
-        }
+        for (k = 1; k < nGroup; k++)
+            UTIL_AddRect(pArea, &aGroup[k]);
         g_nMapLinkAreaCount++;
     }
 }

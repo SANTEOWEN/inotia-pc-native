@@ -188,9 +188,10 @@ intptr_t CS_fsIsExist(const char *name, intptr_t access)
 {
     char szPath[FALLBACK_PATH_MAX];
     CoreOsStat st;
+    /* like lane A: 0 = exists, negative = error */
     if (access != 1 || CS_fsResolvePath(name, szPath, sizeof szPath) != 0)
-        return 0;
-    return core_os_stat(szPath, &st) == 0 ? 1 : 0;
+        return -1;
+    return core_os_stat(szPath, &st) == 0 ? 0 : -1;
 }
 #endif
 #ifndef INOTIA_HAVE_CS_fsRename
@@ -556,4 +557,52 @@ uint8_t QUESTSYSTEM_nCount;
 #ifndef INOTIA_HAVE_QUESTSYSTEM_pState
 static uint8_t s_aFallbackQuestState[0x400];
 uint8_t *QUESTSYSTEM_pState = s_aFallbackQuestState;
+#endif
+
+/* ---- systems SAVE uses ---------------------------------------------------- */
+#ifndef INOTIA_HAVE_CS_knlCurrentTime2
+int64_t CS_knlCurrentTime2(void) { return CS_knlCurrentTime(); }
+#endif
+#ifndef INOTIA_HAVE_CC_MD5
+#include "md5.h"
+void CC_MD5(const void *pData, uint32_t nSize, uint8_t aDigest[16])
+{
+    memcpy(aDigest, md5(pData, (int)nSize), 16);
+}
+#endif
+#ifndef INOTIA_HAVE_GAMEINFO_nActiveSlot
+uint8_t GAMEINFO_nActiveSlot;
+#endif
+#ifndef INOTIA_HAVE_GAMEINFO_nConnectCount
+int64_t GAMEINFO_nConnectCount;
+#endif
+#ifndef INOTIA_HAVE_GAMEINFO_nCreateTime
+int64_t GAMEINFO_nCreateTime;
+#endif
+#ifndef INOTIA_HAVE_HubSave_BackupFile
+int HubSave_BackupFile(const char *szName) { (void)szName; return 0; }
+#endif
+#ifndef INOTIA_HAVE_HubSave_MigrateLegacySlot
+int HubSave_MigrateLegacySlot(int nSlot) { (void)nSlot; return 0; }
+#endif
+#ifndef INOTIA_HAVE_MAP_IsNoSave
+int MAP_IsNoSave(int nMapID) { (void)nMapID; return 0; }
+#endif
+#ifndef INOTIA_HAVE_UIPopupMsg_CreateOKFromTextData
+void UIPopupMsg_CreateOKFromTextData(int nText, int nParam, void *pCallback, int nFlags)
+{
+    (void)nText; (void)nParam; (void)pCallback; (void)nFlags;
+}
+#endif
+#ifndef INOTIA_HAVE_UIPopupMsg_i32EventWaitFrame
+int UIPopupMsg_i32EventWaitFrame;
+#endif
+#ifndef INOTIA_HAVE_KEY_ResetActive
+void KEY_ResetActive(void) {}
+#endif
+#ifndef INOTIA_HAVE_KEY_SetActive
+void KEY_SetActive(void) {}
+#endif
+#ifndef INOTIA_HAVE_Tutorialchecksave
+void Tutorialchecksave(void) {}
 #endif

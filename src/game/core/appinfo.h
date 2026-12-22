@@ -1,0 +1,78 @@
+/* appinfo.h - APPINFO_*: per-install settings (appinfo.dat, envinfo.dat)
+ * and item unique ids. Source: /tmp/work/decomp_raw/src/APPINFO.c. */
+#ifndef INOTIA_GAME_CORE_APPINFO_H
+#define INOTIA_GAME_CORE_APPINFO_H
+
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define APPINFO_KEY_SIZE 64
+
+/* envinfo.dat, stored as is (70 bytes). */
+typedef struct APPENV {
+    uint8_t nVolume;
+    uint8_t bVibration;
+    uint8_t nSound;
+    uint8_t bAutoSave;
+    uint8_t nGraphic;  /* APPENV_GRAPHIC_* bits */
+    uint8_t nLang;     /* 100 = not chosen yet */
+    char    szKey[APPINFO_KEY_SIZE]; /* install key: MD5 hex, see APPINFO_SetKey */
+} APPENV;
+
+#define APPENV_SIZE 70
+#define APPENV_GRAPHIC_CRITICAL_EFFECT 0x01
+#define APPENV_GRAPHIC_WEATHER         0x02
+#define APPENV_GRAPHIC_SHADOW          0x04
+#define APPENV_LANG_UNSET              100
+
+extern uint8_t  APPINFO_nEtcInfo;
+extern uint8_t  APPINFO_nEtcInfo2;
+extern uint8_t  APPINFO_nExecuteType;
+extern uint16_t APPINFO_nTimer;
+extern uint16_t ITEMUID_nIndex;
+extern uint64_t ITEMUID_nTime;
+extern uint64_t ITEMUID_nUserCode;
+extern APPENV   g_sEnv;
+
+int      APPINFO_Initialize(void);
+void     APPINFO_SetTimer(uint16_t nTimer);
+int      APPINFO_Load(void);
+int      APPINFO_Save(void);
+void     APPINFO_InitWipeout(void);
+void     APPINFO_SetItemUserCode(void);
+uint64_t APPINFO_GetItemUID(void);
+uint64_t APPINFO_AllocateItemUID(void);
+APPENV  *APPINFO_GetEnv(void);
+void     APPINFO_SetDefaultEnv(void);
+int      APPINFO_SetAutoSave(int bOn);
+int      APPINFO_SetShadow(int bOn);
+int      APPINFO_SetWeather(int bOn);
+int      APPINFO_SetCriticalEffect(int bOn);
+int      APPINFO_SaveEnv(void);
+int      APPINFO_LoadEnv(void);
+int      APPINFO_GetLang(void);
+int      APPINFO_SetLang(int nLang);
+int      APPINFO_GetVolume(void);
+int      APPINFO_SetVolume(int nVolume);
+int      APPINFO_GetAutoSave(void);
+int      APPINFO_GetSound(void);
+int      APPINFO_SetSound(int nSound);
+int      APPINFO_GetVibration(void);
+int      APPINFO_SetVibration(int bOn);
+int      APPINFO_GetGraphicValue(int nMask);
+int      APPINFO_SetGraphicValue(int nMask, int bOn);
+int      APPINFO_GetShadow(void);
+int      APPINFO_GetWeather(void);
+int      APPINFO_GetCriticalEffect(void);
+char    *APPINFO_GetKey(void);
+char    *APPINFO_EnsureKey(void);
+char    *APPINFO_SetKey(void);
+int      APPINFO_MD5(const char *szText, char *szHex, int nHexSize);
+
+#ifdef __cplusplus
+}
+#endif
+#endif
