@@ -249,12 +249,12 @@ static uint64_t map_GetOrder(int y, int nRank)
     return (uint64_t)((int64_t)y * 256 | nRank);
 }
 
-static void map_DrawChar(CHAR_VIEW *pChar)
+static void map_DrawChar(CHAR *pChar)
 {
     int x = MAP_SCREEN_X(pChar->nX);
     int y = MAP_SCREEN_Y(pChar->nY);
 
-    if (pChar->unk_2e1 != 0)
+    if (pChar->bOnWater != 0)
         y += 3;
     switch (pChar->nState) {
     case 1:
@@ -284,7 +284,7 @@ static void map_DrawChar(CHAR_VIEW *pChar)
 
 /* Where the tutorial's arrow points: the dealer on map 20 and the barricade on
  * map 31, as long as their tutorials are not done. */
-static void map_FindTutorialTarget(const CHAR_VIEW *pChar)
+static void map_FindTutorialTarget(const CHAR *pChar)
 {
     if (!t_dealersaveinfo && pChar->nID == 2 && pChar->nType == 2 && MAP_nID == 20) {
         tutorial_tempX = pChar->nX;
@@ -331,7 +331,7 @@ void MAP_DrawLayer(void)
         t_barricadecheck = 0;
     /* PORT: the original does not test the pool pointer */
     for (i = 0; CHARSYSTEM_pPool != NULL && i < CHARSYSTEM_POOL_SIZE; i++) {
-        CHAR_VIEW *pChar = (CHAR_VIEW *)CHARSYSTEM_pPool + i;
+        CHAR *pChar = (CHAR *)CHARSYSTEM_pPool + i;
 
         if (pChar->nState == 0)
             continue;
@@ -340,7 +340,7 @@ void MAP_DrawLayer(void)
             !map_AddObjView(OBJVIEW_CHAR, pChar,
                             pChar->nState == 3 ? 0 : map_GetOrder(pChar->nY, 2)))
             continue;
-        if (CHAR_IsDrawShadow(pChar) && pChar->nState == 1 && pChar->unk_2e1 == 0)
+        if (CHAR_IsDrawShadow(pChar) && pChar->nState == 1 && pChar->bOnWater == 0)
             SPR_Draw(SNASYS_GetSprite(CHAR_SHADOW_PACK, CHAR_SHADOW_SPRITE),
                      MAP_SCREEN_X(pChar->nX), MAP_SCREEN_Y(pChar->nY));
     }
@@ -381,7 +381,7 @@ void MAP_DrawLayer(void)
             map_DrawFeature((const MAPFEATURE *)pView->pObj);
             break;
         case OBJVIEW_CHAR:
-            map_DrawChar((CHAR_VIEW *)pView->pObj);
+            map_DrawChar((CHAR *)pView->pObj);
             break;
         default:
             break;

@@ -57,9 +57,6 @@ void GAMELOADER_FlushProgress(const char *szText, int nProgress, int nMax)
 #ifndef INOTIA_HAVE_GOBJPOOL_pListUsed
 void *GOBJPOOL_pListUsed;
 #endif
-#ifndef INOTIA_HAVE_CHARSYSTEM_pPool
-void *CHARSYSTEM_pPool;
-#endif
 #ifndef INOTIA_HAVE_MAPITEMSYSTEM_nCount
 int8_t MAPITEMSYSTEM_nCount;
 #endif
@@ -69,19 +66,6 @@ void MAPITEMSYSTEM_Draw(void) {}
 #ifndef INOTIA_HAVE_GOBJ_Draw
 void GOBJ_Draw(void *pGObj, int x, int y, int bFront) { (void)pGObj; (void)x; (void)y; (void)bFront; }
 #endif
-#ifndef INOTIA_HAVE_CHAR_Draw
-void CHAR_Draw(void *pChar, int x, int y) { (void)pChar; (void)x; (void)y; }
-#endif
-#ifndef INOTIA_HAVE_CHAR_DrawDying
-void CHAR_DrawDying(void *pChar, int x, int y, int nFrame) { (void)pChar; (void)x; (void)y; (void)nFrame; }
-#endif
-#ifndef INOTIA_HAVE_CHAR_DrawRevive
-void CHAR_DrawRevive(void *pChar, int x, int y, int nFrame) { (void)pChar; (void)x; (void)y; (void)nFrame; }
-#endif
-#ifndef INOTIA_HAVE_CHAR_IsDrawShadow
-int CHAR_IsDrawShadow(void *pChar) { (void)pChar; return 1; }
-#endif
-
 /* ---- game state and tutorial --------------------------------------------- */
 #ifndef INOTIA_HAVE_GAMESTATE_nState
 int GAMESTATE_nState;

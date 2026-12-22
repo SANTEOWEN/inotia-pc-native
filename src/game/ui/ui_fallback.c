@@ -255,16 +255,6 @@ void CloseActivity(void)
 }
 #endif
 
-#ifndef INOTIA_HAVE_CHAR_GetStatBase
-int CHAR_GetStatBase(void *pChar, int nStat)
-{
-    (void)pChar;
-    (void)nStat;
-    INOTIA_TODO("CHAR_GetStatBase");
-    return 0;
-}
-#endif
-
 #ifndef INOTIA_HAVE_ITEM_IsRealBroken
 int ITEM_IsRealBroken(const struct ITEM *pItem)
 {
@@ -325,15 +315,6 @@ int ITEMSYSTEM_FindDescID(int nItemID)
     (void)nItemID;
     INOTIA_TODO("ITEMSYSTEM_FindDescID");
     return -1;
-}
-#endif
-
-#ifndef INOTIA_HAVE_ACTSYSTEM_FindDescID
-int ACTSYSTEM_FindDescID(int nActID)
-{
-    (void)nActID;
-    INOTIA_TODO("ACTSYSTEM_FindDescID");
-    return 0;
 }
 #endif
 

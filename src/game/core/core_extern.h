@@ -109,17 +109,7 @@ void  KEY_SetActive(void);
 void  Tutorialchecksave(void);
 
 /* ---- systems MAP_Load drives (gameplay modules) --------------------------
- * CHAR: only the position fields map loading writes are known here. */
-typedef struct CHAR_POSITION {
-    uint8_t unk_0[2];
-    int16_t nX; /* +2 pixels */
-    int16_t nY; /* +4 pixels */
-} CHAR_POSITION;
-extern CHAR_POSITION *PLAYER_pActivePlayer;
-void *CHARSYSTEM_Produce(int nType, int nID);
-void  CHARSYSTEM_RemoveMap(void);
-void  CHAR_SetDirection(void *pChar, int nDirection);
-void  CHARLOCSYSTEM_Load(void);
+ * (game/char/ has its own headers) */
 void  ITEMLOCSYSTEM_Load(int nMapID);
 int   MAPFEATURESYSTEM_Create(int nCount);
 int   MAPFEATURESYSTEM_AddLayer(int nLayer, int nCount);

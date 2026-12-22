@@ -10,9 +10,23 @@ extern "C" {
 #endif
 
 /* 16 bytes */
+/* PLAYERSHORTCUT.nState (names invented) */
+enum {
+    SHORTCUT_READY      = 0,
+    SHORTCUT_UNKNOWN    = 1, /* SHORTCUT_GetState works it out */
+    SHORTCUT_EMPTY      = 2,
+    SHORTCUT_NO_WEAPON  = 3, /* CHAR_GetActionState 1 */
+    SHORTCUT_NO_TARGET  = 4, /* 6 */
+    SHORTCUT_COOLTIME   = 5, /* 2 */
+    SHORTCUT_NO_MANA    = 6, /* 5 */
+    SHORTCUT_UNUSABLE   = 7
+};
+
 typedef struct PLAYERSHORTCUT {
     uint8_t  nType;  /* +0 CHAR_SHORTCUT_* */
-    uint8_t  unk_1;  /* +1 1 */
+    uint8_t  nState; /* +1 SHORTCUT_GetState, 1 at first */
+    uint8_t  nPrevState; /* +2 */
+    uint8_t  nReadyFrame; /* +3 frames left of the "ready again" flash */
     uint16_t nID;    /* +4 */
     uint16_t nIcon;  /* +6 */
     union {
@@ -50,6 +64,10 @@ void PLAYER_InitializeHate(void);
 void PLAYER_AddHate(void);
 void PLAYER_ProcessHate(void);
 int  PLAYER_IsHateOn(void);
+
+void SHORTCUT_Initialize(PLAYERSHORTCUT *pShortcut);
+void SHORTCUT_ResetState(PLAYERSHORTCUT *pShortcut);
+int  SHORTCUT_GetState(CHAR *pChar, PLAYERSHORTCUT *pShortcut); /* SHORTCUT_* */
 
 #define PARTY_MAX 3
 extern CHAR   *PARTY_pChar[PARTY_MAX];
@@ -91,7 +109,7 @@ CHAR *PARTY_GetMenuCharacter(void);
 void  PARTY_DrawNumber(int x, int y, int nNumber);
 int   PARTY_GetRestCost(void);
 void  PARTY_MoveBack(void);
-void  PARTY_DrawMember(int x, int y, int nIndex);
+void  PARTY_DrawMember(int nMode, int x, int y); /* 0, 1: the one of the menu; 2: all */
 int   PARTY_GetAlivePartySize(void);
 void  PARTY_ApplyRest(void);
 int   PARTY_IsCombatAll(void);
@@ -101,9 +119,9 @@ extern int8_t  STATUSDICE_nInfo;
 extern int8_t  STATUSDICE_nStatus[CHAR_STAT_COUNT]; /* the result of the last roll */
 int   STATUSDICE_GetItemID(void);
 void  STATUSDICE_Apply(CHAR *pChar);
-int   STATUSDICE_Roll(int nType, int nClass);
-int   STATUSDICE_RollRevision(int nParam1, int nClass, int bParam3);
-int   STATUSDICE_RollForMercenary(int nParam1, int nClass, int bParam3);
+int   STATUSDICE_Roll(int nClass, int nType);
+int   STATUSDICE_RollRevision(int nClass, int nLevel, int bSpecial); /* no dice: the best values */
+int   STATUSDICE_RollForMercenary(int nClass, int nLevel, int bSpecial);
 
 #ifdef __cplusplus
 }

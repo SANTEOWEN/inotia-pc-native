@@ -6,6 +6,8 @@
 
 #include <stdint.h>
 
+#include "game/char/charsystem.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -17,7 +19,7 @@ int MATH_GetRandom(int nMin, int nMax);
 int MATH_Sin100(int nDegrees); /* times 100 */
 int MATH_Cos100(int nDegrees);
 
-/* ---- game objects and characters ------------------------------------------
+/* ---- game objects ------------------------------------------
  * Only the fields MAP_DrawLayer reads; to be replaced by the structures of
  * their owners. */
 typedef struct GOBJ_VIEW {
@@ -27,31 +29,10 @@ typedef struct GOBJ_VIEW {
     struct GOBJ_VIEW *pNext; /* +8 */
 } GOBJ_VIEW;
 
-/* 0x430 bytes */
-typedef struct CHAR_VIEW {
-    uint8_t nState;      /* +0 0 free, 1 normal, 2 dying, 4 fades in, 5 and 7 fade out, 9 revives */
-    uint8_t nStateFrame; /* +1 */
-    int16_t nX;          /* +2 pixels */
-    int16_t nY;          /* +4 */
-    uint8_t unk_6[3];
-    int8_t  nType;       /* +9 2 = NPC */
-    int16_t nID;         /* +0xa */
-    uint8_t unk_c[0x2e1 - 0xc];
-    uint8_t unk_2e1;     /* +0x2e1 not 0: drawn 3 pixels lower, without a shadow */
-    uint8_t unk_2e2[0x430 - 0x2e2];
-} CHAR_VIEW;
-
-#define CHARSYSTEM_POOL_SIZE 100
-
 extern void  *GOBJPOOL_pListUsed;
-extern void  *CHARSYSTEM_pPool;
 extern int8_t MAPITEMSYSTEM_nCount;
 void MAPITEMSYSTEM_Draw(void);
 void GOBJ_Draw(void *pGObj, int x, int y, int bFront);
-void CHAR_Draw(void *pChar, int x, int y);
-void CHAR_DrawDying(void *pChar, int x, int y, int nFrame);
-void CHAR_DrawRevive(void *pChar, int x, int y, int nFrame);
-int  CHAR_IsDrawShadow(void *pChar);
 
 /* ---- game state and tutorial --------------------------------------------- */
 extern int     GAMESTATE_nState;

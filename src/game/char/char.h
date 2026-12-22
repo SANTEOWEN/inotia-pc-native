@@ -51,6 +51,13 @@ enum {
     CHAR_TEAM_NEUTRAL = 2
 };
 
+/* CHAR.nControl */
+enum {
+    CHAR_CONTROL_PLAYER = 0,
+    CHAR_CONTROL_AI     = 1,
+    CHAR_CONTROL_EVENT  = 2
+};
+
 /* CHARCLASSBASE rows */
 enum {
     CHAR_CLASS_BLACKKNIGHT = 0,
@@ -105,6 +112,7 @@ enum {
     CHAR_ATTR_ATTACK_FRAME         = 0x5d, /* frames of the default attack */
     CHAR_ATTR_COOLTIME_RATE        = 0x5f, /* 1000 = normal */
     CHAR_ATTR_BEST_DAMAGE          = 0x71, /* the better of physical and magic damage */
+    CHAR_ATTR_EXPERIENCE_RATE      = 0x72, /* percent more for the whole party */
     CHAR_ATTR_COUNT                = 0x73
 };
 
@@ -176,7 +184,11 @@ typedef struct CHARSTATE {
     struct CHARSTATE *pNext;     /* +0x10 */
 } CHARSTATE;
 CHAR_STATIC_ASSERT(offsetof(CHARSTATE, pNext) == 0x10);
-#define CHARSTATE_SUMMONED 7 /* pCaster is the summoner */
+/* CHARSTATE.nID, those with a special meaning in the code */
+enum {
+    CHARSTATE_SUMMONED = 7,   /* pCaster is the summoner */
+    CHARSTATE_PROVOKED = 0x12 /* hates nobody but pCaster (CHAR_Taunt) */
+};
 
 /* One step of a path, in 8-pixel units. Nodes of PATHPOOL, listed in
  * CHAR.pPath. */
@@ -280,7 +292,7 @@ typedef struct CHAR {
     CHARDEST dest;               /* +0x2e2 */
     PATH    *pPath;              /* +0x2f0 */
     uint8_t  unk_2f8[2];
-    uint8_t  nControl;           /* +0x2fa 0 the player steers it, 1 AI, 2 event */
+    uint8_t  nControl;           /* +0x2fa CHAR_CONTROL_* */
     uint8_t  unk_2fb;            /* +0x2fb 0 */
     int64_t  aActParam[2];       /* +0x300 scratch of some skills (y | x << 16) */
     uint8_t  nEventState;        /* +0x310 EVTSYSTEM; 0 at first */
@@ -618,8 +630,8 @@ int      CHAR_SearchPathAsLocationAndNotify(CHAR *pChar, int nX, int nY, int nDi
 int      CHAR_SearchPathAsLocationEx(CHAR *pChar, int nX, int nY, int nDistance, int bIgnoreCharacter);
 int      CHAR_FindValidLocationEx(CHAR *pChar, int nX, int nY, int nDistance, const int16_t *pOrder,
                                   int *pnX, int *pnY);
-int      CHAR_FindCharacterLocation(CHAR *pChar, CHAR *pTarget, int nX, int nY, int nDistance, int *pnX,
-                                    int *pnY);
+int      CHAR_FindCharacterLocation(CHAR *pChar, CHAR *pTarget, int nDirection, int nMin, int nMax,
+                                    int *pnX, int *pnY);
 int      CHAR_FindCharacterBackLocation(CHAR *pChar, CHAR *pTarget, int *pnX, int *pnY);
 void     CHAR_AppearFromCharacter(CHAR *pChar, CHAR *pTarget, int nDirection, int bFar);
 void     CHAR_Knockback(CHAR *pChar, CHAR *pTarget);

@@ -7,6 +7,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "game/char/act.h"
+#include "game/char/char.h"
 #include "game/core/core_extern.h"
 #include "game/core/snasys.h"
 #include "game/core/spr.h"
@@ -101,8 +103,6 @@ int         ITEMSYSTEM_GetEquipLevel(int nItemID);
 int         ITEMSYSTEM_FindDescID(int nItemID); /* ITEMDESCBASE row, or -1 */
 
 /* ---- characters, skills ---------------------------------------------------- */
-int CHAR_GetStatBase(void *pChar, int nStat);
-int ACTSYSTEM_FindDescID(int nActID); /* SKILLDESCBASE row */
 
 /* CHAR +0xd and +0xe. TODO: as UIITEM_GetFlags */
 static inline int UICHAR_GetClass(const void *pChar)

@@ -504,14 +504,6 @@ void SAVE_UnMerge(void)
 }
 #endif
 
-#ifndef INOTIA_HAVE_PLAYER_pMainPlayer
-void *PLAYER_pMainPlayer;
-#endif
-
-#ifndef INOTIA_HAVE_PLAYER_nShortcutIndex
-uint8_t PLAYER_nShortcutIndex;
-#endif
-
 #ifndef INOTIA_HAVE_MAP_ReapplyDisplaySize
 void MAP_ReapplyDisplaySize(void)
 {
@@ -533,13 +525,6 @@ void OBJVIEWPOOL_Create(void)
 }
 #endif
 
-#ifndef INOTIA_HAVE_CHARSYSTEM_Create
-void CHARSYSTEM_Create(void)
-{
-    INOTIA_TODO("CHARSYSTEM_Create");
-}
-#endif
-
 #ifndef INOTIA_HAVE_MAPSYSTEM_Create
 void MAPSYSTEM_Create(void)
 {
@@ -547,45 +532,10 @@ void MAPSYSTEM_Create(void)
 }
 #endif
 
-#ifndef INOTIA_HAVE_ACTSYSTEM_Create
-void ACTSYSTEM_Create(void)
-{
-    INOTIA_TODO("ACTSYSTEM_Create");
-}
-#endif
-
 #ifndef INOTIA_HAVE_ITEMSYSTEM_Create
 void ITEMSYSTEM_Create(void)
 {
     INOTIA_TODO("ITEMSYSTEM_Create");
-}
-#endif
-
-#ifndef INOTIA_HAVE_BUFFSYSTEM_Create
-void BUFFSYSTEM_Create(void)
-{
-    INOTIA_TODO("BUFFSYSTEM_Create");
-}
-#endif
-
-#ifndef INOTIA_HAVE_HATESYSTEM_Create
-void HATESYSTEM_Create(void)
-{
-    INOTIA_TODO("HATESYSTEM_Create");
-}
-#endif
-
-#ifndef INOTIA_HAVE_PATHPOOL_Create
-void PATHPOOL_Create(void)
-{
-    INOTIA_TODO("PATHPOOL_Create");
-}
-#endif
-
-#ifndef INOTIA_HAVE_CHARSTATEPOOL_Create
-void CHARSTATEPOOL_Create(void)
-{
-    INOTIA_TODO("CHARSTATEPOOL_Create");
 }
 #endif
 
@@ -607,13 +557,6 @@ void MONSYSTEM_Create(void)
 void GOBJSYSTEM_Create(void)
 {
     INOTIA_TODO("GOBJSYSTEM_Create");
-}
-#endif
-
-#ifndef INOTIA_HAVE_ASSYSTEM_Create
-void ASSYSTEM_Create(void)
-{
-    INOTIA_TODO("ASSYSTEM_Create");
 }
 #endif
 
@@ -645,13 +588,6 @@ void INSTANTMSGSYSTEM_Create(void)
 }
 #endif
 
-#ifndef INOTIA_HAVE_POS_Initialize
-void POS_Initialize(void)
-{
-    INOTIA_TODO("POS_Initialize");
-}
-#endif
-
 #ifndef INOTIA_HAVE_GENSYSTEM_Create
 void GENSYSTEM_Create(void)
 {
@@ -659,24 +595,10 @@ void GENSYSTEM_Create(void)
 }
 #endif
 
-#ifndef INOTIA_HAVE_CHARLOCSYSTEM_Create
-void CHARLOCSYSTEM_Create(void)
-{
-    INOTIA_TODO("CHARLOCSYSTEM_Create");
-}
-#endif
-
 #ifndef INOTIA_HAVE_MAPTRASHSYSTEM_Create
 void MAPTRASHSYSTEM_Create(void)
 {
     INOTIA_TODO("MAPTRASHSYSTEM_Create");
-}
-#endif
-
-#ifndef INOTIA_HAVE_NAMEHIDESYSTEM_Create
-void NAMEHIDESYSTEM_Create(void)
-{
-    INOTIA_TODO("NAMEHIDESYSTEM_Create");
 }
 #endif
 
@@ -698,13 +620,6 @@ void PLAYUI_Create(void)
 void TEXTCTRLSYSTEM2_Create(void)
 {
     INOTIA_TODO("TEXTCTRLSYSTEM2_Create");
-}
-#endif
-
-#ifndef INOTIA_HAVE_MERCENARYGROUPSKILLSYSTEM_Initialize
-void MERCENARYGROUPSKILLSYSTEM_Initialize(void)
-{
-    INOTIA_TODO("MERCENARYGROUPSKILLSYSTEM_Initialize");
 }
 #endif
 

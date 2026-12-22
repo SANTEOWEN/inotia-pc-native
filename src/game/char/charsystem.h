@@ -70,7 +70,7 @@ typedef struct CHARLOC {
     uint8_t  nY;         /* +7 */
     uint8_t  nDirection; /* +8 */
 } CHARLOC;
-#define CHARLOCSYSTEM_POOL_SIZE 400
+#define CHARLOCSYSTEM_POOL_SIZE 256
 
 extern CHARLOC *CHARLOCSYSTEM_pPool;
 extern int16_t  CHARLOCSYSTEM_nCount;
@@ -87,11 +87,14 @@ int   CHARLOCSYSTEM_Add(int nType, int nID, int nMapID, int nX, int nY, int nDir
 void  CHARLOCSYSTEM_Load(void); /* puts those of the current map on it */
 
 typedef struct NAMEHIDE {
-    uint8_t  nType;
+    uint16_t nType; /* CHAR_TYPE_* */
     uint16_t nID;
 } NAMEHIDE;
+#define NAMEHIDESYSTEM_POOL_SIZE 8
 extern NAMEHIDE *NAMEHIDESYSTEM_pPool;
 extern uint8_t   NAMEHIDESYSTEM_nCount;
+void  NAMEHIDE_Initialize(NAMEHIDE *pHide);
+void  NAMEHIDE_Copy(const NAMEHIDE *pFrom, NAMEHIDE *pTo);
 void  NAMEHIDESYSTEM_Initialize(void);
 void  NAMEHIDESYSTEM_Create(void);
 void  NAMEHIDESYSTEM_Destroy(void);
