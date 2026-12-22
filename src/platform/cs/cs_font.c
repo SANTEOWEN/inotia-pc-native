@@ -418,6 +418,10 @@ intptr_t jGetStringWidthHeightInRect(const char *text, int len, int size, int st
 {
     static cs_text t;
     int maxw = 0, y = 0;
+    /* The original leaves these unset for an empty text or without a font, and
+     * its callers size a texture with them. */
+    if (out_w) *out_w = 0;
+    if (out_h) *out_h = 0;
     if (len == 0) return 0;
     if (ensure_init() != 0) return -1;
     text_init(&t, text, len, size, style);
