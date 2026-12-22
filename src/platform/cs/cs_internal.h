@@ -57,7 +57,8 @@ typedef struct {
     const char *font_path;       /* NULL = search (see cs_font.c) */
     const char *language;        /* NULL = from SDL locale, "en" fallback */
     const char *country;
-    int  enable_gem_ledger;      /* 1 = local gem ledger (default), 0 = gem actions disabled */
+    int  enable_gem_ledger;      /* 1 = keep the local gem ledger (cs_gem.c) */
+    int  no_dialogs;             /* 1 = never block on a message box (headless runs) */
 } cs_config;
 
 void cs_config_defaults(cs_config *c);
@@ -92,6 +93,14 @@ const char *cs_device_id(void);
 void cs_md5(const void *data, size_t len, unsigned char out[16]);
 void cs_sha256(const void *data, size_t len, unsigned char out[32]);
 void cs_hex(const unsigned char *in, size_t n, char *out);
+
+/* CUtility.nativeWebviewCB: the web view opened by CS_hlpWebView closed. */
+void cs_webview_closed(intptr_t result);
+
+/* Local gem ledger (docs/platform-layer.md B4), one file in the user dir. */
+int64_t cs_gem_balance(void);
+int     cs_gem_add(int64_t amount, const char *reason);
+int     cs_gem_spend(int64_t amount, const char *reason);   /* -1 if short */
 
 /* main-loop hooks */
 int  cs_exit_requested(void);

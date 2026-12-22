@@ -127,6 +127,9 @@ add_library(inotia_cs STATIC
   src/platform/cs/cs_net.c
   src/platform/cs/cs_hlp.c
   src/platform/cs/cs_uic.c
+  src/platform/cs/cs_ui.c
+  src/platform/cs/cs_hive.c
+  src/platform/cs/cs_gem.c
   src/platform/cs/stb_impl.c
   third_party/stb/stb_vorbis.c)
 set_source_files_properties(third_party/stb/stb_vorbis.c src/platform/cs/stb_impl.c PROPERTIES COMPILE_OPTIONS "$<IF:$<C_COMPILER_ID:MSVC>,/w,-w>")
@@ -192,6 +195,7 @@ if(BUILD_TESTING)
     add_test(NAME tables COMMAND test_tables)
   endif()
   set_tests_properties(tables PROPERTIES SKIP_RETURN_CODE 77)
+
 endif()
 
 # ---------------------------------------------------------------------------

@@ -125,7 +125,7 @@ void jCloseFileDescriptor(const char *name);
 void jCloseFileDescriptorAll(void);
 
 /* ---- display / kernel ------------------------------------------------------ */
-void jSetOriginalSize(void);
+void jSetOriginalSize(intptr_t real_w, intptr_t real_h);
 void jSetDisplay(intptr_t x, intptr_t y, intptr_t w, intptr_t h);
 void jRequestRender(void);
 void jOnExitApplication(void);
@@ -273,6 +273,27 @@ void jEventQueueClear(void);  /* nativeRemoveAll */
 void handleCletEvent_Wrapper(int type, intptr_t p1, intptr_t p2, unsigned p3, int p4);
 void handleCletEvent_MV(int type, intptr_t p1, intptr_t p2, unsigned p3, int p4);
 void handleCletEvent_CS(int type, intptr_t p1, intptr_t p2, unsigned p3, int p4);
+
+/* ---- Clet entry points into the game and the CWrapperKernel natives ------ */
+void startClet(void);
+void DelegateCall_startClet(void);
+void pauseClet(void);
+void resumeClet(void);
+void destroyClet(void);
+void handleCletEvent(int type, intptr_t p1, intptr_t p2);
+void Java_com_com2us_wrapper_kernel_CWrapperKernel_nativeStart(void);
+void Java_com_com2us_wrapper_kernel_CWrapperKernel_nativePause(void);
+void Java_com_com2us_wrapper_kernel_CWrapperKernel_nativeResume(void);
+void Java_com_com2us_wrapper_kernel_CWrapperKernel_nativeStartClet(void);
+void Java_com_com2us_wrapper_kernel_CWrapperKernel_nativeProcess(void);
+void Java_com_com2us_wrapper_kernel_CWrapperKernel_nativePauseClet(void);
+void Java_com_com2us_wrapper_kernel_CWrapperKernel_nativeResumeClet(void);
+void Java_com_com2us_wrapper_kernel_CWrapperKernel_nativeDestroyClet(void);
+void Java_com_com2us_wrapper_kernel_CWrapperKernel_nativeDestroy(void);
+void Java_com_com2us_wrapper_kernel_CWrapperKernel_nativeOnScreenSizeChanged(void);
+void Java_com_com2us_wrapper_kernel_CWrapperKernel_nativeSetSafeInsets(int left, int top, int right, int bottom);
+void Java_com_com2us_wrapper_kernel_CWrapperKernel_nativeReapplyScreenSize(int width, int height);
+void Java_com_com2us_wrapper_WrapperUserDefined_nativeExitCB(void);
 
 /* ---- texture store shim (__android_*) ------------------------------------- */
 /* The Android build mirrors every texture in textureStore so it can rebuild

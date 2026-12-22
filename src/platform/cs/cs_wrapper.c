@@ -8,6 +8,12 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#ifdef _WIN32
+#include <direct.h>
+#else
+#include <sys/stat.h>
+#include <sys/types.h>
+#endif
 
 #define TAG "cs"
 
@@ -232,10 +238,12 @@ int jGetSerialNo(char *out) { if (out) strcpy(out, "SERIALNOERROR"); return 13; 
 int jGetCarrier(void) { return 0; }
 int jGetCC(void) { return 0; }
 /* CCommonAPI.getActiveNetwork: 1 none, 2 mobile, 3 Wi-Fi. 1 makes every
- * online entry point (C2S_HubMain, the gem buttons) show "no network". With
- * the local gem ledger enabled the PC build reports Wi-Fi so those flows can
- * run against the ledger. */
-int jGetActiveNetwork(void) { return g_cfg.enable_gem_ledger ? 3 : 1; }
+ * online entry point (C2S_HubMain, the gem buttons) show the game's own
+ * "network required" popup instead of trying the game server. The gem
+ * actions talk the binary NW_* protocol to inotia4.com2us.net; until a local
+ * answerer for that protocol exists (cs_gem.c holds the balance), reporting
+ * Wi-Fi would only end in a connect timeout and "network error". */
+int jGetActiveNetwork(void) { return 1; }
 int jGetActiveAirplaneMode(void) { return 0; }
 int jGetRoaming(void) { return 0; }
 int jIsActiveUsim(void) { return 0; }
@@ -274,7 +282,12 @@ intptr_t jUse_GXG_gateway(void) { return 0; }
 /* jGetOriginalWidth/Height return 1 in the binary: jSetOriginalSize only ever
  * stores 1 x 1 (the real sizes come from jWD_*). */
 static int g_origSizeW, g_origSizeH;
-void jSetOriginalSize(void) { g_origSizeW = 1; g_origSizeH = 1; }
+void jSetOriginalSize(intptr_t real_w, intptr_t real_h)
+{
+    (void)real_w; (void)real_h;
+    g_origSizeW = 1;
+    g_origSizeH = 1;
+}
 int jGetOriginalWidth(void) { return g_origSizeW; }
 int jGetOriginalHeight(void) { return g_origSizeH; }
 
@@ -313,6 +326,17 @@ unsigned jGetSHA256Hash(const char *text, char *out_hex65)
 
 /* ---- init ---------------------------------------------------------------- */
 
+/* Creates every directory of a host path. Plain SDL-free host calls: CS_fsMkDir
+ * would resolve a relative path under the user dir a second time. */
+static int host_mkdir(const char *path)
+{
+#ifdef _WIN32
+    return _mkdir(path);
+#else
+    return mkdir(path, 0770);
+#endif
+}
+
 static int mkdir_p(const char *path)
 {
     char tmp[CS_PATH_MAX + 128];
@@ -321,11 +345,11 @@ static int mkdir_p(const char *path)
         if (*p == '/' || *p == '\\') {
             char c = *p;
             *p = 0;
-            CS_fsMkDir(tmp, CS_FS_ACCESS_USER);
+            host_mkdir(tmp);
             *p = c;
         }
     }
-    return (int)CS_fsMkDir(tmp, CS_FS_ACCESS_USER);
+    return host_mkdir(tmp);
 }
 
 int cs_platform_init(const cs_config *c)
