@@ -58,6 +58,14 @@ message(STATUS "inotia: ${_n_defined} core fallbacks replaced by real definition
 set_source_files_properties(${INOTIA_FALLBACK_SOURCE} PROPERTIES
   COMPILE_DEFINITIONS "${INOTIA_FALLBACK_DEFS}")
 
+# The UI's stand-ins (ui_extern.h, and the popup screens nobody has written yet):
+# the core's and the CS layer's fallbacks count as definitions.
+foreach(_ui ui_fallback ui_scene_fallback)
+  set(_ui_source ${CMAKE_SOURCE_DIR}/src/game/ui/${_ui}.c)
+  inotia_fallback_definitions(_ui_defs ${_ui_source} "(ui|ui_scene|sgl_extern)_fallback\\.c$")
+  set_source_files_properties(${_ui_source} PROPERTIES COMPILE_DEFINITIONS "${_ui_defs}")
+endforeach()
+
 # The renderer's stand-ins come last: another module's fallback counts too.
 set(INOTIA_SGL_FALLBACK_SOURCE ${CMAKE_SOURCE_DIR}/src/game/sgl/sgl_extern_fallback.c)
 inotia_fallback_definitions(INOTIA_SGL_FALLBACK_DEFS ${INOTIA_SGL_FALLBACK_SOURCE} "sgl_extern_fallback\\.c$")

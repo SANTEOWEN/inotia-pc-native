@@ -108,8 +108,6 @@ extern int64_t GAMEINFO_nCreateTime;
 int   HubSave_BackupFile(const char *szName);
 int   HubSave_MigrateLegacySlot(int nSlot);
 int   MAP_IsNoSave(int nMapID);
-void  UIPopupMsg_CreateOKFromTextData(int nText, int nParam, void *pCallback, int nFlags);
-extern int UIPopupMsg_i32EventWaitFrame;
 void  KEY_ResetActive(void);
 void  KEY_SetActive(void);
 void  Tutorialchecksave(void);

@@ -14,6 +14,7 @@
 #include "game/core/mem.h"
 #include "game/core/snasys.h"
 #include "game/todo.h"
+#include "game/ui/popup.h"
 
 uint32_t SAVE_nVersion;
 uint8_t  SAVE_nSlotNumber;
@@ -482,7 +483,7 @@ int SAVE_IsOK(void)
 }
 
 /* 0x001dee58 size 148: saves from the menu and shows the result (text 15 ok, 16 failed). */
-void SAVE_ProcessSave(void *pCallback)
+void SAVE_ProcessSave(void (*fpCallback)(intptr_t))
 {
     int nText;
 
@@ -497,7 +498,7 @@ void SAVE_ProcessSave(void *pCallback)
     } else {
         nText = 0x10;
     }
-    UIPopupMsg_CreateOKFromTextData(nText, 0, pCallback, 0);
+    UIPopupMsg_CreateOKFromTextData(nText, 0, fpCallback, 0);
     UIPopupMsg_i32EventWaitFrame = 3;
     KEY_SetActive();
 }
