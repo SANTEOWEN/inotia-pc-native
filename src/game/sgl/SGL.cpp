@@ -58,7 +58,7 @@ static int s_nWorldAllocHeight;  /* 0x2d9534 */
 static int s_nWorldUsedWidth;    /* 0x2d9538: part of it the game draws to */
 static int s_nWorldUsedHeight;   /* 0x2d953c */
 
-static int s_nDeviceWidth;       /* 0x2de1a8: written, never read */
+static int s_nDeviceWidth;       /* 0x2de1a8 */
 static int s_nDeviceHeight;      /* 0x2de1ac */
 static int s_nScreenWidth;       /* 0x2de1b0: device size fitted to 960x640 */
 static int s_nScreenHeight;      /* 0x2de1b4 */
@@ -695,6 +695,65 @@ void SGL_DrawTexturePartEx(SGL_Texture *texture, int x, int y, int sx, int sy, i
     glVertexPointer(2, GL_FIXED, 0, s_aVertex);
     glTexCoordPointer(2, GL_FIXED, 0, s_aTexCoord);
     SGL_DrawQuad(texture, mode, fxAlpha / 100);
+}
+
+/* 0x00133ee0 size 104: the inlined fit above as a stand-alone function; no
+ * caller. (C++ linkage in the original.) */
+void resolutioninit()
+{
+    SGL_FitScreenSize(s_nDeviceWidth, s_nDeviceHeight);
+}
+
+/* 0x00133f48 size 12: the screen without looking at its orientation */
+int GetResolutionWidth(void)
+{
+    return s_nScreenWidth;
+}
+
+/* 0x00133f54 size 12 */
+int GetResolutionHeight(void)
+{
+    return s_nScreenHeight;
+}
+
+/* 0x00133f60 size 28: the left margin of the centred 960x640 area */
+int CalcResolutionWidth(void)
+{
+    return (s_nScreenWidth - 960) / 2;
+}
+
+/* 0x00133f7c size 28: its top margin */
+int CalcResolutionHeight(void)
+{
+    return (s_nScreenHeight - 640) / 2;
+}
+
+/* 0x00133f98 size 28: background scale, 1.0 for a 640 high screen */
+float GetScalevalue(void)
+{
+    return (float)s_nScreenHeight / 640.0f;
+}
+
+/* 0x00133fb4 size 88: x correction of the scaled title background halves */
+int GetScalePlusW(void)
+{
+    int width = (int)((float)s_nScreenHeight / 640.0f * 600.0f);
+
+    if (width == 600)
+        return 0;
+    return s_nScreenWidth == 960 ? width - 603 : width - 602;
+}
+
+/* 0x0013400c size 132: its y correction */
+int GetScalePlusH(void)
+{
+    float scale = (float)s_nScreenHeight / 640.0f;
+
+    if (s_nScreenWidth != 960)
+        return (int)((scale * 640.0f - 640.0f) * 0.5f);
+    if (scale != 1.0f)
+        return (int)((scale * 640.0f - 640.0f) * 0.5f - 2.0f);
+    return 0;
 }
 
 /* 0x00134f74 size 44 */

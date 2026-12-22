@@ -2,8 +2,9 @@
  * input ring -> handleCletEvent mapping, the offline Hub/ActiveUser/IAP
  * answers, secure variables, version strings, locale, app properties.
  *
- * The game's handleCletEventImpl and _isGuestUserLogined are provided here;
- * every other foreign symbol comes from cs_fallback.c. */
+ * The linker replaces the game's handleCletEventImpl with the recorder here
+ * (--wrap, see CMakeLists.txt); symbols the game does not define yet come
+ * from the fallback files. */
 #include "cs_internal.h"
 #include "cs_extern.h"
 #include "platform/vfs.h"
@@ -16,11 +17,10 @@ static int g_fail;
 #define CHECK(c) do { if (!(c)) { fprintf(stderr, "%s:%d: CHECK failed: %s\n", __FILE__, __LINE__, #c); g_fail = 1; } } while (0)
 
 /* ---- game side stand-ins ---------------------------------------------------- */
-unsigned char _isGuestUserLogined;
-
 static struct { int type; intptr_t p1, p2; } g_ev[32];
 static int g_nev;
-void handleCletEventImpl(int type, intptr_t p1, intptr_t p2)
+void __wrap_handleCletEventImpl(int type, intptr_t p1, intptr_t p2);
+void __wrap_handleCletEventImpl(int type, intptr_t p1, intptr_t p2)
 {
     if (g_nev < 32) { g_ev[g_nev].type = type; g_ev[g_nev].p1 = p1; g_ev[g_nev].p2 = p2; g_nev++; }
 }

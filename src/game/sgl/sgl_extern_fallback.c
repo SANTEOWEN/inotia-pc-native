@@ -479,7 +479,7 @@ intptr_t jDrawTextInRect(const char *text, int len, int size, int style, int ali
 /* Game symbols no module owns yet. Each drops out once a real definition (or
  * another module's fallback) exists: see cmake/inotia_core.cmake. */
 #ifndef INOTIA_HAVE_OriginalDisplay_Info
-CS_DisplayInfo OriginalDisplay_Info = { 0, 480, 320, { 0, 0, 0, 0, 0 } };
+CS_DisplayInfo OriginalDisplay_Info = { 0, 0, 480, 320, 0, 1.0f, 0 };
 #endif
 
 #ifndef INOTIA_HAVE_Ino3_ReapplyWorldSize
