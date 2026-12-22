@@ -26,11 +26,11 @@ target_link_libraries(inotia_game PUBLIC inotia_lzma inotia_crypto_ref)
 # ---------------------------------------------------------------------------
 set(INOTIA_FALLBACK_SOURCE ${CMAKE_SOURCE_DIR}/src/game/core/core_fallback.c)
 
-function(inotia_fallback_definitions out_var)
-  file(STRINGS ${INOTIA_FALLBACK_SOURCE} _guards REGEX "^#ifndef INOTIA_HAVE_")
+function(inotia_fallback_definitions out_var fallback exclude)
+  file(STRINGS ${fallback} _guards REGEX "^#ifndef INOTIA_HAVE_")
   file(GLOB_RECURSE _sources CONFIGURE_DEPENDS
     ${CMAKE_SOURCE_DIR}/src/*.c ${CMAKE_SOURCE_DIR}/src/*.cpp)
-  list(FILTER _sources EXCLUDE REGEX "fallback[^/]*\\.(c|cpp)$")
+  list(FILTER _sources EXCLUDE REGEX "${exclude}")
   set(_text "")
   foreach(_src IN LISTS _sources)
     file(STRINGS ${_src} _lines REGEX "^[A-Za-z_]")
@@ -52,11 +52,17 @@ function(inotia_fallback_definitions out_var)
   set(${out_var} ${_defs} PARENT_SCOPE)
 endfunction()
 
-inotia_fallback_definitions(INOTIA_FALLBACK_DEFS)
+inotia_fallback_definitions(INOTIA_FALLBACK_DEFS ${INOTIA_FALLBACK_SOURCE} "fallback[^/]*\\.(c|cpp)$")
 list(LENGTH INOTIA_FALLBACK_DEFS _n_defined)
 message(STATUS "inotia: ${_n_defined} core fallbacks replaced by real definitions")
 set_source_files_properties(${INOTIA_FALLBACK_SOURCE} PROPERTIES
   COMPILE_DEFINITIONS "${INOTIA_FALLBACK_DEFS}")
+
+# The renderer's stand-ins come last: another module's fallback counts too.
+set(INOTIA_SGL_FALLBACK_SOURCE ${CMAKE_SOURCE_DIR}/src/game/sgl/sgl_extern_fallback.c)
+inotia_fallback_definitions(INOTIA_SGL_FALLBACK_DEFS ${INOTIA_SGL_FALLBACK_SOURCE} "sgl_extern_fallback\\.c$")
+set_source_files_properties(${INOTIA_SGL_FALLBACK_SOURCE} PROPERTIES
+  COMPILE_DEFINITIONS "${INOTIA_SGL_FALLBACK_DEFS}")
 
 # ---------------------------------------------------------------------------
 # Core tests.
@@ -70,9 +76,6 @@ if(BUILD_TESTING)
     endif()
     target_link_libraries(test_${_t} PRIVATE inotia_game)
     target_include_directories(test_${_t} PRIVATE ${CMAKE_SOURCE_DIR}/src/platform/cs)
-    if(TARGET SDL2::SDL2main)
-      target_link_libraries(test_${_t} PRIVATE SDL2::SDL2main)
-    endif()
     if(MINGW)
       target_link_options(test_${_t} PRIVATE -static -static-libgcc -static-libstdc++)
     endif()

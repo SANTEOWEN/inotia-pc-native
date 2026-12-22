@@ -7,8 +7,8 @@
  *    while src/platform/cs/cs.h does not exist. Those live in a static library,
  *    where a weak definition here would hide the real archive member, so they
  *    are switched off by header presence instead.
- *  - OriginalDisplay_Info and the Ino3_* hooks (game code, unassigned): weak, so
- *    the real definitions in src/game win as soon as they exist.
+ *  - OriginalDisplay_Info and the Ino3_* hooks (game code, unassigned): compiled
+ *    out by CMake as soon as src/ defines the real ones.
  */
 #include "game/sgl/sgl_extern.h"
 #include "game/todo.h"
@@ -476,33 +476,49 @@ intptr_t jDrawTextInRect(const char *text, int len, int size, int style, int ali
 }
 #endif /* !SGL_HAVE_CS_LAYER */
 
-#if defined(__GNUC__) || defined(__clang__)
-#define SGL_WEAK __attribute__((weak))
-#else
-#define SGL_WEAK
+/* Game symbols no module owns yet. Each drops out once a real definition (or
+ * another module's fallback) exists: see cmake/inotia_core.cmake. */
+#ifndef INOTIA_HAVE_OriginalDisplay_Info
+CS_DisplayInfo OriginalDisplay_Info = { 0, 480, 320, { 0, 0, 0, 0, 0 } };
 #endif
 
-SGL_WEAK CS_DisplayInfo OriginalDisplay_Info = { 0, 480, 320, { 0, 0, 0, 0, 0 } };
-SGL_WEAK void Ino3_ReapplyWorldSize(void) { INOTIA_TODO("Ino3_ReapplyWorldSize"); }
-SGL_WEAK void Ino3_RelayoutForScreenChange(int oldWidth, int oldHeight, int newWidth, int newHeight,
+#ifndef INOTIA_HAVE_Ino3_ReapplyWorldSize
+void Ino3_ReapplyWorldSize(void) { INOTIA_TODO("Ino3_ReapplyWorldSize"); }
+#endif
+
+#ifndef INOTIA_HAVE_Ino3_RelayoutForScreenChange
+void Ino3_RelayoutForScreenChange(int oldWidth, int oldHeight, int newWidth, int newHeight,
                                            int immediate)
 {
     (void)oldWidth; (void)oldHeight; (void)newWidth; (void)newHeight; (void)immediate;
     INOTIA_TODO("Ino3_RelayoutForScreenChange");
 }
+#endif
 
-SGL_WEAK void InputLayer_ApplySafeInsets(void) { INOTIA_TODO("InputLayer_ApplySafeInsets"); }
-SGL_WEAK int MATH_Min(int a, int b) { return a < b ? a : b; }
-SGL_WEAK int MATH_Max(int a, int b) { return a > b ? a : b; }
-SGL_WEAK int MATH_Abs(int a) { return a < 0 ? -a : a; }
-SGL_WEAK void *MEM_Malloc(size_t nSize) { return calloc(1, nSize ? nSize : 1); }
-SGL_WEAK void MEM_Free(void *p) { free(p); }
-SGL_WEAK void CORE_sleep(int ms) { (void)ms; }
-SGL_WEAK int RES_LoadToPool(const char *szName, uint8_t **ppData, int *pnSize)
-{
-    (void)szName; (void)ppData; (void)pnSize;
-    INOTIA_TODO("RES_LoadToPool");
-    return -1;
-}
-SGL_WEAK int GetScreenWidth(void) { return 800; }
-SGL_WEAK int GetScreenHeight(void) { return 480; }
+#ifndef INOTIA_HAVE_InputLayer_ApplySafeInsets
+void InputLayer_ApplySafeInsets(void) { INOTIA_TODO("InputLayer_ApplySafeInsets"); }
+#endif
+
+#ifndef INOTIA_HAVE_MATH_Min
+int MATH_Min(int a, int b) { return a < b ? a : b; }
+#endif
+
+#ifndef INOTIA_HAVE_MATH_Max
+int MATH_Max(int a, int b) { return a > b ? a : b; }
+#endif
+
+#ifndef INOTIA_HAVE_MATH_Abs
+int MATH_Abs(int a) { return a < 0 ? -a : a; }
+#endif
+
+#ifndef INOTIA_HAVE_CORE_sleep
+void CORE_sleep(int ms) { (void)ms; }
+#endif
+
+#ifndef INOTIA_HAVE_GetScreenWidth
+int GetScreenWidth(void) { return 800; }
+#endif
+
+#ifndef INOTIA_HAVE_GetScreenHeight
+int GetScreenHeight(void) { return 480; }
+#endif

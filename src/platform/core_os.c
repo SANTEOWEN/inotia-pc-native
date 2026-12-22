@@ -9,6 +9,8 @@
 #include <sys/types.h>
 #include <time.h>
 
+#include <fcntl.h>
+
 #ifdef _WIN32
 #include <direct.h>
 #include <io.h>
