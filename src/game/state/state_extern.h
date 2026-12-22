@@ -49,7 +49,7 @@ void NetworkStore_SetState(int64_t nState);
 void SAVE_UnMerge(void);
 
 /* ---- game systems created while loading (GAMELOADER_ProcessLoad) ------------------------ */
-extern void *PLAYER_pMainPlayer; /* a CHAR */
+extern CHAR *PLAYER_pMainPlayer;
 extern uint8_t PLAYER_nShortcutIndex;
 void MAP_ReapplyDisplaySize(void);
 void IMGFONT_Create(void);

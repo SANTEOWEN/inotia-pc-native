@@ -10,13 +10,13 @@
 #include "game/core/core_extern.h"
 #include "game/core/snasys.h"
 #include "game/core/spr.h"
+#include "game/item/act.h"
+#include "game/item/item.h"
 #include "game/sgl/grpx.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-struct ITEM;
 
 /* COLOR_nValue rows the UI uses */
 enum {
@@ -63,56 +63,14 @@ void SPR_Draw(const SPR *pSpr, int x, int y);
 void SPR_DrawPattern(const SPR *pSpr, int x, int y, int nWidth, int nHeight);
 void SNASYS_DrawFrame(int nPack, int nFrame, int x, int y, int bMirror, int nAlpha);
 void IMGFONT_DrawString(const char *szText, int nFont, int x, int y, int nAlign, int nColor);
-void IMGFONT_DrawNumber(int nNumber, int nFont, int x, int y, int nAlign, int nColor);
+int  IMGFONT_DrawNumber(int nNumber, int nFont, int x, int y, int nAlign, int nColor); /* its width */
 /* nAlignH as GRP_DrawString; nAlignV 2 = centred on y, 4 = below y */
 void MW_Graphic_DrawString(int64_t x, int64_t y, const char *szText, int64_t nAlignH,
                            int64_t nAlignV);
-void MONEY_DrawWithUnit(int nMoney, int x, int y);
+void MONEY_DrawWithUnit(int64_t nMoney, int x, int y);
 
-/* ---- items ----------------------------------------------------------------- */
-void ITEM_DrawPorting(struct ITEM *pItem, int x, int y, int nAlpha, int bCount);
-int  ITEMSYSTEM_GetRarity(const struct ITEM *pItem);
-
-/* ITEM +0x1a, bits 0 and 1: ITEMSYSTEM's enchant marks that win over the rarity
- * colour. TODO: read the field once the ITEM struct has a header. */
-#define UIITEM_FLAG_FIRST  1 /* red frame */
-#define UIITEM_FLAG_SECOND 2 /* orange frame */
-static inline unsigned UIITEM_GetFlags(const struct ITEM *pItem)
-{
-    const uint8_t *p = (const uint8_t *)pItem + 0x1a;
-
-    return p[0] | (unsigned)p[1] << 8;
-}
-
-/* the ITEMDATABASE row */
-static inline int UIITEM_GetID(const struct ITEM *pItem)
-{
-    const uint8_t *p = (const uint8_t *)pItem + 8;
-
-    return (p[0] | p[1] << 8) >> 6;
-}
-
-int         ITEM_IsRealBroken(const struct ITEM *pItem);
-void        ITEM_GetName(const struct ITEM *pItem, char *szOut); /* 256 bytes */
-int         ITEM_GetSellPrice(const struct ITEM *pItem);
-int         ITEM_GetBuyPrice(const struct ITEM *pItem);
-const char *ITEMSYSTEM_GetSimpleName(int nItemID);
-int         ITEMSYSTEM_GetEquipLevel(int nItemID);
-int         ITEMSYSTEM_FindDescID(int nItemID); /* ITEMDESCBASE row, or -1 */
-
-/* ---- characters, skills ---------------------------------------------------- */
-int CHAR_GetStatBase(void *pChar, int nStat);
-int ACTSYSTEM_FindDescID(int nActID); /* SKILLDESCBASE row */
-
-/* CHAR +0xd and +0xe. TODO: as UIITEM_GetFlags */
-static inline int UICHAR_GetClass(const void *pChar)
-{
-    return ((const uint8_t *)pChar)[0xd] & 0x1f;
-}
-static inline int UICHAR_GetLevel(const void *pChar)
-{
-    return ((const uint8_t *)pChar)[0xe];
-}
+/* ---- characters ------------------------------------------------------------ */
+int CHAR_GetStatBase(const CHAR *pChar, int nStat);
 
 /* ---- other screens --------------------------------------------------------- */
 struct ControlObject;

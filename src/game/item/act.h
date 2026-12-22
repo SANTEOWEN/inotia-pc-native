@@ -1,36 +1,15 @@
-/* act.h - ACT: an action (skill) a character knows, a row of ACTDATABASE with
- * its level, kept in a list at CHAR +0x2a0; and the pool the nodes come from. */
+/* act.h - the pool of ACT nodes (char.h: actions and skills a character knows)
+ * and what ACTDATABASE says about them. */
 #ifndef INOTIA_GAME_ITEM_ACT_H
 #define INOTIA_GAME_ITEM_ACT_H
 
-#include <assert.h>
-#include <stddef.h>
 #include <stdint.h>
 
+#include "game/char/char.h" /* ACT */
 #include "game/data/tables.h"
 
 #ifdef __cplusplus
 extern "C" {
-#endif
-
-struct CHAR;
-
-typedef struct ACT { /* 0x20 bytes */
-    uint16_t    nActID;           /* +0 ACTDATABASE id */
-    uint8_t     nLevel;           /* +2 */
-    uint8_t     unk_3;
-    int16_t     nAnimationDefine; /* +4 ANIMATIONDEFINEBASE id, -1 none, -2 not looked up */
-    int8_t      nFrameCount;      /* +6 of that animation, -2 not looked up */
-    uint8_t     unk_7;            /* +7 1 at the start */
-    uint16_t    unk_8;            /* +8 0 at the start */
-    uint8_t     unk_a[6];
-    int64_t     nNextTime;        /* +0x10 when it can be used again (CHAR_SetActionNextTime) */
-    struct ACT *pNext;            /* +0x18 */
-} ACT;
-
-#if UINTPTR_MAX > 0xffffffffu
-static_assert(sizeof(ACT) == 0x20 && offsetof(ACT, nAnimationDefine) == 4, "ACT");
-static_assert(offsetof(ACT, nNextTime) == 0x10 && offsetof(ACT, pNext) == 0x18, "ACT list");
 #endif
 
 #define ACTPOOL_SIZE 512

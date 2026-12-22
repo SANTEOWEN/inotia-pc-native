@@ -150,7 +150,7 @@ void IMGFONT_DrawString(const char *szText, int nFont, int x, int y, int nAlign,
 }
 #endif
 #ifndef INOTIA_HAVE_IMGFONT_DrawNumber
-void IMGFONT_DrawNumber(int nNumber, int nFont, int x, int y, int nAlign, int nColor)
+int IMGFONT_DrawNumber(int nNumber, int nFont, int x, int y, int nAlign, int nColor)
 {
     (void)nNumber;
     (void)nFont;
@@ -159,6 +159,7 @@ void IMGFONT_DrawNumber(int nNumber, int nFont, int x, int y, int nAlign, int nC
     (void)nAlign;
     (void)nColor;
     INOTIA_TODO("IMGFONT_DrawNumber");
+    return 0;
 }
 #endif
 #ifndef INOTIA_HAVE_MW_Graphic_DrawString
@@ -174,32 +175,12 @@ void MW_Graphic_DrawString(int64_t x, int64_t y, const char *szText, int64_t nAl
 }
 #endif
 #ifndef INOTIA_HAVE_MONEY_DrawWithUnit
-void MONEY_DrawWithUnit(int nMoney, int x, int y)
+void MONEY_DrawWithUnit(int64_t nMoney, int x, int y)
 {
     (void)nMoney;
     (void)x;
     (void)y;
     INOTIA_TODO("MONEY_DrawWithUnit");
-}
-#endif
-
-#ifndef INOTIA_HAVE_ITEM_DrawPorting
-void ITEM_DrawPorting(struct ITEM *pItem, int x, int y, int nAlpha, int bCount)
-{
-    (void)pItem;
-    (void)x;
-    (void)y;
-    (void)nAlpha;
-    (void)bCount;
-    INOTIA_TODO("ITEM_DrawPorting");
-}
-#endif
-#ifndef INOTIA_HAVE_ITEMSYSTEM_GetRarity
-int ITEMSYSTEM_GetRarity(const struct ITEM *pItem)
-{
-    (void)pItem;
-    INOTIA_TODO("ITEMSYSTEM_GetRarity");
-    return 0;
 }
 #endif
 
@@ -256,83 +237,11 @@ void CloseActivity(void)
 #endif
 
 #ifndef INOTIA_HAVE_CHAR_GetStatBase
-int CHAR_GetStatBase(void *pChar, int nStat)
+int CHAR_GetStatBase(const CHAR *pChar, int nStat)
 {
     (void)pChar;
     (void)nStat;
     INOTIA_TODO("CHAR_GetStatBase");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_ITEM_IsRealBroken
-int ITEM_IsRealBroken(const struct ITEM *pItem)
-{
-    (void)pItem;
-    INOTIA_TODO("ITEM_IsRealBroken");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_ITEM_GetName
-void ITEM_GetName(const struct ITEM *pItem, char *szOut)
-{
-    (void)pItem;
-    szOut[0] = '\0';
-    INOTIA_TODO("ITEM_GetName");
-}
-#endif
-
-#ifndef INOTIA_HAVE_ITEM_GetSellPrice
-int ITEM_GetSellPrice(const struct ITEM *pItem)
-{
-    (void)pItem;
-    INOTIA_TODO("ITEM_GetSellPrice");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_ITEM_GetBuyPrice
-int ITEM_GetBuyPrice(const struct ITEM *pItem)
-{
-    (void)pItem;
-    INOTIA_TODO("ITEM_GetBuyPrice");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_ITEMSYSTEM_GetSimpleName
-const char *ITEMSYSTEM_GetSimpleName(int nItemID)
-{
-    (void)nItemID;
-    INOTIA_TODO("ITEMSYSTEM_GetSimpleName");
-    return "";
-}
-#endif
-
-#ifndef INOTIA_HAVE_ITEMSYSTEM_GetEquipLevel
-int ITEMSYSTEM_GetEquipLevel(int nItemID)
-{
-    (void)nItemID;
-    INOTIA_TODO("ITEMSYSTEM_GetEquipLevel");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_ITEMSYSTEM_FindDescID
-int ITEMSYSTEM_FindDescID(int nItemID)
-{
-    (void)nItemID;
-    INOTIA_TODO("ITEMSYSTEM_FindDescID");
-    return -1;
-}
-#endif
-
-#ifndef INOTIA_HAVE_ACTSYSTEM_FindDescID
-int ACTSYSTEM_FindDescID(int nActID)
-{
-    (void)nActID;
-    INOTIA_TODO("ACTSYSTEM_FindDescID");
     return 0;
 }
 #endif

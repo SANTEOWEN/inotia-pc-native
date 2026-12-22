@@ -10,6 +10,8 @@
 extern "C" {
 #endif
 
+struct CHAR;
+
 enum { /* what the box is used for; decides its size and parts */
     UIDESC_ITEM           = 0, /* with the sell price */
     UIDESC_ITEM_STORE     = 1, /* with the sell or the buy price */
@@ -40,11 +42,11 @@ void UIDesc_ResetSkillScrollControlRect(void); /* after buttons were added or re
 
 /* Fill the box and show it. pChar: who would use it (red text when they cannot),
  * or NULL. */
-void UIDesc_MakeItem(struct ITEM *pItem, void *pChar);
-void UIDesc_MakeItemByID(int64_t nItemID, void *pChar);
-void UIDesc_MakeSkill(SKILLINFO *pSkill, void *pChar);
+void UIDesc_MakeItem(struct ITEM *pItem, struct CHAR *pChar);
+void UIDesc_MakeItemByID(int64_t nItemID, struct CHAR *pChar);
+void UIDesc_MakeSkill(SKILLINFO *pSkill, struct CHAR *pChar);
 int64_t UIDesc_MakeSkillAbility(char *szOut, const char *szLabel, const char *szFormat,
-                                const char *szExpr, int bPermille, int bNewLine, void *pChar,
+                                const char *szExpr, int bPermille, int bNewLine, struct CHAR *pChar,
                                 int nActID, int64_t nLevel); /* the length written */
 int64_t UIDesc_GetSkillAbilityHeight(const SKILLINFO *pSkill);
 int  UIDesc_IsItemClassOption(const struct ITEM *pItem);

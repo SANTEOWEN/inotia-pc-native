@@ -373,10 +373,10 @@ int MATH_GetDistance(int x1, int y1, int x2, int y2)
 
 /* ---- gameplay systems driven by MAP_Load: no-ops until they land -------- */
 #ifndef INOTIA_HAVE_PLAYER_pActivePlayer
-CHAR_POSITION *PLAYER_pActivePlayer;
+CHAR *PLAYER_pActivePlayer;
 #endif
 #ifndef INOTIA_HAVE_CHARSYSTEM_Produce
-void *CHARSYSTEM_Produce(int nType, int nID) { (void)nType; (void)nID; return NULL; }
+CHAR *CHARSYSTEM_Produce(int nType, int nID) { (void)nType; (void)nID; return NULL; }
 #endif
 #ifndef INOTIA_HAVE_CHARSYSTEM_RemoveMap
 void CHARSYSTEM_RemoveMap(void) {}
@@ -430,7 +430,7 @@ void MAP_ProduceNPCItem(void) {}
 void MAP_LoadDeadMercenary(void) {}
 #endif
 #ifndef INOTIA_HAVE_CHAR_SetDirection
-void CHAR_SetDirection(void *pChar, int nDirection) { (void)pChar; (void)nDirection; }
+void CHAR_SetDirection(CHAR *pChar, int nDirection) { (void)pChar; (void)nDirection; }
 #endif
 #ifndef INOTIA_HAVE_ITEMLOCSYSTEM_Load
 void ITEMLOCSYSTEM_Load(int nMapID) { (void)nMapID; }

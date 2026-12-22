@@ -505,7 +505,7 @@ void SAVE_UnMerge(void)
 #endif
 
 #ifndef INOTIA_HAVE_PLAYER_pMainPlayer
-void *PLAYER_pMainPlayer;
+CHAR *PLAYER_pMainPlayer;
 #endif
 
 #ifndef INOTIA_HAVE_PLAYER_nShortcutIndex

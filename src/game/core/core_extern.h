@@ -13,6 +13,7 @@
 
 /* game.dat table globals (*BASE_pData/_nRecordCount/_nRecordSize), owned by
  * src/game/data (lane D). */
+#include "game/char/char.h"
 #include "game/data/tables.h"
 
 #ifdef __cplusplus
@@ -108,17 +109,11 @@ void  KEY_ResetActive(void);
 void  KEY_SetActive(void);
 void  Tutorialchecksave(void);
 
-/* ---- systems MAP_Load drives (gameplay modules) --------------------------
- * CHAR: only the position fields map loading writes are known here. */
-typedef struct CHAR_POSITION {
-    uint8_t unk_0[2];
-    int16_t nX; /* +2 pixels */
-    int16_t nY; /* +4 pixels */
-} CHAR_POSITION;
-extern CHAR_POSITION *PLAYER_pActivePlayer;
-void *CHARSYSTEM_Produce(int nType, int nID);
+/* ---- systems MAP_Load drives (gameplay modules) -------------------------- */
+extern CHAR *PLAYER_pActivePlayer;
+CHAR *CHARSYSTEM_Produce(int nType, int nID);
 void  CHARSYSTEM_RemoveMap(void);
-void  CHAR_SetDirection(void *pChar, int nDirection);
+void  CHAR_SetDirection(CHAR *pChar, int nDirection);
 void  CHARLOCSYSTEM_Load(void);
 void  ITEMLOCSYSTEM_Load(int nMapID);
 int   MAPFEATURESYSTEM_Create(int nCount);

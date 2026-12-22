@@ -1,0 +1,166 @@
+/* item_fallback.c - stand-ins for the foreign symbols of item_extern.h until
+ * their owners land. NOT decompiled code; see cmake/inotia_fallback.cmake. */
+#include "game/item/item_extern.h"
+
+#include <stddef.h>
+
+#include "game/todo.h"
+
+#ifndef INOTIA_HAVE_PLAYER_pMainPlayer
+CHAR *PLAYER_pMainPlayer;
+#endif
+
+#ifndef INOTIA_HAVE_PLAYER_pActivePlayer
+CHAR *PLAYER_pActivePlayer;
+#endif
+
+#ifndef INOTIA_HAVE_PLAYER_pNearNPC
+CHAR *PLAYER_pNearNPC;
+#endif
+
+#ifndef INOTIA_HAVE_CHARSYSTEM_Produce
+/* 0x1a5250 size 1760 */
+CHAR *CHARSYSTEM_Produce(int nType, int nID)
+{
+    (void)nType;
+    (void)nID;
+    INOTIA_TODO("CHARSYSTEM_Produce");
+    return NULL;
+}
+#endif
+
+#ifndef INOTIA_HAVE_CHAR_SetSituation
+/* 0x185704 size 80 */
+void CHAR_SetSituation(CHAR *pChar, int nState)
+{
+    (void)pChar;
+    (void)nState;
+    INOTIA_TODO("CHAR_SetSituation");
+}
+#endif
+
+#ifndef INOTIA_HAVE_CHAR_GetStat
+/* 0x186574 size 60 */
+int CHAR_GetStat(CHAR *pChar, int nStat)
+{
+    (void)pChar;
+    (void)nStat;
+    INOTIA_TODO("CHAR_GetStat");
+    return 0;
+}
+#endif
+
+#ifndef INOTIA_HAVE_CHAR_GetFaceOffset
+/* 0x18b80c size 272 */
+int CHAR_GetFaceOffset(CHAR *pChar, int *pnX, int *pnY)
+{
+    (void)pChar;
+    *pnX = 0;
+    *pnY = 0;
+    INOTIA_TODO("CHAR_GetFaceOffset");
+    return 0;
+}
+#endif
+
+#ifndef INOTIA_HAVE_CHAR_FindCharacterLocation
+/* 0x197240 size 732 */
+int CHAR_FindCharacterLocation(CHAR *pChar, CHAR *pOther, int nDirection, int nMin, int nMax,
+                               int *pnX, int *pnY)
+{
+    (void)pChar;
+    (void)pOther;
+    (void)nDirection;
+    (void)nMin;
+    (void)nMax;
+    (void)pnX;
+    (void)pnY;
+    INOTIA_TODO("CHAR_FindCharacterLocation");
+    return 0;
+}
+#endif
+
+#ifndef INOTIA_HAVE_PLAYER_UpdateShortcut
+/* 0x1d620c size 112 */
+void PLAYER_UpdateShortcut(int nItemID)
+{
+    (void)nItemID;
+    INOTIA_TODO("PLAYER_UpdateShortcut");
+}
+#endif
+
+#ifndef INOTIA_HAVE_QUESTSYSTEM_OnEvent
+/* 0x1d8b20 size 2112 */
+void QUESTSYSTEM_OnEvent(int nEvent, int nID, int nCount)
+{
+    (void)nEvent;
+    (void)nID;
+    (void)nCount;
+    INOTIA_TODO("QUESTSYSTEM_OnEvent");
+}
+#endif
+
+#ifndef INOTIA_HAVE_NPCSYSTEM_GetFuncID
+/* 0x1d37fc size 160 */
+int NPCSYSTEM_GetFuncID(int nNPCID)
+{
+    (void)nNPCID;
+    INOTIA_TODO("NPCSYSTEM_GetFuncID");
+    return -1;
+}
+#endif
+
+#ifndef INOTIA_HAVE_MERCENARYGROUPSKILLSYSTEM_CheckCondition
+/* 0x1cb4c8 size 144 */
+int MERCENARYGROUPSKILLSYSTEM_CheckCondition(int nSkill, int nParam)
+{
+    (void)nSkill;
+    (void)nParam;
+    INOTIA_TODO("MERCENARYGROUPSKILLSYSTEM_CheckCondition");
+    return 0;
+}
+#endif
+
+#ifndef INOTIA_HAVE_ACTTRANSSYSTEM_Create
+/* 0x180c50 size 380 */
+void ACTTRANSSYSTEM_Create(void)
+{
+    INOTIA_TODO("ACTTRANSSYSTEM_Create");
+}
+#endif
+
+#ifndef INOTIA_HAVE_ACTTRANSSYSTEM_Destroy
+/* 0x180dcc size 60 */
+void ACTTRANSSYSTEM_Destroy(void)
+{
+    INOTIA_TODO("ACTTRANSSYSTEM_Destroy");
+}
+#endif
+
+#ifndef INOTIA_HAVE_UnlockAchievement
+void UnlockAchievement(const char *szID)
+{
+    (void)szID;
+    INOTIA_TODO("UnlockAchievement");
+}
+#endif
+
+#ifndef INOTIA_HAVE_MONEY_DrawPorting
+/* 0x1cfcd4 size 616 */
+void MONEY_DrawPorting(int64_t nMoney, int x, int y, int nAlign, int nFont, int bUnit, int nParam,
+                       int nColor)
+{
+    (void)nMoney;
+    (void)x;
+    (void)y;
+    (void)nAlign;
+    (void)nFont;
+    (void)bUnit;
+    (void)nParam;
+    (void)nColor;
+    INOTIA_TODO("MONEY_DrawPorting");
+}
+#endif
+
+#ifndef INOTIA_HAVE_t_inappitemcheck
+uint8_t t_inappitemcheck;
+#endif

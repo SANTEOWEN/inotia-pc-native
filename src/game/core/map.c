@@ -145,7 +145,7 @@ const uint8_t *MAP_LoadLayer(int nX, int nY, const uint8_t *p)
             case MAP_OBJ_NPC:
                 if (!MAP_AddNPCItemLocation(MAP_nID, (int)nObj, x, y) &&
                     MAPTRASHSYSTEM_Find(MAP_nID, 2, (int)nObj) < 0) {
-                    CHAR_POSITION *pChar = (CHAR_POSITION *)CHARSYSTEM_Produce(2, (int)nObj);
+                    CHAR *pChar = CHARSYSTEM_Produce(2, (int)nObj);
 
                     if (pChar != NULL) {
                         pChar->nX = (int16_t)(x * MAP_CELL_PX | 8);
@@ -534,7 +534,7 @@ void MAP_Load(int nID, int bForce)
     if (QUESTSYSTEM_pState[MAP_GUIDE_QUEST] == 0) {
         for (i = 0; i < sizeof s_aGuideNPC / sizeof s_aGuideNPC[0]; i++) {
             if (s_aGuideNPC[i].nMap == MAP_nID) {
-                CHAR_POSITION *pChar = (CHAR_POSITION *)CHARSYSTEM_Produce(2, MAP_GUIDE_NPC_ID);
+                CHAR *pChar = CHARSYSTEM_Produce(2, MAP_GUIDE_NPC_ID);
 
                 if (pChar != NULL) {
                     pChar->nX = s_aGuideNPC[i].nX;

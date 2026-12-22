@@ -1,36 +1,15 @@
-/* buff.h - BUFF: a timed effect on a character (a row of BUFFDATABASE), kept in
- * a list at CHAR +0x248; and the pool the nodes come from. */
+/* buff.h - the pool of BUFF nodes (char.h: timed effects on a character) and
+ * what BUFFDATABASE says about them. BUFF.nLevel is act id * 100 + level. */
 #ifndef INOTIA_GAME_ITEM_BUFF_H
 #define INOTIA_GAME_ITEM_BUFF_H
 
-#include <assert.h>
-#include <stddef.h>
 #include <stdint.h>
 
+#include "game/char/char.h" /* BUFF */
 #include "game/data/tables.h"
 
 #ifdef __cplusplus
 extern "C" {
-#endif
-
-struct CHAR;
-
-typedef struct BUFF { /* 0x28 bytes */
-    uint16_t     nBuffID;   /* +0 BUFFDATABASE id */
-    uint16_t     nDuration; /* +2 frames left */
-    uint16_t     unk_4;     /* +4 0 at the start (CHAR_CreateBuff); counts in CHAR_Process */
-    uint8_t      unk_6[2];
-    int          nParam;    /* +8 act id * 100 + level, see BUFFSYSTEM_GetBuffParam */
-    uint8_t      nStack;    /* +0xc times it was renewed, up to BUFFDATABASE nType bits 2-7 */
-    uint8_t      unk_d[3];
-    struct CHAR *pCaster;   /* +0x10 */
-    int64_t      unk_18;    /* +0x18 cleared by BUFF_Initialize */
-    struct BUFF *pNext;     /* +0x20 */
-} BUFF;
-
-#if UINTPTR_MAX > 0xffffffffu
-static_assert(sizeof(BUFF) == 0x28 && offsetof(BUFF, nParam) == 8, "BUFF");
-static_assert(offsetof(BUFF, pCaster) == 0x10 && offsetof(BUFF, pNext) == 0x20, "BUFF pointers");
 #endif
 
 #define BUFFPOOL_SIZE 200

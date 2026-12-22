@@ -235,8 +235,8 @@ typedef struct ITEMDATABASE_Record {
     int8_t nLevel;                       /* +3 item level, -1 none; input to damage/defense formulas */
     int8_t nLevelMax;                    /* +4 upper bound of a random level range with +3 */
     int8_t nDropLevel;                   /* +5 minimum level for drop/sale selection */
-    uint8_t nFlags;                      /* +6 bit0: stackable */
-    uint8_t nClassMask;                  /* +7 bit per character class that may use the item */
+    uint8_t nFlags;                      /* +6 ITEMDATA_STACK.. (item.h) */
+    uint8_t nClassMask;                  /* +7 ITEMDATA_USABLE.. (item.h); not a class mask */
     uint16_t nIcon;                      /* +8 icon sprite in SNA pack 1 */
     uint16_t nDropSprite;                /* +10 sprite id when lying on the map */
     uint32_t nPrice;                     /* +12 base price */
@@ -250,15 +250,15 @@ typedef struct ITEMDATABASE_Record {
 /* table 14: item class, 31 bytes (36 records in v1.4.2) */
 typedef struct ITEMCLASSBASE_Record {
     uint16_t nNameText;                  /* +0 class name */
-    uint8_t nFlags;                      /* +2 bit0: has durability/enchant; bit1: weapon */
+    uint8_t nFlags;                      /* +2 ITEMCLASS_* (item.h) */
     uint8_t nStoreCategory;              /* +3 store tab filter */
     uint8_t nEquipSlot;                  /* +4 equipment slot */
     uint8_t nClassMask;                  /* +5 bit per character class allowed to equip */
     uint16_t nIconImage;                 /* +6 icon image id */
     uint8_t unk_8;                       /* +8 0xff mostly; no reader found */
     uint16_t nDamageExpr;                /* +9 damage formula */
-    uint8_t nDurabilityMin;              /* +11 random range min at item creation */
-    uint8_t nDurabilityMax;              /* +12 random range max at item creation */
+    uint8_t nMagicRateMin;               /* +11 weapons: ITEM.nMagicRate at creation, lowest */
+    uint8_t nMagicRateMax;               /* +12 highest */
     uint8_t nAttackFrame;                /* +13 attack animation frame */
     int16_t nHitRate;                    /* +14 added to attribute 14 */
     int16_t nCriticalRate;               /* +16 added to attribute 0 */
@@ -288,7 +288,7 @@ typedef struct ITEMRARITYGRADEBASE_Record {
     uint8_t nSocketCount;                /* +0 sockets */
     uint8_t nSocketCountMix;             /* +1 sockets for mixed items */
     uint8_t nOptionCount;                /* +2 random options */
-    uint16_t unk_3;                      /* +3 weight-like value, no reader found */
+    uint16_t nWeight3;                   /* +3 random weight summed by ITEMSYSTEM_GenerateGrade, kinds 1, 2, 3, 5 */
     uint16_t unk_5;                      /* +5 weight-like value, no reader found */
     uint16_t nWeight7;                   /* +7 random weight summed by ITEMSYSTEM_GenerateGrade */
     uint16_t nWeight9;                   /* +9 random weight */
@@ -313,8 +313,8 @@ typedef struct ITEMENCHANTBASE_Record {
     int16_t nItemID;                     /* +0 enchant material item matched */
     uint32_t nItemClassMask;             /* +2 bitmask over item classes the row applies to */
     uint8_t nValue;                      /* +6 value multiplier per level */
-    uint8_t nMaxLevel;                   /* +7 level cap */
-    uint8_t nValueOver;                  /* +8 multiplier above the cap */
+    uint8_t nOverLevel;                  /* +7 from this level on nValueOver counts too */
+    uint8_t nValueOver;                  /* +8 added once more for each level from nOverLevel on */
 } ITEMENCHANTBASE_Record;
 
 /* table 20: item static value, 4 bytes (4 records in v1.4.2) */
@@ -345,7 +345,7 @@ typedef struct ITEMOPTINFOBASE_Record {
     int8_t nAttr;                        /* +3 attribute index / flag bit */
     uint16_t nValueExpr;                 /* +4 value formula */
     uint8_t nMinLevel;                   /* +6 read by ITEMSYSTEM_MakeJewel/MakeOptionEx */
-    uint8_t nMaxLevel;                   /* +7 compared with item level */
+    uint8_t nFlags;                      /* +7 bit0: value is per mille; bit1: never rolled */
     uint32_t nItemClassMask;             /* +8 bit per item class the option may roll on */
 } ITEMOPTINFOBASE_Record;
 
@@ -353,8 +353,8 @@ typedef struct ITEMOPTINFOBASE_Record {
 typedef struct ITEMSTATICOPTBASE_Record {
     uint16_t nItemID;                    /* +0 item matched */
     int8_t nOptionID;                    /* +2 ITEMOPTINFOBASE id */
-    int8_t nValue1;                      /* +3 option parameter */
-    int8_t nValue2;                      /* +4 option parameter */
+    int8_t nValue1;                      /* +3 percent added to the value, lowest */
+    int8_t nValue2;                      /* +4 highest */
 } ITEMSTATICOPTBASE_Record;
 
 /* table 25: store sale, 8 bytes (78 records in v1.4.2) Row index = NPC store id. */
@@ -403,7 +403,7 @@ typedef struct ACTDATABASE_Record {
     uint16_t nActUnitStart;              /* +17 first ACTUNITBASE row */
     uint8_t nActUnitCount;               /* +19 number of ACTUNITBASE rows */
     uint8_t unk_20[3];                   /* +20 no reader found */
-    int8_t nLevelStep;                   /* +23 level requirement step */
+    int8_t nLevelStep;                   /* +23 a SKILLTRAINBASE id (ACTSYSTEM_GetSkillParam), -1 none; the name is wrong */
     int16_t nEffect1;                    /* +24 EFFECTINFOBASE id on the caster, -1 none */
     int16_t nEffect2;                    /* +26 second EFFECTINFOBASE id, -1 none */
     int8_t nSound;                       /* +28 sound id, -1 none */
@@ -486,7 +486,7 @@ typedef struct SKILLTRAINPOINTBASE_Record {
     uint8_t nNeedPoint;                  /* +0 points needed */
     uint8_t nTotalPoint;                 /* +1 accumulated points */
     uint8_t nNeedLevel;                  /* +2 level requirement */
-    uint8_t unk_3;                       /* +3 read by ACTSYSTEM_GetSkillParam */
+    uint8_t unk_3;                       /* +3 like nTotalPoint, for all but the hero (CHAR.nMercenarySlot != 0) */
 } SKILLTRAINPOINTBASE_Record;
 
 /* table 36: skill train, 11 bytes (93 records in v1.4.2) */
