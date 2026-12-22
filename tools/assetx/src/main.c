@@ -120,6 +120,20 @@ static const char *game_res_rel(const char *name)
     return *p ? p : NULL;
 }
 
+/* res/xml/ holds the interface strings the game asks Java for: kept as is. */
+static int is_res_xml(const char *name)
+{
+    return strncmp(name, "res/xml/", 8) == 0 && ends_with(name, ".xml") && !strstr(name, "..");
+}
+
+static void copy_res_xml(Ctx *c, const char *name, const void *data, size_t size)
+{
+    char *out = str_printf("%s/%s", c->outdir, name);
+    if (!out || write_file(out, data, size) != 0) c->errors++;
+    else c->files++;
+    free(out);
+}
+
 static int process_zip(Ctx *c, mz_zip_archive *z, int depth)
 {
     mz_uint i, n = mz_zip_reader_get_num_files(z);
@@ -141,6 +155,16 @@ static int process_zip(Ctx *c, mz_zip_archive *z, int depth)
             process(c, rel, (const uint8_t *)p, sz);
             mz_free(p);
             found++;
+        } else if (is_res_xml(name)) {
+            size_t sz = 0;
+            void *p = mz_zip_reader_extract_to_heap(z, i, &sz, 0);
+            if (!p) {
+                fprintf(stderr, "assetx: cannot extract %s\n", name);
+                c->errors++;
+                continue;
+            }
+            copy_res_xml(c, name, p, sz);
+            mz_free(p);
         } else if (depth == 0 && ends_with(name, ".apk")) {
             /* XAPK: nested split apks */
             size_t sz = 0;
@@ -194,6 +218,7 @@ static void usage(void)
             "usage: assetx [-v] [--split | --raw] <input.apk|input.xapk|dir> <outdir>\n"
             "  Extracts assets/common/game_res from an APK/XAPK (or walks a directory),\n"
             "  drops the '.jpg' disguise suffix, unwraps/decompresses *.dat files.\n"
+            "  Copies res/xml/*.xml (interface strings) unchanged.\n"
             "  --split  also explode known formats into <outdir>/split/:\n"
             "           i_*.dat -> sprite PNGs + manifest, memorytext*.dat -> .txt,\n"
             "           game.dat -> tables, eventdata.dat -> .txt, m*.dat -> map dumps\n"

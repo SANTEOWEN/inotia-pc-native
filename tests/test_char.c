@@ -129,6 +129,9 @@ static const struct {
 
 static void MakeHeroes(void)
 {
+    /* The options of the first equipment are rolled. A first run with an empty
+     * save folder has already drawn one number, a later one has not. */
+    MATH_SetRandom(1);
     for (int i = 0; i < CHAR_CLASS_COUNT; i++) {
         CHAR *p = CHARSYSTEM_Produce(CHAR_TYPE_PLAYER, i);
 

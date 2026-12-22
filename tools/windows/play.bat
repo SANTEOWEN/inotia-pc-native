@@ -2,12 +2,12 @@
 setlocal
 title Inotia 4 PC port (preview)
 cd /d "%~dp0"
-if exist "data\game.dat" goto play
+if exist "data\res\xml\config.xml" goto play
 
 set "APK="
 for %%F in (*.xapk *.apk) do if not defined APK set "APK=%%F"
 if not defined APK goto no_apk
-echo First start: unpacking game data from "%APK%"...
+echo Unpacking game data from "%APK%"...
 assetx.exe --raw "%APK%" data
 if errorlevel 1 goto failed
 
