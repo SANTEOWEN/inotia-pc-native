@@ -15,6 +15,11 @@ extern CHAR   *CHARSYSTEM_pPool; /* CHARSYSTEM_POOL_SIZE entries */
 extern int8_t  CHARSYSTEM_nHeroMercenarySlot;
 extern char    CHARSYSTEM_pHeroName[CHAR_NAME_SIZE];
 
+/* All entries of the pool in use (name invented). */
+#define CHAR_FOR_EACH(pChar)                                                                   \
+    for (CHAR *pChar = CHARSYSTEM_pPool; pChar < CHARSYSTEM_pPool + CHARSYSTEM_POOL_SIZE; pChar++) \
+        if (pChar->nState != CHAR_STATE_FREE)
+
 void  CHARSYSTEM_Initialize(void);
 void  CHARSYSTEM_Create(void);
 void  CHARSYSTEM_Destroy(void);

@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "game/char/charsystem.h"
 #include "game/core/exceldata.h"
 #include "game/core/filepack.h"
 #include "game/core/mem.h"
@@ -865,6 +866,9 @@ static void test_acttrans(void)
     }
 
     EFFECTSYSTEM_Create();
+    CHARSYSTEM_Create(); /* the projectiles look for targets */
+    HATESYSTEM_Create();
+    CHARSTATEPOOL_Create();
     ACTTRANSSYSTEM_Create();
     for (i = 0; i < ACTTRANSSYSTEM_POOL_SIZE; i++)
         CHECK(ACTTRANSSYSTEM_Allocate() == i);

@@ -7,6 +7,7 @@
 #include "game/char/char.h"
 #include "game/data/tables.h"
 #include "game/item/item.h"
+#include "game/sys/math.h"
 #include "game/sys/memorytext.h"
 
 #define ITEMCLASS_ONEHANDED 0x20 /* ITEMCLASSBASE nFlags, with those of item.h */
@@ -23,8 +24,11 @@ enum {
     EXPRESS_PARTY_MONSTER_DAMAGE = 7,
     EXPRESS_DAMAGE_REDUCE    = 8,    /* defense, level */
     EXPRESS_HP_REGEN         = 9,    /* level */
+    EXPRESS_LEVEL_ABOVE      = 0xa,  /* level, level of the target: better hits */
+    EXPRESS_LEVEL_BELOW      = 0xb,
     EXPRESS_DROP_CHANCE      = 0xd,  /* chance, level, level of the hero */
     EXPRESS_REST_COST        = 0x21, /* living members, level of the hero */
+    EXPRESS_HEAL_ORDER       = 0x22, /* defense, level, fights, percent of life */
     EXPRESS_SKILL_LEVEL      = 0x23
 };
 
@@ -46,6 +50,20 @@ static inline int CHAR_IsAttrPositive(CHAR *pChar, int nAttr)
     return CHAR_GetAttr(pChar, nAttr) > 0;
 }
 
+/* An attribute that is a chance per mille */
+static inline int CHAR_RollAttr(CHAR *pChar, int nAttr)
+{
+    int nChance = CHAR_GetAttr(pChar, nAttr);
+
+    return nChance > 0 && MATH_GetRandom(1, 999) < nChance;
+}
+
+/* Warlock and Priest hit with magic */
+static inline int CHAR_IsMagicClass(const CHAR *pChar)
+{
+    return (pChar->nClass & 0xfe) == CHAR_CLASS_WARLOCK;
+}
+
 /* Those who carry costumes have an armed and an unarmed stand and walk. */
 static inline int CHAR_GetTownActID(CHAR *pChar, int nActID)
 {
@@ -63,6 +81,7 @@ static inline int CHAR_GetTownActID(CHAR *pChar, int nActID)
 }
 
 /* no turning and no walking: gates, chests, big plants */
+#define MONSTER_DRAWFLAG_PEACEFUL 0x01 /* fights only when it is hit */
 #define MONSTER_DRAWFLAG_FIXED 0x02
 #define MONSTER_DRAWFLAG_NO_SPLASH 0x200
 

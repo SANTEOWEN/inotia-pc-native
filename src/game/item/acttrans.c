@@ -1,5 +1,6 @@
 /* acttrans.c - ACTTRANS_*, ACTTRANSSYSTEM_*: see acttrans.h. */
 #include "game/item/acttrans.h"
+#include "game/char/act.h"
 
 #include <stddef.h>
 
@@ -19,7 +20,6 @@
 #define ACT_DIVINE_LIGHTING    0x58
 #define EFFECT_DIVINE_LIGHTING 0x17e
 #define TRACE_SPEED_DEFAULT    12
-#define ACT_FLAG_SHAKE         0x10 /* ACTDATABASE_Record.nFlags */
 #define EFFECTINFO_FLAG_SCREEN 0x20
 #define ADD_MODE_RADIATE       4 /* ACTTRANSMIT_ADDBASE_Record.nMode */
 
@@ -112,8 +112,8 @@ void ACTTRANS_ProcessAction(ACTTRANS *pTrans)
 
         if (pAct->nFlags & ACT_FLAG_SHAKE)
             MAP_SetShake(1);
-        if (pAct->unk_12 != 0)
-            VIBRATION_Play(pAct->unk_12);
+        if (pAct->nVibration != 0)
+            VIBRATION_Play(pAct->nVibration);
     }
     CHARBOSS_AddEffectHolyBless(pTrans);
 }

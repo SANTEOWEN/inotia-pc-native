@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 
+#include "game/char/char.h"
 #include "game/core/appinfo.h"
 #include "game/core/mem.h"
 #include "game/data/tables.h"
@@ -436,22 +437,22 @@ void SOUNDPLAY_MainMenu(void)
 }
 
 /* The monster's sound set, MONDATABASE +4. */
-static int SOUNDPLAY_GetMonsterSoundType(const SOUNDPLAY_MONSTER *pMonster)
+static int SOUNDPLAY_GetMonsterSoundType(const CHAR *pMonster)
 {
-    return MEM_ReadUint8(MONDATABASE_pData + MONDATABASE_nRecordSize * pMonster->nMonsterID + 4);
+    return MONDATABASE_GET(pMonster->nID)->nSoundType;
 }
 
 /* 0x1ed854 size 168: effects 95, 97, ... */
-void SOUNDPLAY_MonsterAttack(const SOUNDPLAY_MONSTER *pMonster)
+void SOUNDPLAY_MonsterAttack(const CHAR *pMonster)
 {
     int nSoundType = SOUNDPLAY_GetMonsterSoundType(pMonster);
 
-    if (nSoundType <= 32 && pMonster->nType == 1)
+    if (nSoundType <= 32 && pMonster->nType == CHAR_TYPE_MONSTER)
         SOUNDSYSTEM_Play(95 + nSoundType * 2);
 }
 
 /* 0x1ed8fc size 468: effects 96, 98, ... */
-void SOUNDPLAY_MonsterDeath(const SOUNDPLAY_MONSTER *pMonster)
+void SOUNDPLAY_MonsterDeath(const CHAR *pMonster)
 {
     int nSoundType = SOUNDPLAY_GetMonsterSoundType(pMonster);
     int nEffect;
@@ -459,12 +460,12 @@ void SOUNDPLAY_MonsterDeath(const SOUNDPLAY_MONSTER *pMonster)
     if (nSoundType <= 32) {
         nEffect = 96 + nSoundType * 2;
     } else if (nSoundType == 33) {
-        if (pMonster->nMonsterID > 2)
+        if (pMonster->nID > 2)
             return;
-        nEffect = 21 + pMonster->nMonsterID;
+        nEffect = 21 + pMonster->nID;
     } else {
         return;
     }
-    if (pMonster->nType == 1 && pMonster->nHP < 1)
+    if (pMonster->nType == CHAR_TYPE_MONSTER && pMonster->nLife < 1)
         SOUNDSYSTEM_Play(nEffect);
 }

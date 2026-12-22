@@ -10,7 +10,7 @@ void CHARSTATE_Initialize(CHARSTATE *pState)
 {
     pState->pCaster = NULL;
     pState->pNext = NULL;
-    pState->unk_6 = -1;
+    pState->nBuffID = -1;
 }
 
 /* 0x001a7ae0 size 16 */

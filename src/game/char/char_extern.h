@@ -38,6 +38,8 @@ void  QUESTSYSTEM_OnEvent(int nEvent, int nID, int nCount); /* 0 item, 1 monster
 int   EVTSYSTEM_GetTalkEvent(int nNPCID); /* -1 none */
 int   QUESTSYSTEM_GetUseItemCompleteIndex(int nIndex, int nNPCID); /* -1 none */
 void  NPCBOX_Initialize(void);
+extern CHAR *EVTSYSTEM_pObject; /* who an event of time 5 (life gets low) is about */
+int   QUESTSYSTEM_CheckQuestObjectChange(CHAR *pChar); /* 1: it turns into somebody else */
 extern int   EVTSYSTEM_nState;
 extern CHAR *EVTSYSTEM_pFocusChar; /* the view follows it during an event */
 int   EVTSYSTEM_DoCheckLocationEvent(int nWhen); /* EVTINFOBASE row, -1 none */

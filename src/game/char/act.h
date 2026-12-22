@@ -37,6 +37,7 @@ enum {
     ACT_TARGET_AROUND = 7,
     ACT_TARGET_PICK   = 9, /* around an enemy that is chosen first */
     ACT_TARGET_SUMMON = 10, /* its own summoned monsters */
+    ACT_TARGET_AREA2  = 11, /* like 3; for a projectile that has arrived in a circle */
     ACT_TARGET_OTHERS = 12, /* the party without itself */
     ACT_TARGET_OWN    = 13  /* like 1 */
 };
@@ -59,7 +60,9 @@ enum { /* more ACTDATABASE rows */
 enum {
     ACT_FLAG_ATTACK  = 0x01, /* default attack */
     ACT_FLAG_SKILL   = 0x02, /* goes into the shortcut bar, has a cool time */
-    ACT_FLAG_PASSIVE = 0x04
+    ACT_FLAG_PASSIVE = 0x04,
+    ACT_FLAG_REVEAL  = 0x08, /* one who is hidden shows up with it */
+    ACT_FLAG_SHAKE   = 0x10  /* shakes the map */
 };
 
 enum { /* BUFFDATABASE rows with a meaning in the code (names invented) */
@@ -68,11 +71,22 @@ enum { /* BUFFDATABASE rows with a meaning in the code (names invented) */
     BUFF_BOMB   = 0x55
 };
 
-/* ACTUNITBASE nType */
+/* ACTUNITBASE nType (CHAR_ProcessActUnit); nAttr is its nBuffID */
 enum {
-    ACTUNIT_BUFF = 2, /* gives the target the buff nBuffID */
-    ACTUNIT_ATTR = 4, /* passive: changes the attribute nBuffID */
-    ACTUNIT_STAT = 14 /* passive: changes the stat nBuffID */
+    ACTUNIT_DAMAGE       = 0,
+    ACTUNIT_MAGIC_DAMAGE = 1,
+    ACTUNIT_BUFF         = 2,  /* gives the target the buff nBuffID */
+    ACTUNIT_STATE        = 3,  /* a CHARSTATE */
+    ACTUNIT_ATTR         = 4,  /* passive: changes the attribute nBuffID */
+    ACTUNIT_HEAL         = 5,
+    ACTUNIT_SUMMON       = 8,  /* a monster */
+    ACTUNIT_SET_ATTR     = 10,
+    ACTUNIT_RESET_ATTR   = 11,
+    ACTUNIT_COOLTIME     = 12, /* a skill of the target is ready again */
+    ACTUNIT_STAT         = 14, /* passive: changes the stat nBuffID */
+    ACTUNIT_ACTION       = 15, /* makes the target do something */
+    ACTUNIT_MANA_DRAIN   = 16,
+    ACTUNIT_TAUNT        = 18
 };
 
 #ifdef __cplusplus

@@ -474,16 +474,16 @@ Action / skill. 192 records × 32 bytes.
 |---:|---|---|---|---|
 | 0 | u16 | `nNameText` | high | skill name (UIDesc_MakeSkill, CHAR_ProcessSkillBook) |
 | 2 | u8 | `nType` | high | action type switch (CHAR_ProcessAction, CHAR_SetAction) |
-| 3 | u8 | `unk_3` | medium | read by CHAR_ProcessNormalAIOnCombat |
+| 3 | u8 | `nAIKind` | high | when a party member uses it: 0 never, 1 attack, 2 buff, 3/5 heal, 4 while a friend fights (CHAR_ProcessNormalAIOnCombat) |
 | 4 | u8 | `nTarget` | medium | target kind (CHAR_ProcessAI, CHAR_SetNextAction) |
 | 5 | u8 | `nRange` | medium | range / area kind (CHAR_GetActDistance, CHAR_FindBestTargetByAct) |
 | 6 | u8 | `nCondition` | high | CONDITIONBASE id (CHAR_GetActionState, CHAR_UpdateAttrFromActID) |
-| 7 | u8 | `unk_7` | medium | read by CHAR_ProcessAction |
+| 7 | u8 | `nProcess` | high | 0 does nothing, 1 works at once, 2 by projectiles (CHAR_ProcessAction) |
 | 8 | s8 | `nActTransmit` | high | ACTTRANSMITBASE id, -1 none (ACTTRANSSYSTEM_Make) |
 | 9 | u8 | `nActTransmitCount` | high | projectiles emitted (ACTTRANSSYSTEM_Make loop) |
 | 10 | u8 | `nIcon` | high | skill icon index (UISkill_SkillDrawIcon, UIShortcutMenu_Draw) |
 | 11 | u8 | `nFlags` | high | bit4: screen shake (MAP_SetShake); other bits read by CHAR_Act_* |
-| 12 | u8 | `unk_12` | medium | vibration strength, 0 none (ACTTRANS_ProcessAction, CHAR_ProcessAction) |
+| 12 | u8 | `nVibration` | high | vibration strength, 0 none (CHAR_ProcessAction) |
 | 13 | u16 | `nManaExpr` | high | mana cost formula (memorytext_e) (ACT_GetMana) |
 | 15 | u16 | `nCoolTime` | high | cool time (CHAR_GetActionCoolTime, CHAR_SetActionNextTime) |
 | 17 | u16 | `nActUnitStart` | high | first ACTUNITBASE row (ACTSYSTEM_FindBuffID) |
@@ -502,18 +502,18 @@ Action unit. 267 records × 21 bytes.
 
 | off | type | field | conf | evidence / meaning |
 |---:|---|---|---|---|
-| 0 | s8 | `nType` | high | unit type; 2 = applies a buff (ACTSYSTEM_FindBuffID) |
-| 1 | u8 | `unk_1` | low | 0..2 |
-| 2 | u8 | `unk_2` | low | small value |
+| 0 | s8 | `nType` | high | ACTUNIT_* of char/act.h: damage, buff, state, heal, ... (CHAR_ProcessActUnit) |
+| 1 | u8 | `nTarget` | high | whom it works on, ACT_TARGET_* (CHAR_ProcessActionDirect: CHAR_MakeTargetList) |
+| 2 | u8 | `nRange` | high | how far around, map cells (CHAR_ProcessActionDirect) |
 | 3 | u8 | `nCondition` | high | CONDITIONBASE id (CHAR_UpdateAttrFromActID) |
 | 4 | s16 | `nBuffID` | high | BUFFDATABASE id when nType == 2 (ACTSYSTEM_FindBuffID); attribute when 4, stat when 14 |
 | 6 | s8 | `nCalcOp` | high | UTIL_Calculate operator (CHAR_UpdateAttrFromActID) |
-| 7 | u16 | `nExpr1` | low | memorytext_e formula id (pattern only) |
-| 9 | u16 | `nExpr2` | low | memorytext_e formula id (pattern only) |
-| 11 | u8[5] | `unk_11` | unknown | mostly 0 |
-| 16 | s16 | `nAnimation` | high | animation resource loaded, -1 none (CHARSYSTEM_LoadResource: SNASYS_LoadAnimationResource) |
-| 18 | s16 | `unk_18` | low | -1 or small id |
-| 20 | s8 | `unk_20` | low | -1 mostly |
+| 7 | u16 | `nExpr1` | high | memorytext_e formula: operand of nCalcOp, buff level, ... (CHAR_ProcessActionDirect) |
+| 9 | u16 | `nExpr2` | high | memorytext_e formula: added damage, chance of a buff, ... |
+| 11 | u8[5] | `nStatRate` | high | tenths of STR, DEX, VIT, INT, MEN added to the damage (CHAR_ProcessActionDirect) |
+| 16 | s16 | `nEffect1` | high | EFFECTINFOBASE id on whom it works, -1 none (CHAR_ProcessActionDirect) |
+| 18 | s16 | `nEffect2` | high | a second one |
+| 20 | s8 | `nSound` | high | sound when it works, -1 none |
 
 ## 30 ACTTRANSMITBASE
 
@@ -1071,10 +1071,8 @@ Drop info. 10 records × 29 bytes.
 
 | off | type | field | conf | evidence / meaning |
 |---:|---|---|---|---|
-| 0 | u16 | `unk_0` | low | 3000/9000: rate-like |
-| 2 | u16[6] | `nRate` | high | cumulative thresholds per drop kind (DEALSYSTEM_MakeSale) |
-| 14 | u16[2] | `unk_14` | low | 0 / 100 |
-| 18 | u16[3] | `nCountExpr` | high | formulas (memorytext_e) (DEALSYSTEM_MakeSale reads +18, +20) |
+| 0 | u16[9] | `nRate` | high | chance per kind of drop (CHARSYSTEM_DropItem), thresholds (DEALSYSTEM_MakeSale) |
+| 18 | u16[3] | `nRateExpr` | high | the same as formulas of the level: unique, epic, fixed item (CHARSYSTEM_DropItem) |
 | 24 | u16 | `nDetailStart` | high | first DROPDETAILINFOBASE row (ITEMSYSTEM_MakeItem) |
 | 26 | u8 | `nDetailCount` | high | number of DROPDETAILINFOBASE rows |
 | 27 | s16 | `nMonsterID` | high | monster produced as a drop, -1 none (CHARSYSTEM_DropItem: CHARSYSTEM_Produce(1,id)) |

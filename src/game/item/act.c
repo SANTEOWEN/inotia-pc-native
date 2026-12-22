@@ -1,5 +1,6 @@
 /* act.c - ACT_*, ACTPOOL_*, ACTLIST_*, ACTDATA_*, ACTSYSTEM_*: see act.h. */
 #include "game/item/act.h"
+#include "game/char/act.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -8,7 +9,6 @@
 #include "game/item/acttrans.h"
 #include "game/sys/cal.h"
 
-#define ACTUNIT_BUFF 2 /* ACTUNITBASE_Record.nType */
 
 ACT *ACTPOOL_pPool;
 ACT *ACTPOOL_pListPool;
@@ -106,9 +106,9 @@ void ACT_Initialize(ACT *pAct)
     pAct->nLevel = 0;
     pAct->nAnimation = -2;
     pAct->nFrameCount = 0xfe;
-    pAct->unk_7[0] = 1;
-    pAct->unk_7[1] = 0;
-    pAct->unk_7[2] = 0;
+    pAct->nUsage = 1;
+    pAct->unk_8[0] = 0;
+    pAct->unk_8[1] = 0;
     pAct->nNextTime = 0;
     pAct->pNext = NULL;
 }

@@ -74,16 +74,9 @@ int  SOUNDSYSTEM_GetVolumeValue(int nLevel);
 void SOUNDSYSTEM_PlayTestSound(void);
 
 void SOUNDPLAY_MainMenu(void);
-/* The two below take the monster's CHAR; only the fields they read are known. */
-typedef struct SOUNDPLAY_MONSTER {
-    uint8_t unk_0[9];
-    uint8_t nType;        /* +0x009: 1 = monster */
-    uint16_t nMonsterID;  /* +0x00a: row of MONDATABASE */
-    uint8_t unk_c[0x1e4];
-    int nHP;              /* +0x1f0 */
-} SOUNDPLAY_MONSTER;
-void SOUNDPLAY_MonsterAttack(const SOUNDPLAY_MONSTER *pMonster);
-void SOUNDPLAY_MonsterDeath(const SOUNDPLAY_MONSTER *pMonster);
+struct CHAR;
+void SOUNDPLAY_MonsterAttack(const struct CHAR *pMonster);
+void SOUNDPLAY_MonsterDeath(const struct CHAR *pMonster);
 
 #ifdef __cplusplus
 }

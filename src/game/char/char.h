@@ -154,6 +154,7 @@ enum {
 #define CHAR_DISPLAYFLAG_HELMET 0x02 /* CHAR_SetShowHelmet; bits 4..7: quality of a mercenary, 15 none */
 /* CHAR.nTownFlags */
 #define CHAR_TOWNFLAG_HARD 0x08 /* monster of a hard map */
+#define CHAR_TOWNFLAG_LEFT 0x80 /* the blow in progress is that of the second weapon (or a doubled one) */
 #define CHAR_TOWNFLAG_TOWN 0x02 /* town map: the unarmed stand and walk (ACT 1 and 3) */
 
 /* A learned action or skill. Nodes of ACTPOOL, listed in CHAR.pActList. */
@@ -162,7 +163,8 @@ typedef struct ACT {
     uint8_t     nLevel;      /* +2 */
     int16_t     nAnimation;  /* +4 ANIMATIONDEFINEBASE row, -1 none, -2 not looked up */
     uint8_t     nFrameCount; /* +6 frames of that animation */
-    uint8_t     unk_7[9];    /* +7 [0] is set to 1, [1] and [2] to 0 */
+    uint8_t     nUsage;      /* +7 how readily the AI uses it: 0 never, 1, 2 often */
+    uint8_t     unk_8[8];    /* +8 [0] and [1] are set to 0 */
     uint64_t    nNextTime;   /* +0x10 g_nGlobalCoolTimeCount at which it is ready again */
     struct ACT *pNext;       /* +0x18 */
 } ACT;
@@ -188,17 +190,26 @@ typedef struct CHARSTATE {
     uint8_t           nID;       /* +0 CHARACTERSTATEBASE row */
     int16_t           nDuration; /* +2 frames */
     int16_t           nFrame;    /* +4 */
-    int16_t           unk_6;     /* +6 -1 at first */
+    int16_t           nBuffID;   /* +6 the buff that brought it, -1 none */
     struct CHAR      *pCaster;   /* +8 */
     struct CHARSTATE *pNext;     /* +0x10 */
 } CHARSTATE;
 CHAR_STATIC_ASSERT(offsetof(CHARSTATE, pNext) == 0x10);
-/* CHARSTATE.nID, those with a special meaning in the code */
+/* CHARSTATE.nID, those with a special meaning in the code (names invented) */
 enum {
-    CHARSTATE_SUMMONED = 7,   /* pCaster is the summoner */
-    CHARSTATE_NO_CHASE = 12,  /* fights only who comes near */
-    CHARSTATE_PROVOKED = 0x12 /* hates nobody but pCaster (CHAR_Taunt) */
+    CHARSTATE_SLEEP    = 2,  /* ends when hurt */
+    CHARSTATE_STUN     = 3,
+    CHARSTATE_FEAR     = 4,  /* runs about */
+    CHARSTATE_HIDDEN   = 5,  /* no target for the other side */
+    CHARSTATE_SILENCE  = 6,  /* no skills */
+    CHARSTATE_SUMMONED = 7,  /* pCaster is the summoner */
+    CHARSTATE_NO_CHASE = 12, /* fights only who comes near */
+    CHARSTATE_FORCED   = 13, /* must attack pCaster */
+    CHARSTATE_IMMUNE   = 14, /* takes no damage */
+    CHARSTATE_PROVOKED = 18, /* hates nobody but pCaster (CHAR_Taunt) */
+    CHARSTATE_COUNT    = 19
 };
+#define CHARSTATE_BIT(nState) (1ull << (nState))
 
 /* One step of a path, in 8-pixel units. Nodes of PATHPOOL, listed in
  * CHAR.pPath. */
@@ -230,7 +241,7 @@ typedef struct MONSTERSKILL {
 #define MONSTERAI_SKILL_COUNT 7
 
 struct CHAR;
-typedef int (*MONSTERAI_CombatProc)(struct CHAR *pChar, struct CHAR *pTarget, ACT **ppAct);
+typedef int (*MONSTERAI_CombatProc)(struct CHAR *pChar, int nMoment, ACT **ppAct);
 typedef void (*CHAR_MoveProc)(struct CHAR *pChar);
 
 /* AI part of a character (MONSTERAI_Init clears it). */
@@ -592,20 +603,30 @@ int      CHAR_StartAction(CHAR *pChar, ACT *pAct);
 int      CHAR_StartActionEx(CHAR *pChar, ACT *pAct, int bNear);
 int      CHAR_StartActionID(CHAR *pChar, int nActID);
 int      CHAR_StartActionNext(CHAR *pChar);
-int      CHAR_ActionAI(CHAR *pChar, ACT *pAct);
+int      CHAR_ActionAI(CHAR *pChar, CHAR *pTarget);
 int      CHAR_IsActionWalk(CHAR *pChar, const ACT *pAct);
 int      CHAR_IsCurrentActionWalk(CHAR *pChar);
 int      CHAR_IsCurrentActionStand(CHAR *pChar);
 int      CHAR_IsSkillOn(CHAR *pChar);
-int      CHAR_GetActionState(CHAR *pChar, ACT *pAct, int bCheckTime);
+enum { /* CHAR_GetActionState */
+    CHAR_ACTSTATE_OK          = 0,
+    CHAR_ACTSTATE_NO_MANA     = 1,
+    CHAR_ACTSTATE_COOLTIME    = 2,
+    CHAR_ACTSTATE_SILENCE     = 3,
+    CHAR_ACTSTATE_CONDITION   = 4, /* ACTDATABASE nCondition is not met */
+    CHAR_ACTSTATE_CONDITION15 = 5,
+    CHAR_ACTSTATE_CONDITION36 = 6,
+    CHAR_ACTSTATE_NONE        = 7
+};
+int      CHAR_GetActionState(CHAR *pChar, ACT *pAct, int bCheckMana);
 int      CHAR_GetActDistance(CHAR *pChar, const ACT *pAct);
 int      CHAR_ProcessShortcut(CHAR *pChar, int nIndex);
 int      CHAR_UseItemEx(CHAR *pChar, struct ITEM *pItem, int bCheck);
 void     CHAR_Process(CHAR *pChar);
 void     CHAR_ProcessAction(CHAR *pChar);
-int      CHAR_ProcessActionDirect(CHAR *pChar, CHAR *pTarget, int nActID, int nLevel, int nParam5, int nParam6);
-int      CHAR_ProcessActUnit(CHAR *pChar, CHAR *pTarget, int nActID, int nLevel, int nUnit, int nParam6,
-                             int x, int y, int nParam9);
+int      CHAR_ProcessActionDirect(CHAR *pChar, CHAR *pTarget, int nX, int nY, int nActID, int nLevel);
+int      CHAR_ProcessActUnit(CHAR *pChar, CHAR *pTarget, int nActID, int nType, int nAttr, int nCalcOp,
+                             int nValue1, int nValue2, int nStatValue); /* 0: missed */
 struct ACTTRANS;
 int      CHAR_ProcessActionDirectByActTrans(struct ACTTRANS *pTrans);
 void     CHAR_ProcessDying(CHAR *pChar);
@@ -661,51 +682,62 @@ CHAR    *CHAR_FindSkillDisturbTarget(CHAR *pChar, int nDistance);
 CHAR    *CHAR_SelectHealTarget(CHAR *pChar, int nDistance);
 CHAR    *CHAR_GetEnemyTarget(CHAR *pChar, ACT *pAct, int bNear);
 CHAR    *CHAR_LookAroundEnemy(CHAR *pChar);
-void     CHAR_SetOneTarget(CHAR *pChar, int nDistance);
+int      CHAR_SetOneTarget(CHAR *pChar, int nDistance); /* 0: nobody that near */
 int      CHAR_MakeTargetList(CHAR *pChar, CHAR *pTarget, int nX, int nY, int nType, int nDistance,
                              CHAR **ppList, int nMax);
-int      CHAR_CanCatchTarget(CHAR *pChar, CHAR *pTarget, int nX, int nY, int nParam5, int nDistance);
+/* nMode: 0 enemies, 1 friends, 2 all but neutral ones */
+int      CHAR_CanCatchTarget(CHAR *pChar, CHAR *pTarget, int nMode, int nDistance, int nX, int nY);
 void     CHAR_SetCombatOn(CHAR *pChar);
 void     CHAR_StopCombat(CHAR *pChar);
 int      CHAR_CanBeActive(CHAR *pChar);
 void     CHAR_ProcessAI(CHAR *pChar);
 int      CHAR_ProcessAIByType(CHAR *pChar);
 int      CHAR_ProcessAITarget(CHAR *pChar);
-void     CHAR_ProcessAIOnCombat(CHAR *pChar, int bParam2);
-int      CHAR_ProcessNormalAIOnCombat(CHAR *pChar, CHAR *pTarget, ACT **ppAct); /* picks the action */
+/* nMoment: 1 the fight begins, 2 it is dying, 0 else */
+void     CHAR_ProcessAIOnCombat(CHAR *pChar, int nMoment);
+int      CHAR_ProcessNormalAIOnCombat(CHAR *pChar, int nMoment, ACT **ppAct); /* picks the action */
 void     CHAR_Flee(CHAR *pChar, CHAR *pTarget);
 void     CHAR_Follow(CHAR *pChar, CHAR *pTarget);
 void     CHAR_Wander(CHAR *pChar);
 void     CHAR_Taunt(CHAR *pChar, CHAR *pTarget);
 
 /* ---- combat -------------------------------------------------------------- */
-int      CHAR_AddDamage(CHAR *pChar, CHAR *pTarget, int nDamage, int nType, int bEffect);
-void     CHAR_AddDamageEffect(CHAR *pChar, int nDamage, int nType);
-int      CHAR_AddDamageByDefaultCheck(CHAR *pChar, CHAR *pTarget, int nDamage, int nType);
+/* nHit: how a blow went */
+enum {
+    CHAR_HIT_NORMAL   = 0,
+    CHAR_HIT_CRITICAL = 1,
+    CHAR_HIT_MISS     = 4,
+    CHAR_HIT_PARRY    = 6, /* with the weapon */
+    CHAR_HIT_SHIELD   = 7,
+    CHAR_HIT_TICK     = 8  /* a buff at work */
+};
+int      CHAR_AddDamage(CHAR *pChar, CHAR *pTarget, int nDamage, int nHit, int bSkill);
+void     CHAR_AddDamageEffect(CHAR *pChar, int nDamage, int bCritical);
+int      CHAR_AddDamageByDefaultCheck(CHAR *pChar, CHAR *pTarget, int nDamage, int bPhysical);
 void     CHAR_AddLife(CHAR *pChar, int nLife);
 void     CHAR_AddMana(CHAR *pChar, int nMana);
 int      CHAR_CalcPhysicalDefense(CHAR *pChar, CHAR *pTarget, int nDamage);
 int      CHAR_CalcMagicalDefense(CHAR *pChar, CHAR *pTarget, int nDamage);
 int      CHAR_GetCriticalDamage(CHAR *pChar, CHAR *pTarget, int nDamage);
 int      CHAR_GetHitRate1000(CHAR *pChar, CHAR *pTarget);
-int      CHAR_AttrAttackDamageByType(CHAR *pChar, CHAR *pTarget, int nParam3, int nParam4, int nParam5);
+int      CHAR_AttrAttackDamageByType(CHAR *pChar, CHAR *pTarget, int nAttr, int nDamage, int nChance);
 int      CHAR_AttrAttackDamage(CHAR *pChar, CHAR *pTarget);
-int      CHAR_Act_DD(CHAR *pChar, CHAR *pTarget, int nParam3, int nParam4);
-int      CHAR_Act_M_DD(CHAR *pChar, CHAR *pTarget, int nParam3, int nParam4);
+int      CHAR_Act_DD(CHAR *pChar, CHAR *pTarget, int nDamage, int nActID);   /* the damage done */
+int      CHAR_Act_M_DD(CHAR *pChar, CHAR *pTarget, int nDamage, int nActID); /* the same with magic */
 int      CHAR_Act_Heal(CHAR *pChar, CHAR *pTarget, int nValue);
-int      CHAR_Act_Summon(CHAR *pChar, int nID, int nParam3, int nParam4);
-int      CHAR_Act_Action(CHAR *pChar, CHAR *pTarget, int nParam3, int nParam4);
-int      CHAR_Act_State(CHAR *pChar, CHAR *pTarget, int nParam3, int nParam4, int nParam5);
+int      CHAR_Act_Summon(CHAR *pChar, int nMonster, int bMore, int nActID);  /* bMore: keeps the others */
+int      CHAR_Act_Action(CHAR *pChar, CHAR *pTarget, int nActID, int nLevel);
+int      CHAR_Act_State(CHAR *pChar, CHAR *pTarget, int nCharState, int nDuration, int nChance);
 void     CHAR_SuccessOnMiss(CHAR *pChar, CHAR *pTarget);
-int      CHAR_SuccessOnPhysicalAttack(CHAR *pChar, CHAR *pTarget, int nDamage, int nParam4, int nParam5);
-int      CHAR_SuccessOnMagicalAttack(CHAR *pChar, CHAR *pTarget, int nDamage, int nParam4, int nParam5);
+int      CHAR_SuccessOnPhysicalAttack(CHAR *pChar, CHAR *pTarget, int nDamage, int nHit, int nActID);
+int      CHAR_SuccessOnMagicalAttack(CHAR *pChar, CHAR *pTarget, int nDamage, int nHit, int nActID);
 int      CHAR_SuccessOnShieldBlock(CHAR *pChar, CHAR *pTarget, int nDamage);
 int      CHAR_AddActEffect(CHAR *pChar, CHAR *pTarget, int nEffectID);
 void     CHAR_AddEffect(CHAR *pCaster, CHAR *pChar, int nEffectID);
 void     CHAR_RemoveEffect(CHAR *pChar, int nEffectID);
 int      CHAR_RemoveEffectAll(CHAR *pChar);
 void     CHAR_AddSound(CHAR *pChar, int nSound);
-void     CHAR_AddDefaultAttackSound(CHAR *pChar, CHAR *pTarget, int bHit);
+void     CHAR_AddDefaultAttackSound(CHAR *pChar, CHAR *pTarget, int nHit);
 
 /* ---- buffs and states ---------------------------------------------------- */
 BUFF    *CHAR_FindBuff(CHAR *pChar, int nBuffID);

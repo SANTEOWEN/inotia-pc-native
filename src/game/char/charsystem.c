@@ -24,11 +24,6 @@ CHAR  *CHARSYSTEM_pPool;
 int8_t CHARSYSTEM_nHeroMercenarySlot;
 char   CHARSYSTEM_pHeroName[CHAR_NAME_SIZE];
 
-/* All entries of the pool in use (name invented). */
-#define CHAR_FOR_EACH(pChar)                                                                   \
-    for (CHAR *pChar = CHARSYSTEM_pPool; pChar < CHARSYSTEM_pPool + CHARSYSTEM_POOL_SIZE; pChar++) \
-        if (pChar->nState != CHAR_STATE_FREE)
-
 #define MAP_ID_SAME_LEVEL 0xc /* its monsters have the level of the hero */
 
 /* ---- the pool --------------------------------------------------------------------- */
@@ -1020,7 +1015,7 @@ void CHARSYSTEM_LoadResource(CHAR *pChar)
             SNASYS_LoadAnimationResource(0, pData->nEffect2);
         }
         for (i = 0; i < pData->nActUnitCount; i++) {
-            int nAnimation = ACTUNITBASE_GET(pData->nActUnitStart + i)->nAnimation;
+            int nAnimation = ACTUNITBASE_GET(pData->nActUnitStart + i)->nEffect1;
 
             if (nAnimation >= 0) {
                 SNASYS_LoadAnimationResource(0, nAnimation);

@@ -388,16 +388,16 @@ typedef struct MIXTUREBASE_Record {
 typedef struct ACTDATABASE_Record {
     uint16_t nNameText;                  /* +0 skill name */
     uint8_t nType;                       /* +2 action type switch */
-    uint8_t unk_3;                       /* +3 read by CHAR_ProcessNormalAIOnCombat */
+    uint8_t nAIKind;                     /* +3 when a party member uses it: 0 never, 1 attack, 2 buff, 3 and 5 heal, 4 while a friend fights */
     uint8_t nTarget;                     /* +4 target kind */
     uint8_t nRange;                      /* +5 range / area kind */
     uint8_t nCondition;                  /* +6 CONDITIONBASE id */
-    uint8_t unk_7;                       /* +7 read by CHAR_ProcessAction */
+    uint8_t nProcess;                    /* +7 0 does nothing, 1 works at once, 2 by projectiles */
     int8_t nActTransmit;                 /* +8 ACTTRANSMITBASE id, -1 none */
     uint8_t nActTransmitCount;           /* +9 projectiles emitted */
     uint8_t nIcon;                       /* +10 skill icon index */
-    uint8_t nFlags;                      /* +11 bit4: screen shake */
-    uint8_t unk_12;                      /* +12 vibration strength, 0 none */
+    uint8_t nFlags;                      /* +11 ACT_FLAG_* (char/act.h) */
+    uint8_t nVibration;                  /* +12 vibration strength, 0 none */
     uint16_t nManaExpr;                  /* +13 mana cost formula */
     uint16_t nCoolTime;                  /* +15 cool time */
     uint16_t nActUnitStart;              /* +17 first ACTUNITBASE row */
@@ -413,18 +413,18 @@ typedef struct ACTDATABASE_Record {
 
 /* table 29: action unit, 21 bytes (267 records in v1.4.2) */
 typedef struct ACTUNITBASE_Record {
-    int8_t nType;                        /* +0 unit type; 2 = applies a buff */
-    uint8_t unk_1;                       /* +1 0..2 */
-    uint8_t unk_2;                       /* +2 small value */
+    int8_t nType;                        /* +0 ACTUNIT_* (char/act.h) */
+    uint8_t nTarget;                     /* +1 whom it works on: ACT_TARGET_* */
+    uint8_t nRange;                      /* +2 how far around, in map cells */
     uint8_t nCondition;                  /* +3 CONDITIONBASE id */
     int16_t nBuffID;                     /* +4 BUFFDATABASE id when nType == 2, attribute when 4, stat when 14 */
     int8_t nCalcOp;                      /* +6 UTIL_Calculate operator */
     uint16_t nExpr1;                     /* +7 memorytext_e formula id */
     uint16_t nExpr2;                     /* +9 memorytext_e formula id */
-    uint8_t unk_11[5];                   /* +11 mostly 0 */
-    int16_t nAnimation;                  /* +16 animation resource loaded, -1 none */
-    int16_t unk_18;                      /* +18 -1 or small id */
-    int8_t unk_20;                       /* +20 -1 mostly */
+    uint8_t nStatRate[5];                /* +11 tenths of STR, DEX, VIT, INT, MEN added to the damage */
+    int16_t nEffect1;                    /* +16 EFFECTINFOBASE id on whom it works, -1 none */
+    int16_t nEffect2;                    /* +18 a second one, -1 none */
+    int8_t nSound;                       /* +20 when it works, -1 none */
 } ACTUNITBASE_Record;
 
 /* table 30: projectile (act transmit), 10 bytes (30 records in v1.4.2) */
