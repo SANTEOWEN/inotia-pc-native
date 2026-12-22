@@ -478,3 +478,5 @@ SGL_WEAK int RES_LoadToPool(const char *szName, uint8_t **ppData, int *pnSize)
     INOTIA_TODO("RES_LoadToPool");
     return -1;
 }
+SGL_WEAK int GetScreenWidth(void) { return 800; }
+SGL_WEAK int GetScreenHeight(void) { return 480; }

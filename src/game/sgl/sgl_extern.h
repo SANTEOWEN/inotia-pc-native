@@ -170,6 +170,9 @@ void Ino3_ReapplyWorldSize(void);
 void Ino3_RelayoutForScreenChange(int oldWidth, int oldHeight, int newWidth, int newHeight,
                                   int immediate);
 void InputLayer_ApplySafeInsets(void);
+/* InitializeApp's screen size (g_screenWidth / g_screenHeight getters) */
+int  GetScreenWidth(void);
+int  GetScreenHeight(void);
 
 #ifdef __cplusplus
 }

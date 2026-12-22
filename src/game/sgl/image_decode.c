@@ -176,13 +176,13 @@ int DecodeTGA(DECODE_BITMAP *out, const void *data, int size)
 }
 
 /* 0x0023f530 size 96 */
-int DecodeImage4GL(void *out, const unsigned char *data, int size, int arg3, int arg4)
+int DecodeImage4GL(IMAGE4GL *out, const unsigned char *data, int size, int arg3, int arg4)
 {
     return SetImage4GL(out, data, size, arg3, arg4, GetImageType(data, size));
 }
 
 /* 0x0023f590 size 9204 */
-int SetImage4GL(void *out, const unsigned char *data, int size, int arg3, int arg4, int type)
+int SetImage4GL(IMAGE4GL *out, const unsigned char *data, int size, int arg3, int arg4, int type)
 {
     (void)out;
     (void)data;

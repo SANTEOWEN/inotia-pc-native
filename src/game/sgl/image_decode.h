@@ -49,12 +49,22 @@ enum {
     IMAGE_TYPE_XCF = 11      /* "gimp xcf " */
 };
 
+/* SetImage4GL output: pixels ready for glTexImage2D (0x18 bytes).
+ * Name invented. */
+typedef struct IMAGE4GL {
+    int   nFormat;   /* +0x00: GL_RGB / GL_RGBA / GL_LUMINANCE[_ALPHA] */
+    int   nType;     /* +0x04: GL_UNSIGNED_BYTE / GL_UNSIGNED_SHORT_* */
+    int   nWidth;    /* +0x08 */
+    int   nHeight;   /* +0x0c */
+    void *hPixels;   /* +0x10: CS_knlCalloc block */
+} IMAGE4GL;
+
 int GetImageType(const unsigned char *data, int size);
 int DecodePNG(DECODE_BITMAP *out, const void *data, int size);
 int DecodeBMP(DECODE_BITMAP *out, const void *data, int size);
 int DecodeTGA(DECODE_BITMAP *out, const void *data, int size);
-int DecodeImage4GL(void *out, const unsigned char *data, int size, int arg3, int arg4);
-int SetImage4GL(void *out, const unsigned char *data, int size, int arg3, int arg4, int type);
+int DecodeImage4GL(IMAGE4GL *out, const unsigned char *data, int size, int arg3, int arg4);
+int SetImage4GL(IMAGE4GL *out, const unsigned char *data, int size, int arg3, int arg4, int type);
 
 #ifdef __cplusplus
 }
