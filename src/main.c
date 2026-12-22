@@ -206,15 +206,28 @@ static void game_update(void *user, double dt)
     if (cs_exit_requested()) plat_request_quit();
 }
 
+/* CFunction.convertDisplaytoOriginal: touches are queued in the game's
+ * original 480x320 coordinates, whatever the size of the display is. */
+static void push_touch(int type, const plat_input_event *ev)
+{
+    int w = (int)jWD_GetDisplayWidth(), h = (int)jWD_GetDisplayHeight();
+    int x = ev->x < 0 ? 0 : ev->x > w ? w : ev->x;
+    int y = ev->y < 0 ? 0 : ev->y > h ? h : ev->y;
+
+    if (w <= 0 || h <= 0) return;
+    jEventQueuePush(type, (int)(x * jWD_GetOriginalWidth() / w), (int)(y * jWD_GetOriginalHeight() / h),
+                    ev->pointer + 1, 1);
+}
+
 /* CTouchListener / CWrapperActivity.onKeyDown|Up -> CEventHandler ring. */
 static void game_input(void *user, const plat_input_event *ev)
 {
     (void)user;
     if (cs_textinput_handle_event(ev)) return;
     switch (ev->type) {
-    case PIN_TOUCH_DOWN: jEventQueuePush(JEV_TOUCH_PRESS, ev->x, ev->y, ev->pointer + 1, 1); break;
-    case PIN_TOUCH_MOVE: jEventQueuePush(JEV_TOUCH_DRAG, ev->x, ev->y, ev->pointer + 1, 1); break;
-    case PIN_TOUCH_UP:   jEventQueuePush(JEV_TOUCH_RELEASE, ev->x, ev->y, ev->pointer + 1, 1); break;
+    case PIN_TOUCH_DOWN: push_touch(JEV_TOUCH_PRESS, ev); break;
+    case PIN_TOUCH_MOVE: push_touch(JEV_TOUCH_DRAG, ev); break;
+    case PIN_TOUCH_UP:   push_touch(JEV_TOUCH_RELEASE, ev); break;
     case PIN_KEY_DOWN:
     case PIN_KEY_UP:
         /* Volume keys stayed with Android; BACK (4) is forwarded. */
