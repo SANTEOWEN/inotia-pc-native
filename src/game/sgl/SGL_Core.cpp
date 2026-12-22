@@ -62,7 +62,7 @@ SGL::SGL()
 SGL_Device *SGL::CreateDevice(SGL_Devices type, void *nativeWindow, unsigned int flags)
 {
     if (type == SGL_DEVICE_ANDROID_GL11) {
-        SGL_Device *device = new SGL_Device_GL11;
+        SGL_Device *device = new SGL_Device_Android_GL11;
         if (device->Initialize(nativeWindow, flags))
             return device;
         device->Release();  /* original leaks the object here */
@@ -1013,7 +1013,7 @@ SGL_Resource::~SGL_Resource()
 /* 0x0026cc2c size 172 */
 SGL_Resource *SGL_Resource::FromBundle(char *name)
 {
-    size_t size = 0;
+    uintptr_t size = 0;
     intptr_t id = CS_knlGetResourceID(name, &size);
     void *data;
 
@@ -1022,7 +1022,7 @@ SGL_Resource *SGL_Resource::FromBundle(char *name)
     SGL_Resource *resource = new SGL_Resource;
     resource->m_pData = CS_GETDPTR(data);
     resource->m_nSize = (int)size;
-    CS_knlGetResource(id, (unsigned char *)data, size);
+    CS_knlGetResource(id, (unsigned char *)data, (intptr_t)size);
     return resource;
 }
 

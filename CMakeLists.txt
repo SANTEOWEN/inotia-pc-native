@@ -112,6 +112,7 @@ file(GLOB_RECURSE INOTIA_GAME_SOURCES CONFIGURE_DEPENDS
 
 add_executable(inotia4 src/main.c ${INOTIA_GAME_SOURCES})
 target_link_libraries(inotia4 PRIVATE inotia_platform)
+target_include_directories(inotia4 PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
 if(INOTIA_GAME_SOURCES)
   target_compile_definitions(inotia4 PRIVATE INOTIA_HAVE_GAME=1)
 endif()

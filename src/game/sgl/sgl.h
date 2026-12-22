@@ -9,8 +9,9 @@
  * The C API at the bottom (SGL_* functions, SGL.cpp) is what the game calls.
  * Functions that were exported with C++ mangling keep C++ linkage.
  *
- * Port note: the Android device class (SGL_Device_Android_GL11) is ported as
- * SGL_Device_GL11; its GL calls go through <GLES/gl.h> to the GLES1 shim.
+ * Port note: the Android device class SGL_Device_Android_GL11 keeps its name;
+ * its GL calls go through <GLES/gl.h> to the GLES1 shim and its platform glue
+ * (SGL_*_Android_GL11) calls the j* helpers of the CS layer.
  * SGL_Device_iOS_GL11 is dead code on this platform and is not ported.
  */
 #ifndef INOTIA_SGL_H
@@ -126,7 +127,7 @@ struct SGL_AndroidGL11 {
     int           nUnknown1c;
 };
 
-class SGL_Device_GL11 : public SGL_Device {
+class SGL_Device_Android_GL11 : public SGL_Device {
 public:
     bool         Initialize(void *nativeWindow, unsigned int flags) override;
     SGL_Surface *GetScreenSurface() override;
@@ -406,8 +407,8 @@ typedef struct SGL_Font SGL_Font;
 
 /* SGL_DrawTexture* blend modes */
 enum {
-    SGL_DRAW_OPAQUE   = 1,  /* RGB textures: blending off */
-    SGL_DRAW_ALPHA    = 2,  /* SRC_ALPHA, ONE (ALPHA/RGBA) or ONE, ONE (RGB) */
+    SGL_DRAW_NORMAL   = 1,  /* current blend (SRC_ALPHA, ONE_MINUS_SRC_ALPHA); RGB: blending off */
+    SGL_DRAW_ALPHA    = 2,  /* additive: SRC_ALPHA, ONE (ALPHA/RGBA) or ONE, ONE (RGB) */
     SGL_DRAW_ADD      = 3,  /* ONE_MINUS_DST_COLOR, ONE */
     SGL_DRAW_MULTIPLY = 4   /* DST_COLOR, ZERO (RGBA only) */
 };
@@ -485,20 +486,22 @@ intptr_t SGL_GetPointerHeight(void);
 intptr_t SGL_GetScreenOrientation(void);
 void SGL_ChangeOrientationPosition(int *x, int *y);
 
+/* SGL_grpInitialize installs the SGL_GRP_ and SGL_grp functions below in the
+ * __CS_grp dispatch table, so their types are the table's (cs_grp.h): a frame
+ * buffer handle is an intptr_t holding an SGL_ImageBuffer*. */
 void SGL_grpInitialize(void *a0, void *a1, void *nativeWindow);
-void *SGL_GRP_GET_FRAME_BUFFER_POINTER(void *fb);
-intptr_t SGL_GRP_GET_FRAME_BUFFER_WIDTH(void *fb);
-intptr_t SGL_GRP_GET_FRAME_BUFFER_HEIGHT(void *fb);
-intptr_t SGL_GRP_GET_FRAME_BUFFER_BPL(void *fb);
-intptr_t SGL_GRP_GET_FRAME_BUFFER_BPP(void *fb);
-void *SGL_GRP_GET_FRAME_BUFFER_ID(void *fb);
-void *SGL_grpGetScreenFrameBuffer(intptr_t index);
-void *SGL_grpCreateOffScreenFrameBuffer(int width, int height);
-void SGL_grpDestroyOffScreenFrameBuffer(void *fb);
-void SGL_grpFlushLcd(intptr_t a, void *fb, intptr_t x, intptr_t y, intptr_t w, intptr_t h);
-struct CS_grpDisplayInfo;
-int  SGL_grpGetDisplayInfo(intptr_t index, struct CS_grpDisplayInfo *info);
-unsigned int SGL_grpGetPixelFromRGB(unsigned char r, unsigned char g, unsigned char b);
+void    *SGL_GRP_GET_FRAME_BUFFER_POINTER(intptr_t fb);
+intptr_t SGL_GRP_GET_FRAME_BUFFER_WIDTH(intptr_t fb);
+intptr_t SGL_GRP_GET_FRAME_BUFFER_HEIGHT(intptr_t fb);
+intptr_t SGL_GRP_GET_FRAME_BUFFER_BPL(intptr_t fb);
+intptr_t SGL_GRP_GET_FRAME_BUFFER_BPP(intptr_t fb);
+intptr_t SGL_GRP_GET_FRAME_BUFFER_ID(intptr_t fb);
+intptr_t SGL_grpGetScreenFrameBuffer(intptr_t index);
+intptr_t SGL_grpCreateOffScreenFrameBuffer(intptr_t width, intptr_t height);
+void     SGL_grpDestroyOffScreenFrameBuffer(intptr_t fb);
+void     SGL_grpFlushLcd(intptr_t index, intptr_t fb, int x, int y, int w, int h);
+intptr_t SGL_grpGetDisplayInfo(intptr_t index, void *info);
+uintptr_t SGL_grpGetPixelFromRGB(intptr_t r, intptr_t g, intptr_t b);
 void SGL_SetViewport(void);
 void SGL_ReapplyScreenSize(int width, int height);
 void SGL_SetSafeInsets(int left, int top, int right, int bottom);
