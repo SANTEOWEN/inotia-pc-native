@@ -181,6 +181,8 @@ static uint8_t s_anAnswer[64]; /* the next answer of each choice */
         }                                                                                \
     } while (0)
 
+static int s_nWipeouts;
+
 /* The party is always strong enough, and gets up again when it was not */
 static void WayFrame(void)
 {
@@ -192,6 +194,11 @@ static void WayFrame(void)
         if (pChar == NULL)
             continue;
         if (pChar->nState == CHAR_STATE_DEAD) {
+            if (PARTY_IsWipeout()) { /* the screen that ends the game: put away, he plays on */
+                s_nWipeouts++;
+                UI_SetPopupProcessInfo(UIPOPUPPROCESS_CLEAR, 0);
+                UIPlayPorting_bDrawFlag = 1;
+            }
             LOG("  %d/%d has died on map %d\n", pChar->nType, pChar->nID, MAP_nID);
             CHARSYSTEM_Revive(pChar, pChar->nX, pChar->nY, 100, 0);
         }

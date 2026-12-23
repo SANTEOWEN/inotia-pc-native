@@ -587,6 +587,8 @@ static void CheckActors(void)
             continue; /* somebody of the story who has left; the same */
         if (pChar->nX == 0x800 && pChar->nY == 0x800 && CHAR_GetPartyIndex(pChar) == -1)
             continue; /* made by a command although it was not there, and never placed (sic) */
+        if (pChar->nState == CHAR_STATE_FADE_IN && pChar->nType == CHAR_TYPE_MONSTER && pChar->nStateFrame < 10)
+            continue; /* GENSYSTEM_Process has just brought it back */
         if (pChar->nState == CHAR_STATE_FADE_IN || pChar->nState == CHAR_STATE_FADE_OUT ||
             pChar->nState == CHAR_STATE_VANISH || pChar->nState == CHAR_STATE_EVENT || pChar->nState > CHAR_STATE_REVIVE)
             BAD("%d/%d is left in state %d", pChar->nType, pChar->nID, pChar->nState);
@@ -988,7 +990,7 @@ static RESULT s_aResult[2];
 static int IsBox(const CHAR *pChar)
 {
     return pChar->nType == CHAR_TYPE_NPC &&
-           ((pChar->nID >= 36 && pChar->nID <= 39) || (pChar->nID >= 145 && pChar->nID <= 147));
+           (pChar->nID == 6 || (pChar->nID >= 36 && pChar->nID <= 39) || (pChar->nID >= 145 && pChar->nID <= 149));
 }
 
 static void GetResult(RESULT *pResult)
@@ -1122,6 +1124,8 @@ static void TestEvents(int nFrom, int nTo)
         if (szOne != NULL && n != atoi(szOne))
             continue;
         t = SDL_GetTicks64();
+        if (getenv("INOTIA_TEST_STORY_SEED") != NULL)
+            MATH_SetRandom(atoi(getenv("INOTIA_TEST_STORY_SEED")));
         TestEvent(n, WAY_PLAY, 0);
         if (s_nChoices > 0) {
             const CHOICEBASE_Record *pChoice = CHOICEBASE_GET(s_anChoice[0]);
@@ -1188,7 +1192,8 @@ static void WholeStory(int bAll)
     }
     if (bAll)
         printf("%d of %d quests are not done\n", nLeft, QUESTINFOBASE_nRecordCount);
-    printf("%d events, %d maps, %d kills\n", s_nEventsRunTotal, s_nMapsSeen, s_nKills);
+    printf("%d events, %d maps, %d kills, %d times the whole party died\n", s_nEventsRunTotal, s_nMapsSeen, s_nKills,
+           s_nWipeouts);
 }
 
 static void PartMain(void)
