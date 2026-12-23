@@ -13,8 +13,10 @@
 #include "game/char/player.h"
 #include "game/core/appinfo.h"
 #include "game/core/map.h"
+#include "game/core/save.h"
 #include "game/data/tables.h"
 #include "game/draw/map_draw.h"
+#include "game/draw/maptrash.h"
 #include "game/event/event.h"
 #include "game/event/quest.h"
 #include "game/item/item.h"
@@ -915,6 +917,71 @@ static int RunEvents(int nWay, int nAnswer)
     return nFrame < FRAME_LIMIT;
 }
 
+/* What an event leaves behind. An event that is skipped has to come to the
+ * same end as one that is watched; only where he looks to after a walk differs. */
+typedef struct RESULT {
+    int     nMap, nX, nY, nBGM, bSave;
+    uint8_t aCount[3][CHAR_ID_MAX]; /* the people on the map */
+    CHARLOC aCharLoc[CHARLOCSYSTEM_POOL_SIZE];
+    int32_t aTrash[MAPTRASHSYSTEM_COUNT];
+    int     nCharLoc, nNameHide;
+} RESULT;
+static RESULT s_aResult[2];
+
+/* Treasure and the like: MAP_ProduceNPCItem draws lots for it */
+static int IsBox(const CHAR *pChar)
+{
+    return pChar->nType == CHAR_TYPE_NPC &&
+           ((pChar->nID >= 36 && pChar->nID <= 39) || (pChar->nID >= 145 && pChar->nID <= 147));
+}
+
+static void GetResult(RESULT *pResult)
+{
+    const CHAR *pHero = PLAYER_pMainPlayer;
+
+    memset(pResult, 0, sizeof *pResult);
+    pResult->nMap = MAP_nID;
+    pResult->nX = pHero->nX >> 4;
+    pResult->nY = pHero->nY >> 4;
+    pResult->nBGM = MAP_nBGM;
+    pResult->bSave = SAVE_bSaveFlag;
+    pResult->nCharLoc = CHARLOCSYSTEM_nCount;
+    pResult->nNameHide = NAMEHIDESYSTEM_nCount;
+    memcpy(pResult->aCharLoc, CHARLOCSYSTEM_pPool, (size_t)CHARLOCSYSTEM_nCount * sizeof(CHARLOC));
+    memcpy(pResult->aTrash, MAPTRASHSYSTEM_pTrash, sizeof pResult->aTrash);
+    for (int i = 0; i < CHARSYSTEM_POOL_SIZE; i++) {
+        const CHAR *pChar = &CHARSYSTEM_pPool[i];
+
+        if (pChar->nState != CHAR_STATE_FREE && pChar->nMercenarySlot < 0 && pChar->nX != 0x800 &&
+            pChar->nType != CHAR_TYPE_PLAYER && pChar->nState != CHAR_STATE_FADE_OUT && !IsBox(pChar))
+            pResult->aCount[pChar->nType][pChar->nID]++;
+    }
+}
+
+static void CompareResults(void)
+{
+    const RESULT *pA = &s_aResult[WAY_PLAY], *pB = &s_aResult[WAY_SKIP];
+
+    if (pA->nMap != pB->nMap || pA->nX != pB->nX || pA->nY != pB->nY)
+        BAD("the hero is at %d,%d of map %d, else at %d,%d of map %d", pB->nX, pB->nY, pB->nMap, pA->nX, pA->nY, pA->nMap);
+    if (pA->nBGM != pB->nBGM)
+        BAD("the music is %d, else %d", pB->nBGM, pA->nBGM);
+    if (pA->bSave != pB->bSave)
+        BAD("saving is allowed: %d, else %d", pB->bSave, pA->bSave);
+    if (pA->nCharLoc != pB->nCharLoc || memcmp(pA->aCharLoc, pB->aCharLoc, sizeof pA->aCharLoc) != 0)
+        BAD("other people have moved");
+    if (memcmp(pA->aTrash, pB->aTrash, sizeof pA->aTrash) != 0)
+        BAD("other people have gone");
+    if (pA->nNameHide != pB->nNameHide)
+        BAD("%d names are hidden, else %d", pB->nNameHide, pA->nNameHide);
+    for (int t = 0; t < 3; t++) {
+        for (int i = 0; i < CHAR_ID_MAX; i++) {
+            if (pA->aCount[t][i] != pB->aCount[t][i])
+                BAD("%d of %d/%d are here, else %d", pB->aCount[t][i], t, i, pA->aCount[t][i]);
+        }
+    }
+}
+
 /* ---- the parts --------------------------------------------------------------------------- */
 
 static void TestEvent(int n, int nWay, int nAnswer)
@@ -971,10 +1038,14 @@ static void TestEvent(int n, int nWay, int nAnswer)
         BAD("the most life was %d, now %d", s_nMaxLife, CHAR_GetAttr(PLAYER_pMainPlayer, CHAR_ATTR_MAX_HP));
     CheckControl(nWay);
     CheckModel();
+    if (nAnswer == 0)
+        GetResult(&s_aResult[nWay]);
     for (int i = 0; i < 60; i++)
         Frame();
     if (GAMESTATE_nState == GAMESTATE_PLAY)
         CheckActors();
+    if (nAnswer == 0 && nWay == WAY_SKIP && s_nBad == 0)
+        CompareResults();
 }
 
 static void TestEvents(int nFrom, int nTo)
