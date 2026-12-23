@@ -44,7 +44,7 @@ static int find_value(const void *pKey, LINKEDLISTITEM *pItem, LINKEDLISTITEM **
 
 static void test_containers(void)
 {
-    LINKEDLIST list, stack;
+    LINKEDLIST list, stack = { 0 }; /* Stack_Create clears what was in it */
     LINKEDLISTITEM item[4];
     LINKEDLISTITEM *p;
     int aValue[4] = { 30, 10, 40, 20 };

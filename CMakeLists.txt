@@ -12,6 +12,13 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING "Build type" FORCE)
 endif()
 
+if(ANDROID)
+  # ARM: char is unsigned there, and the game code was written and tested with a signed one.
+  add_compile_options(-fsigned-char)
+  # Phones with 16 KB memory pages
+  add_link_options(-Wl,-z,max-page-size=16384)
+endif()
+
 option(INOTIA_SANITIZE      "Build with AddressSanitizer + UndefinedBehaviorSanitizer" OFF)
 option(INOTIA_WERROR        "Treat warnings as errors" OFF)
 option(INOTIA_FETCH_SDL2    "Always download/build SDL2 instead of using a system copy" OFF)
@@ -161,6 +168,21 @@ target_link_libraries(inotia_cs PUBLIC inotia_game)
 inotia_target_flags(inotia_game)
 if(INOTIA_DEV_OPTIONS)
   target_compile_definitions(inotia_game PRIVATE INOTIA_DEV_OPTIONS=1)
+endif()
+
+if(ANDROID)
+  # libmain.so, started by android/java/com/inotia4/offline/GameActivity.java
+  add_library(main SHARED src/main.c)
+  target_link_libraries(main PRIVATE inotia_game inotia_cs inotia_platform)
+  target_include_directories(main PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/cs
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
+  target_compile_definitions(main PRIVATE INOTIA_HAVE_GAME=1)
+  # All of SDL: its Java side finds native functions by name.
+  target_link_options(main PRIVATE -Wl,--whole-archive $<TARGET_FILE:SDL2::SDL2-static> -Wl,--no-whole-archive)
+  add_dependencies(main SDL2::SDL2-static)
+  inotia_target_flags(main)
+  include(cmake/inotia_fallback.cmake)
+  return()
 endif()
 
 add_executable(inotia4 src/main.c)

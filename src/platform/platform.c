@@ -1,4 +1,4 @@
-/* platform.c - SDL2 window + desktop GL 2.1 context + fixed-timestep loop. */
+/* platform.c - SDL2 window + desktop GL 2.1 or GLES 1.1 context + fixed-timestep loop. */
 #include "platform.h"
 #include "gles1_compat.h"
 #include "log.h"
@@ -30,6 +30,11 @@ void plat_config_defaults(plat_config *c)
     c->vsync = 1;
     c->linear_filter = 1;
     c->update_hz = 30;
+#ifdef __ANDROID__
+    c->gles = 1;
+    c->fullscreen = 1;
+    c->logical_w = c->logical_h = 0;
+#endif
 }
 
 static void usage(const char *argv0)
@@ -38,13 +43,14 @@ static void usage(const char *argv0)
            "  --data DIR         decoded asset directory (default ./data, env INOTIA_DATA_DIR)\n"
            "  --save DIR         save directory (default: per-user pref path)\n"
            "  --window WxH       initial window size (default 1280x768)\n"
-           "  --logical WxH      game render resolution (default 800x480)\n"
+           "  --logical WxH      game render resolution (default 800x480; \"screen\": the shape of the window)\n"
            "  --fullscreen       start fullscreen (toggle: F11 / Alt+Enter)\n"
            "  --hz N             fixed update rate (default 30)\n"
            "  --nearest          nearest-neighbour upscaling\n"
            "  --no-vsync         disable vsync\n"
            "  --frames N         quit after N frames (deterministic: one update per frame)\n"
            "  --screenshot FILE  save the last frame (.png or .ppm) before quitting\n"
+           "  --gles             use an OpenGL ES 1.1 driver, as on Android\n"
            "  -v                 verbose logging\n", argv0);
 }
 
@@ -66,10 +72,11 @@ int plat_parse_args(plat_config *c, int argc, char **argv)
         else if (!strcmp(a, "--frames")) { NEED_ARG(); c->max_frames = atoi(v); }
         else if (!strcmp(a, "--hz")) { NEED_ARG(); c->update_hz = atoi(v); }
         else if (!strcmp(a, "--window")) { NEED_ARG(); if (parse_wh(v, &c->window_w, &c->window_h)) return -1; }
-        else if (!strcmp(a, "--logical")) { NEED_ARG(); if (parse_wh(v, &c->logical_w, &c->logical_h)) return -1; }
+        else if (!strcmp(a, "--logical")) { NEED_ARG(); if (!strcmp(v, "screen")) c->logical_w = c->logical_h = 0; else if (parse_wh(v, &c->logical_w, &c->logical_h)) return -1; }
         else if (!strcmp(a, "--fullscreen")) c->fullscreen = 1;
         else if (!strcmp(a, "--nearest")) c->linear_filter = 0;
         else if (!strcmp(a, "--no-vsync")) c->vsync = 0;
+        else if (!strcmp(a, "--gles")) c->gles = 1;
         else if (!strcmp(a, "-v")) c->verbose = 1;
         else { fprintf(stderr, "unknown option %s\n", a); usage(argv[0]); return -1; }
 #undef NEED_ARG
@@ -105,16 +112,40 @@ static int save_screenshot(const char *path, int dw, int dh)
     return rc;
 }
 
+/* The game fits itself to any landscape size. More than 720 lines only cost memory. */
+#define SCREEN_LINES_MAX 720
+
+static void logical_size_from_window(void)
+{
+    int w = 0, h = 0;
+
+    SDL_GL_GetDrawableSize(P.win, &w, &h);
+    if (w < h) { int t = w; w = h; h = t; } /* Android: not turned to landscape yet */
+    if (h <= 0) { w = 800; h = 480; }
+    P.lh = h < SCREEN_LINES_MAX ? h : SCREEN_LINES_MAX;
+    P.lw = w * P.lh / h & ~1;
+    plat_log_info(TAG, "game resolution %dx%d for a %dx%d screen", P.lw, P.lh, w, h);
+}
+
 static int create_window(const plat_app *app, const plat_config *cfg)
 {
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
+    if (cfg->gles) {
+        SDL_SetHint(SDL_HINT_VIDEO_X11_FORCE_EGL, "1"); /* GLX may not know ES 1 */
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 1);
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
+    } else {
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
+    }
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
     SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 8);
     SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, 8);
     SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, 8);
-    SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);   /* used only in no-FBO fallback */
-    SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
+    if (!cfg->gles) { /* used only in no-FBO fallback */
+        SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
+        SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
+    }
 
     Uint32 flags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI;
     if (cfg->fullscreen) flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
@@ -127,7 +158,8 @@ static int create_window(const plat_app *app, const plat_config *cfg)
     if (SDL_GL_SetSwapInterval(cfg->vsync ? 1 : 0) != 0 && cfg->vsync)
         plat_log_warn(TAG, "vsync unavailable: %s", SDL_GetError());
     if (gles1_compat_init(getproc) != 0) return -1;
-    gles1_backbuffer_setup(cfg->logical_w, cfg->logical_h);
+    if (cfg->logical_w <= 0 || cfg->logical_h <= 0) logical_size_from_window();
+    gles1_backbuffer_setup(P.lw, P.lh);
     return 0;
 }
 
@@ -135,7 +167,9 @@ int plat_run(const plat_app *app, const plat_config *cfg)
 {
     memset(&P, 0, sizeof P);
     plat_log_set_level(cfg->verbose ? PLAT_LOG_VERBOSE : PLAT_LOG_INFO);
-    SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "1");
+    SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0"); /* input.c takes the fingers themselves */
+    SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
+    SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER | SDL_INIT_EVENTS | SDL_INIT_GAMECONTROLLER) != 0) {
         plat_log_error(TAG, "SDL_Init: %s", SDL_GetError());
         return 1;

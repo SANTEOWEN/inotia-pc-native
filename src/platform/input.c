@@ -5,12 +5,14 @@
 #include <string.h>
 
 #define TAG "input"
+#define MAX_FINGERS 10
 
 static struct {
     int lw, lh, lbx, lby, lbw, lbh, win_h;
     float ratio; /* drawable pixels per window coordinate (HiDPI) */
     int touch_down;
     SDL_GameController *pad;
+    struct { int down; SDL_FingerID id; } finger[MAX_FINGERS]; /* the index is the pointer of the event */
 } I;
 
 void input_init(void)
@@ -51,6 +53,33 @@ static void map_point(int wx, int wy, int *gx, int *gy)
     if (I.lw && x >= I.lw) x = I.lw - 1;
     if (I.lh && y >= I.lh) y = I.lh - 1;
     *gx = x; *gy = y;
+}
+
+/* SDL's fingers are 0..1 of the window */
+static int translate_finger(const SDL_TouchFingerEvent *ev, plat_input_event *out)
+{
+    SDL_Window *win = SDL_GetWindowFromID(ev->windowID);
+    int w = 0, h = 0, slot = -1;
+
+    for (int i = 0; i < MAX_FINGERS && slot < 0; i++)
+        if (I.finger[i].down && I.finger[i].id == ev->fingerId) slot = i;
+    if (ev->type == SDL_FINGERDOWN) {
+        for (int i = 0; i < MAX_FINGERS && slot < 0; i++)
+            if (!I.finger[i].down) slot = i;
+        if (slot >= 0) {
+            I.finger[slot].down = 1;
+            I.finger[slot].id = ev->fingerId;
+        }
+    }
+    if (slot < 0) return 0;
+    if (ev->type == SDL_FINGERUP) I.finger[slot].down = 0;
+    if (!win) win = SDL_GL_GetCurrentWindow();
+    if (!win) return 0;
+    SDL_GetWindowSize(win, &w, &h);
+    out->type = ev->type == SDL_FINGERDOWN ? PIN_TOUCH_DOWN : ev->type == SDL_FINGERUP ? PIN_TOUCH_UP : PIN_TOUCH_MOVE;
+    out->pointer = slot;
+    map_point((int)(ev->x * (float)w), (int)(ev->y * (float)h), &out->x, &out->y);
+    return 1;
 }
 
 int input_map_key(SDL_Keycode k)
@@ -114,7 +143,10 @@ int input_translate(const SDL_Event *ev, plat_input_event *out)
         out->type = PIN_TOUCH_UP;
         map_point(ev->button.x, ev->button.y, &out->x, &out->y);
         return 1;
-    /* TODO: real multi-touch (SDL_FINGER*) for touchscreen laptops. */
+    case SDL_FINGERDOWN:
+    case SDL_FINGERMOTION:
+    case SDL_FINGERUP:
+        return translate_finger(&ev->tfinger, out);
     case SDL_KEYDOWN:
     case SDL_KEYUP: {
         int k = input_map_key(ev->key.keysym.sym);

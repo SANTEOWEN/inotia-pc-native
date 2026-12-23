@@ -20,12 +20,13 @@ typedef struct {
     const char *screenshot_path; /* --screenshot FILE (.png or .ppm) */
     int  max_frames;             /* --frames N: quit after N rendered frames (0 = run) */
     int  window_w, window_h;     /* --window WxH */
-    int  logical_w, logical_h;   /* --logical WxH (game resolution) */
+    int  logical_w, logical_h;   /* --logical WxH (game resolution); 0: the shape of the screen */
     int  fullscreen;             /* --fullscreen */
     int  vsync;                  /* --no-vsync clears */
     int  linear_filter;          /* --nearest clears */
     int  update_hz;              /* --hz N */
     int  verbose;                /* -v */
+    int  gles;                   /* --gles: an OpenGL ES 1.1 context, always on Android */
 } plat_config;
 
 typedef struct {

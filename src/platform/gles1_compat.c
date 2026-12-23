@@ -1,6 +1,10 @@
 /*
  * gles1_compat.c - OpenGL ES 1.1 -> desktop OpenGL 2.1 (compat) shim.
  * See gles1_compat.h for the overview.
+ *
+ * On Android the driver is OpenGL ES 1.1 itself (S.es): the same code runs, with
+ * the float variants of the double functions, and the offscreen framebuffer is
+ * presented as a textured quad because ES 1.1 has no glBlitFramebuffer.
  */
 #define GLES1_COMPAT_NO_REMAP
 #include "gles1_compat.h"
@@ -31,6 +35,7 @@ typedef double GLdouble;
 #define GL_DEPTH_ATTACHMENT           0x8D00
 #define GL_STENCIL_ATTACHMENT         0x8D20
 #define GL_DEPTH24_STENCIL8           0x88F0
+#define GL_DEPTH_COMPONENT16          0x81A5
 #define GL_FRAMEBUFFER_COMPLETE       0x8CD5
 #define GL_RGBA8                      0x8058
 #define GL_DRAW_FRAMEBUFFER_BINDING   0x8CA6
@@ -39,7 +44,9 @@ typedef double GLdouble;
 /* ------------------------------------------------------------------------ */
 /* Real driver entry points                                                 */
 /* ------------------------------------------------------------------------ */
-/* X(required, ret, name, params) */
+/* X(required, ret, name, params). required: 0, 1 or only by one of the two APIs */
+#define DESKTOP_ONLY 2
+#define ES_ONLY 3
 #define REAL_FUNCS(X) \
   X(0, void, glActiveTexture, (GLenum)) \
   X(1, void, glAlphaFunc, (GLenum, GLclampf)) \
@@ -47,7 +54,7 @@ typedef double GLdouble;
   X(1, void, glBlendFunc, (GLenum, GLenum)) \
   X(1, void, glClear, (GLbitfield)) \
   X(1, void, glClearColor, (GLclampf, GLclampf, GLclampf, GLclampf)) \
-  X(1, void, glClearDepth, (GLdouble)) \
+  X(DESKTOP_ONLY, void, glClearDepth, (GLdouble)) \
   X(1, void, glClearStencil, (GLint)) \
   X(0, void, glClientActiveTexture, (GLenum)) \
   X(1, void, glColor4f, (GLfloat, GLfloat, GLfloat, GLfloat)) \
@@ -62,7 +69,7 @@ typedef double GLdouble;
   X(1, void, glDeleteTextures, (GLsizei, const GLuint *)) \
   X(1, void, glDepthFunc, (GLenum)) \
   X(1, void, glDepthMask, (GLboolean)) \
-  X(1, void, glDepthRange, (GLdouble, GLdouble)) \
+  X(DESKTOP_ONLY, void, glDepthRange, (GLdouble, GLdouble)) \
   X(1, void, glDisable, (GLenum)) \
   X(1, void, glDisableClientState, (GLenum)) \
   X(1, void, glDrawArrays, (GLenum, GLint, GLsizei)) \
@@ -74,13 +81,14 @@ typedef double GLdouble;
   X(1, void, glFogf, (GLenum, GLfloat)) \
   X(1, void, glFogfv, (GLenum, const GLfloat *)) \
   X(1, void, glFrontFace, (GLenum)) \
-  X(1, void, glFrustum, (GLdouble, GLdouble, GLdouble, GLdouble, GLdouble, GLdouble)) \
+  X(DESKTOP_ONLY, void, glFrustum, (GLdouble, GLdouble, GLdouble, GLdouble, GLdouble, GLdouble)) \
   X(1, void, glGenTextures, (GLsizei, GLuint *)) \
   X(1, GLenum, glGetError, (void)) \
   X(1, void, glGetBooleanv, (GLenum, GLboolean *)) \
   X(1, void, glGetFloatv, (GLenum, GLfloat *)) \
   X(1, void, glGetIntegerv, (GLenum, GLint *)) \
   X(1, const GLubyte *, glGetString, (GLenum)) \
+  X(1, void, glGetTexEnviv, (GLenum, GLenum, GLint *)) \
   X(1, void, glHint, (GLenum, GLenum)) \
   X(1, GLboolean, glIsEnabled, (GLenum)) \
   X(1, GLboolean, glIsTexture, (GLuint)) \
@@ -99,7 +107,7 @@ typedef double GLdouble;
   X(0, void, glMultiTexCoord4f, (GLenum, GLfloat, GLfloat, GLfloat, GLfloat)) \
   X(1, void, glNormal3f, (GLfloat, GLfloat, GLfloat)) \
   X(1, void, glNormalPointer, (GLenum, GLsizei, const GLvoid *)) \
-  X(1, void, glOrtho, (GLdouble, GLdouble, GLdouble, GLdouble, GLdouble, GLdouble)) \
+  X(DESKTOP_ONLY, void, glOrtho, (GLdouble, GLdouble, GLdouble, GLdouble, GLdouble, GLdouble)) \
   X(1, void, glPixelStorei, (GLenum, GLint)) \
   X(1, void, glPointSize, (GLfloat)) \
   X(1, void, glPolygonOffset, (GLfloat, GLfloat)) \
@@ -125,6 +133,11 @@ typedef double GLdouble;
   X(1, void, glTranslatef, (GLfloat, GLfloat, GLfloat)) \
   X(1, void, glVertexPointer, (GLint, GLenum, GLsizei, const GLvoid *)) \
   X(1, void, glViewport, (GLint, GLint, GLsizei, GLsizei)) \
+  /* what ES 1.1 has in place of the double functions */ \
+  X(ES_ONLY, void, glClearDepthf, (GLclampf)) \
+  X(ES_ONLY, void, glDepthRangef, (GLclampf, GLclampf)) \
+  X(ES_ONLY, void, glFrustumf, (GLfloat, GLfloat, GLfloat, GLfloat, GLfloat, GLfloat)) \
+  X(ES_ONLY, void, glOrthof, (GLfloat, GLfloat, GLfloat, GLfloat, GLfloat, GLfloat)) \
   /* framebuffer objects (GL 3.0 / ARB_framebuffer_object; EXT fallback) */ \
   X(0, void, glGenFramebuffers, (GLsizei, GLuint *)) \
   X(0, void, glDeleteFramebuffers, (GLsizei, const GLuint *)) \
@@ -160,6 +173,7 @@ typedef struct {
 
 static struct {
     int         loaded;
+    int         es;              /* the driver is OpenGL ES 1.1 */
     int         has_multitex;
     ClientArray vertex, normal, color, texcoord[MAX_TEX_UNITS];
     int         client_active_unit;
@@ -168,6 +182,7 @@ static struct {
     /* "ES default framebuffer" */
     int         use_fbo;
     GLuint      fbo, fbo_color, fbo_depth;
+    int         fbo_tex_w, fbo_tex_h; /* powers of two with ES */
     int         logical_w, logical_h;
     int         lb_x, lb_y, lb_w, lb_h; /* letterbox rect in window pixels */
     float       fallback_scale;          /* only when !use_fbo */
@@ -180,21 +195,32 @@ static struct {
 static void *load_one(gles1_getproc_fn gp, const char *name)
 {
     char buf[96];
-    void *p = gp(name);
-    if (p) return p;
+    void *p;
+    if (S.es && strstr(name, "buffer")) { /* the plain names belong to ES 2 */
+        snprintf(buf, sizeof buf, "%sOES", name);
+        if ((p = gp(buf)) != NULL) return p;
+    }
+    if ((p = gp(name)) != NULL) return p;
     snprintf(buf, sizeof buf, "%sARB", name);
     if ((p = gp(buf)) != NULL) return p;
     snprintf(buf, sizeof buf, "%sEXT", name);
+    if ((p = gp(buf)) != NULL) return p;
+    snprintf(buf, sizeof buf, "%sOES", name);
     return gp(buf);
 }
 
 int gles1_compat_init(gles1_getproc_fn getproc)
 {
     int missing = 0;
+    const char *version;
     memset(&S, 0, sizeof S);
+    /* The version string decides: some loaders give an address for every name. */
+    r_glGetString = (PFN_glGetString)getproc("glGetString");
+    version = r_glGetString ? (const char *)r_glGetString(GL_VERSION) : NULL;
+    S.es = version && strncmp(version, "OpenGL ES", 9) == 0;
 #define REAL_LOAD_(req, ret, name, params) \
     r_##name = (PFN_##name)load_one(getproc, #name); \
-    if (!r_##name && req) { plat_log_error(TAG, "missing required GL function %s", #name); missing++; }
+    if (!r_##name && (req == 1 || req == (S.es ? ES_ONLY : DESKTOP_ONLY))) { plat_log_error(TAG, "missing required GL function %s", #name); missing++; }
     REAL_FUNCS(REAL_LOAD_)
 #undef REAL_LOAD_
     if (missing) return -1;
@@ -219,7 +245,7 @@ int gles1_compat_init(gles1_getproc_fn getproc)
              (const char *)r_glGetString(GL_RENDERER),
              (const char *)r_glGetString(GL_VERSION));
     S.loaded = 1;
-    plat_log_info(TAG, "desktop GL: %s (tex units %d)", S.info, S.max_units);
+    plat_log_info(TAG, "%s: %s (tex units %d)", S.es ? "OpenGL ES" : "desktop GL", S.info, S.max_units);
     return 0;
 }
 
@@ -246,7 +272,7 @@ int gles1_backbuffer_setup(int w, int h)
     S.logical_w = w; S.logical_h = h;
     if (!(r_glGenFramebuffers && r_glBindFramebuffer && r_glFramebufferTexture2D &&
           r_glFramebufferRenderbuffer && r_glCheckFramebufferStatus && r_glGenRenderbuffers &&
-          r_glBindRenderbuffer && r_glRenderbufferStorage && r_glBlitFramebuffer)) {
+          r_glBindRenderbuffer && r_glRenderbufferStorage && (S.es || r_glBlitFramebuffer))) {
         plat_log_warn(TAG, "no framebuffer objects; rendering straight to window (glCopyTex* may be off)");
         S.use_fbo = 0;
         return 0;
@@ -257,15 +283,22 @@ int gles1_backbuffer_setup(int w, int h)
         r_glGenRenderbuffers(1, &S.fbo_depth);
     }
     GLint prev_tex = 0;
+    S.fbo_tex_w = w;
+    S.fbo_tex_h = h;
+    if (S.es) {
+        for (S.fbo_tex_w = 1; S.fbo_tex_w < w; S.fbo_tex_w *= 2) {}
+        for (S.fbo_tex_h = 1; S.fbo_tex_h < h; S.fbo_tex_h *= 2) {}
+    }
     r_glGetIntegerv(GL_TEXTURE_BINDING_2D, &prev_tex);
     r_glBindTexture(GL_TEXTURE_2D, S.fbo_color);
-    r_glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+    r_glTexImage2D(GL_TEXTURE_2D, 0, S.es ? GL_RGBA : GL_RGBA8, S.fbo_tex_w, S.fbo_tex_h, 0, GL_RGBA,
+                   GL_UNSIGNED_BYTE, NULL);
     r_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     r_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     r_glBindTexture(GL_TEXTURE_2D, (GLuint)prev_tex);
 
     r_glBindRenderbuffer(GL_RENDERBUFFER, S.fbo_depth);
-    r_glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, w, h);
+    r_glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, S.fbo_tex_w, S.fbo_tex_h);
     r_glBindRenderbuffer(GL_RENDERBUFFER, 0);
 
     r_glBindFramebuffer(GL_FRAMEBUFFER, S.fbo);
@@ -273,6 +306,15 @@ int gles1_backbuffer_setup(int w, int h)
     r_glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, S.fbo_depth);
     r_glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_STENCIL_ATTACHMENT, GL_RENDERBUFFER, S.fbo_depth);
     GLenum st = r_glCheckFramebufferStatus(GL_FRAMEBUFFER);
+    if (st != GL_FRAMEBUFFER_COMPLETE && S.es) {
+        /* GL_OES_packed_depth_stencil is optional: try 16 bit depth, no stencil */
+        r_glBindRenderbuffer(GL_RENDERBUFFER, S.fbo_depth);
+        r_glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT16, S.fbo_tex_w, S.fbo_tex_h);
+        r_glBindRenderbuffer(GL_RENDERBUFFER, 0);
+        r_glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_STENCIL_ATTACHMENT, GL_RENDERBUFFER, 0);
+        while (r_glGetError() != GL_NO_ERROR) {}
+        st = r_glCheckFramebufferStatus(GL_FRAMEBUFFER);
+    }
     if (st != GL_FRAMEBUFFER_COMPLETE) {
         plat_log_warn(TAG, "FBO incomplete (0x%x); falling back to window rendering", st);
         r_glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -307,6 +349,88 @@ static void compute_letterbox(int ww, int wh)
     S.fallback_scale = (float)S.lb_w / (float)lw;
 }
 
+/* ES 1.1: the picture as a quad over the letterbox rect, which is the viewport.
+ * All state it changes is put back. */
+static void present_quad(int linear)
+{
+    static const GLenum caps[] = { GL_ALPHA_TEST, GL_BLEND, GL_COLOR_LOGIC_OP, GL_CULL_FACE, GL_DEPTH_TEST,
+                                   GL_FOG, GL_LIGHTING, GL_STENCIL_TEST };
+    static const GLfloat xy[] = { -1, -1, 1, -1, -1, 1, 1, 1 };
+    const GLfloat u = (GLfloat)S.logical_w / (GLfloat)S.fbo_tex_w, v = (GLfloat)S.logical_h / (GLfloat)S.fbo_tex_h;
+    const GLfloat uv[] = { 0, 0, u, 0, 0, v, u, v };
+    GLboolean on[sizeof caps / sizeof caps[0]], unit_on[MAX_TEX_UNITS] = { 0 };
+    GLfloat matrix[3][16], color[4];
+    GLint mode, unit = GL_TEXTURE0, tex, env;
+
+    for (size_t i = 0; i < sizeof caps / sizeof caps[0]; i++) {
+        on[i] = r_glIsEnabled(caps[i]);
+        if (on[i]) r_glDisable(caps[i]);
+    }
+    if (S.has_multitex) {
+        r_glGetIntegerv(GL_ACTIVE_TEXTURE, &unit);
+        for (int i = S.max_units - 1; i >= 0; i--) {
+            r_glActiveTexture(GL_TEXTURE0 + (GLenum)i);
+            unit_on[i] = r_glIsEnabled(GL_TEXTURE_2D);
+            if (i > 0 && unit_on[i]) r_glDisable(GL_TEXTURE_2D);
+            r_glClientActiveTexture(GL_TEXTURE0 + (GLenum)i);
+            if (i > 0) r_glDisableClientState(GL_TEXTURE_COORD_ARRAY);
+        }
+    } else {
+        unit_on[0] = r_glIsEnabled(GL_TEXTURE_2D);
+    }
+    r_glEnable(GL_TEXTURE_2D);
+    r_glGetIntegerv(GL_TEXTURE_BINDING_2D, &tex);
+    r_glBindTexture(GL_TEXTURE_2D, S.fbo_color);
+    r_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, linear ? GL_LINEAR : GL_NEAREST);
+    r_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, linear ? GL_LINEAR : GL_NEAREST);
+    r_glGetTexEnviv(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, &env);
+    r_glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_REPLACE);
+    r_glGetFloatv(GL_CURRENT_COLOR, color);
+    r_glGetIntegerv(GL_MATRIX_MODE, &mode);
+    r_glGetFloatv(GL_MODELVIEW_MATRIX, matrix[0]);
+    r_glGetFloatv(GL_PROJECTION_MATRIX, matrix[1]);
+    r_glGetFloatv(GL_TEXTURE_MATRIX, matrix[2]);
+    for (GLenum m = 0; m < 3; m++) {
+        r_glMatrixMode(GL_MODELVIEW + m); /* MODELVIEW, PROJECTION, TEXTURE */
+        r_glLoadIdentity();
+    }
+
+    r_glDisableClientState(GL_COLOR_ARRAY);
+    r_glDisableClientState(GL_NORMAL_ARRAY);
+    r_glEnableClientState(GL_VERTEX_ARRAY);
+    r_glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+    r_glVertexPointer(2, GL_FLOAT, 0, xy);
+    r_glTexCoordPointer(2, GL_FLOAT, 0, uv);
+    r_glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+
+    for (GLenum m = 0; m < 3; m++) {
+        r_glMatrixMode(GL_MODELVIEW + m);
+        r_glLoadMatrixf(matrix[m]);
+    }
+    r_glMatrixMode((GLenum)mode);
+    r_glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, env);
+    r_glBindTexture(GL_TEXTURE_2D, (GLuint)tex);
+    if (!unit_on[0]) r_glDisable(GL_TEXTURE_2D);
+    for (int i = 1; i < S.max_units; i++) {
+        r_glClientActiveTexture(GL_TEXTURE0 + (GLenum)i);
+        if (S.texcoord[i].enabled) r_glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+        r_glActiveTexture(GL_TEXTURE0 + (GLenum)i);
+        if (unit_on[i]) r_glEnable(GL_TEXTURE_2D);
+    }
+    if (S.has_multitex) {
+        r_glClientActiveTexture(GL_TEXTURE0);
+        r_glActiveTexture((GLenum)unit);
+    }
+    if (!S.texcoord[0].enabled) r_glDisableClientState(GL_TEXTURE_COORD_ARRAY);
+    if (S.has_multitex) r_glClientActiveTexture(GL_TEXTURE0 + (GLenum)S.client_active_unit);
+    if (!S.vertex.enabled) r_glDisableClientState(GL_VERTEX_ARRAY);
+    if (S.normal.enabled) r_glEnableClientState(GL_NORMAL_ARRAY);
+    if (S.color.enabled) r_glEnableClientState(GL_COLOR_ARRAY);
+    r_glColor4f(color[0], color[1], color[2], color[3]);
+    for (size_t i = 0; i < sizeof caps / sizeof caps[0]; i++)
+        if (on[i]) r_glEnable(caps[i]);
+}
+
 void gles1_backbuffer_present(int ww, int wh, int linear)
 {
     compute_letterbox(ww, wh);
@@ -324,11 +448,16 @@ void gles1_backbuffer_present(int ww, int wh, int linear)
     r_glViewport(0, 0, ww, wh);
     r_glClearColor(0, 0, 0, 1);
     r_glClear(GL_COLOR_BUFFER_BIT);
-    r_glBindFramebuffer(GL_READ_FRAMEBUFFER, S.fbo);
-    r_glBlitFramebuffer(0, 0, S.logical_w, S.logical_h,
-                        S.lb_x, S.lb_y, S.lb_x + S.lb_w, S.lb_y + S.lb_h,
-                        GL_COLOR_BUFFER_BIT, linear ? GL_LINEAR : GL_NEAREST);
-    r_glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+    if (S.es) {
+        r_glViewport(S.lb_x, S.lb_y, S.lb_w, S.lb_h);
+        present_quad(linear);
+    } else {
+        r_glBindFramebuffer(GL_READ_FRAMEBUFFER, S.fbo);
+        r_glBlitFramebuffer(0, 0, S.logical_w, S.logical_h,
+                            S.lb_x, S.lb_y, S.lb_x + S.lb_w, S.lb_y + S.lb_h,
+                            GL_COLOR_BUFFER_BIT, linear ? GL_LINEAR : GL_NEAREST);
+        r_glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+    }
 
     r_glClearColor(cc[0], cc[1], cc[2], cc[3]);
     r_glColorMask(cmask[0], cmask[1], cmask[2], cmask[3]);
@@ -369,14 +498,15 @@ static void set_array(ClientArray *a, GLint size, GLenum type, GLsizei stride, c
     a->size = size; a->type = type; a->stride = stride; a->ptr = ptr;
 }
 
-/* Does desktop GL accept this type for this array kind? */
+/* Does the driver accept this type for this array kind? ES has no BYTE and SHORT colors. */
 enum { ARR_VERTEX, ARR_NORMAL, ARR_COLOR, ARR_TEXCOORD };
 static int native_ok(int kind, GLenum type)
 {
     switch (type) {
-    case GL_FLOAT: case GL_SHORT: return 1;
+    case GL_FLOAT: return 1;
+    case GL_SHORT: return !(S.es && kind == ARR_COLOR);
     case GL_UNSIGNED_BYTE: return kind == ARR_COLOR;
-    case GL_BYTE: return kind == ARR_NORMAL || kind == ARR_COLOR;
+    case GL_BYTE: return kind == ARR_NORMAL || (kind == ARR_COLOR && !S.es);
     default: return 0; /* GL_FIXED never */
     }
 }
@@ -763,8 +893,8 @@ void gles1_glClear(GLbitfield m) { r_glClear(m); }
 void gles1_glClearColor(GLclampf r, GLclampf g, GLclampf b, GLclampf a) { r_glClearColor(r, g, b, a); }
 void gles1_glClearColorx(GLclampx r, GLclampx g, GLclampx b, GLclampx a)
 { r_glClearColor(GLES1_X2F(r), GLES1_X2F(g), GLES1_X2F(b), GLES1_X2F(a)); }
-void gles1_glClearDepthf(GLclampf d) { r_glClearDepth(d); }
-void gles1_glClearDepthx(GLclampx d) { r_glClearDepth(GLES1_X2F(d)); }
+void gles1_glClearDepthf(GLclampf d) { if (S.es) r_glClearDepthf(d); else r_glClearDepth(d); }
+void gles1_glClearDepthx(GLclampx d) { gles1_glClearDepthf(GLES1_X2F(d)); }
 void gles1_glClearStencil(GLint s) { r_glClearStencil(s); }
 void gles1_glColor4f(GLfloat r, GLfloat g, GLfloat b, GLfloat a) { r_glColor4f(r, g, b, a); }
 void gles1_glColor4ub(GLubyte r, GLubyte g, GLubyte b, GLubyte a) { r_glColor4ub(r, g, b, a); }
@@ -774,8 +904,8 @@ void gles1_glColorMask(GLboolean r, GLboolean g, GLboolean b, GLboolean a) { r_g
 void gles1_glCullFace(GLenum m) { r_glCullFace(m); }
 void gles1_glDepthFunc(GLenum f) { r_glDepthFunc(f); }
 void gles1_glDepthMask(GLboolean f) { r_glDepthMask(f); }
-void gles1_glDepthRangef(GLclampf n, GLclampf f) { r_glDepthRange(n, f); }
-void gles1_glDepthRangex(GLclampx n, GLclampx f) { r_glDepthRange(GLES1_X2F(n), GLES1_X2F(f)); }
+void gles1_glDepthRangef(GLclampf n, GLclampf f) { if (S.es) r_glDepthRangef(n, f); else r_glDepthRange(n, f); }
+void gles1_glDepthRangex(GLclampx n, GLclampx f) { gles1_glDepthRangef(GLES1_X2F(n), GLES1_X2F(f)); }
 void gles1_glDisable(GLenum c) { r_glDisable(c); }
 void gles1_glEnable(GLenum c) { r_glEnable(c); }
 void gles1_glFinish(void) { r_glFinish(); }
@@ -864,9 +994,11 @@ void gles1_glScalex(GLfixed x, GLfixed y, GLfixed z) { r_glScalef(GLES1_X2F(x), 
 void gles1_glTranslatef(GLfloat x, GLfloat y, GLfloat z) { r_glTranslatef(x, y, z); }
 void gles1_glTranslatex(GLfixed x, GLfixed y, GLfixed z)
 { r_glTranslatef(GLES1_X2F(x), GLES1_X2F(y), GLES1_X2F(z)); }
-void gles1_glOrthof(GLfloat l, GLfloat r, GLfloat b, GLfloat t, GLfloat n, GLfloat f) { r_glOrtho(l, r, b, t, n, f); }
+void gles1_glOrthof(GLfloat l, GLfloat r, GLfloat b, GLfloat t, GLfloat n, GLfloat f)
+{ if (S.es) r_glOrthof(l, r, b, t, n, f); else r_glOrtho(l, r, b, t, n, f); }
 void gles1_glOrthox(GLfixed l, GLfixed r, GLfixed b, GLfixed t, GLfixed n, GLfixed f)
-{ r_glOrtho(GLES1_X2F(l), GLES1_X2F(r), GLES1_X2F(b), GLES1_X2F(t), GLES1_X2F(n), GLES1_X2F(f)); }
-void gles1_glFrustumf(GLfloat l, GLfloat r, GLfloat b, GLfloat t, GLfloat n, GLfloat f) { r_glFrustum(l, r, b, t, n, f); }
+{ gles1_glOrthof(GLES1_X2F(l), GLES1_X2F(r), GLES1_X2F(b), GLES1_X2F(t), GLES1_X2F(n), GLES1_X2F(f)); }
+void gles1_glFrustumf(GLfloat l, GLfloat r, GLfloat b, GLfloat t, GLfloat n, GLfloat f)
+{ if (S.es) r_glFrustumf(l, r, b, t, n, f); else r_glFrustum(l, r, b, t, n, f); }
 void gles1_glFrustumx(GLfixed l, GLfixed r, GLfixed b, GLfixed t, GLfixed n, GLfixed f)
-{ r_glFrustum(GLES1_X2F(l), GLES1_X2F(r), GLES1_X2F(b), GLES1_X2F(t), GLES1_X2F(n), GLES1_X2F(f)); }
+{ gles1_glFrustumf(GLES1_X2F(l), GLES1_X2F(r), GLES1_X2F(b), GLES1_X2F(t), GLES1_X2F(n), GLES1_X2F(f)); }

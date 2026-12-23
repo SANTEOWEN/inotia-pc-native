@@ -4,6 +4,9 @@
 #include <SDL.h>
 #include <stdio.h>
 #include <string.h>
+#ifdef __ANDROID__
+#include <dlfcn.h>
+#endif
 
 static plat_log_level g_min = PLAT_LOG_DEBUG;
 static FILE *g_file;
@@ -48,6 +51,19 @@ void plat_logv(plat_log_level lvl, const char *tag, const char *fmt, va_list ap)
     if (g_lock) SDL_LockMutex(g_lock);
     const double t = (double)SDL_GetTicks() / 1000.0;
     fprintf(stderr, "[%8.3f] %s/%s: %s\n", t, lvl_char(lvl), tag ? tag : "-", msg);
+#ifdef __ANDROID__
+    {
+        /* Not by name: __android_log_write below is the game's own way into this file. */
+        static int (*fpWrite)(int, const char *, const char *);
+        static int s_bLooked;
+        if (!s_bLooked) {
+            void *p = dlopen("liblog.so", RTLD_NOW);
+            s_bLooked = 1;
+            if (p) fpWrite = (int (*)(int, const char *, const char *))dlsym(p, "__android_log_write");
+        }
+        if (fpWrite) fpWrite((int)lvl, tag ? tag : "-", msg);
+    }
+#endif
     if (g_file) {
         fprintf(g_file, "[%8.3f] %s/%s: %s\n", t, lvl_char(lvl), tag ? tag : "-", msg);
         fflush(g_file);
