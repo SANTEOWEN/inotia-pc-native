@@ -40,7 +40,7 @@ static int IsPersonAt(int x, int y)
         const CHAR *pChar = &CHARSYSTEM_pPool[i];
 
         if (pChar->nState == CHAR_STATE_NORMAL && pChar->nType == CHAR_TYPE_NPC && CHAR_GetPartyIndex(pChar) == -1 &&
-            pChar->nMercenarySlot < 0 &&
+            pChar->nMercenarySlot < 0 && abs(pChar->nX - x * 16) < 96 && abs(pChar->nY - y * 16) < 96 &&
             CHARSYSTEM_GetCharacterBlock(PLAYER_pMainPlayer, 0, 0, x * 16 + 8, y * 16 + 8) == pChar)
             return 1;
     }
@@ -170,7 +170,7 @@ static int s_bLog;
 static int s_nWay; /* WAY_*, or 2: in turn */
 static int s_nMapsSeen, s_nKills;
 static uint8_t s_abMapSeen[MAP_COUNT];
-static uint8_t s_abHandedIn[QUEST_COUNT]; /* handed in once (it may be one that comes again) */
+static uint8_t s_abHandedIn[QUEST_COUNT]; /* ended once (it may be one that comes again) */
 static uint8_t s_anAnswer[64]; /* the next answer of each choice */
 
 #define LOG(...)                                                                         \
@@ -635,7 +635,7 @@ static int IsOpen(int n, const EVTCONDBASE_Record **ppTrigger)
     return nOpen;
 }
 
-#define REPEAT_MAX 12 /* so often he begins one that can happen again and again; the rarest first */
+#define REPEAT_MAX 40 /* so often he begins one that can happen again and again; the rarest first */
 
 static void AddEventGoals(int n)
 {
@@ -687,10 +687,15 @@ static void AddEventGoals(int n)
 /* Of the main story, or an event gives it or waits for it */
 static uint8_t s_abStory[QUEST_COUNT];
 
+static int IsMain(int q)
+{
+    return QUESTGROUPBASE_GET(QUESTINFOBASE_GET(q)->nGroupID)->nFlags & QUESTGROUP_FLAG_MAIN;
+}
+
 static void FindStoryQuests(void)
 {
     for (int q = 0; q < QUEST_COUNT; q++)
-        s_abStory[q] = QUESTGROUPBASE_GET(QUESTINFOBASE_GET(q)->nGroupID)->nFlags & QUESTGROUP_FLAG_MAIN;
+        s_abStory[q] = (uint8_t)IsMain(q);
     for (int n = 0; n < s_nEvents; n++) {
         const EVTINFOBASE_Record *pInfo = EVTINFOBASE_GET(n);
 
@@ -714,7 +719,8 @@ static int FindAnyGoal(void)
     FindWays();
     for (int q = 0; q < QUESTINFOBASE_nRecordCount; q++) {
         if ((s_abStory[q] || s_bAll) && !(s_bAll && s_abHandedIn[q]))
-            AddQuestGoals(q, s_abStory[q] ? 2 : 1); /* the others as soon as they can be done */
+            AddQuestGoals(q, IsMain(q) || !s_bAll ? 2 : 1); /* the others as soon as they can be done:
+                                                                * parts of the story give up those that go on */
     }
     for (int n = 0; n < s_nEvents; n++)
         AddEventGoals(n);
@@ -928,13 +934,18 @@ static int Play(int nEnd, int nMaxSteps)
         Settle();
         if (s_nFailed > 40)
             return 0;
+        for (int q = 0; q < QUESTINFOBASE_nRecordCount; q++) /* some begin again, by scripts */
+            s_abHandedIn[q] |= QUESTSYSTEM_pState[q] == QUESTSTATE_ENDED;
         if (!s_bAll && EVTSYSTEM_GetEventState(nEnd))
             return 1;
         if (!INVEN_IsHavingEmptySlot(12, 0))
             EmptyBags();
         if (!FindGoal()) {
-            if (s_bAll)
+            if (s_bAll) {
+                s_bLogFar = s_bLog;
+                FindGoal();
                 return EVTSYSTEM_GetEventState(nEnd);
+            }
             BAD("nothing to do at %d,%d of map %d (%d goals, no way to %d)", PLAYER_pMainPlayer->nX >> 4,
                 PLAYER_pMainPlayer->nY >> 4, MAP_nID, s_nGoals, s_nFar);
             for (int q = 0; q < QUESTINFOBASE_nRecordCount; q++) {
@@ -952,7 +963,16 @@ static int Play(int nEnd, int nMaxSteps)
         nSame = strcmp(last.szWhy, s_Goal.szWhy) == 0 ? nSame + 1 : 0;
         last = s_Goal;
         if (nSame > 400) {
+            int nUsed = 0, nGold = 0, nBags = 0;
+
             BAD("no progress with %s on map %d", s_Goal.szWhy, MAP_nID);
+            for (int i = 0; i < ITEMPOOL_SIZE; i++) {
+                nUsed += ITEMPOOL_pPool[i].nPoolFlags & 1;
+                nGold += (ITEMPOOL_pPool[i].nPoolFlags & 1) && ITEM_GetID(&ITEMPOOL_pPool[i]) == ITEM_MONEY;
+            }
+            for (int i = 0; i < INVEN_BAG_COUNT * INVEN_SLOT_COUNT; i++)
+                nBags += INVEN_pItem[i / INVEN_SLOT_COUNT][i % INVEN_SLOT_COUNT] != NULL;
+            LOG("items: %d, %d of them gold, %d in the bags, %d on the ground\n", nUsed, nGold, nBags, MAPITEMSYSTEM_nCount);
             return 0;
         }
         if (!WalkTo(s_Goal.nNode))

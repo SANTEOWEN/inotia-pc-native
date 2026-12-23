@@ -121,6 +121,14 @@ void __wrap_SGL_grpFillRect(intptr_t x, intptr_t y, intptr_t w, intptr_t h, unsi
         __real_SGL_grpFillRect(x, y, w, h, color);
 }
 
+void __real_GRP_FillRect(int x, int y, int w, int h);
+void __wrap_GRP_FillRect(int x, int y, int w, int h);
+void __wrap_GRP_FillRect(int x, int y, int w, int h)
+{
+    if (s_bDraw)
+        __real_GRP_FillRect(x, y, w, h);
+}
+
 void __real_gles1_glDrawArrays(unsigned nMode, int nFirst, int nCount);
 void __wrap_gles1_glDrawArrays(unsigned nMode, int nFirst, int nCount);
 void __wrap_gles1_glDrawArrays(unsigned nMode, int nFirst, int nCount)
