@@ -614,9 +614,6 @@ void MAPITEMSYSTEM_Initialize(void) {}
 #ifndef INOTIA_HAVE_INSTANTMSGSYSTEM_Unload
 void INSTANTMSGSYSTEM_Unload(void) {}
 #endif
-#ifndef INOTIA_HAVE_DEALSYSTEM_Initialize
-void DEALSYSTEM_Initialize(void) {}
-#endif
 #ifndef INOTIA_HAVE_PATHPOOL_Initialize
 void PATHPOOL_Initialize(void) {}
 #endif
@@ -684,9 +681,6 @@ void ACTTRANSSYSTEM_Process(void) {}
 #endif
 #ifndef INOTIA_HAVE_ACTTRANSSYSTEM_Draw
 void ACTTRANSSYSTEM_Draw(void) {}
-#endif
-#ifndef INOTIA_HAVE_DEALSYSTEM_UnloadAll
-void DEALSYSTEM_UnloadAll(void) {}
 #endif
 #ifndef INOTIA_HAVE_EVTSYSTEM_Process
 void EVTSYSTEM_Process(void) {}

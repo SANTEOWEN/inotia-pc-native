@@ -1,0 +1,1064 @@
+/* test_shop.c - the shop screens (src/game/shop) in the running game.
+ *
+ *   test_shop --data RAW_DIR --save DIR --frames 1 --screenshot out.png
+ *
+ * RAW_DIR is the output of "assetx --raw". Starts the game as main.c does, goes
+ * from the main menu straight into a new game, opens each screen the way the
+ * NPC's menu does and works it with key and touch events from the queue the
+ * platform layer fills. Next to out.png every screen is saved as
+ * out_<name>.png. INOTIA_TEST_SHOP names the part to run, "store" without it. Exits 77 (skipped)
+ * when RAW_DIR has no packs. */
+#include "game/char/char.h"
+#include "game/char/charsystem.h"
+#include "game/char/mercenary.h"
+#include "game/char/player.h"
+#include "game/char/char_extern.h"
+#include "game/core/appinfo.h"
+#include "game/core/save.h"
+#include "game/data/tables.h"
+#include "game/item/item.h"
+#include "game/item/mixsystem.h"
+#include "game/menu/menu.h"
+#include "game/shop/dealsystem.h"
+#include "game/shop/money.h"
+#include "game/shop/shop_extern.h"
+#include "game/shop/uiinputitemcount.h"
+#include "game/shop/uihelp.h"
+#include "game/shop/uimercenary.h"
+#include "game/shop/uimix.h"
+#include "game/shop/shopui.h"
+#include "game/shop/uinpcservice.h"
+#include "game/shop/uistore.h"
+#include "game/sgl/sgl.h"
+#include "game/state/clet.h"
+#include "game/state/state.h"
+#include "game/sys/cal.h"
+#include "game/sys/math.h"
+#include "game/sys/memorytext.h"
+#include "game/ui/popup.h"
+#include "game/ui/touch.h"
+#include "game/ui/ui.h"
+#include "game/ui/uiporting.h"
+#include "game/ui/uidesc.h"
+#include "platform/gles1_compat.h"
+#include "platform/platform.h"
+#include "platform/screenshot.h"
+#include "cs_internal.h"
+
+#include <SDL.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static int         s_nFailed;
+static const char *s_szShot;
+
+#define CHECK(cond)                                                                      \
+    do {                                                                                 \
+        if (!(cond)) {                                                                   \
+            fprintf(stderr, "%s:%d: CHECK failed: %s\n", __FILE__, __LINE__, #cond);     \
+            s_nFailed++;                                                                 \
+        }                                                                                \
+    } while (0)
+#define CHECK_EQ(value, expected)                                                        \
+    do {                                                                                 \
+        long long v_ = (long long)(value);                                               \
+        long long e_ = (long long)(expected);                                            \
+        if (v_ != e_) {                                                                  \
+            fprintf(stderr, "%s:%d: %s is %lld, expected %lld\n", __FILE__, __LINE__, #value, v_, e_); \
+            s_nFailed++;                                                                 \
+        }                                                                                \
+    } while (0)
+
+/* ---- driving the game -------------------------------------------------------- */
+
+/* Frames of the game: its timer calls MainProcess when it is time */
+static void Frames(int nCount)
+{
+    const int64_t nEnd = (int64_t)g_nGlobalFrame + nCount;
+    int i;
+
+    APPINFO_nTimer = 1; /* as short as it gets */
+    for (i = 0; i < 100 * nCount && (int64_t)g_nGlobalFrame < nEnd; i++) {
+        SDL_Delay(2);
+        Java_com_com2us_wrapper_kernel_CWrapperKernel_nativeProcess();
+        cs_render_requested(1);
+    }
+}
+
+static void Key(int nKey)
+{
+    jEventQueuePush(JEV_KEY_PRESS, nKey, -1, 0xff, 0xff);
+    Frames(3);
+    jEventQueuePush(JEV_KEY_RELEASE, nKey, -1, 0xff, 0xff);
+    Frames(3);
+}
+
+static void Keys(int nKey, int nCount)
+{
+    while (nCount-- > 0)
+        Key(nKey);
+}
+
+/* x, y: pixels of the screenshots */
+static void Tap(int x, int y)
+{
+    int w, h, nX, nY;
+
+    plat_get_logical_size(&w, &h);
+    nX = x * 480 / w;
+    nY = y * 320 / h;
+    jEventQueuePush(JEV_TOUCH_PRESS, nX, nY, 1, 1);
+    Frames(3);
+    jEventQueuePush(JEV_TOUCH_RELEASE, nX, nY, 1, 1);
+    Frames(3);
+}
+
+static void Shot(const char *szName)
+{
+    int w, h;
+    unsigned char *pPixels;
+    char szPath[1024];
+
+    if (s_szShot == NULL)
+        return;
+    Frames(6);
+    plat_get_logical_size(&w, &h);
+    pPixels = malloc((size_t)w * (size_t)h * 4);
+    if (pPixels == NULL)
+        return;
+    gles1_read_pixels_rgba(0, 0, w, h, pPixels);
+    snprintf(szPath, sizeof szPath, "%.*s_%s.png", (int)strlen(s_szShot) - 4, s_szShot, szName);
+    CHECK(screenshot_write(szPath, pPixels, w, h, 1) == 0);
+    free(pPixels);
+}
+
+static void Open(int nPopup)
+{
+    UI_SetPopupProcessInfo(UIPOPUPPROCESS_PUSH, nPopup);
+    Frames(3);
+}
+
+static void StartGame(void)
+{
+    int i;
+
+    for (i = 0; i < 6000 && STATE_nState != STATE_MAINMENU; i++)
+        Frames(1);
+    CHECK_EQ(STATE_nState, STATE_MAINMENU);
+    Frames(20);
+    MATH_SetRandom(1);
+    GAMEINFO_nActiveSlot = 0;
+    GAMESTATE_bNewGame = 1;
+    GAME_ExitSaveSlotSelectCharacter(); /* a new game leaves that screen */
+    STATE_Set(STATE_GAME);
+    for (i = 0; i < 1000 && !(STATE_nState == STATE_GAME && GAMESTATE_nState == GAMESTATE_PLAY); i++)
+        Frames(1);
+    Frames(20);
+    CHECK_EQ(STATE_nState, STATE_GAME);
+    CHECK_EQ(GAMESTATE_nState, GAMESTATE_PLAY);
+    CHECK(PLAYER_pMainPlayer != NULL);
+}
+
+/* ---- the store ----------------------------------------------------------------- */
+
+static CHAR s_Npc;
+
+static void OpenStore(int nNpc, int nTask)
+{
+    memset(&s_Npc, 0, sizeof s_Npc);
+    s_Npc.nType = CHAR_TYPE_NPC;
+    s_Npc.nID = (int16_t)nNpc;
+    UINpc_pGameStateNpc = &s_Npc;
+    NPCTASKLIST_nSelectedID = (uint16_t)nTask;
+    Open(POPUP_SC_STORE);
+}
+
+/* The button of the store's description boxes and the popup's YES */
+static void TapBuy(void) { Tap(556, 393); }
+static void TapSell(void) { Tap(246, 393); }
+static void TapYes(void) { Tap(293, 285); }
+
+static void TestStore(void)
+{
+    int64_t nMoney;
+    ITEM *pItem;
+    int i;
+
+    INVEN_AddMoney(1000000);
+    nMoney = INVEN_GetMoney();
+    /* seven small potions of 15 (ITEMDATABASE row 5), with touches */
+    OpenStore(2, NPCTASK_GOODS);
+    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 11); /* DEALINFOBASE rows 0-10 */
+    Tap(158, 188);
+    Shot("goods");
+    TapBuy();
+    CHECK(UIInputItemCount_IsOn());
+    for (i = 0; i < 6; i++)
+        Tap(479, 168);
+    CHECK_EQ(UIInputItemCount_i32InputCount, 7);
+    CHECK_EQ(UIInputItemCount_i32Price, 7 * 15);
+    Shot("count");
+    Tap(311, 335);
+    Shot("buy_ask");
+    CHECK(UIPopupMsg_bOn);
+    TapYes();
+    Shot("bought");
+    pItem = INVEN_pItem[0][0];
+    CHECK_EQ(ITEM_GetCount(pItem), 5 + 7);
+    nMoney -= 7 * 15;
+    CHECK_EQ(INVEN_GetMoney(), nMoney);
+    Key(AKEY_ENTER);
+    CHECK(!UIPopupMsg_bOn);
+
+    /* four of the twelve go, with the keys. EXPRESSBASE row 15: price * 2 / 11 + 1 */
+    Keys(AKEY_DPAD_LEFT, 1);
+    Shot("key_bag");
+    Keys(AKEY_DPAD_LEFT, 4);
+    Shot("key_item");
+    Key(AKEY_ENTER);
+    Shot("key_desc");
+    Key(AKEY_ENTER);
+    CHECK(UIInputItemCount_IsOn());
+    CHECK_EQ(UIInputItemCount_i32Type, UIINPUTITEMCOUNT_SELL);
+    CHECK_EQ(UIInputItemCount_i32TotalCount, 12);
+    Key(AKEY_DPAD_UP);
+    Key(AKEY_ENTER); /* below one comes the whole stack */
+    CHECK_EQ(UIInputItemCount_i32InputCount, 12);
+    Key(AKEY_DPAD_RIGHT);
+    Keys(AKEY_ENTER, 4);
+    CHECK_EQ(UIInputItemCount_i32InputCount, 4);
+    CHECK_EQ(UIInputItemCount_i32Price, 4 * 3);
+    Shot("key_count");
+    Key(AKEY_DPAD_DOWN);
+    Key(AKEY_DPAD_LEFT);
+    Key(AKEY_ENTER);
+    Shot("sell_ask");
+    CHECK(UIPopupMsg_bOn);
+    Key(AKEY_ENTER);
+    Shot("sold");
+    nMoney += 4 * 3;
+    CHECK_EQ(INVEN_GetMoney(), nMoney);
+    CHECK_EQ(ITEM_GetCount(INVEN_pItem[0][0]), 8);
+    Key(AKEY_ENTER);
+    CHECK(!UIPopupMsg_bOn);
+    Key(AKEY_BACK);
+    CHECK(!POPUPSTATE_Exist());
+
+    /* A weapon: EXPRESSBASE row 16, damage * (level + 140) * 2 / 20. The first
+     * dagger has damage 6 and level 4 */
+    OpenStore(0, NPCTASK_WEAPON);
+    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 9);
+    Tap(168, 188 - 20);
+    Shot("weapon");
+    TapBuy();
+    CHECK(!UIInputItemCount_IsOn());
+    TapYes();
+    nMoney -= 6 * 144 * 2 / 20;
+    CHECK_EQ(INVEN_GetMoney(), nMoney);
+    pItem = INVEN_pItem[0][1];
+    CHECK(pItem != NULL && ITEM_GetID(pItem) == 65);
+    Key(AKEY_ENTER);
+    Tap(92, 184); /* the next class */
+    Shot("weapon2");
+    CHECK_EQ(UIStore_ui8SelectedItemClass, 1);
+    Tap(518, 148);
+    Shot("weapon_sell");
+    TapSell();
+    TapYes();
+    nMoney += 86 * 2 / 11 + 1;
+    CHECK_EQ(INVEN_GetMoney(), nMoney);
+    CHECK(INVEN_pItem[0][1] == NULL);
+    Key(AKEY_ENTER);
+    Key(AKEY_BACK);
+    OpenStore(1, NPCTASK_ARMOUR);
+    Shot("armour");
+    Key(AKEY_BACK);
+
+    /* random goods: bought pieces are gone, the others stay until the map changes */
+    OpenStore(6, NPCTASK_RANDOM);
+    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 4 + 8);
+    pItem = DEALSYSTEM_pSaleList[5].pItem;
+    CHECK(DEALSYSTEM_FindStatic(pItem) != NULL);
+    Tap(220, 250);
+    Shot("random");
+    nMoney -= ITEM_GetBuyPrice(pItem);
+    TapBuy();
+    TapYes();
+    Shot("random_bought");
+    CHECK_EQ(INVEN_GetMoney(), nMoney);
+    CHECK(INVEN_pItem[0][1] == pItem);
+    CHECK(DEALSYSTEM_FindStatic(pItem) == NULL);
+    Key(AKEY_ENTER);
+    pItem = DEALSYSTEM_pSaleList[6].pItem;
+    Key(AKEY_BACK);
+    OpenStore(6, NPCTASK_RANDOM);
+    Shot("random_again");
+    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 4 + 8); /* its place stays empty */
+    CHECK(DEALSYSTEM_pSaleList[5].pItem == NULL);
+    CHECK(DEALSYSTEM_FindSale(pItem) != NULL);
+    Key(AKEY_BACK);
+
+    /* broken equipment is repaired when bought */
+    DEALSYSTEM_UnloadAll(); /* the next map; there are only 16 random goods on one */
+    OpenStore(3, NPCTASK_BROKEN);
+    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 12);
+    pItem = DEALSYSTEM_pSaleList[1].pItem;
+    CHECK(ITEM_IsRealBroken(pItem));
+    Tap(220, 188); /* a touch on the first, already chosen with the keys, shows nothing */
+    Shot("broken");
+    nMoney -= ITEM_GetBuyPrice(pItem);
+    TapBuy();
+    TapYes();
+    Shot("broken_bought");
+    CHECK_EQ(INVEN_GetMoney(), nMoney);
+    CHECK(INVEN_pItem[0][2] == pItem && !ITEM_IsRealBroken(pItem));
+    Key(AKEY_ENTER);
+
+    /* no money, no room */
+    INVEN_MinusMoney(nMoney - 1);
+    Tap(282, 188);
+    TapBuy();
+    TapYes();
+    Shot("no_money");
+    CHECK_EQ(INVEN_GetMoney(), 1);
+    CHECK(INVEN_pItem[0][3] == NULL);
+    Key(AKEY_ENTER);
+    INVEN_AddMoney(1000000);
+    for (i = 3; i < 16; i++)
+        INVEN_pItem[0][i] = ITEMSYSTEM_CreateItem(65);
+    Tap(344, 188);
+    TapBuy();
+    TapYes();
+    Shot("no_room");
+    CHECK_EQ(INVEN_GetMoney(), 1000001);
+    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 12); /* gaps count */
+    Key(AKEY_ENTER);
+    Key(AKEY_BACK);
+
+    /* what cannot be sold */
+    for (i = 0; i < ITEMDATABASE_nRecordCount && !ITEMDATABASE_IsNoSell(i); i++)
+        ;
+    ITEMPOOL_Free(INVEN_pItem[0][3]);
+    INVEN_pItem[0][3] = ITEMSYSTEM_CreateItem(i);
+    OpenStore(2, NPCTASK_GOODS);
+    Tap(642, 148);
+    TapSell();
+    Shot("no_sell");
+    CHECK(UIPopupMsg_bOn);
+    Key(AKEY_ENTER);
+    CHECK_EQ(INVEN_GetMoney(), 1000001);
+    CHECK(INVEN_pItem[0][3] != NULL);
+    Key(AKEY_BACK);
+    CHECK(!POPUPSTATE_Exist());
+}
+
+/* ---- the mercenaries --------------------------------------------------------------- */
+
+/* A touch on a point of the main control of a menu screen */
+static void TapMain(int x, int y)
+{
+    int w;
+
+    plat_get_logical_size(&w, NULL);
+    Tap((CalcResolutionWidth() + x) * w / SGL_GetScreenWidth(),
+        (CalcResolutionHeight() + 0x85 + y) * w / SGL_GetScreenWidth());
+}
+
+static void TapPlace(int i) /* of the list */
+{
+    TapMain(0x46 + i % 3 * 0x88 + 0x3f, 5 + i / 3 * 0x7b + 0x39);
+}
+
+static void TapMenu1(void) { TapMain(0x46 + 0x60, 0x176 + 0x1a); }
+static void TapMenu2(void) { TapMain(0x46 + 0xca + 0x60, 0x176 + 0x1a); }
+
+static CHAR *Hire(int nSeal)
+{
+    ITEM *pItem = ITEMSYSTEM_CreateItem(nSeal);
+    CHAR *pChar;
+
+    CHECK(INVEN_SaveItem(pItem));
+    pChar = MERCENARYSYSTEM_MakeMercenary(pItem);
+    CHECK(pChar != NULL);
+    return pChar;
+}
+
+static void TestMercenary(void)
+{
+    CHAR *apMerc[4];
+    const ITEM *pItem;
+    int i;
+
+    for (i = 0; i < 4; i++) {
+        apMerc[i] = Hire(42 /* a seal of each class */ + i);
+        if (apMerc[i] == NULL)
+            return;
+        CHECK_EQ(apMerc[i]->nMercenarySlot, i + 1);
+    }
+    MERCENARYSYSTEM_IncludeParty(apMerc[0]);
+    MERCENARYSYSTEM_IncludeParty(apMerc[1]);
+    CHECK_EQ(PARTY_GetSize(), 3);
+    /* the last is only in the saved game, and has earned something meanwhile */
+    CHECK(SAVE_Save());
+    CHARSYSTEM_Free(apMerc[3]);
+    MERCENARYSYSTEM_pSlotList[4].nExperience = 1;
+
+    Open(POPUP_SC_MERCENARY_MANAGER);
+    CHECK_EQ(MERCENARYSYSTEM_pSlotList[4].nExperience, 0);
+    CHECK_EQ(UIMercenary_GetState(), UIMERCENARY_NONE);
+    Shot("merc");
+    TapPlace(0);
+    CHECK_EQ(UIMercenary_GetState(), UIMERCENARY_INFO);
+    CHECK(UIMercenary_GetSelectedCharList() == apMerc[0]);
+    Shot("merc_info");
+    TapMain(0x372 + 0x19, 0x29 + 0x75 + 0x39);
+    CHECK_EQ(UIMercenary_GetState(), UIMERCENARY_EQUIP);
+    Shot("merc_equip");
+    TapMain(0x372 + 0x19, 0x29 + 2 * 0x75 + 0x39);
+    CHECK_EQ(UIMercenary_GetState(), UIMERCENARY_SKILL);
+    Shot("merc_skill");
+    TapPlace(7);
+    Shot("merc_locked");
+    TapPlace(3);
+    Shot("merc_waiting");
+    CHECK(UIMercenary_GetSelectedCharList() != NULL);
+    CHECK_EQ(UIMercenary_GetSelectedCharList()->nMercenarySlot, 4);
+
+    /* the party is full: first the black knight goes out, then the warlock joins */
+    TapMenu1();
+    Shot("merc_full");
+    CHECK(UIPopupMsg_bOn);
+    CHECK_EQ(PARTY_GetSize(), 3);
+    Key(AKEY_ENTER);
+    TapPlace(0);
+    TapMenu2(); /* nobody in the party can be discharged */
+    CHECK(!UIPopupMsg_bOn);
+    TapMenu1();
+    CHECK(!UIPopupMsg_bOn);
+    CHECK_EQ(PARTY_GetSize(), 2);
+    CHECK_EQ(CHAR_GetPartyIndex(apMerc[0]), -1);
+    TapPlace(3);
+    TapMenu1();
+    CHECK_EQ(PARTY_GetSize(), 3);
+    CHECK(CHAR_GetPartyIndex(UIMercenary_GetSelectedCharList()) > 0);
+    Shot("merc_joined");
+    /* a dead one has to stay */
+    TapPlace(1);
+    CHAR_SetSituation(apMerc[1], CHAR_STATE_DEAD);
+    TapMenu1();
+    Shot("merc_dead");
+    CHECK(UIPopupMsg_bOn);
+    Key(AKEY_ENTER);
+    CHECK_EQ(PARTY_GetSize(), 3);
+
+    /* his sword goes into the bag */
+    TapPlace(0);
+    TapMain(0x372 + 0x19, 0x29 + 0x75 + 0x39);
+    TapMain(0x1e2 + 131 - 0x55 + 0x20, 367 - 0x85 + 0x20);
+    Shot("merc_weapon");
+    pItem = CHAR_GetEquipItem(apMerc[0], CHAR_EQUIP_WEAPON);
+    CHECK(pItem != NULL && UIDesc_IsOn() && UIDesc_GetData() == pItem);
+    CHECK(INVEN_FindItem(ITEM_GetID(pItem)) == NULL);
+    Tap(241, 393);
+    CHECK(CHAR_GetEquipItem(apMerc[0], CHAR_EQUIP_WEAPON) == NULL);
+    CHECK(INVEN_FindItem(ITEM_GetID(pItem)) == pItem);
+    Shot("merc_withdrawn");
+
+    /* and he goes home */
+    TapMenu2();
+    Shot("merc_delete");
+    CHECK(UIPopupMsg_bOn);
+    TapYes();
+    CHECK(!(MERCENARYSYSTEM_pSlotList[1].nFlags & MERCENARYSLOT_USED));
+    CHECK(MERCENARYSYSTEM_pSlotList[1].nFlags & MERCENARYSLOT_FLAG_4);
+    CHECK_EQ(UIMercenary_GetState(), UIMERCENARY_NONE);
+    Shot("merc_deleted");
+    TapMain(9 + 0x1c, -4 + 0x1c);
+    Shot("merc_page2");
+    TapMain(9 + 0x1c, -4 + 0x1c);
+
+    /* with the keys: the third, her skills, the first of them */
+    Key(AKEY_DPAD_RIGHT);
+    Key(AKEY_DPAD_RIGHT);
+    Key(AKEY_ENTER);
+    CHECK(UIMercenary_GetSelectedCharList() == apMerc[2]);
+    TapMain(0x372 + 0x19, 0x29 + 2 * 0x75 + 0x39);
+    Key(AKEY_ENTER);
+    Shot("merc_key_skill");
+    CHECK_EQ(UIMerc_GetCursorState(), UIMERC_CURSOR_SKILL);
+    Keys(AKEY_DPAD_DOWN, 4);
+    Shot("merc_key_scroll");
+    Key(AKEY_BACK);
+    Shot("merc_key_back");
+    CHECK_EQ(UIMerc_GetCursorState(), UIMERC_CURSOR_LIST);
+    CHECK(POPUPSTATE_Exist());
+    Key(AKEY_BACK);
+    CHECK(!POPUPSTATE_Exist());
+    CHECK(UIMercenary_GetSelectedCharList() == NULL);
+    CHAR_SetSituation(apMerc[1], CHAR_STATE_NORMAL);
+}
+
+/* ---- combinations ------------------------------------------------------------------ */
+
+/* An item of the inventory, the button of its description, COMBINE and a recipe of the list */
+static void TapItem(int nSlot) { Tap(456 + 62 * (nSlot % 4), 147 + 62 * (nSlot / 4)); }
+static void TapSelect(void) { Tap(246, 393); }
+static void TapCombine(void) { Tap(UIMix_GetType() >= UIMIX_CHAOS ? 145 : 227, 417); } /* left of the gems' */
+static void TapRecipe(int nRow)
+{
+    Tap(349, 104);
+    TapMain(0x5a + 0xa0, 0x27 + 0x1c + 0x38 * nRow);
+}
+static void TapJewel(int nPlace) { TapMain(126 + 124 * nPlace, 0xef + 0x25); }
+
+static int FindSlot(const ITEM *pItem) /* in the first bag */
+{
+    int i;
+
+    for (i = 0; i < INVEN_SLOT_COUNT && INVEN_pItem[0][i] != pItem; i++)
+        ;
+    CHECK(i < INVEN_SLOT_COUNT);
+    return i;
+}
+
+static const char *TextData(int nRow)
+{
+    return MEMORYTEXT_GetText(TEXTDATABASE_GET(nRow)->nText);
+}
+
+/* The materials and costs are the RECIPEBASE and MIXTUREBASE rows named */
+static void TestMix(void)
+{
+    ITEM *apJewel[7];
+    ITEM *pDagger, *pItem;
+    int64_t nMoney;
+    int i, nLevel;
+
+    INVEN_AddMoney(1000);
+    nMoney = INVEN_GetMoney();
+    INVEN_SaveItemData(57, 7);
+    INVEN_SaveItemData(28, 6);
+    CHECK_EQ(INVEN_GetItemCount(5), 5);
+    CHECK_EQ(INVEN_MakeItemList(28, apJewel, 0, 7), 6);
+    memset(&s_Npc, 0, sizeof s_Npc);
+    s_Npc.nType = CHAR_TYPE_NPC;
+    s_Npc.nID = 2;
+    UINpc_pGameStateNpc = &s_Npc;
+    Open(POPUP_SC_MIX);
+    Shot("mix_menu");
+
+    /* recipe 2: a small potion of 3 herbs; two at once */
+    Tap(400, 160);
+    CHECK_EQ(UIMix_GetState(), UIMIX_MAIN);
+    CHECK_EQ(UIMix_GetType(), UIMIX_POTION);
+    Tap(319, 228);
+    Shot("mix_potion");
+    TapCombine();
+    Shot("mix_ask");
+    CHECK_EQ(INVEN_GetItemCount(5), 5);
+    TapYes();
+    Shot("mix_done");
+    CHECK_EQ(INVEN_GetItemCount(5), 5 + 2);
+    CHECK_EQ(INVEN_GetItemCount(57), 7 - 2 * 3);
+    CHECK_EQ(INVEN_GetMoney(), nMoney);
+    Key(AKEY_ENTER);
+    TapCombine(); /* one herb is left */
+    Shot("mix_no_stuff");
+    CHECK(UIPopupMsg_bOn);
+    Key(AKEY_ENTER);
+    CHECK_EQ(INVEN_GetItemCount(57), 1);
+    /* recipe 3: the medium one of 2 small ones and 2 herbs */
+    INVEN_SaveItemData(57, 4);
+    Tap(349, 104);
+    CHECK(UIMix_IsOnRecipeListControl());
+    Shot("mix_list");
+    TapMain(0x5a + 0xa0, 0x27 + 0x1c + 0x38);
+    CHECK(!UIMix_IsOnRecipeListControl());
+    Tap(135, 228); /* below one comes the most, two */
+    Shot("mix_potion_m");
+    TapCombine();
+    TapYes();
+    CHECK_EQ(INVEN_GetItemCount(6), 2);
+    CHECK_EQ(INVEN_GetItemCount(5), 7 - 4);
+    CHECK_EQ(INVEN_GetItemCount(57), 5 - 4);
+    Key(AKEY_ENTER);
+    TapMain(0xd5 + 0x25, 0x3e + 0x25);
+    Shot("mix_result_desc");
+    CHECK(UIDesc_IsOn());
+    Key(AKEY_BACK); /* with a touch screen it stays until something else is touched */
+    Tap(400, 470);
+    if (UIMix_GetState() == UIMIX_MAIN)
+        UIMix_Back();
+    Frames(3);
+    CHECK_EQ(UIMix_GetState(), UIMIX_MENU);
+
+    /* recipe 12: three jewels and 90 become the next one */
+    Tap(400, 210);
+    CHECK_EQ(UIMix_GetType(), UIMIX_JEWEL);
+    TapJewel(0);
+    Shot("mix_jewel");
+    TapItem(FindSlot(apJewel[0]));
+    Shot("mix_jewel_desc");
+    TapSelect();
+    TapJewel(1);
+    TapItem(FindSlot(apJewel[1]));
+    TapItem(FindSlot(apJewel[0]));
+    TapSelect(); /* already there */
+    Shot("mix_jewel_used");
+    CHECK(UIPopupMsg_bOn);
+    Key(AKEY_ENTER);
+    TapItem(FindSlot(apJewel[1]));
+    TapSelect();
+    TapCombine();
+    Shot("mix_jewel_two");
+    CHECK(UIPopupMsg_bOn);
+    Key(AKEY_ENTER);
+    CHECK_EQ(INVEN_GetItemCount(28), 6);
+    TapJewel(2);
+    TapItem(0); /* a potion */
+    TapSelect();
+    Shot("mix_not_jewel");
+    CHECK(UIPopupMsg_bOn);
+    Key(AKEY_ENTER);
+    TapItem(FindSlot(apJewel[2]));
+    TapSelect();
+    Shot("mix_jewel_three");
+    TapCombine();
+    TapYes();
+    Shot("mix_jewel_done");
+    CHECK_EQ(INVEN_GetItemCount(28), 6 - 3);
+    CHECK_EQ(INVEN_GetItemCount(29), 1);
+    nMoney -= 90;
+    CHECK_EQ(INVEN_GetMoney(), nMoney);
+    Key(AKEY_ENTER);
+    UIMix_Back();
+    Frames(3);
+
+    /* recipe 16: a socket for 8 of item 40 and a jewel */
+    pDagger = ITEMSYSTEM_CreateItem(65);
+    pDagger->nSocket = 0;
+    CHECK(INVEN_SaveItem(pDagger));
+    INVEN_SaveItemData(40, 9);
+    Tap(400, 260);
+    CHECK_EQ(UIMix_GetType(), UIMIX_SOCKET);
+    Shot("mix_socket");
+    TapCombine();
+    CHECK(UIPopupMsg_bOn); /* nothing chosen */
+    Key(AKEY_ENTER);
+    TapItem(0);
+    TapSelect();
+    CHECK(UIPopupMsg_bOn); /* a potion */
+    Key(AKEY_ENTER);
+    TapItem(FindSlot(pDagger));
+    TapSelect();
+    Shot("mix_socket_ready");
+    TapCombine();
+    TapYes();
+    Shot("mix_socket_done");
+    CHECK(ITEM_GetSocketCount(pDagger) > 0);
+    CHECK_EQ(INVEN_GetItemCount(40), 9 - 8);
+    CHECK_EQ(INVEN_GetItemCount(28), 3 - 1);
+    CHECK_EQ(INVEN_GetMoney(), nMoney);
+    Key(AKEY_ENTER);
+    INVEN_SaveItemData(40, 8);
+    TapItem(FindSlot(pDagger));
+    TapSelect();
+    Shot("mix_has_socket");
+    CHECK(UIPopupMsg_bOn);
+    Key(AKEY_ENTER);
+    UIMix_Back();
+    Frames(3);
+
+    /* recipe 0: chaos for 60 * 2, 38 * 2, 33 * 6, 34 * 1 and 700 for each level */
+    INVEN_SaveItemData(60, 2);
+    INVEN_SaveItemData(38, 2);
+    INVEN_SaveItemData(33, 8);
+    INVEN_SaveItemData(34, 1);
+    nLevel = ITEMSYSTEM_GetAbilityLevel(65);
+    CHECK_EQ(nLevel, 4);
+    Tap(400, 310);
+    CHECK_EQ(UIMix_GetType(), UIMIX_CHAOS);
+    TapRecipe(1); /* recipe 1, the high one, needs a chaos item */
+    TapItem(FindSlot(pDagger));
+    TapSelect();
+    Shot("mix_no_chaos");
+    CHECK(UIPopupMsg_bOn);
+    Key(AKEY_ENTER);
+    TapRecipe(0);
+    TapItem(FindSlot(pDagger));
+    TapSelect();
+    Shot("mix_chaos");
+    TapCombine(); /* 2800 */
+    Shot("mix_chaos_money");
+    CHECK(UIPopupMsg_bOn);
+    TapYes();
+    if (UIPopupMsg_bOn)
+        Key(AKEY_ENTER);
+    CHECK_EQ(INVEN_GetMoney(), nMoney);
+    CHECK_EQ(INVEN_GetItemCount(34), 1);
+    INVEN_AddMoney(10000);
+    nMoney += 10000;
+    TapCombine();
+    TapYes();
+    Shot("mix_chaos_done");
+    CHECK(pDagger->nEnchant & ITEM_CHAOS);
+    nMoney -= 4 * 700;
+    CHECK_EQ(INVEN_GetMoney(), nMoney);
+    CHECK_EQ(INVEN_GetItemCount(60), 0);
+    CHECK_EQ(INVEN_GetItemCount(38), 0);
+    CHECK_EQ(INVEN_GetItemCount(33), 8 - 6);
+    CHECK_EQ(INVEN_GetItemCount(34), 0);
+    Key(AKEY_ENTER);
+    Tap((0x102 + 0x66 + 53) * 3 / 4, 417); /* the button for gems */
+    CHECK(!UIPopupMsg_bOn);
+    UIMix_Back();
+    Frames(3);
+
+    /* the book: empty, then recipe 17: 33 * 2, 35 * 7, 28 * 1 */
+    Tap(400, 360);
+    CHECK_EQ(UIMix_GetType(), UIMIX_BOOK);
+    Shot("mix_book_empty");
+    TapCombine();
+    CHECK(!UIPopupMsg_bOn);
+    UIMix_Back();
+    Frames(3);
+    CHECK(MIXSYSTEM_AddRecipeBook(17));
+    CHECK(MIXSYSTEM_AddRecipeBook(22));
+    INVEN_SaveItemData(35, 7);
+    Tap(400, 360);
+    Shot("mix_book");
+    CHECK_EQ(MIXSYSTEM_nRecipeListCount, 2);
+    TapCombine();
+    TapYes();
+    Shot("mix_book_done");
+    CHECK_EQ(INVEN_GetItemCount(33), 0);
+    CHECK_EQ(INVEN_GetItemCount(35), 0);
+    CHECK_EQ(INVEN_GetItemCount(28), 1);
+    pItem = INVEN_FindItem(136);
+    CHECK(pItem != NULL);
+    CHECK_EQ(INVEN_GetMoney(), nMoney);
+    Key(AKEY_ENTER);
+    UIMix_Back();
+    Frames(3);
+
+    /* no room: the materials stay */
+    INVEN_RemoveItemData(6, -1);
+    INVEN_SaveItemData(57, 40);
+    for (i = 0; i < 16; i++) {
+        if (INVEN_pItem[0][i] == NULL)
+            INVEN_pItem[0][i] = ITEMSYSTEM_CreateItem(65);
+    }
+    Tap(400, 160);
+    TapRecipe(4); /* recipe 6 makes item 10 of 5 and 58 * 2 */
+    TapCombine();
+    CHECK(UIPopupMsg_bOn);
+    Key(AKEY_ENTER);
+    TapRecipe(1);
+    TapCombine();
+    TapYes();
+    Shot("mix_no_room");
+    CHECK_EQ(INVEN_GetItemCount(6), 0);
+    CHECK_EQ(INVEN_GetItemCount(5), 3);
+    CHECK_EQ(strcmp(TextData(5), "Not enough inventory space to proceed."), 0);
+    Key(AKEY_ENTER);
+    UIMix_Back();
+    Frames(3);
+
+    /* with the keys */
+    Key(AKEY_DPAD_DOWN);
+    Shot("mix_key_menu");
+    Key(AKEY_ENTER);
+    CHECK_EQ(UIMix_GetState(), UIMIX_MAIN);
+    Shot("mix_key_main");
+    Key(AKEY_ENTER);
+    CHECK(UIDesc_IsOn());
+    Key(AKEY_BACK);
+    CHECK(!UIDesc_IsOn());
+    CHECK_EQ(UIMix_GetState(), UIMIX_MAIN);
+    Key(AKEY_DPAD_LEFT); /* the button of the list */
+    Key(AKEY_ENTER);
+    CHECK(UIMix_IsOnRecipeListControl());
+    Key(AKEY_BACK);
+    CHECK(!UIMix_IsOnRecipeListControl());
+    CHECK_EQ(UIMix_GetState(), UIMIX_MAIN);
+    Key(AKEY_ENTER);
+    Keys(AKEY_DPAD_DOWN, 2);
+    Shot("mix_key_list");
+    Key(AKEY_ENTER);
+    CHECK(!UIMix_IsOnRecipeListControl());
+    Key(AKEY_DPAD_DOWN);
+    Key(AKEY_DPAD_DOWN);
+    Shot("mix_key_recipe"); /* the third jewel, then COMBINE */
+    Key(AKEY_BACK);
+    CHECK_EQ(UIMix_GetState(), UIMIX_MENU);
+    Key(AKEY_BACK);
+    CHECK(!POPUPSTATE_Exist());
+}
+
+/* ---- resting and reviving ------------------------------------------------------------ */
+
+/* The NPC's menu asks these questions; the list of combinations stands in for it */
+static void TestService(void)
+{
+    CHAR *pHero = PLAYER_pMainPlayer;
+    CHAR *apMerc[2];
+    int64_t nMoney;
+    int i, nCost;
+
+    INVEN_AddMoney(100000);
+    nMoney = INVEN_GetMoney();
+    for (i = 0; i < 2; i++) {
+        apMerc[i] = Hire(42 + i);
+        CHECK(apMerc[i] != NULL);
+        if (apMerc[i] == NULL)
+            return;
+        CHECK(PARTY_Include(apMerc[i]));
+        CHAR_SetSituation(apMerc[i], CHAR_STATE_NORMAL);
+        apMerc[i]->nX = pHero->nX;
+        apMerc[i]->nY = pHero->nY;
+    }
+    memset(&s_Npc, 0, sizeof s_Npc);
+    s_Npc.nType = CHAR_TYPE_NPC;
+    s_Npc.nID = 2;
+    UINpc_pGameStateNpc = &s_Npc;
+
+
+    pHero->nLife = 1;
+    apMerc[0]->nLife = 2;
+    apMerc[0]->nMana = 0;
+    CHAR_SetSituation(apMerc[1], CHAR_STATE_DEAD);
+    apMerc[1]->nLife = 0;
+    nCost = 2 * pHero->nLevel; /* EXPRESSBASE row 0x21: the living times the hero's level */
+    CHECK_EQ(PARTY_GetRestCost(), nCost);
+    Open(POPUP_SC_MIX);
+    UINpcRest_Rest_Confirm();
+    Shot("rest_ask");
+    TapYes();
+    Frames(4);
+    Shot("rest_dark");
+    Frames(20);
+    CHECK(!POPUPSTATE_Exist());
+    Shot("rest_done");
+    nMoney -= nCost;
+    CHECK_EQ(INVEN_GetMoney(), nMoney);
+    CHECK_EQ(pHero->nLife, CHAR_GetAttr(pHero, CHAR_ATTR_MAX_HP));
+    CHECK_EQ(apMerc[0]->nLife, CHAR_GetAttr(apMerc[0], CHAR_ATTR_MAX_HP));
+    CHECK_EQ(apMerc[0]->nMana, CHAR_GetAttr(apMerc[0], CHAR_ATTR_MAX_MP));
+    CHECK_EQ(apMerc[1]->nState, CHAR_STATE_DEAD);
+    CHECK_EQ(apMerc[1]->nLife, 0);
+
+    /* two for each level of the dead and ten */
+    Open(POPUP_SC_MIX);
+    UINpcRevive_Revive_Confirm();
+    Shot("revive_ask");
+    TapYes();
+    Shot("revive_dark");
+    Frames(20);
+    CHECK(!POPUPSTATE_Exist());
+    Shot("revive_done");
+    nMoney -= 2 * apMerc[1]->nLevel + 10;
+    CHECK_EQ(INVEN_GetMoney(), nMoney);
+    CHECK_EQ(apMerc[1]->nState, CHAR_STATE_NORMAL);
+    CHECK_EQ(apMerc[1]->nLife, CHAR_GetAttr(apMerc[1], CHAR_ATTR_MAX_HP));
+    CHECK(abs(apMerc[1]->nX - pHero->nX) < 64 && abs(apMerc[1]->nY - pHero->nY) < 64);
+
+    Open(POPUP_SC_MIX);
+    UINpcRevive_NoTargetConfirm();
+    Shot("revive_nobody");
+    Key(AKEY_ENTER);
+    UINpcRevive_NoMoney_Confirm();
+    Key(AKEY_ENTER);
+    UINpcRest_NoMoney_Confirm();
+    Shot("rest_no_money");
+    Key(AKEY_ENTER);
+    CHECK_EQ(INVEN_GetMoney(), nMoney);
+    Key(AKEY_BACK);
+    CHECK(!POPUPSTATE_Exist());
+}
+
+/* ---- the help pages ---------------------------------------------------------------- */
+
+/* They are a part of the system menu, another module: this scene takes its place. It
+ * is put over the list of combinations, which is what opens and closes. */
+static ControlObject *s_pHelpBase;
+
+static void HelpProcess(void)
+{
+    UIHelp_Process();
+    SHOPUI_DrawBackground();
+    GRPX_Start();
+    UIHelp_Draw();
+    GRPX_End();
+}
+
+static int64_t HelpEvent(int64_t nType, intptr_t nParam, int64_t nParam2)
+{
+    (void)nParam2;
+    if (nType == CONTROL_INPUT_KEYPRESS)
+        UIHelp_PressButtonEvent();
+    else if (nType == CONTROL_INPUT_KEYRELEASE)
+        UIHelp_ReleaseButtonEvent();
+    else
+        TouchHandle_Event(s_pHelpBase, nType, (const void *)nParam, NULL);
+    return 0;
+}
+
+static void TapHelp(int nRow) { TapMain(0x2f + 0x80, 0x1b + 0x1c + 0x40 * nRow); }
+
+static void TestHelp(void)
+{
+    POPUPSTATE *pState;
+    int i;
+
+    memset(&s_Npc, 0, sizeof s_Npc);
+    s_Npc.nType = CHAR_TYPE_NPC;
+    s_Npc.nID = 2;
+    UINpc_pGameStateNpc = &s_Npc;
+    Open(POPUP_SC_MIX);
+    pState = (POPUPSTATE *)Array_GetData(&g_arrPopupStack) + Array_GetCount(&g_arrPopupStack) - 1;
+    CHECK_EQ(pState->nID, POPUP_SC_MIX);
+    s_pHelpBase = UIGameMenu_CreateBaseControl(InputLayer_GetMenu());
+    UIHelp_CreateMainControl(UIGameMenu_CreateMainControl(s_pHelpBase));
+    UIHelp_Enter();
+    pState->fpProcess = HelpProcess;
+    pState->fpEvent = HelpEvent;
+    CHECK_EQ(UIHelp_ui8State, UIHELP_CONTROLS);
+    Shot("help_controls");
+    TapMain(0x15e + 189 + 90, 0xf + 30); /* a part of the picture */
+    Shot("help_controls4");
+    TapHelp(1);
+    CHECK_EQ(UIHelp_ui8State, UIHELP_GAMEMENU);
+    Shot("help_menu");
+    TapHelp(2);
+    CHECK_EQ(UIHelp_ui8State, UIHELP_TEXT);
+    Shot("help_class");
+    TapHelp(4);
+    Shot("help_stats");
+    TapHelp(2); /* longer than the page */
+    jEventQueuePush(JEV_TOUCH_PRESS, 330, 230, 1, 1); /* drag the text up */
+    Frames(2);
+    for (i = 0; i < 10; i++) {
+        jEventQueuePush(JEV_TOUCH_DRAG, 330, 220 - 10 * i, 1, 1);
+        Frames(2);
+    }
+    jEventQueuePush(JEV_TOUCH_RELEASE, 330, 130, 1, 1);
+    Frames(20);
+    Shot("help_scrolled");
+    /* the keys take the first row again; the last is above it */
+    Key(AKEY_DPAD_UP);
+    Shot("help_key_last");
+    Key(AKEY_ENTER);
+    CHECK_EQ(UIHelp_ui8State, UIHELP_TEXT);
+    Key(AKEY_DPAD_UP);
+    Key(AKEY_ENTER);
+    Shot("help_questions");
+    Key(AKEY_DPAD_UP);
+    Key(AKEY_ENTER);
+    Shot("help_backup");
+    UIHelp_Terminate();
+    TouchHandle_DeleteControl(s_pHelpBase);
+    UIHelp_Exit();
+    UI_SetPopupProcessInfo(UIPOPUPPROCESS_POP, 0);
+    Frames(3);
+    CHECK(!POPUPSTATE_Exist());
+}
+
+/* -------------------------------------------------------------------------------- */
+
+static const struct {
+    const char *szName;
+    void (*fpRun)(void);
+} s_aPart[] = {
+    { "store", TestStore },
+    { "mercenary", TestMercenary },
+    { "mix", TestMix },
+    { "service", TestService },
+    { "help", TestHelp },
+};
+
+static int AppInit(void *pUser)
+{
+    int w, h;
+    cs_config config;
+
+    (void)pUser;
+    plat_get_logical_size(&w, &h);
+    cs_config_defaults(&config);
+    config.display_w = config.device_w = w;
+    config.display_h = config.device_h = h;
+    config.no_dialogs = 1;
+    if (cs_platform_init(&config) != 0)
+        return -1;
+    Java_com_com2us_wrapper_kernel_CWrapperKernel_nativeStart();
+    Java_com_com2us_wrapper_kernel_CWrapperKernel_nativeStartClet();
+    return 0;
+}
+
+/* The whole test runs in the first frame of the window. */
+static void AppUpdate(void *pUser, double dt)
+{
+    const char *szPart = getenv("INOTIA_TEST_SHOP");
+    int bFound = 0;
+    size_t i;
+
+    (void)pUser;
+    (void)dt;
+    StartGame();
+    if (szPart == NULL)
+        szPart = s_aPart[0].szName;
+    for (i = 0; s_nFailed == 0 && i < sizeof s_aPart / sizeof s_aPart[0]; i++) {
+        if (strcmp(szPart, s_aPart[i].szName) == 0) {
+            bFound = 1;
+            printf("part %s\n", s_aPart[i].szName);
+            fflush(stdout);
+            s_aPart[i].fpRun();
+        }
+    }
+    CHECK(bFound);
+}
+
+static void AppShutdown(void *pUser)
+{
+    (void)pUser;
+    Java_com_com2us_wrapper_kernel_CWrapperKernel_nativeDestroyClet();
+    Java_com_com2us_wrapper_kernel_CWrapperKernel_nativeDestroy();
+    cs_platform_shutdown();
+}
+
+int main(int argc, char **argv)
+{
+    plat_config config;
+    plat_app app;
+    char szPath[1024];
+    FILE *pFile;
+    int nResult;
+
+    plat_config_defaults(&config);
+    config.window_w = 1280;
+    config.window_h = 768;
+    nResult = plat_parse_args(&config, argc, argv);
+    if (nResult != 0)
+        return nResult > 0 ? 0 : 2;
+    snprintf(szPath, sizeof szPath, "%s/i_monster.dat", config.data_dir != NULL ? config.data_dir : ".");
+    pFile = fopen(szPath, "rb");
+    if (pFile == NULL) {
+        printf("skipped: %s not found\n", szPath);
+        return 77;
+    }
+    fclose(pFile);
+    config.max_frames = 1;
+    s_szShot = config.screenshot_path;
+    memset(&app, 0, sizeof app);
+    app.title = "test_shop";
+    app.init = AppInit;
+    app.update = AppUpdate;
+    app.shutdown = AppShutdown;
+    nResult = plat_run(&app, &config);
+    if (nResult != 0 || s_nFailed != 0) {
+        fprintf(stderr, "test_shop: %d checks failed\n", s_nFailed);
+        return 1;
+    }
+    printf("test_shop: ok\n");
+    return 0;
+}

@@ -156,23 +156,6 @@ void UnlockAchievement(const char *szID)
 }
 #endif
 
-#ifndef INOTIA_HAVE_MONEY_DrawPorting
-/* 0x1cfcd4 size 616 */
-void MONEY_DrawPorting(int64_t nMoney, int x, int y, int nAlign, int nFont, int bUnit, int nParam,
-                       int nColor)
-{
-    (void)nMoney;
-    (void)x;
-    (void)y;
-    (void)nAlign;
-    (void)nFont;
-    (void)bUnit;
-    (void)nParam;
-    (void)nColor;
-    INOTIA_TODO("MONEY_DrawPorting");
-}
-#endif
-
 #ifndef INOTIA_HAVE_t_inappitemcheck
 uint8_t t_inappitemcheck;
 #endif

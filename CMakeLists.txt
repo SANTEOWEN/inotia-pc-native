@@ -346,6 +346,22 @@ if(BUILD_TESTING)
   set_tests_properties(worldmap PROPERTIES SKIP_RETURN_CODE 77
                        ENVIRONMENT "INOTIA_TEST_WORLDMAP_PNG=${CMAKE_CURRENT_BINARY_DIR}/worldmap.png")
 
+  add_executable(test_shop tests/test_shop.c)
+  target_include_directories(test_shop PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/cs ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
+  target_link_libraries(test_shop PRIVATE inotia_game)
+  if(TARGET SDL2::SDL2main)
+    target_link_libraries(test_shop PRIVATE SDL2::SDL2main)
+  endif()
+  if(MINGW)
+    target_link_options(test_shop PRIVATE -static -static-libgcc -static-libstdc++)
+  endif()
+  inotia_target_flags(test_shop)
+  foreach(part store mercenary mix service help) # each in a new game
+    add_test(NAME shop_${part} COMMAND test_shop --data ${INOTIA_TEST_RAW_DATA}
+             --save ${CMAKE_CURRENT_BINARY_DIR}/test_shop_save_${part}
+             --frames 1 --screenshot ${CMAKE_CURRENT_BINARY_DIR}/shop_${part}.png)
+    set_tests_properties(shop_${part} PROPERTIES SKIP_RETURN_CODE 77 ENVIRONMENT "INOTIA_TEST_SHOP=${part}")
+  endforeach()
   set_tests_properties(draw_map PROPERTIES ENVIRONMENT "INOTIA_TEST_SCENE=map20")
   set_tests_properties(draw_title PROPERTIES ENVIRONMENT "INOTIA_TEST_SCENE=title")
   if(INOTIA_TEST_DATA)

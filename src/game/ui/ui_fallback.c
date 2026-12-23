@@ -175,16 +175,6 @@ void MW_Graphic_DrawString(int64_t x, int64_t y, const char *szText, int64_t nAl
     INOTIA_TODO("MW_Graphic_DrawString");
 }
 #endif
-#ifndef INOTIA_HAVE_MONEY_DrawWithUnit
-void MONEY_DrawWithUnit(int64_t nMoney, int x, int y)
-{
-    (void)nMoney;
-    (void)x;
-    (void)y;
-    INOTIA_TODO("MONEY_DrawWithUnit");
-}
-#endif
-
 #ifndef INOTIA_HAVE_SOUNDSYSTEM_Play
 void SOUNDSYSTEM_Play(int nEffect)
 {

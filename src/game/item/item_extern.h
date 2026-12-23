@@ -7,6 +7,7 @@
 #include <stdint.h>
 
 #include "game/char/char.h"
+#include "game/shop/money.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -34,8 +35,6 @@ void VIBRATION_Play(int nStrength);
 struct ACTTRANS;
 int  CHAR_ProcessActionDirectByActTrans(struct ACTTRANS *pTrans);
 void UnlockAchievement(const char *szID);
-void MONEY_DrawPorting(int64_t nMoney, int x, int y, int nAlign, int nFont, int bUnit, int nParam,
-                       int nColor);
 extern uint8_t t_inappitemcheck; /* the tutorial's item is on the screen */
 
 #ifdef __cplusplus
