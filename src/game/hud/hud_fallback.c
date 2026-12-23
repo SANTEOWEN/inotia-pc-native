@@ -24,3 +24,19 @@ int Tutorialpotioncheck(void)
     return 0;
 }
 #endif
+
+#ifndef INOTIA_HAVE_TutorialMenuDescription
+void TutorialMenuDescription(void)
+{
+}
+#endif
+
+#ifndef INOTIA_HAVE_UIChoice_PrepareRefresh
+void UIChoice_PrepareRefresh(void)
+{
+}
+#endif
+
+#ifndef INOTIA_HAVE_t_inappitemsaveinfo
+uint8_t t_inappitemsaveinfo;
+#endif

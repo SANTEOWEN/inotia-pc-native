@@ -12,7 +12,12 @@ extern "C" {
 /* ---- the lessons for new players ---- */
 int  TutorialDescription(void);  /* draws the text of lesson tutorialstate; 1: there is one */
 void TutorialSkillButtonDraw(int x, int y);
+void TutorialMenuDescription(void); /* the same in the menu */
+extern uint8_t t_inappitemsaveinfo; /* the lesson about bought items is done */
 int  Tutorialpotioncheck(void);  /* 1: a potion is on the shown shortcuts */
+
+/* ---- the screen of a choice (events) ---- */
+void UIChoice_PrepareRefresh(void); /* it will be opened anew, keep its data */
 
 #ifdef __cplusplus
 }
