@@ -58,13 +58,6 @@ void (*STATE_fpResume)(void);
 #ifndef INOTIA_HAVE_g_nGlobalFrame
 int64_t g_nGlobalFrame;
 #endif
-#ifndef INOTIA_HAVE_tutorialdraw
-uint8_t tutorialdraw;
-#endif
-#ifndef INOTIA_HAVE_tutorialstate
-int64_t tutorialstate;
-#endif
-
 #ifndef INOTIA_HAVE_GetConfigLanguage
 int GetConfigLanguage(void) { return 0; } /* English */
 #endif

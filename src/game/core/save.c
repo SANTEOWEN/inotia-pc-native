@@ -13,6 +13,7 @@
 #include "game/core/map.h"
 #include "game/core/mem.h"
 #include "game/core/snasys.h"
+#include "game/event/tutorial.h"
 #include "game/ui/popup.h"
 
 uint32_t SAVE_nVersion;
@@ -253,6 +254,20 @@ static const uint8_t *save_Block(const uint8_t *pData, int nBlock)
 {
     const uint8_t *pTable = pData + SAVE_TABLE_OFFSET;
     return pTable + MEM_ReadUint16(pTable + nBlock * 4);
+}
+
+/* 0x001de924 size 136: a mercenary out of the file of a slot */
+struct CHAR *SAVE_LoadCharacterDirect(int nSaveSlot, int nMercenarySlot)
+{
+    struct CHAR *pChar;
+    uint8_t *pData;
+    int nSize;
+
+    if (!sub_001df2f4(nSaveSlot, 0, &pData, &nSize))
+        return NULL;
+    pChar = SAVE_LoadCharacterDirectEx(pData, nMercenarySlot, 1);
+    MEM_Free(pData);
+    return pChar;
 }
 
 /* 0x001dbb6c size 316: loads the active slot into the game. */

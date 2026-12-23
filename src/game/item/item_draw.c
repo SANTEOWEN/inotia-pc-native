@@ -5,6 +5,7 @@
 
 #include "game/draw/draw_extern.h"
 #include "game/draw/spr_draw.h"
+#include "game/event/tutorial.h"
 #include "game/item/item.h"
 #include "game/item/item_extern.h"
 #include "game/sgl/grp.h"

@@ -139,6 +139,7 @@ int  SAVE_SaveCharacter(uint8_t *p, struct CHAR *pChar);
 int  SAVE_LoadCharacter(const uint8_t *p, struct CHAR *pChar);
 /* nSlot: mercenary slot; bExperience: with what it earned while away */
 struct CHAR *SAVE_LoadCharacterEx(int nSaveSlot, int nMercenarySlot);
+struct CHAR *SAVE_LoadCharacterDirect(int nSaveSlot, int nMercenarySlot);
 struct CHAR *SAVE_LoadCharacterDirectEx(const uint8_t *pData, int nSlot, int bExperience);
 int  SAVE_LoadCharacterAll(void);
 int  SAVE_SaveMercenarySlot(uint8_t *p);

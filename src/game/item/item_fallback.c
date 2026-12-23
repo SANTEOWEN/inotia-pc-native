@@ -88,27 +88,6 @@ void PLAYER_UpdateShortcut(int nItemID)
 }
 #endif
 
-#ifndef INOTIA_HAVE_QUESTSYSTEM_OnEvent
-/* 0x1d8b20 size 2112 */
-void QUESTSYSTEM_OnEvent(int nEvent, int nID, int nCount)
-{
-    (void)nEvent;
-    (void)nID;
-    (void)nCount;
-    INOTIA_TODO("QUESTSYSTEM_OnEvent");
-}
-#endif
-
-#ifndef INOTIA_HAVE_NPCSYSTEM_GetFuncID
-/* 0x1d37fc size 160 */
-int NPCSYSTEM_GetFuncID(int nNPCID)
-{
-    (void)nNPCID;
-    INOTIA_TODO("NPCSYSTEM_GetFuncID");
-    return -1;
-}
-#endif
-
 #ifndef INOTIA_HAVE_MERCENARYGROUPSKILLSYSTEM_CheckCondition
 /* 0x1cb4c8 size 144 */
 int MERCENARYGROUPSKILLSYSTEM_CheckCondition(int nSkill, int nParam)
@@ -205,6 +184,3 @@ void MONEY_DrawPorting(int64_t nMoney, int x, int y, int nAlign, int nFont, int 
 }
 #endif
 
-#ifndef INOTIA_HAVE_t_inappitemcheck
-uint8_t t_inappitemcheck;
-#endif

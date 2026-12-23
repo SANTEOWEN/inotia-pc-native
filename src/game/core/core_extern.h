@@ -108,7 +108,6 @@ int   HubSave_MigrateLegacySlot(int nSlot);
 int   MAP_IsNoSave(int nMapID);
 void  KEY_ResetActive(void);
 void  KEY_SetActive(void);
-void  Tutorialchecksave(void);
 
 /* ---- systems MAP_Load drives (gameplay modules) --------------------------
  * (game/char/ has its own headers) */
@@ -130,8 +129,6 @@ int   WEATHERSYSTEM_Add(int nID, int x, int y);
 void  SOUNDSYSTEM_StopAll(void);
 void  SOUNDSYSTEM_SetBGM(int nBGM, int nFade);
 
-void  QUESTSYSTEM_LoadGenInfo(void);
-void  EVTSYSTEM_CheckOnMapLoad(void);
 void  ACTTRANSSYSTEM_Initialize(void);
 void  MAPITEMPICKUPMSG_Create(void);
 void  MAPITEMPICKUPMSG_ResetCount(void);
@@ -146,17 +143,6 @@ void  MAP_LoadDeadMercenary(void);
 struct MAPLINK;
 extern struct MAPLINK *MAPSYSTEM_pLink;
 extern uint8_t MAPSYSTEM_nLinkCount;
-extern uint8_t MAPSYSTEM_nQuestLinkCount;
-void  MAPSYSTEM_AddQuestLinkAsQuest(int nQuestID);
-/* QUESTSYSTEM: quests in progress (12-byte records) and a state per quest id */
-typedef struct QUESTSYSTEM_ENTRY {
-    uint16_t nQuestID;
-    uint8_t  unk_2[10];
-} QUESTSYSTEM_ENTRY;
-extern QUESTSYSTEM_ENTRY *QUESTSYSTEM_pPool;
-extern uint8_t  QUESTSYSTEM_nCount;
-extern uint8_t *QUESTSYSTEM_pState;
-
 #ifdef __cplusplus
 }
 #endif

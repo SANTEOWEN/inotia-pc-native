@@ -61,9 +61,9 @@ enum { /* EVTINFOBASE nFlags (names invented) */
     EVTINFO_NOTALKMARK = 8
 };
 
-enum { /* EVTCMDBASE nFlags: while an event is skipped, a command ... (names invented) */
-    EVTCMD_FLAG_RUN     = 1, /* ... still runs, others are left out */
-    EVTCMD_FLAG_INSTANT = 2  /* ... goes to its end at once */
+enum { /* EVTCMDBASE nFlags, for an event that is being skipped (names invented) */
+    EVTCMD_FLAG_NEEDED = 1, /* of a command with FAST: not left out */
+    EVTCMD_FLAG_FAST   = 2  /* goes to its end at once, and is left out if it has not begun */
 };
 
 /* The commands of eventdata.dat (names invented). p, q and v are the

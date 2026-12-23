@@ -556,7 +556,7 @@ int CHAR_Move(CHAR *pChar, int nDirection, int nDistance, int bForce)
     CHAR_CheckOnWater(pChar);
     if (EVTSYSTEM_nState == 0 && PLAYER_pActivePlayer == pChar &&
         (MAP_nBaseInfo[nY >> 4][nX >> 4] & MAP_INFO_EVENT)) {
-        int nEvent = EVTSYSTEM_DoCheckLocationEvent(3);
+        int nEvent = EVTSYSTEM_DoCheckLocationEvent(EVTWHEN_LOCATION, nX >> 4, nY >> 4);
 
         if (nEvent != -1 && !(EVTINFOBASE_GET(nEvent)->nFlags & 4)) {
             EVTSYSTEM_SetEventAreaOff(nEvent, MAP_nID); /* happens only once */
@@ -947,7 +947,7 @@ void CHAR_CheckActivePlayerNear(CHAR *pChar)
         if (t_barricadecheck && !t_barricadesaveinfo && PLAYER_pMainPlayer->nLevel < 5) {
             tutorialdraw = 1;
             if (tutorialstate != 13) {
-                Tutorialaddstate();
+                Tutorialaddstate(tutorialstate);
                 TutorialDelstate(13);
                 tutorialstate = 13;
             }

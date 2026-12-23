@@ -50,8 +50,6 @@ void handleCletEventImpl(int nType, intptr_t nParam1, intptr_t nParam2);
 extern void (*STATE_fpProcess)(void);
 extern void (*STATE_fpResume)(void);
 extern int64_t g_nGlobalFrame;
-extern uint8_t tutorialdraw;
-extern int64_t tutorialstate;
 
 /* ---- texts ----------------------------------------------------------------- */
 int         GetConfigLanguage(void);

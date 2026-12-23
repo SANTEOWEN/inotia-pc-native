@@ -25,17 +25,7 @@ void MAPITEMSYSTEM_Draw(void);
 
 /* ---- game state and tutorial --------------------------------------------- */
 extern int     GAMESTATE_nState;
-extern uint8_t t_dealersaveinfo;
-extern uint8_t t_dealercheck;
-extern uint8_t t_barricadesaveinfo;
-extern uint8_t t_barricadecheck;
-extern uint8_t tutorialdraw;
-extern int64_t tutorialstate;
-extern int64_t tutorial_tempX;
-extern int64_t tutorial_tempY;
-void TutorialDrawFocusing(int64_t nTarget);
 void GAMEPLAY_DrawFocus(void);
-void MAPSYSTEM_DrawQuestLink(void);
 
 /* ---- system -------------------------------------------------------------- */
 int         GetConfigLanguage(void);

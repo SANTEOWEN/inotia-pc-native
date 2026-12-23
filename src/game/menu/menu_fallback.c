@@ -485,74 +485,10 @@ ITEM *ITEMSYSTEM_CreateItem(int nItemID)
     return pItem;
 }
 #endif
-#ifndef INOTIA_HAVE_EVTSYSTEM_SetReady
-void EVTSYSTEM_SetReady(int nEvent)
-{
-    INOTIA_TODO("EVTSYSTEM_SetReady");
-    /* The opening is not played: go to the map and cell its first commands use */
-    if (nEvent == 0) {
-        MAPCHANGE_Set(0, 7, 19, 0);
-        GAMESTATE_SetState(GAMESTATE_MAPCHANGE);
-    }
-}
-#endif
-
 /* ---- quests, events, recipes, map state ------------------------------------ */
 MENU_FALLBACK_UNUSED static uint8_t fallback_aEventState[256];
 MENU_FALLBACK_UNUSED static uint8_t fallback_aRecipeBook[256];
 MENU_FALLBACK_UNUSED static uint8_t fallback_aTrash[MAPTRASHSYSTEM_COUNT * 8];
-#ifndef INOTIA_HAVE_QUESTSYSTEM_Add
-int QUESTSYSTEM_Add(int nQuestID)
-{
-    static QUESTSYSTEM_ENTRY aPool[256];
-
-    if (QUESTSYSTEM_pPool == NULL)
-        QUESTSYSTEM_pPool = aPool;
-    if (QUESTSYSTEM_nCount == 255)
-        return 0;
-    memset(&QUESTSYSTEM_pPool[QUESTSYSTEM_nCount], 0, sizeof *QUESTSYSTEM_pPool);
-    QUESTSYSTEM_pPool[QUESTSYSTEM_nCount++].nQuestID = (uint16_t)nQuestID;
-    return 1;
-}
-#endif
-#ifndef INOTIA_HAVE_QUESTSYSTEM_Initialize
-void QUESTSYSTEM_Initialize(void)
-{
-    static uint8_t aState[0x1000];
-
-    if (QUESTSYSTEM_pState == NULL)
-        QUESTSYSTEM_pState = aState;
-    memset(QUESTSYSTEM_pState, 0, (size_t)QUESTINFOBASE_nRecordCount);
-    QUESTSYSTEM_nCount = 0;
-}
-#endif
-#ifndef INOTIA_HAVE_EVTSYSTEM_pEventState
-uint8_t *EVTSYSTEM_pEventState = fallback_aEventState;
-#endif
-#ifndef INOTIA_HAVE_EVTSYSTEM_nEventStateSize
-uint8_t EVTSYSTEM_nEventStateSize;
-#endif
-#ifndef INOTIA_HAVE_EVTSYSTEM_SetEventState
-void EVTSYSTEM_SetEventState(int nEvent, int bOn)
-{
-    if (nEvent < 0 || nEvent >> 3 >= EVTSYSTEM_nEventStateSize)
-        return;
-    if (bOn)
-        EVTSYSTEM_pEventState[nEvent >> 3] |= (uint8_t)(1 << (nEvent & 7));
-    else
-        EVTSYSTEM_pEventState[nEvent >> 3] &= (uint8_t)~(1 << (nEvent & 7));
-}
-#endif
-#ifndef INOTIA_HAVE_EVTSYSTEM_Initialize
-void EVTSYSTEM_Initialize(void)
-{
-    EVTSYSTEM_nEventStateSize = (uint8_t)((EVTINFOBASE_nRecordCount + 7) >> 3);
-    memset(EVTSYSTEM_pEventState, 0, EVTSYSTEM_nEventStateSize);
-}
-#endif
-#ifndef INOTIA_HAVE_EVTSYSTEM_InitializeVariable
-void EVTSYSTEM_InitializeVariable(void) {}
-#endif
 #ifndef INOTIA_HAVE_MIXSYSTEM_pRecipeBook
 uint8_t *MIXSYSTEM_pRecipeBook = fallback_aRecipeBook;
 #endif
@@ -654,9 +590,6 @@ void HATESYSTEM_Initialize(void) {}
 #endif
 
 /* ---- the running game ------------------------------------------------------ */
-#ifndef INOTIA_HAVE_SURFACE_nType
-int SURFACE_nType;
-#endif
 #ifndef INOTIA_HAVE_GAMEPLAY_nFillTrans
 int GAMEPLAY_nFillTrans = 100;
 #endif
@@ -668,21 +601,6 @@ int64_t GENSYSTEM_nCheckTime;
 #endif
 #ifndef INOTIA_HAVE_MAPITEMSYSTEM_bCheck
 uint8_t MAPITEMSYSTEM_bCheck;
-#endif
-#ifndef INOTIA_HAVE_EVTSYSTEM_nID
-int EVTSYSTEM_nID;
-#endif
-#ifndef INOTIA_HAVE_tutorialpotion
-uint8_t tutorialpotion;
-#endif
-#ifndef INOTIA_HAVE_SURFACE_CheckProcess
-int SURFACE_CheckProcess(void) { return 0; }
-#endif
-#ifndef INOTIA_HAVE_SURFACE_CheckPressKey
-int SURFACE_CheckPressKey(void) { return 0; }
-#endif
-#ifndef INOTIA_HAVE_EVTSYSTEM_PressKey
-void EVTSYSTEM_PressKey(int nCode) { (void)nCode; }
 #endif
 #ifndef INOTIA_HAVE_GAMESTATE_PressKeyPlay
 void GAMESTATE_PressKeyPlay(int nCode) { INOTIA_TODO("GAMESTATE_PressKeyPlay"); (void)nCode; }
@@ -702,9 +620,6 @@ void UIPlay_Create(int bVirtualKey) { INOTIA_TODO("UIPlay_Create"); (void)bVirtu
 #ifndef INOTIA_HAVE_UIPlay_CallMenu
 int64_t UIPlay_CallMenu(struct ControlObject *pControl) { INOTIA_TODO("UIPlay_CallMenu"); (void)pControl; return 1; }
 #endif
-#ifndef INOTIA_HAVE_SURFACEPorting_Process
-void SURFACEPorting_Process(void) {}
-#endif
 #ifndef INOTIA_HAVE_ACTTRANSSYSTEM_RemoveAll
 void ACTTRANSSYSTEM_RemoveAll(void) {}
 #endif
@@ -716,12 +631,6 @@ void ACTTRANSSYSTEM_Draw(void) {}
 #endif
 #ifndef INOTIA_HAVE_DEALSYSTEM_UnloadAll
 void DEALSYSTEM_UnloadAll(void) {}
-#endif
-#ifndef INOTIA_HAVE_EVTSYSTEM_Process
-void EVTSYSTEM_Process(void) {}
-#endif
-#ifndef INOTIA_HAVE_EVTSYSTEMPorting_Draw
-void EVTSYSTEMPorting_Draw(void) {}
 #endif
 #ifndef INOTIA_HAVE_GENSYSTEM_Process
 void GENSYSTEM_Process(void) {}
@@ -797,15 +706,6 @@ char CHARSYSTEM_pHeroName[CHAR_NAME_SIZE];
 #endif
 
 /* ---- the tutorial ---------------------------------------------------------- */
-#ifndef INOTIA_HAVE_tutorialsaveslot
-int64_t tutorialsaveslot;
-#endif
-#ifndef INOTIA_HAVE_TutorialInit
-void TutorialInit(void) {}
-#endif
-#ifndef INOTIA_HAVE_TutorialStart
-void TutorialStart(void) {}
-#endif
 #ifndef INOTIA_HAVE_T_Mainplayerset
 void T_Mainplayerset(void) {}
 #endif

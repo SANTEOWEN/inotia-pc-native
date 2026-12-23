@@ -374,9 +374,9 @@ CHAR *CHARSYSTEM_Produce(int nType, int nID)
 }
 
 /* 0x001a79c8 size 8 */
-int CHARSYSTEM_ProduceRandomBoss(void)
+CHAR *CHARSYSTEM_ProduceRandomBoss(void)
 {
-    return 0;
+    return NULL;
 }
 
 /* 0x001a5c80 size 152 : somebody else in the same place */
