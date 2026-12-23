@@ -22,10 +22,9 @@ static void FindLinks(void)
         int n = 0;
 
         MAPSYSTEM_ChangeMap(m, 1, 1, 0);
-        for (int i = 0; i < MAP_MAX_LINKS; i++) {
+        for (int i = 0; i < MAPSYSTEM_nLinkCount; i++) {
             const MAPLINK *pLink = &MAPSYSTEM_pLink[i];
 
-            /* the same way as the game finds them */
             if (pLink->nX < MAP_nW && pLink->nY < MAP_nH && (MAP_nBaseInfo[pLink->nY][pLink->nX] & MAP_INFO_LINK))
                 s_aLink[m][n++] = *pLink;
         }
@@ -48,6 +47,29 @@ static int IsPersonAt(int x, int y)
     return 0;
 }
 
+static int IsOpen(int n, const EVTCONDBASE_Record **ppTrigger);
+
+/* Where an event that happens again and again turns him back for now */
+static uint8_t s_abGate[NODE_COUNT];
+
+static void FindGates(void)
+{
+    memset(s_abGate, 0, sizeof s_abGate);
+    for (int n = 0; n < s_nEvents; n++) {
+        const EVTCONDBASE_Record *pCond;
+        uint32_t v;
+
+        if (!(EVTINFOBASE_GET(n)->nFlags & EVTINFO_REPEAT) || !IsOpen(n, &pCond) || pCond == NULL ||
+            pCond->nType != EVTCOND_LOCATION)
+            continue;
+        v = pCond->nValue;
+        for (uint32_t y = v >> 16 & 0xff; y <= (v & 0xff); y++) {
+            for (uint32_t x = v >> 24; x <= (v >> 8 & 0xff); x++)
+                s_abGate[NODE(pCond->nParam, y < MAP_MAX_H ? x : 0, y < MAP_MAX_H ? y : 0)] = 1;
+        }
+    }
+}
+
 /* How far every cell of the world is from the hero */
 static void FindWays(void)
 {
@@ -60,6 +82,7 @@ static void FindWays(void)
         for (int x = 0; x < MAP_nW; x++)
             abPerson[y][x] = !s_aBlock[MAP_nID][y][x] && IsPersonAt(x, y);
     }
+    FindGates();
     for (int i = 0; i < NODE_COUNT; i++)
         s_anDist[i] = -1;
     s_anDist[nStart] = 0;
@@ -85,7 +108,7 @@ static void FindWays(void)
                     continue;
                 nNext = NODE(MAPLINK_GetMapID(pLink), pLink->nTargetX, pLink->nTargetY);
             }
-            if (s_anDist[nNext] < 0) {
+            if (s_anDist[nNext] < 0 && !s_abGate[nNext]) {
                 s_anDist[nNext] = s_anDist[n] + 1;
                 s_anFrom[nNext] = n;
                 s_anQueue[nTail++] = nNext;
@@ -238,15 +261,18 @@ static int WalkTo(int nTo)
                 if (p->nX == nCX && p->nY == nCY && NODE(MAPLINK_GetMapID(p), p->nTargetX, p->nTargetY) == n)
                     pLink = p;
             }
-            if (pLink == NULL)
+            if (pLink == NULL) {
+                LOG("  no link from %d,%d to map %d %d,%d\n", nCX, nCY, NODE_MAP(n), x, y);
                 return 0;
+            }
             if (MAPLINK_GetDirection(pLink) < MAPLINK_ANY_DIRECTION)
                 CHAR_SetDirection(pHero, MAPLINK_GetDirection(pLink));
-            for (int k = 0; k < 4 && MAP_nID == nOldMap; k++) {
+            for (int k = 0, bGone = 0; k < 4 && !bGone; k++) { /* the first time it may only warn */
                 pHero->nX = (int16_t)(nCX * 16 + 8);
                 pHero->nY = (int16_t)(nCY * 16 + 8);
                 GAMEPLAY_GoMapLinkByChar(pHero, nCX, nCY, 1);
-                for (int j = 0; j < 60 && (MAP_nID == nOldMap || !IsQuiet()) && GAMESTATE_nState != GAMESTATE_EVENT; j++) {
+                bGone = GAMESTATE_nState == GAMESTATE_MAPCHANGE;
+                for (int j = 0; j < 60 && !IsQuiet() && GAMESTATE_nState != GAMESTATE_EVENT; j++) {
                     if (UIPopupMsg_bOn)
                         Key(KEY_ENTER_CODE);
                     else
@@ -262,8 +288,10 @@ static int WalkTo(int nTo)
             if (!s_abMapSeen[MAP_nID])
                 s_nMapsSeen++;
             s_abMapSeen[MAP_nID] = 1;
-            if ((pHero->nX >> 4) != x || (pHero->nY >> 4) != y)
+            if ((pHero->nX >> 4) != x || (pHero->nY >> 4) != y) {
+                LOG("  comes to %d,%d of map %d, not %d,%d\n", pHero->nX >> 4, pHero->nY >> 4, MAP_nID, x, y);
                 return 0; /* somebody stood there */
+            }
             continue;
         }
         for (int k = 0; k < 3; k++) {
@@ -288,15 +316,18 @@ static int WalkTo(int nTo)
         }
         if (i % 4 == 0)
             WayFrame();
-        if (!IsQuiet() || MAP_nID != nOldMap)
+        if (!IsQuiet() || MAP_nID != nOldMap) {
+            LOG("  stopped at %d,%d of map %d\n", pHero->nX >> 4, pHero->nY >> 4, MAP_nID);
             return 0;
+        }
     }
     return 1;
 }
 
 /* ---- what to do next ----------------------------------------------------------------- */
 
-enum { GOAL_AREA, GOAL_TALK, GOAL_HIT, GOAL_ITEM, GOAL_WAIT };
+enum { GOAL_AREA, GOAL_TALK, GOAL_HIT, GOAL_ITEM, GOAL_WAIT, GOAL_SEAL };
+#define ITEM_EMBLEM 50 /* makes a mercenary */
 
 typedef struct GOAL {
     int nKind, nClass; /* the lower class first */
@@ -310,7 +341,7 @@ static GOAL s_Goal; /* the best */
 static int  s_bAll; /* also the side quests */
 static uint8_t s_abGone[3][CHAR_ID_MAX][MAP_COUNT]; /* was not there */
 static uint8_t s_abNoItem[ITEM_COUNT][MAP_COUNT];
-static int  s_nGoals, s_nFar;
+static int  s_nGoals, s_nFar, s_bLogFar;
 
 /* nMargin: so many cells beside it are enough */
 static void AddGoal(GOAL goal, int nMargin)
@@ -333,7 +364,7 @@ static void AddGoal(GOAL goal, int nMargin)
     s_nGoals++;
     if (goal.nDist < 0) {
         s_nFar++;
-        if (goal.nClass == 1)
+        if (s_bLogFar)
             LOG("    no way to %s: map %d at %d,%d\n", goal.szWhy, goal.nMap, goal.nBX, goal.nBY);
         return;
     }
@@ -438,6 +469,13 @@ static void AddQuestGoals(int q, int nClass)
         AddCharGoals(GOAL_TALK, nClass, CHAR_TYPE_NPC, pInfo->nPrevQuest, q, szWhy);
     } else if (nState == QUESTSTATE_READY && pInfo->nNpcID >= 0) {
         AddCharGoals(GOAL_TALK, nClass, CHAR_TYPE_NPC, pInfo->nNpcID, q, szWhy);
+    } else if (nState == QUESTSTATE_GOING && q == 168) { /* use the emblem that he got */
+        GOAL goal = { .nKind = GOAL_SEAL, .nClass = nClass, .nQuest = -1, .nMap = MAP_nID };
+
+        goal.nBX = goal.nEX = PLAYER_pMainPlayer->nX >> 4;
+        goal.nBY = goal.nEY = PLAYER_pMainPlayer->nY >> 4;
+        snprintf(goal.szWhy, sizeof goal.szWhy, "%s", szWhy);
+        AddGoal(goal, 0);
     } else if (nState == QUESTSTATE_GOING && pQuest != NULL) {
         for (int i = 0; i < pInfo->nCompleteCount; i++) {
             const QUESTCOMPLETEBASE_Record *pWant = QUESTCOMPLETEBASE_GET(pInfo->nCompleteStart + i);
@@ -471,39 +509,54 @@ static void AddQuestGoals(int q, int nClass)
     }
 }
 
-/* Event n could happen here and now but for what the player has to do */
-static void AddEventGoals(int n)
+/* Event n could happen but for what the player has to do: *ppTrigger, NULL for
+ * nothing. 2: the state of the game is among its conditions */
+static int IsOpen(int n, const EVTCONDBASE_Record **ppTrigger)
 {
     const EVTINFOBASE_Record *pInfo = EVTINFOBASE_GET(n);
-    const EVTCONDBASE_Record *pTrigger = NULL;
-    int bState = 0, nClass;
-    char szWhy[48];
+    int nOpen = 1;
 
+    *ppTrigger = NULL;
     if (EVTSYSTEM_GetEventState(n) || pInfo->nCondCount == 0 || pInfo->nCmdCount == 0)
-        return;
+        return 0;
     for (int i = 0; i < pInfo->nCondCount; i++) {
         const EVTCONDBASE_Record *pCond = EVTCONDBASE_GET(pInfo->nCondStart + i);
 
         switch (pCond->nType) {
         case EVTCOND_EVENT:
             if (EVTSYSTEM_GetEventState((int)pCond->nValue) != pCond->nParam)
-                return;
-            bState = 1;
+                return 0;
+            nOpen = 2;
             break;
         case EVTCOND_QUEST:
             if (!(pCond->nParam >> QUESTSYSTEM_pState[pCond->nValue] & 1))
-                return;
-            bState = 1;
+                return 0;
+            nOpen = 2;
             break;
         case EVTCOND_CHOICE:
         case 5:
-            return;
+            return 0;
         default:
-            pTrigger = pCond;
+            *ppTrigger = pCond;
             break;
         }
     }
-    nClass = pInfo->nFlags & EVTINFO_REPEAT ? 4 : bState ? 1 : 2;
+    return nOpen;
+}
+
+static void AddEventGoals(int n)
+{
+    const EVTINFOBASE_Record *pInfo = EVTINFOBASE_GET(n);
+    const EVTCONDBASE_Record *pTrigger;
+    const int nOpen = IsOpen(n, &pTrigger);
+    int nClass;
+    char szWhy[48];
+
+    if (!nOpen)
+        return;
+    if ((pInfo->nFlags & EVTINFO_REPEAT) && (pTrigger == NULL || pTrigger->nType != EVTCOND_TALK))
+        return;
+    nClass = pInfo->nFlags & EVTINFO_REPEAT ? 4 : nOpen == 2 ? 1 : 2;
     snprintf(szWhy, sizeof szWhy, "event %d", n);
     if (pTrigger == NULL) {
         GOAL goal = { .nKind = GOAL_WAIT, .nClass = nClass, .nID = -1, .nQuest = -1, .nMap = MAP_nID };
@@ -744,6 +797,8 @@ static int Play(int nEnd, int nMaxSteps)
                 if (QUESTSYSTEM_pState[q] == QUESTSTATE_GOING || QUESTSYSTEM_pState[q] == QUESTSTATE_READY)
                     LOG("quest %d, state %d\n", q, QUESTSYSTEM_pState[q]);
             }
+            s_bLogFar = 1;
+            FindGoal();
             LogMap();
             return 0;
         }
@@ -770,7 +825,7 @@ static int Play(int nEnd, int nMaxSteps)
         case GOAL_TALK:
         case GOAL_HIT:
             pChar = FindNear(s_Goal.nID >> 16, s_Goal.nID & 0xffff);
-            for (int i = 0; i < 320 && pChar == NULL && IsQuiet(); i++) { /* fades in, or comes back */
+            for (int i = 0; i < 4000 && pChar == NULL && IsQuiet(); i++) { /* fades in, or comes back */
                 WayFrame();
                 pChar = FindNear(s_Goal.nID >> 16, s_Goal.nID & 0xffff);
             }
@@ -793,6 +848,13 @@ static int Play(int nEnd, int nMaxSteps)
             break;
         case GOAL_ITEM:
             PickUp(s_Goal.nID);
+            break;
+        case GOAL_SEAL:
+            CHECK(INVEN_FindItem(ITEM_EMBLEM) != NULL);
+            pChar = MERCENARYSYSTEM_MakeMercenary(INVEN_FindItem(ITEM_EMBLEM));
+            CHECK(pChar != NULL);
+            if (pChar != NULL)
+                MERCENARYSYSTEM_IncludeParty(pChar);
             break;
         case GOAL_WAIT: {
             int bThere = 0;
