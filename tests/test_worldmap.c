@@ -2,14 +2,16 @@
  *
  *   test_worldmap --data RAW_DIR --save DIR
  *
- * Checks the table of areas, opens the screen, walks over it by key and by touch,
- * and closes it. The game draws this screen into its software frame buffer,
- * which never reaches the display, so the picture is written to the file named by
- * INOTIA_TEST_WORLDMAP_PNG. Exits 77 (skipped) when RAW_DIR has no packs. */
+ * Checks the table of areas and the picture, opens the screen, walks over it by key and
+ * by touch, looks for the picture on the display, and closes it. The screen is written to
+ * the file named by INOTIA_TEST_WORLDMAP_PNG. Exits 77 (skipped) when RAW_DIR has no packs. */
 #include "game/core/appinfo.h"
 #include "game/core/exceldata.h"
 #include "game/core/filepack.h"
 #include "game/core/map.h"
+#include "game/core/menustateutil.h"
+#include "game/core/util.h"
+#include "game/hud/hud.h"
 #include "game/core/mem.h"
 #include "game/core/res.h"
 #include "game/core/snasys.h"
@@ -28,6 +30,8 @@
 #include "game/ui/touch.h"
 #include "game/ui/ui.h"
 #include "game/worldmap/uiworldmap.h"
+#include "game/worldmap/worldmap_picture.h"
+#include "platform/gles1_compat.h"
 #include "platform/cs/cs.h"
 #include "platform/platform.h"
 #include "platform/screenshot.h"
@@ -82,6 +86,8 @@ static void InitGame(void)
     GRPX_CreateFont();
     TouchHandle_Create();
     CHECK(InputLayer_Create() != NULL);
+    UI_PopupProcessCreate();
+    POPUPSTATE_Create(5);
     i = 0;
     IMGSYS_LoadTitleImg();
     IMGSYS_LoadPreImg(&i); /* the frame of the back button */
@@ -145,28 +151,93 @@ static void CheckTable(void)
     CHECK_EQ(WORLDMAPBUILDER_GetCount(), 0);
 }
 
-static void WritePicture(void)
+static void CheckPicture(void)
+{
+    SPR           *pList = NULL;
+    const uint8_t *p;
+    int            nOpaque = 0;
+    int            x, y;
+
+    CHECK(UTIL_LoadSpriteListFromResource("i_worldmap.dat", &pList, 0, WORLDMAP_SPRITE_COUNT));
+    CHECK(WORLDMAPPICTURE_Create(pList, WORLDMAP_SPRITE_COUNT));
+    /* from the sprites: 11 of them are strips over the whole height, 0..385; sprite 60 of
+     * 27 x 25 at (231, 73) */
+    CHECK_EQ(WORLDMAPPICTURE_GetWidth(), 302);
+    CHECK_EQ(WORLDMAPPICTURE_GetHeight(), 386);
+    CHECK(WORLDMAPPICTURE_GetCenter(60, &x, &y));
+    CHECK_EQ(x, 231 + 13);
+    CHECK_EQ(y, 73 + 12);
+    CHECK(!WORLDMAPPICTURE_GetCenter(WORLDMAP_SPRITE_COUNT, &x, &y));
+    CHECK(!WORLDMAPPICTURE_HasPixel(60, 230, 85));
+    CHECK(!WORLDMAPPICTURE_HasPixel(60, 231 + 27, 85));
+    p = WORLDMAPPICTURE_GetPixels();
+    for (int i = 0; i < 302 * 386; i++)
+        nOpaque += p[i * 4 + 3] == 0xff;
+    printf("%d of %d pixels of the picture are painted\n", nOpaque, 302 * 386);
+    CHECK(nOpaque > 302 * 386 * 95 / 100);
+    WORLDMAPPICTURE_Destroy();
+    CHECK_EQ(WORLDMAPPICTURE_GetWidth(), 0);
+    SNASYS_UnloadSpriteList(&pList, WORLDMAP_SPRITE_COUNT);
+}
+
+/* What is on the display; to be freed. Rows from the bottom up. */
+static unsigned char *ReadScreen(void)
+{
+    unsigned char *p = malloc((size_t)SGL_GetScreenWidth() * (size_t)SGL_GetScreenHeight() * 4);
+
+    glReadPixels(0, 0, (int)SGL_GetScreenWidth(), (int)SGL_GetScreenHeight(), GL_RGBA,
+                 GL_UNSIGNED_BYTE, p);
+    return p;
+}
+
+/* The picture is in the middle of the display, at 640 - 2 * 33 pixels high: 148% */
+static void CheckDisplay(void)
 {
     const char    *szPath = getenv("INOTIA_TEST_WORLDMAP_PNG");
-    const int      w = GRP_nScreenWidth, h = GRP_nScreenHeight;
-    unsigned char *pOut;
+    const int      w = (int)SGL_GetScreenWidth(), h = (int)SGL_GetScreenHeight();
+    const int      nLeft = (w - 302 * 148 / 100) / 2, nTop = (h - 386 * 148 / 100) / 2;
+    const uint8_t *pPicture = WORLDMAPPICTURE_GetPixels();
+    unsigned char *pScreen = ReadScreen();
+    int            nPoints = 0, nLike = 0;
 
-    if (szPath == NULL)
-        return;
-    pOut = malloc((size_t)w * h * 4);
-    for (int y = 0; y < h; y++) {
-        for (int x = 0; x < w; x++) {
-            const unsigned char *pRow = (const unsigned char *)GRP_GetFrameBufferPtr() + (size_t)y * GRP_nBPL;
-            unsigned char       *q = pOut + ((size_t)y * w + x) * 4;
-            int                  r, g, b;
+    CHECK_EQ(w, 960);
+    CHECK_EQ(h, 640);
+    for (int v = 10; v < 376; v += 7) {
+        for (int u = 10; u < 292; u += 7) {
+            const uint8_t *a = pPicture + (v * 302 + u) * 4;
+            const uint8_t *b = pScreen + ((h - 1 - (nTop + v * 148 / 100)) * w + nLeft + u * 148 / 100) * 4;
 
-            GRP_procGetRGBFromPixel(GRP_nBPP == 2 ? ((const uint16_t *)pRow)[x]
-                                                  : (unsigned)((const uint64_t *)pRow)[x], &r, &g, &b);
-            q[0] = (unsigned char)r, q[1] = (unsigned char)g, q[2] = (unsigned char)b, q[3] = 255;
+            nPoints++;
+            nLike += abs(a[0] - b[0]) < 48 && abs(a[1] - b[1]) < 48 && abs(a[2] - b[2]) < 48;
         }
     }
-    CHECK_EQ(screenshot_write(szPath, pOut, w, h, 0), 0);
-    free(pOut);
+    printf("%d of %d points of the picture are on the display\n", nLike, nPoints);
+    CHECK(nLike > nPoints * 9 / 10);
+    if (szPath != NULL)
+        CHECK_EQ(screenshot_write(szPath, pScreen, w, h, 1), 0);
+    free(pScreen);
+}
+
+/* A touch at a place of the picture */
+static void TouchPicture(int x, int y)
+{
+    TOUCHPOINT point = { (960 - 302 * 148 / 100) / 2 + x * 148 / 100,
+                         (640 - 386 * 148 / 100) / 2 + y * 148 / 100, 0 };
+
+    Scene_Event_POPUP_SC_WORLDMAP(CONTROL_INPUT_PRESS, (intptr_t)&point, 0);
+    Scene_Event_POPUP_SC_WORLDMAP(CONTROL_INPUT_RELEASE, (intptr_t)&point, 0);
+}
+
+static int IsOpen(void)
+{
+    UI_PopupProcess();
+    return POPUPSTATE_GetCurrentID() == POPUP_SC_WORLDMAP;
+}
+
+static void Open(void)
+{
+    UIPlay_CallWorldMap(NULL);
+    CHECK(IsOpen());
 }
 
 static void FillBack(void)
@@ -190,10 +261,10 @@ static void CheckScreen(void)
 
     STATE_fpResume = FillBack;
     MAP_nID = 30;
-    Scene_Init_POPUP_SC_WORLDMAP();
+    Open();
     CHECK(g_psWorldmapBuilder != NULL && g_psWorldmapBuilder->nMapID == 30);
     Run(8);
-    WritePicture();
+    CheckDisplay();
     /* over the whole world: every area by each key */
     for (int i = 0; i < WORLDMAPBUILDER_GetCount(); i++) {
         for (int n = 0; n < WORLDMAP_LINK_COUNT; n++) {
@@ -202,16 +273,13 @@ static void CheckScreen(void)
             g_psWorldmapBuilder = p;
             Scene_Event_POPUP_SC_WORLDMAP(CONTROL_INPUT_KEYPRESS, aKey[n], 0);
             CHECK(g_psWorldmapBuilder == p->pLink[n]);
-            while (MENUSTATEUTIL_ProcessSimpleMoveType(&g_sMoveType))
-                ;
-            CHECK(g_sMoveType.nX <= 0 && g_sMoveType.nX >= -79);
-            CHECK(g_sMoveType.nY <= 0 && g_sMoveType.nY >= -187);
             nChecked++;
         }
     }
     printf("%d moves checked\n", nChecked);
-    { /* the right arrow by touch: at (185, 95) of the panel at (0, 133) */
-        TOUCHPOINT    point = { 185 + 27 + CalcResolutionWidth(), 133 + 95 + 27 + CalcResolutionHeight(), 0 };
+    { /* the right arrow by touch: at (167, 81) of the pad of 252 x 252 in the lower corner,
+       * 70 x 90; the frame around the picture ends at 256 + 446 + 5 */
+        TOUCHPOINT    point = { 707 + (960 - 707 - 252) / 2 + 167 + 35, 640 - 252 + 81 + 45, 0 };
         WORLDMAPNODE *p = WORLDMAPBUILDER_FindByMapID(26);
 
         g_psWorldmapBuilder = p;
@@ -220,8 +288,45 @@ static void CheckScreen(void)
         Scene_Event_POPUP_SC_WORLDMAP(CONTROL_INPUT_RELEASE, (intptr_t)&point, 0);
         CHECK(g_psWorldmapBuilder == WORLDMAPBUILDER_FindByMapID(42));
     }
-    Scene_Terminate_POPUP_SC_WORLDMAP();
+    TouchPicture(3 + 32, 105 + 31); /* the castle of Arnen, sprite 0 */
+    CHECK_EQ(g_psWorldmapBuilder->nMapID, 26);
+    {
+        int x, y;
+
+        CHECK(WORLDMAPPICTURE_GetCenter(WORLDMAPBUILDER_FindByMapID(30)->nSprite, &x, &y));
+        TouchPicture(x, y);
+        CHECK(g_psWorldmapBuilder == WORLDMAPBUILDER_FindByMapID(30)); /* the first is map 0 */
+    }
+    /* Back and N close it when they are let go */
+    POPUPSTATE_Event(CONTROL_INPUT_KEYPRESS, KEY_BACK, 0);
+    CHECK(IsOpen());
+    POPUPSTATE_Event(CONTROL_INPUT_KEYRELEASE, KEY_BACK, 0);
+    CHECK(!IsOpen());
+    Open();
+    POPUPSTATE_Event(CONTROL_INPUT_KEYRELEASE, UIPLAY_KEY_WORLDMAP, 0);
+    CHECK(!IsOpen());
+    { /* the close button */
+        TOUCHPOINT point = { 39, 49, 0 };
+
+        Open();
+        POPUPSTATE_Event(CONTROL_INPUT_PRESS, (intptr_t)&point, 0);
+        POPUPSTATE_Event(CONTROL_INPUT_RELEASE, (intptr_t)&point, 0);
+        CHECK(!IsOpen());
+    }
+    CHECK(!UIPopupMsg_bOn);
     CHECK_EQ(ControlObject_GetCount(InputLayer_GetMenu()), 0);
+    { /* a map that is in no area: a message instead */
+        int nMap = 0;
+
+        WORLDMAPBUILDER_Maker();
+        while (WORLDMAPBUILDER_FindByMapID(nMap) != NULL)
+            nMap++;
+        WORLDMAPBUILDER_Destroy();
+        MAP_nID = nMap;
+        UIPlay_CallWorldMap(NULL);
+        CHECK(!IsOpen());
+        CHECK(UIPopupMsg_bOn);
+    }
     CHECK_EQ(WORLDMAPBUILDER_GetCount(), 0);
 }
 
@@ -235,6 +340,7 @@ static int Scene_Init(void *user)
     InitGame();
     CheckMoveType();
     CheckTable();
+    CheckPicture();
     CheckScreen();
     return s_nFailed != 0 ? -1 : 0;
 }
