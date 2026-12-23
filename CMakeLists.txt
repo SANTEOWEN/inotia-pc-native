@@ -372,7 +372,7 @@ if(BUILD_TESTING)
     target_link_options(test_shop PRIVATE -static -static-libgcc -static-libstdc++)
   endif()
   inotia_target_flags(test_shop)
-  foreach(part store mercenary mix service help) # each in a new game
+  foreach(part store mercenary mix service help wipeout) # each in a new game
     add_test(NAME shop_${part} COMMAND test_shop --data ${INOTIA_TEST_RAW_DATA}
              --save ${CMAKE_CURRENT_BINARY_DIR}/test_shop_save_${part}
              --frames 1 --screenshot ${CMAKE_CURRENT_BINARY_DIR}/shop_${part}.png)
