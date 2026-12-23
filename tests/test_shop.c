@@ -970,6 +970,34 @@ static void TestHelp(void)
     CHECK(!POPUPSTATE_Exist());
 }
 
+/* ---- everybody is dead -------------------------------------------------------------- */
+
+static void TestWipeout(void)
+{
+    const int nState = GAMESTATE_nState;
+
+    APPINFO_nEtcInfo &= (uint8_t)~0x1e;
+    Open(POPUP_SC_WIPEOUT);
+    CHECK(POPUPSTATE_Exist());
+    Shot("wipeout");
+    CHECK_EQ(APPINFO_nEtcInfo & 0x1e, 2 << GAMEINFO_nActiveSlot); /* noted for the next load */
+    Key(AKEY_DPAD_DOWN); /* a revival: nothing is sold */
+    Key(AKEY_ENTER);
+    Shot("wipeout_revive");
+    CHECK(UIPopupMsg_bOn);
+    Key(AKEY_ENTER);
+    CHECK(!UIPopupMsg_bOn);
+    Key(AKEY_BACK); /* does not lead out */
+    CHECK(POPUPSTATE_Exist());
+    Key(AKEY_DPAD_UP);
+    Key(AKEY_ENTER);
+    Shot("wipeout_exit");
+    CHECK(UIPopupMsg_bOn);
+    CHECK_EQ(GAMESTATE_nState, nState);
+    Key(AKEY_ENTER);
+    CHECK(GAMESTATE_nState != nState || STATE_nState == STATE_MAINMENU);
+}
+
 /* -------------------------------------------------------------------------------- */
 
 static const struct {
@@ -981,6 +1009,7 @@ static const struct {
     { "mix", TestMix },
     { "service", TestService },
     { "help", TestHelp },
+    { "wipeout", TestWipeout },
 };
 
 static int AppInit(void *pUser)
