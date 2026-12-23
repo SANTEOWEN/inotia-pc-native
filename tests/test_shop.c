@@ -498,19 +498,299 @@ static void TestMercenary(void)
 
 /* ---- combinations ------------------------------------------------------------------ */
 
+/* An item of the inventory, the button of its description, COMBINE and a recipe of the list */
+static void TapItem(int nSlot) { Tap(456 + 62 * (nSlot % 4), 147 + 62 * (nSlot / 4)); }
+static void TapSelect(void) { Tap(246, 393); }
+static void TapCombine(void) { Tap(UIMix_GetType() >= UIMIX_CHAOS ? 145 : 227, 417); } /* left of the gems' */
+static void TapRecipe(int nRow)
+{
+    Tap(349, 104);
+    TapMain(0x5a + 0xa0, 0x27 + 0x1c + 0x38 * nRow);
+}
+static void TapJewel(int nPlace) { TapMain(126 + 124 * nPlace, 0xef + 0x25); }
+
+static int FindSlot(const ITEM *pItem) /* in the first bag */
+{
+    int i;
+
+    for (i = 0; i < INVEN_SLOT_COUNT && INVEN_pItem[0][i] != pItem; i++)
+        ;
+    CHECK(i < INVEN_SLOT_COUNT);
+    return i;
+}
+
+static const char *TextData(int nRow)
+{
+    return MEMORYTEXT_GetText(TEXTDATABASE_GET(nRow)->nText);
+}
+
+/* The materials and costs are the RECIPEBASE and MIXTUREBASE rows named */
 static void TestMix(void)
 {
-    INVEN_AddMoney(100000);
+    ITEM *apJewel[7];
+    ITEM *pDagger, *pItem;
+    int64_t nMoney;
+    int i, nLevel;
+
+    INVEN_AddMoney(1000);
+    nMoney = INVEN_GetMoney();
     INVEN_SaveItemData(57, 7);
     INVEN_SaveItemData(28, 6);
+    CHECK_EQ(INVEN_GetItemCount(5), 5);
+    CHECK_EQ(INVEN_MakeItemList(28, apJewel, 0, 7), 6);
     memset(&s_Npc, 0, sizeof s_Npc);
     s_Npc.nType = CHAR_TYPE_NPC;
     s_Npc.nID = 2;
     UINpc_pGameStateNpc = &s_Npc;
     Open(POPUP_SC_MIX);
     Shot("mix_menu");
+
+    /* recipe 2: a small potion of 3 herbs; two at once */
     Tap(400, 160);
+    CHECK_EQ(UIMix_GetState(), UIMIX_MAIN);
+    CHECK_EQ(UIMix_GetType(), UIMIX_POTION);
+    Tap(319, 228);
     Shot("mix_potion");
+    TapCombine();
+    Shot("mix_ask");
+    CHECK_EQ(INVEN_GetItemCount(5), 5);
+    TapYes();
+    Shot("mix_done");
+    CHECK_EQ(INVEN_GetItemCount(5), 5 + 2);
+    CHECK_EQ(INVEN_GetItemCount(57), 7 - 2 * 3);
+    CHECK_EQ(INVEN_GetMoney(), nMoney);
+    Key(AKEY_ENTER);
+    TapCombine(); /* one herb is left */
+    Shot("mix_no_stuff");
+    CHECK(UIPopupMsg_bOn);
+    Key(AKEY_ENTER);
+    CHECK_EQ(INVEN_GetItemCount(57), 1);
+    /* recipe 3: the medium one of 2 small ones and 2 herbs */
+    INVEN_SaveItemData(57, 4);
+    Tap(349, 104);
+    CHECK(UIMix_IsOnRecipeListControl());
+    Shot("mix_list");
+    TapMain(0x5a + 0xa0, 0x27 + 0x1c + 0x38);
+    CHECK(!UIMix_IsOnRecipeListControl());
+    Tap(135, 228); /* below one comes the most, two */
+    Shot("mix_potion_m");
+    TapCombine();
+    TapYes();
+    CHECK_EQ(INVEN_GetItemCount(6), 2);
+    CHECK_EQ(INVEN_GetItemCount(5), 7 - 4);
+    CHECK_EQ(INVEN_GetItemCount(57), 5 - 4);
+    Key(AKEY_ENTER);
+    TapMain(0xd5 + 0x25, 0x3e + 0x25);
+    Shot("mix_result_desc");
+    CHECK(UIDesc_IsOn());
+    Key(AKEY_BACK); /* with a touch screen it stays until something else is touched */
+    Tap(400, 470);
+    if (UIMix_GetState() == UIMIX_MAIN)
+        UIMix_Back();
+    Frames(3);
+    CHECK_EQ(UIMix_GetState(), UIMIX_MENU);
+
+    /* recipe 12: three jewels and 90 become the next one */
+    Tap(400, 210);
+    CHECK_EQ(UIMix_GetType(), UIMIX_JEWEL);
+    TapJewel(0);
+    Shot("mix_jewel");
+    TapItem(FindSlot(apJewel[0]));
+    Shot("mix_jewel_desc");
+    TapSelect();
+    TapJewel(1);
+    TapItem(FindSlot(apJewel[1]));
+    TapItem(FindSlot(apJewel[0]));
+    TapSelect(); /* already there */
+    Shot("mix_jewel_used");
+    CHECK(UIPopupMsg_bOn);
+    Key(AKEY_ENTER);
+    TapItem(FindSlot(apJewel[1]));
+    TapSelect();
+    TapCombine();
+    Shot("mix_jewel_two");
+    CHECK(UIPopupMsg_bOn);
+    Key(AKEY_ENTER);
+    CHECK_EQ(INVEN_GetItemCount(28), 6);
+    TapJewel(2);
+    TapItem(0); /* a potion */
+    TapSelect();
+    Shot("mix_not_jewel");
+    CHECK(UIPopupMsg_bOn);
+    Key(AKEY_ENTER);
+    TapItem(FindSlot(apJewel[2]));
+    TapSelect();
+    Shot("mix_jewel_three");
+    TapCombine();
+    TapYes();
+    Shot("mix_jewel_done");
+    CHECK_EQ(INVEN_GetItemCount(28), 6 - 3);
+    CHECK_EQ(INVEN_GetItemCount(29), 1);
+    nMoney -= 90;
+    CHECK_EQ(INVEN_GetMoney(), nMoney);
+    Key(AKEY_ENTER);
+    UIMix_Back();
+    Frames(3);
+
+    /* recipe 16: a socket for 8 of item 40 and a jewel */
+    pDagger = ITEMSYSTEM_CreateItem(65);
+    pDagger->nSocket = 0;
+    CHECK(INVEN_SaveItem(pDagger));
+    INVEN_SaveItemData(40, 9);
+    Tap(400, 260);
+    CHECK_EQ(UIMix_GetType(), UIMIX_SOCKET);
+    Shot("mix_socket");
+    TapCombine();
+    CHECK(UIPopupMsg_bOn); /* nothing chosen */
+    Key(AKEY_ENTER);
+    TapItem(0);
+    TapSelect();
+    CHECK(UIPopupMsg_bOn); /* a potion */
+    Key(AKEY_ENTER);
+    TapItem(FindSlot(pDagger));
+    TapSelect();
+    Shot("mix_socket_ready");
+    TapCombine();
+    TapYes();
+    Shot("mix_socket_done");
+    CHECK(ITEM_GetSocketCount(pDagger) > 0);
+    CHECK_EQ(INVEN_GetItemCount(40), 9 - 8);
+    CHECK_EQ(INVEN_GetItemCount(28), 3 - 1);
+    CHECK_EQ(INVEN_GetMoney(), nMoney);
+    Key(AKEY_ENTER);
+    INVEN_SaveItemData(40, 8);
+    TapItem(FindSlot(pDagger));
+    TapSelect();
+    Shot("mix_has_socket");
+    CHECK(UIPopupMsg_bOn);
+    Key(AKEY_ENTER);
+    UIMix_Back();
+    Frames(3);
+
+    /* recipe 0: chaos for 60 * 2, 38 * 2, 33 * 6, 34 * 1 and 700 for each level */
+    INVEN_SaveItemData(60, 2);
+    INVEN_SaveItemData(38, 2);
+    INVEN_SaveItemData(33, 8);
+    INVEN_SaveItemData(34, 1);
+    nLevel = ITEMSYSTEM_GetAbilityLevel(65);
+    CHECK_EQ(nLevel, 4);
+    Tap(400, 310);
+    CHECK_EQ(UIMix_GetType(), UIMIX_CHAOS);
+    TapRecipe(1); /* recipe 1, the high one, needs a chaos item */
+    TapItem(FindSlot(pDagger));
+    TapSelect();
+    Shot("mix_no_chaos");
+    CHECK(UIPopupMsg_bOn);
+    Key(AKEY_ENTER);
+    TapRecipe(0);
+    TapItem(FindSlot(pDagger));
+    TapSelect();
+    Shot("mix_chaos");
+    TapCombine(); /* 2800 */
+    Shot("mix_chaos_money");
+    CHECK(UIPopupMsg_bOn);
+    TapYes();
+    if (UIPopupMsg_bOn)
+        Key(AKEY_ENTER);
+    CHECK_EQ(INVEN_GetMoney(), nMoney);
+    CHECK_EQ(INVEN_GetItemCount(34), 1);
+    INVEN_AddMoney(10000);
+    nMoney += 10000;
+    TapCombine();
+    TapYes();
+    Shot("mix_chaos_done");
+    CHECK(pDagger->nEnchant & ITEM_CHAOS);
+    nMoney -= 4 * 700;
+    CHECK_EQ(INVEN_GetMoney(), nMoney);
+    CHECK_EQ(INVEN_GetItemCount(60), 0);
+    CHECK_EQ(INVEN_GetItemCount(38), 0);
+    CHECK_EQ(INVEN_GetItemCount(33), 8 - 6);
+    CHECK_EQ(INVEN_GetItemCount(34), 0);
+    Key(AKEY_ENTER);
+    Tap((0x102 + 0x66 + 53) * 3 / 4, 417); /* the button for gems */
+    CHECK(!UIPopupMsg_bOn);
+    UIMix_Back();
+    Frames(3);
+
+    /* the book: empty, then recipe 17: 33 * 2, 35 * 7, 28 * 1 */
+    Tap(400, 360);
+    CHECK_EQ(UIMix_GetType(), UIMIX_BOOK);
+    Shot("mix_book_empty");
+    TapCombine();
+    CHECK(!UIPopupMsg_bOn);
+    UIMix_Back();
+    Frames(3);
+    CHECK(MIXSYSTEM_AddRecipeBook(17));
+    CHECK(MIXSYSTEM_AddRecipeBook(22));
+    INVEN_SaveItemData(35, 7);
+    Tap(400, 360);
+    Shot("mix_book");
+    CHECK_EQ(MIXSYSTEM_nRecipeListCount, 2);
+    TapCombine();
+    TapYes();
+    Shot("mix_book_done");
+    CHECK_EQ(INVEN_GetItemCount(33), 0);
+    CHECK_EQ(INVEN_GetItemCount(35), 0);
+    CHECK_EQ(INVEN_GetItemCount(28), 1);
+    pItem = INVEN_FindItem(136);
+    CHECK(pItem != NULL);
+    CHECK_EQ(INVEN_GetMoney(), nMoney);
+    Key(AKEY_ENTER);
+    UIMix_Back();
+    Frames(3);
+
+    /* no room: the materials stay */
+    INVEN_RemoveItemData(6, -1);
+    INVEN_SaveItemData(57, 40);
+    for (i = 0; i < 16; i++) {
+        if (INVEN_pItem[0][i] == NULL)
+            INVEN_pItem[0][i] = ITEMSYSTEM_CreateItem(65);
+    }
+    Tap(400, 160);
+    TapRecipe(4); /* recipe 6 makes item 10 of 5 and 58 * 2 */
+    TapCombine();
+    CHECK(UIPopupMsg_bOn);
+    Key(AKEY_ENTER);
+    TapRecipe(1);
+    TapCombine();
+    TapYes();
+    Shot("mix_no_room");
+    CHECK_EQ(INVEN_GetItemCount(6), 0);
+    CHECK_EQ(INVEN_GetItemCount(5), 3);
+    CHECK_EQ(strcmp(TextData(5), "Not enough inventory space to proceed."), 0);
+    Key(AKEY_ENTER);
+    UIMix_Back();
+    Frames(3);
+
+    /* with the keys */
+    Key(AKEY_DPAD_DOWN);
+    Shot("mix_key_menu");
+    Key(AKEY_ENTER);
+    CHECK_EQ(UIMix_GetState(), UIMIX_MAIN);
+    Shot("mix_key_main");
+    Key(AKEY_ENTER);
+    CHECK(UIDesc_IsOn());
+    Key(AKEY_BACK);
+    CHECK(!UIDesc_IsOn());
+    CHECK_EQ(UIMix_GetState(), UIMIX_MAIN);
+    Key(AKEY_DPAD_LEFT); /* the button of the list */
+    Key(AKEY_ENTER);
+    CHECK(UIMix_IsOnRecipeListControl());
+    Key(AKEY_BACK);
+    CHECK(!UIMix_IsOnRecipeListControl());
+    CHECK_EQ(UIMix_GetState(), UIMIX_MAIN);
+    Key(AKEY_ENTER);
+    Keys(AKEY_DPAD_DOWN, 2);
+    Shot("mix_key_list");
+    Key(AKEY_ENTER);
+    CHECK(!UIMix_IsOnRecipeListControl());
+    Key(AKEY_DPAD_DOWN);
+    Key(AKEY_DPAD_DOWN);
+    Shot("mix_key_recipe"); /* the third jewel, then COMBINE */
+    Key(AKEY_BACK);
+    CHECK_EQ(UIMix_GetState(), UIMIX_MENU);
+    Key(AKEY_BACK);
+    CHECK(!POPUPSTATE_Exist());
 }
 
 /* -------------------------------------------------------------------------------- */

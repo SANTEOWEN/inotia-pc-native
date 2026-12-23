@@ -929,7 +929,7 @@ void UIMix_CreateMainControl(ControlObject *pBase)
                                          UIMix_ButtonMenuListExe, UIMix_ButtonMenuListDraw);
 
     s_pMain = UIGameMenu_CreateMainControl(pBase);
-    s_pSub = UIGameMenu_CreateSubControl(pBase);
+    s_pSub = UIGameMenu_CreateSubControl(s_pMain); /* first in it: touches ask the description first */
     UIDesc_CreateControl(s_pSub, UIDESC_ITEM);
     if (KEY_usingInputCategory == 0)
         UIDesc_SetOff();
