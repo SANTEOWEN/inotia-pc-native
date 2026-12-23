@@ -9,14 +9,20 @@
 #include "game/char/player.h"
 #include "game/core/map.h"
 #include "game/data/tables.h"
+#include "game/ui/ui.h"
 
 void DEVOPTIONS_Process(void)
 {
     static int s_bDone;
     const char *szMap = getenv("INOTIA_START_MAP");
     const char *szLevel = getenv("INOTIA_START_LEVEL");
+    const char *szPopup = getenv("INOTIA_START_POPUP");
+    static int s_nFrames;
     int nMap, nX = 10, nY = 10;
 
+    if (PLAYER_pActivePlayer != NULL && szPopup != NULL && ++s_nFrames == 60) {
+        UI_SetPopupProcessInfo(UIPOPUPPROCESS_PUSH, atoi(szPopup));
+    }
     if (s_bDone || PLAYER_pActivePlayer == NULL) {
         return;
     }

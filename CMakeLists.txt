@@ -314,6 +314,24 @@ if(BUILD_TESTING)
            --save ${CMAKE_CURRENT_BINARY_DIR}/test_monster_save
            --frames 60 --screenshot ${CMAKE_CURRENT_BINARY_DIR}/monster.png)
   set_tests_properties(monster PROPERTIES SKIP_RETURN_CODE 77)
+
+  # The world map (src/game/worldmap): its table and the screen.
+  add_executable(test_worldmap tests/test_worldmap.c)
+  target_include_directories(test_worldmap PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/cs ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
+  target_link_libraries(test_worldmap PRIVATE inotia_game)
+  if(TARGET SDL2::SDL2main)
+    target_link_libraries(test_worldmap PRIVATE SDL2::SDL2main)
+  endif()
+  if(MINGW)
+    target_link_options(test_worldmap PRIVATE -static -static-libgcc -static-libstdc++)
+  endif()
+  inotia_target_flags(test_worldmap)
+  add_test(NAME worldmap COMMAND test_worldmap --data ${INOTIA_TEST_RAW_DATA}
+           --save ${CMAKE_CURRENT_BINARY_DIR}/test_worldmap_save
+           --frames 2)
+  set_tests_properties(worldmap PROPERTIES SKIP_RETURN_CODE 77
+                       ENVIRONMENT "INOTIA_TEST_WORLDMAP_PNG=${CMAKE_CURRENT_BINARY_DIR}/worldmap.png")
+
   set_tests_properties(draw_map PROPERTIES ENVIRONMENT "INOTIA_TEST_SCENE=map20")
   set_tests_properties(draw_title PROPERTIES ENVIRONMENT "INOTIA_TEST_SCENE=title")
   if(INOTIA_TEST_DATA)
