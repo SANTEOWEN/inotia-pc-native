@@ -25,6 +25,7 @@
 #include "game/shop/uiinputitemcount.h"
 #include "game/shop/uimercenary.h"
 #include "game/shop/uimix.h"
+#include "game/shop/uinpcservice.h"
 #include "game/shop/uistore.h"
 #include "game/sgl/sgl.h"
 #include "game/state/clet.h"
@@ -793,6 +794,87 @@ static void TestMix(void)
     CHECK(!POPUPSTATE_Exist());
 }
 
+/* ---- resting and reviving ------------------------------------------------------------ */
+
+/* The NPC's menu asks these questions; the list of combinations stands in for it */
+static void TestService(void)
+{
+    CHAR *pHero = PLAYER_pMainPlayer;
+    CHAR *apMerc[2];
+    int64_t nMoney;
+    int i, nCost;
+
+    INVEN_AddMoney(100000);
+    nMoney = INVEN_GetMoney();
+    for (i = 0; i < 2; i++) {
+        apMerc[i] = Hire(42 + i);
+        CHECK(apMerc[i] != NULL);
+        if (apMerc[i] == NULL)
+            return;
+        CHECK(PARTY_Include(apMerc[i]));
+        CHAR_SetSituation(apMerc[i], CHAR_STATE_NORMAL);
+        apMerc[i]->nX = pHero->nX;
+        apMerc[i]->nY = pHero->nY;
+    }
+    memset(&s_Npc, 0, sizeof s_Npc);
+    s_Npc.nType = CHAR_TYPE_NPC;
+    s_Npc.nID = 2;
+    UINpc_pGameStateNpc = &s_Npc;
+
+
+    pHero->nLife = 1;
+    apMerc[0]->nLife = 2;
+    apMerc[0]->nMana = 0;
+    CHAR_SetSituation(apMerc[1], CHAR_STATE_DEAD);
+    apMerc[1]->nLife = 0;
+    nCost = 2 * pHero->nLevel; /* EXPRESSBASE row 0x21: the living times the hero's level */
+    CHECK_EQ(PARTY_GetRestCost(), nCost);
+    Open(POPUP_SC_MIX);
+    UINpcRest_Rest_Confirm();
+    Shot("rest_ask");
+    TapYes();
+    Frames(4);
+    Shot("rest_dark");
+    Frames(20);
+    CHECK(!POPUPSTATE_Exist());
+    Shot("rest_done");
+    nMoney -= nCost;
+    CHECK_EQ(INVEN_GetMoney(), nMoney);
+    CHECK_EQ(pHero->nLife, CHAR_GetAttr(pHero, CHAR_ATTR_MAX_HP));
+    CHECK_EQ(apMerc[0]->nLife, CHAR_GetAttr(apMerc[0], CHAR_ATTR_MAX_HP));
+    CHECK_EQ(apMerc[0]->nMana, CHAR_GetAttr(apMerc[0], CHAR_ATTR_MAX_MP));
+    CHECK_EQ(apMerc[1]->nState, CHAR_STATE_DEAD);
+    CHECK_EQ(apMerc[1]->nLife, 0);
+
+    /* two for each level of the dead and ten */
+    Open(POPUP_SC_MIX);
+    UINpcRevive_Revive_Confirm();
+    Shot("revive_ask");
+    TapYes();
+    Shot("revive_dark");
+    Frames(20);
+    CHECK(!POPUPSTATE_Exist());
+    Shot("revive_done");
+    nMoney -= 2 * apMerc[1]->nLevel + 10;
+    CHECK_EQ(INVEN_GetMoney(), nMoney);
+    CHECK_EQ(apMerc[1]->nState, CHAR_STATE_NORMAL);
+    CHECK_EQ(apMerc[1]->nLife, CHAR_GetAttr(apMerc[1], CHAR_ATTR_MAX_HP));
+    CHECK(abs(apMerc[1]->nX - pHero->nX) < 64 && abs(apMerc[1]->nY - pHero->nY) < 64);
+
+    Open(POPUP_SC_MIX);
+    UINpcRevive_NoTargetConfirm();
+    Shot("revive_nobody");
+    Key(AKEY_ENTER);
+    UINpcRevive_NoMoney_Confirm();
+    Key(AKEY_ENTER);
+    UINpcRest_NoMoney_Confirm();
+    Shot("rest_no_money");
+    Key(AKEY_ENTER);
+    CHECK_EQ(INVEN_GetMoney(), nMoney);
+    Key(AKEY_BACK);
+    CHECK(!POPUPSTATE_Exist());
+}
+
 /* -------------------------------------------------------------------------------- */
 
 static const struct {
@@ -802,6 +884,7 @@ static const struct {
     { "store", TestStore },
     { "mercenary", TestMercenary },
     { "mix", TestMix },
+    { "service", TestService },
 };
 
 static int AppInit(void *pUser)

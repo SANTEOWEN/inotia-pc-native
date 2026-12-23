@@ -931,8 +931,9 @@ void UIMix_CreateMainControl(ControlObject *pBase)
     s_pMain = UIGameMenu_CreateMainControl(pBase);
     s_pSub = UIGameMenu_CreateSubControl(s_pMain); /* first in it: touches ask the description first */
     UIDesc_CreateControl(s_pSub, UIDESC_ITEM);
-    if (KEY_usingInputCategory == 0)
-        UIDesc_SetOff();
+    /* PORT: only with keys in the original; opened by touch, the list of the kinds did
+     * not close with the back key then */
+    UIDesc_SetOff();
     s_pOpenButton = CreateButton(s_pMain, NODE_OPEN, 0x17d, -0x18, 0x3e, 0x3e, UIMix_ButtonRecipeListOpenExe,
                                  UIMix_ButtonRecipeListOpenDraw);
     s_pMixButton = CreateButton(s_pMain, NODE_MIX, 0, 0, 0, 0, UIMix_ButtonMixingExe, UIMix_ButtonDrawMixing);
