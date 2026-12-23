@@ -18,12 +18,14 @@
 #include "game/draw/map_draw.h"
 #include "game/draw/maptrash.h"
 #include "game/event/event.h"
+#include "game/event/npc.h"
 #include "game/event/quest.h"
 #include "game/item/item.h"
 #include "game/menu/menu.h"
 #include "game/hud/instantmsg.h"
 #include "game/monster/gensystem.h"
 #include "game/state/clet.h"
+#include "game/state/gameplay.h"
 #include "game/state/state.h"
 #include "game/sys/math.h"
 #include "game/sys/memorytext.h"
@@ -210,12 +212,6 @@ static void FindHomes(void)
                 AddPlace(&s_aHome[CHAR_TYPE_MONSTER][pSlot->nID], m, pSlot->nX, pSlot->nY, -1);
         }
     }
-    for (int i = 0; i < QUESTGENBASE_nRecordCount; i++) {
-        const QUESTGENBASE_Record *pGen = QUESTGENBASE_GET(i);
-
-        if (pGen->nType == 0)
-            AddPlace(&s_aHome[CHAR_TYPE_MONSTER][pGen->nItemID], pGen->nMapID, pGen->nX, pGen->nY, -1);
-    }
     /* those an event puts somewhere for good */
     for (int n = 0; n < s_nEvents; n++) {
         int nType = 0, nID = 0;
@@ -266,8 +262,14 @@ static void CountItems(int aItem[ITEM_COUNT])
     }
 }
 
+static int s_bWay, s_nEventsRunTotal;
+static int s_bModel; /* the way: s_Model follows the game */
+
+static CHAR *s_apParty[PARTY_MAX]; /* before the event */
+
 static void ModelStart(void)
 {
+    memcpy(s_apParty, PARTY_pChar, sizeof s_apParty);
     memset(&s_Model, 0, sizeof s_Model);
     for (int i = 0; i < QUEST_COUNT; i++)
         s_Model.aQuest[i] = (uint8_t)MASK(QUESTSYSTEM_pState[i]);
@@ -421,8 +423,14 @@ void __wrap_GAMESTATE_SetState(int nState);
 void __wrap_GAMESTATE_SetState(int nState)
 {
     __real_GAMESTATE_SetState(nState);
-    if (nState == GAMESTATE_EVENT && s_nEvents > 0)
+    if (nState == GAMESTATE_EVENT && s_nEvents > 0) {
+        if (s_bWay && !s_bModel) {
+            ModelStart();
+            s_bModel = 1;
+        }
+        s_nEventsRunTotal++;
         ModelEvent(EVTSYSTEM_nID);
+    }
 }
 
 enum { WAY_PLAY, WAY_SKIP };
@@ -466,7 +474,6 @@ static void CheckModel(void)
         BAD("on map %d, not %d", MAP_nID, s_Model.nMap);
 }
 
-static CHAR *s_apParty[PARTY_MAX]; /* before the event */
 static int s_nLife, s_nMaxLife, s_nLevel;
 
 /* The game goes on as before the event */
@@ -1083,6 +1090,27 @@ static void TestEvents(int nFrom, int nTo)
 
 static void PartEvents1(void) { TestEvents(0, 608); }
 
+#include "test_story_way.h"
+
+static void PartMain(void)
+{
+    s_bLog = getenv("INOTIA_TEST_STORY_LOG") != NULL;
+    s_bDraw = getenv("INOTIA_TEST_STORY_DRAW") != NULL;
+    s_nWay = getenv("INOTIA_TEST_STORY_WAY") != NULL ? atoi(getenv("INOTIA_TEST_STORY_WAY")) : WAY_SKIP;
+    LoadScripts();
+    FindHomes();
+    FindLinks();
+    FindStoryQuests();
+    NewGame(0);
+    for (int i = 1; i < INVEN_BAG_QUEST; i++)
+        INVEN_pBagSlot[i] = ITEMSYSTEM_CreateItem(ITEM_GetID(INVEN_pBagSlot[0]));
+    s_bWay = 1;
+    snprintf(s_szWhat, sizeof s_szWhat, "the story");
+    EVTSYSTEM_SetReady(0);
+    CHECK(Play(445, 6000));
+    printf("%d events, %d maps, %d kills\n", s_nEventsRunTotal, s_nMapsSeen, s_nKills);
+}
+
 /* ---- running ------------------------------------------------------------------- */
 
 static const struct {
@@ -1090,6 +1118,7 @@ static const struct {
     void      (*fpRun)(void);
 } s_aPart[] = {
     { "events1", PartEvents1 },
+    { "main", PartMain },
 };
 
 static void StartGame(void)
