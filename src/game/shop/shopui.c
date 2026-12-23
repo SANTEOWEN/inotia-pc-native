@@ -89,6 +89,11 @@ void SHOPUI_ClickSelected(const UI_BUTTON_GRAPH *pGraph) /* inlined everywhere *
     UI_BUTTON_GRAPH_ReleaseSelectedObject(pGraph);
 }
 
+int SHOPUI_IsCloseKey(void) /* name invented */
+{
+    return KEYSET_HasCodeImpl(KEY_nCode, KEYSET_DESC_CLOSE) || KEYSET_HasCodeImpl(KEY_nCode, KEYSET_BACK);
+}
+
 /* ---- drawing ------------------------------------------------------------------ */
 
 /* inlined in the Scene_Draw_* functions */

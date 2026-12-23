@@ -33,6 +33,10 @@ void SHOPUI_SetScrollPosition(ControlObject *pScroll, int64_t nPos);
 /* A press and a release of the selected button at once */
 void SHOPUI_ClickSelected(const UI_BUTTON_GRAPH *pGraph);
 
+/* KEYSET_DESC_CLOSE, the B button. PORT: also KEYSET_BACK: that button is in both
+ * sets, Escape only in the second and could not leave a description */
+int SHOPUI_IsCloseKey(void);
+
 /* ---- drawing ------------------------------------------------------------------ */
 void SHOPUI_DrawBackground(void); /* the darkened game, from the saved screen when it can */
 void SHOPUI_SetTextColor(void);   /* the beige of titles and values */

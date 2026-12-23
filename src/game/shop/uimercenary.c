@@ -552,17 +552,25 @@ static void UIMercenary_SkillScrollDraw(ControlObject *pControl, int64_t nPositi
 {
     static const int16_t anHeight[4] = { 0x1e7, 0x18d, 0x1e7, 0xd9 };
     const UIRECT rect = ControlObject_GetAbsoluteRect(s_pSkillIconGroup);
+    const UIRECT view = ControlObject_GetAbsoluteRect(pControl);
     const ControlObject *pCursor = ControlObject_GetCursor(s_pSkillIconGroup);
     const int x = (int)rect.nX;
     const int y = (int)rect.nY;
     int i;
 
-    (void)pControl;
     (void)nPosition;
     for (i = 0; i < 4; i++) /* the names of the columns */
         MENU_DrawLoc((int)UI_GetButtonImgGroup(0), 0x14 + i, x + 1 + i * 0x5b, y, GRPX_ALIGN_LEFT, 1);
-    for (i = 0; i < 4; i++)
-        GRPX_FillRectRGBAlpha(x + 0x13 + i * 0x5b, y + 0x27, 0x25, anHeight[i], 0x6f, 0x6f, 0x6f, 0x1e);
+    for (i = 0; i < 4; i++) {
+        /* PORT: ends at the bottom of the view; SGL_grpFillRect clips what sticks out
+         * at both ends only at one, and the stripes went on below the frame */
+        const int nTop = y + 0x27;
+        int nBottom = nTop + anHeight[i];
+
+        if (nBottom > view.nY + view.nH)
+            nBottom = (int)(view.nY + view.nH);
+        GRPX_FillRectRGBAlpha(x + 0x13 + i * 0x5b, nTop, 0x25, nBottom - nTop, 0x6f, 0x6f, 0x6f, 0x1e);
+    }
     for (i = 0; i < SKILL_COUNT; i++)
         ControlSkill_Draw(ControlObject_GetChild(s_pSkillIconGroup, (unsigned)i));
     if (pCursor != NULL) {
@@ -1010,7 +1018,7 @@ void UIMerc_ReleaseButtonEvent(void)
         else
             UI_BUTTON_GRAPH_ReleaseSelectedObject(&s_Graph);
     }
-    if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_DESC_CLOSE)) {
+    if (SHOPUI_IsCloseKey()) {
         if (s_nState == UIMERCENARY_EQUIP && s_nCursorState == UIMERC_CURSOR_EQUIP) {
             if (UIDesc_IsOn()) /* first the description, then the equipment */
                 UIDesc_SetOff();

@@ -365,6 +365,9 @@ static void TapPlace(int i) /* of the list */
     TapMain(0x46 + i % 3 * 0x88 + 0x3f, 5 + i / 3 * 0x7b + 0x39);
 }
 
+static void TapMenu1(void) { TapMain(0x46 + 0x60, 0x176 + 0x1a); }
+static void TapMenu2(void) { TapMain(0x46 + 0xca + 0x60, 0x176 + 0x1a); }
+
 static CHAR *Hire(int nSeal)
 {
     ITEM *pItem = ITEMSYSTEM_CreateItem(nSeal);
@@ -379,6 +382,7 @@ static CHAR *Hire(int nSeal)
 static void TestMercenary(void)
 {
     CHAR *apMerc[4];
+    const ITEM *pItem;
     int i;
 
     for (i = 0; i < 4; i++) {
@@ -413,6 +417,81 @@ static void TestMercenary(void)
     Shot("merc_locked");
     TapPlace(3);
     Shot("merc_waiting");
+    CHECK(UIMercenary_GetSelectedCharList() != NULL);
+    CHECK_EQ(UIMercenary_GetSelectedCharList()->nMercenarySlot, 4);
+
+    /* the party is full: first the black knight goes out, then the warlock joins */
+    TapMenu1();
+    Shot("merc_full");
+    CHECK(UIPopupMsg_bOn);
+    CHECK_EQ(PARTY_GetSize(), 3);
+    Key(AKEY_ENTER);
+    TapPlace(0);
+    TapMenu2(); /* nobody in the party can be discharged */
+    CHECK(!UIPopupMsg_bOn);
+    TapMenu1();
+    CHECK(!UIPopupMsg_bOn);
+    CHECK_EQ(PARTY_GetSize(), 2);
+    CHECK_EQ(CHAR_GetPartyIndex(apMerc[0]), -1);
+    TapPlace(3);
+    TapMenu1();
+    CHECK_EQ(PARTY_GetSize(), 3);
+    CHECK(CHAR_GetPartyIndex(UIMercenary_GetSelectedCharList()) > 0);
+    Shot("merc_joined");
+    /* a dead one has to stay */
+    TapPlace(1);
+    CHAR_SetSituation(apMerc[1], CHAR_STATE_DEAD);
+    TapMenu1();
+    Shot("merc_dead");
+    CHECK(UIPopupMsg_bOn);
+    Key(AKEY_ENTER);
+    CHECK_EQ(PARTY_GetSize(), 3);
+
+    /* his sword goes into the bag */
+    TapPlace(0);
+    TapMain(0x372 + 0x19, 0x29 + 0x75 + 0x39);
+    TapMain(0x1e2 + 131 - 0x55 + 0x20, 367 - 0x85 + 0x20);
+    Shot("merc_weapon");
+    pItem = CHAR_GetEquipItem(apMerc[0], CHAR_EQUIP_WEAPON);
+    CHECK(pItem != NULL && UIDesc_IsOn() && UIDesc_GetData() == pItem);
+    CHECK(INVEN_FindItem(ITEM_GetID(pItem)) == NULL);
+    Tap(241, 393);
+    CHECK(CHAR_GetEquipItem(apMerc[0], CHAR_EQUIP_WEAPON) == NULL);
+    CHECK(INVEN_FindItem(ITEM_GetID(pItem)) == pItem);
+    Shot("merc_withdrawn");
+
+    /* and he goes home */
+    TapMenu2();
+    Shot("merc_delete");
+    CHECK(UIPopupMsg_bOn);
+    TapYes();
+    CHECK(!(MERCENARYSYSTEM_pSlotList[1].nFlags & MERCENARYSLOT_USED));
+    CHECK(MERCENARYSYSTEM_pSlotList[1].nFlags & MERCENARYSLOT_FLAG_4);
+    CHECK_EQ(UIMercenary_GetState(), UIMERCENARY_NONE);
+    Shot("merc_deleted");
+    TapMain(9 + 0x1c, -4 + 0x1c);
+    Shot("merc_page2");
+    TapMain(9 + 0x1c, -4 + 0x1c);
+
+    /* with the keys: the third, her skills, the first of them */
+    Key(AKEY_DPAD_RIGHT);
+    Key(AKEY_DPAD_RIGHT);
+    Key(AKEY_ENTER);
+    CHECK(UIMercenary_GetSelectedCharList() == apMerc[2]);
+    TapMain(0x372 + 0x19, 0x29 + 2 * 0x75 + 0x39);
+    Key(AKEY_ENTER);
+    Shot("merc_key_skill");
+    CHECK_EQ(UIMerc_GetCursorState(), UIMERC_CURSOR_SKILL);
+    Keys(AKEY_DPAD_DOWN, 4);
+    Shot("merc_key_scroll");
+    Key(AKEY_BACK);
+    Shot("merc_key_back");
+    CHECK_EQ(UIMerc_GetCursorState(), UIMERC_CURSOR_LIST);
+    CHECK(POPUPSTATE_Exist());
+    Key(AKEY_BACK);
+    CHECK(!POPUPSTATE_Exist());
+    CHECK(UIMercenary_GetSelectedCharList() == NULL);
+    CHAR_SetSituation(apMerc[1], CHAR_STATE_NORMAL);
 }
 
 /* -------------------------------------------------------------------------------- */
