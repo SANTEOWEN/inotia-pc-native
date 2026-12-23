@@ -64,7 +64,7 @@ const GRPX_PART *IMGSYS_GetLoc(int nImage, int nLoc);
 void SPR_Draw(const SPR *pSpr, int x, int y);
 void SPR_DrawPattern(const SPR *pSpr, int x, int y, int nWidth, int nHeight);
 void SNASYS_DrawFrame(int nPack, int nFrame, int x, int y, int bMirror, int nAlpha);
-void IMGFONT_DrawString(const char *szText, int nFont, int x, int y, int nAlign, int nColor);
+int  IMGFONT_DrawString(const char *szText, int nFont, int x, int y, int nAlign, int nColor); /* its width */
 int  IMGFONT_DrawNumber(int nNumber, int nFont, int x, int y, int nAlign, int nColor); /* its width */
 /* nAlignH as GRP_DrawString; nAlignV 2 = centred on y, 4 = below y */
 void MW_Graphic_DrawString(int64_t x, int64_t y, const char *szText, int64_t nAlignH,

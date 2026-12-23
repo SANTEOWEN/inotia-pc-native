@@ -359,11 +359,11 @@ typedef struct ITEMSTATICOPTBASE_Record {
 
 /* table 25: store sale, 8 bytes (78 records in v1.4.2) Row index = NPC store id. */
 typedef struct DEALINFOBASE_Record {
-    uint16_t nDropInfoStart;             /* +0 read first by DEALSYSTEM_MakeSale; selects the sale list source */
+    uint16_t nNpcID;                     /* +0 NPC matched */
     uint8_t unk_2;                       /* +2 no reader found */
-    uint8_t nKind;                       /* +3 sale kind switch */
-    uint16_t nValue4;                    /* +4 read by DEALSYSTEM_MakeSale */
-    uint16_t nValue6;                    /* +6 read by DEALSYSTEM_MakeSale */
+    uint8_t nKind;                       /* +3 DEALKIND_* (shop/dealsystem.h) */
+    uint16_t nValue4;                    /* +4 item id, lowest level or range of levels */
+    uint16_t nValue6;                    /* +6 highest level or number of items */
 } DEALINFOBASE_Record;
 
 /* table 26: mixing recipe, 12 bytes (69 records in v1.4.2) */

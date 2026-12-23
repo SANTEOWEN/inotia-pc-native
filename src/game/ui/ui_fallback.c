@@ -138,7 +138,7 @@ void SNASYS_DrawFrame(int nPack, int nFrame, int x, int y, int bMirror, int nAlp
 }
 #endif
 #ifndef INOTIA_HAVE_IMGFONT_DrawString
-void IMGFONT_DrawString(const char *szText, int nFont, int x, int y, int nAlign, int nColor)
+int IMGFONT_DrawString(const char *szText, int nFont, int x, int y, int nAlign, int nColor)
 {
     (void)szText;
     (void)nFont;
@@ -147,6 +147,7 @@ void IMGFONT_DrawString(const char *szText, int nFont, int x, int y, int nAlign,
     (void)nAlign;
     (void)nColor;
     INOTIA_TODO("IMGFONT_DrawString");
+    return 0;
 }
 #endif
 #ifndef INOTIA_HAVE_IMGFONT_DrawNumber
