@@ -17,12 +17,14 @@
 #include "game/core/save.h"
 #include "game/data/tables.h"
 #include "game/item/item.h"
+#include "game/item/mixsystem.h"
 #include "game/menu/menu.h"
 #include "game/shop/dealsystem.h"
 #include "game/shop/money.h"
 #include "game/shop/shop_extern.h"
 #include "game/shop/uiinputitemcount.h"
 #include "game/shop/uimercenary.h"
+#include "game/shop/uimix.h"
 #include "game/shop/uistore.h"
 #include "game/sgl/sgl.h"
 #include "game/state/clet.h"
@@ -494,6 +496,23 @@ static void TestMercenary(void)
     CHAR_SetSituation(apMerc[1], CHAR_STATE_NORMAL);
 }
 
+/* ---- combinations ------------------------------------------------------------------ */
+
+static void TestMix(void)
+{
+    INVEN_AddMoney(100000);
+    INVEN_SaveItemData(57, 7);
+    INVEN_SaveItemData(28, 6);
+    memset(&s_Npc, 0, sizeof s_Npc);
+    s_Npc.nType = CHAR_TYPE_NPC;
+    s_Npc.nID = 2;
+    UINpc_pGameStateNpc = &s_Npc;
+    Open(POPUP_SC_MIX);
+    Shot("mix_menu");
+    Tap(400, 160);
+    Shot("mix_potion");
+}
+
 /* -------------------------------------------------------------------------------- */
 
 static const struct {
@@ -502,6 +521,7 @@ static const struct {
 } s_aPart[] = {
     { "store", TestStore },
     { "mercenary", TestMercenary },
+    { "mix", TestMix },
 };
 
 static int AppInit(void *pUser)
