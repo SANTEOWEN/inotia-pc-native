@@ -13,6 +13,7 @@
 #include "game/core/map.h"
 #include "game/core/mem.h"
 #include "game/core/snasys.h"
+#include "game/sys/hub.h"
 #include "game/ui/popup.h"
 
 uint32_t SAVE_nVersion;
@@ -512,6 +513,17 @@ int SAVE_GetLastRestoreError(void)
 uint32_t SAVE_GetLastRestoredSlotMask(void)
 {
     return s_nLastRestoredSlotMask;
+}
+
+#define RESTORE_FAILED 0x67 /* C2S_HubSetRestoreComplete */
+
+/* 0x001e02ec size 144. PORT: nothing was ever downloaded, see save.h. */
+int SAVE_UnMerge(void)
+{
+    s_nLastRestoreError = 1;
+    s_nLastRestoredSlotMask = 0;
+    C2S_HubSetRestoreComplete(RESTORE_FAILED);
+    return 0;
 }
 
 /* 0x001e10a0 size 652 (unnamed): what an interrupted save left behind */

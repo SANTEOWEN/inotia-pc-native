@@ -52,7 +52,6 @@ void Network_PingObserver_End(void);
 void Network_NextInterrup(void);
 int64_t NetworkStore_GetType(void);
 void NetworkStore_SetState(int64_t nState);
-void SAVE_UnMerge(void);
 
 /* ---- game systems created while loading (GAMELOADER_ProcessLoad) ------------------------ */
 void IMGFONT_Create(void);

@@ -497,13 +497,6 @@ void NetworkStore_SetState(int64_t nState)
 }
 #endif
 
-#ifndef INOTIA_HAVE_SAVE_UnMerge
-void SAVE_UnMerge(void)
-{
-    INOTIA_TODO("SAVE_UnMerge");
-}
-#endif
-
 #ifndef INOTIA_HAVE_IMGFONT_Create
 void IMGFONT_Create(void)
 {

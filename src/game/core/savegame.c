@@ -253,6 +253,20 @@ struct CHAR *SAVE_LoadCharacterEx(int nSaveSlot, int nMercenarySlot)
     return pChar;
 }
 
+/* 0x1de924 size 136: from the file, even when it is in the pool */
+struct CHAR *SAVE_LoadCharacterDirect(int nSaveSlot, int nMercenarySlot)
+{
+    CHAR *pChar;
+    uint8_t *pData;
+    int nSize;
+
+    if (!SAVE_LoadData(nSaveSlot, &pData, &nSize))
+        return NULL;
+    pChar = SAVE_LoadCharacterDirectEx(pData, nMercenarySlot, 1);
+    MEM_Free(pData);
+    return pChar;
+}
+
 /* 0x1db2cc size 468: u8 count, {u16 offset, u16 size} for each mercenary slot,
  * then the characters. Those that are not in the pool are copied from the file
  * that is about to be replaced. */
@@ -738,6 +752,21 @@ fail:
     if (pData != NULL)
         MEM_Free(pData);
     return 0;
+}
+
+/* 0x1ddd80 size 352: 1 = every slot SAVE_UnMerge has written can be played */
+int SAVE_CheckRestoredSlots(void)
+{
+    const uint32_t nMask = SAVE_GetLastRestoredSlotMask();
+    int i;
+
+    if (nMask == 0)
+        return 0;
+    for (i = 0; i < SAVE_SLOT_COUNT; i++)
+        if ((nMask >> i & 1) && (!SAVE_LoadSaveSlot((unsigned)i, &SAVE_pSaveSlot[i]) ||
+                                 SAVE_pSaveSlot[i].nState != SAVESLOT_USED))
+            return 0;
+    return 1;
 }
 
 /* 0x1de19c size 320: leaves the information of the running game as it was */
