@@ -54,25 +54,6 @@ uint8_t t_inappmarketinfo;
 uint8_t t_inappmarketcheck;
 #endif
 
-#ifndef INOTIA_HAVE_MONSYSTEM_GetMoney
-/* 0x001d027c size 160 */
-int MONSYSTEM_GetMoney(CHAR *pChar)
-{
-    (void)pChar;
-    INOTIA_TODO("MONSYSTEM_GetMoney");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_GENSYSTEM_Reset
-/* 0x001b3738 size 220 */
-void GENSYSTEM_Reset(int nType, void *pObject)
-{
-    (void)nType; (void)pObject;
-    INOTIA_TODO("GENSYSTEM_Reset");
-}
-#endif
-
 #ifndef INOTIA_HAVE_EVTSYSTEM_GetEventState
 /* 0x001ab3ec size 72 */
 int EVTSYSTEM_GetEventState(int nEvent)

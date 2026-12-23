@@ -10,9 +10,11 @@
 #include "game/core/util.h"
 #include "game/data/tables.h"
 #include "game/draw/effect.h"
+#include "game/draw/instanteffect.h"
 #include "game/draw/snasys_draw.h"
 #include "game/draw/spr_draw.h"
 #include "game/item/item_extern.h"
+#include "game/monster/charboss.h"
 #include "game/sgl/grp.h"
 #include "game/sys/math.h"
 

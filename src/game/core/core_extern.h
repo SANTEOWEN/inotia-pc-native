@@ -122,11 +122,6 @@ int   MAPPALETTE_LoadTilePalette(int nMapID);
 void  MAPPALETTE_DestroyTilePalette(void);
 int   MAPPALETTE_GetTileGroupID(int nTile);
 const struct SNAPAL *MAPPALETTE_GetTilePalette(int nGroup);
-int   MAPTRASHSYSTEM_Find(int nMapID, int nKind, int nID);
-void  MAPTRASHSYSTEM_Apply(void);
-int   GENSYSTEM_Add(int nType, int nMonster, int x, int y, int nInterval);
-void  WEATHERSYSTEM_Initialize(void);
-int   WEATHERSYSTEM_Add(int nID, int x, int y);
 void  SOUNDSYSTEM_StopAll(void);
 void  SOUNDSYSTEM_SetBGM(int nBGM, int nFade);
 
@@ -139,8 +134,6 @@ void  MAPITEMSYSTEM_CreateDrop(void);
 void  UIPlay_MakeMinimap(void);
 /* the gameplay half of the MAP module */
 void  MAP_SetFocus(int x, int y);
-int   MAP_AddNPCItemLocation(int nMapID, int nID, int x, int y);
-void  MAP_ProduceNPCItem(void);
 void  MAP_LoadDeadMercenary(void);
 /* MAPSYSTEM: links of the current map */
 struct MAPLINK;

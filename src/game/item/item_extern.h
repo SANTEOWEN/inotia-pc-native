@@ -33,10 +33,6 @@ void MAP_SetShake(int nType);
 void VIBRATION_Play(int nStrength);
 struct ACTTRANS;
 int  CHAR_ProcessActionDirectByActTrans(struct ACTTRANS *pTrans);
-void CHARBOSS_AddEffectHolyBless(struct ACTTRANS *pTrans); /* does nothing */
-int  INSTANTEFFECT_IsEmpty(void);
-int  INSTANTEFFECT_ProcessAndDraw(void);
-void INSTANTEFFECT_Destroy(void);
 void UnlockAchievement(const char *szID);
 void MONEY_DrawPorting(int64_t nMoney, int x, int y, int nAlign, int nFont, int bUnit, int nParam,
                        int nColor);

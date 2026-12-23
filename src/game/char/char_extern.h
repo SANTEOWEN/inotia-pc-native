@@ -10,6 +10,8 @@
 #include "game/char/char.h"
 #include "game/item/acttrans.h"
 #include "game/item/item.h"
+#include "game/monster/gensystem.h"
+#include "game/monster/monsystem.h"
 #include "game/ui/ui.h"
 #include "platform/cs/cs_extern.h"
 
@@ -21,10 +23,6 @@ extern "C" {
 extern uint8_t GAMEINFO_nActiveSlot;
 int   SAVE_IsSaveLocation(void);
 
-/* ---- monsters ------------------------------------------------------------------- */
-int  MONSYSTEM_GetMoney(CHAR *pChar);
-int  GENSYSTEM_Add(int nType, int nMonster, int x, int y, int nInterval);
-void GENSYSTEM_Reset(int nType, void *pObject); /* 0: a CHAR has died, 1: an ITEM was taken */
 
 /* ---- quests and events ------------------------------------------------------------ */
 extern int16_t  EVTSYSTEM_nObjectType; /* who the event is about */

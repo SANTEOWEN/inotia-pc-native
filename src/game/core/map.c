@@ -16,6 +16,9 @@
 #include "game/core/res.h"
 #include "game/core/snasys.h"
 #include "game/core/util.h"
+#include "game/draw/maptrash.h"
+#include "game/draw/weather.h"
+#include "game/monster/gensystem.h"
 #include "game/todo.h"
 
 int      MAP_nID = -1;
@@ -47,8 +50,8 @@ int      MAP_nScrollDX, MAP_nScrollDY;
 uint8_t  MAP_nPaintType;
 uint8_t  MAP_nShakeType, MAP_nShakeFrame;
 uint8_t  MAP_nNPCItemLocationCount, MAP_nLegendSwordLocationCount;
-uint8_t  MAP_nEventCount;
-uint8_t  MAP_sEventList[320];
+int8_t   MAP_nEventCount;
+MAPEVENT MAP_sEventList[MAP_EVENT_COUNT];
 
 int         g_nMapLinkAreaCount;
 MAPLINKAREA g_rtMapLinkAreaList[MAP_MAX_LINKS];
@@ -384,37 +387,13 @@ static const struct {
 
 static void map_LayOutDisplay(void)
 {
-    int nPixelW = MAP_nW * MAP_CELL_PX;
-    int nPixelH = MAP_nH * MAP_CELL_PX;
-
-    MAP_nFocusBX = GRP_nDisplayW >> 1;
-    if (nPixelW <= GRP_nDisplayW) {
-        MAP_nDisplayBX = (GRP_nDisplayW - nPixelW) >> 1;
-        MAP_nDisplayETX = MAP_nW - 1;
-        MAP_nDisplayBTX = 0;
-        MAP_nFocusEX = MAP_nFocusBX;
-    } else {
-        MAP_nFocusEX = nPixelW - MAP_nFocusBX;
-    }
-    MAP_bDisplayWOver = nPixelW > GRP_nDisplayW;
-
-    MAP_nFocusBY = MAP_nDisplayH >> 1;
-    if (nPixelH <= MAP_nDisplayH) {
-        MAP_nDisplayBY = (MAP_nDisplayH - nPixelH) >> 1;
-        MAP_nDisplayETY = MAP_nH - 1;
-        MAP_nDisplayBTY = 0;
-        MAP_nFocusEY = MAP_nFocusBY;
-    } else {
-        MAP_nFocusEY = nPixelH - MAP_nFocusBY;
-    }
-    MAP_bDisplayHOver = nPixelH > MAP_nDisplayH;
-
+    MAP_SetInformation(); /* inlined in the original */
     MAP_nPaintType = 0;
     MAP_nScrollDX = 0;
     MAP_nScrollDY = 0;
     MAP_nFocusX = 0;
     MAP_nFocusY = 0;
-    MAP_SetFocus(nPixelW >> 1, nPixelH >> 1);
+    MAP_SetFocus(MAP_nW * MAP_CELL_PX >> 1, MAP_nH * MAP_CELL_PX >> 1);
 }
 
 /* 0x001c4d84 size 2192
