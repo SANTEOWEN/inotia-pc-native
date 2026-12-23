@@ -89,8 +89,8 @@ void EVTSYSTEMPorting_DrawPortraitDialog_Left(CHAR *pChar, int y, int nUnused, i
     (void)nUnused2;
     evtdraw_DrawBox(nBoxY);
     if (nPortrait < 0xff) {
+        UIPortrait_DrawPortChar(pChar, 0, y, PORTRAIT_SMALL, GRPX_ALIGN_LEFT); /* loads the image */
         nWidth = UIPortrait_GetWidth((int)nPortrait, PORTRAIT_SMALL);
-        UIPortrait_DrawPortChar(pChar, 0, y, PORTRAIT_SMALL, GRPX_ALIGN_LEFT);
     }
     evtdraw_DrawText(nWidth - 0x87, y - 0x82, SGL_GetScreenWidth() - 6, y - 0x48);
 }
