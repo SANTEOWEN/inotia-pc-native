@@ -170,6 +170,7 @@ static int s_bLog;
 static int s_nWay; /* WAY_*, or 2: in turn */
 static int s_nMapsSeen, s_nKills;
 static uint8_t s_abMapSeen[MAP_COUNT];
+static uint8_t s_abHandedIn[QUEST_COUNT]; /* handed in once (it may be one that comes again) */
 static uint8_t s_anAnswer[64]; /* the next answer of each choice */
 
 #define LOG(...)                                                                         \
@@ -207,9 +208,13 @@ static void WayFrame(void)
 
 static int IsWanted(int nItem)
 {
-    for (int i = 0; i < QUESTCOMPLETEBASE_nRecordCount; i++) {
-        if (QUESTCOMPLETEBASE_GET(i)->nItemID == nItem)
-            return 1;
+    for (int q = 0; q < QUESTINFOBASE_nRecordCount; q++) {
+        const QUESTINFOBASE_Record *pInfo = QUESTINFOBASE_GET(q);
+
+        for (int i = 0; i < pInfo->nCompleteCount && !s_abHandedIn[q] && QUESTSYSTEM_pState[q] != QUESTSTATE_ENDED; i++) {
+            if (QUESTCOMPLETEBASE_GET(pInfo->nCompleteStart + i)->nItemID == nItem)
+                return 1;
+        }
     }
     return 0;
 }
@@ -271,6 +276,7 @@ static void Settle(void)
             ModelStart();
             s_bModel = 1;
             ModelQuest(q, nState == QUESTSTATE_NONE ? QUESTSTATE_GOING : QUESTSTATE_ENDED);
+            s_abHandedIn[q] |= nState == QUESTSTATE_READY;
             Key(KEY_ENTER_CODE);
         } else if (GAMESTATE_nState == GAMESTATE_EVENT && nWay == WAY_SKIP && !(EVTSYSTEM_nInfo & 1) &&
                    !(EVTINFOBASE_GET(EVTSYSTEM_nID)->nFlags & EVTINFO_NOSKIP)) {
@@ -405,7 +411,7 @@ typedef struct GOAL {
     char szWhy[48];
 } GOAL;
 static GOAL s_Goal; /* the best */
-static int  s_bAll; /* also the side quests */
+static int  s_bAll; /* also the side quests, until there is nothing left to do */
 static uint8_t s_abGone[3][CHAR_ID_MAX][MAP_COUNT]; /* was not there */
 static uint8_t s_abNoItem[ITEM_COUNT][MAP_COUNT];
 static uint8_t s_anComeBack[MAP_COUNT]; /* how often he left a map for others to come back there */
@@ -452,6 +458,17 @@ static void AddCharGoals(int nKind, int nClass, int nType, int nID, int nQuest, 
     goal.nID = nType << 16 | nID;
     goal.nQuest = nQuest;
     snprintf(goal.szWhy, sizeof goal.szWhy, "%s", szWhy);
+    if (nKind == GOAL_HIT) { /* whom only a script puts there is gone when he leaves the map */
+        goal.nClass = 0;
+        for (int i = 0; i < s_aHome[nType][nID].nCount; i++) {
+            if (s_aHome[nType][nID].aPlace[i].nEvent == -1)
+                goal.nClass = nClass;
+        }
+        for (int i = 0; i < CHARLOCSYSTEM_nCount; i++) {
+            if (CHARLOCSYSTEM_pPool[i].nType == nType && CHARLOCSYSTEM_pPool[i].nID == nID)
+                goal.nClass = nClass;
+        }
+    }
     for (int i = 0; i < CHARSYSTEM_POOL_SIZE; i++) {
         const CHAR *pChar = &CHARSYSTEM_pPool[i];
 
@@ -466,6 +483,7 @@ static void AddCharGoals(int nKind, int nClass, int nType, int nID, int nQuest, 
     }
     if (bHere)
         return;
+    goal.nClass = nClass;
     for (int i = 0; i < CHARLOCSYSTEM_nCount; i++) {
         const CHARLOC *pLoc = &CHARLOCSYSTEM_pPool[i];
 
@@ -617,6 +635,8 @@ static int IsOpen(int n, const EVTCONDBASE_Record **ppTrigger)
     return nOpen;
 }
 
+#define REPEAT_MAX 12 /* so often he begins one that can happen again and again; the rarest first */
+
 static void AddEventGoals(int n)
 {
     const EVTINFOBASE_Record *pInfo = EVTINFOBASE_GET(n);
@@ -627,9 +647,10 @@ static void AddEventGoals(int n)
 
     if (!nOpen)
         return;
-    if ((pInfo->nFlags & EVTINFO_REPEAT) && (pTrigger == NULL || pTrigger->nType != EVTCOND_TALK))
+    if ((pInfo->nFlags & EVTINFO_REPEAT) &&
+        (pTrigger == NULL || pTrigger->nType != EVTCOND_TALK || s_anRuns[n] >= REPEAT_MAX))
         return;
-    nClass = pInfo->nFlags & EVTINFO_REPEAT ? 4 : nOpen == 2 ? 1 : 2;
+    nClass = pInfo->nFlags & EVTINFO_REPEAT ? 4 + s_anRuns[n] : nOpen == 2 ? 2 : 3;
     snprintf(szWhy, sizeof szWhy, "event %d", n);
     if (pTrigger == NULL) {
         GOAL goal = { .nKind = GOAL_WAIT, .nClass = nClass, .nID = -1, .nQuest = -1, .nMap = MAP_nID };
@@ -692,8 +713,8 @@ static int FindAnyGoal(void)
     s_nGoals = s_nFar = 0;
     FindWays();
     for (int q = 0; q < QUESTINFOBASE_nRecordCount; q++) {
-        if (s_abStory[q] || s_bAll)
-            AddQuestGoals(q, s_abStory[q] ? 1 : 3);
+        if ((s_abStory[q] || s_bAll) && !(s_bAll && s_abHandedIn[q]))
+            AddQuestGoals(q, s_abStory[q] ? 2 : 1); /* the others as soon as they can be done */
     }
     for (int n = 0; n < s_nEvents; n++)
         AddEventGoals(n);
@@ -705,17 +726,27 @@ static int FindAnyGoal(void)
  * nobody comes there until the map is loaded again.) */
 static int FindWayOut(void)
 {
-    int bGone = 0;
+    int bHere = 0, bElsewhere = 0;
 
-    for (int nType = 0; nType < 3; nType++) {
-        for (int nID = 0; nID < CHAR_ID_MAX; nID++) {
-            bGone |= s_abGone[nType][nID][MAP_nID];
-            s_abGone[nType][nID][MAP_nID] = 0;
+    for (int m = 0; m < MAP_COUNT; m++) {
+        int bGone = 0;
+
+        if (s_anComeBack[m] >= 10)
+            continue;
+        for (int nType = 0; nType < 3; nType++) {
+            for (int nID = 0; nID < CHAR_ID_MAX; nID++) {
+                bGone |= s_abGone[nType][nID][m];
+                s_abGone[nType][nID][m] = 0;
+            }
         }
+        s_anComeBack[m] += (uint8_t)bGone;
+        bHere |= bGone && m == MAP_nID;
+        bElsewhere |= bGone && m != MAP_nID;
     }
-    if (!bGone || s_anComeBack[MAP_nID] >= 10)
+    if (bElsewhere && FindAnyGoal())
+        return 1;
+    if (!bHere)
         return 0;
-    s_anComeBack[MAP_nID]++;
     memset(&s_Goal, 0, sizeof s_Goal);
     s_Goal.nDist = -1;
     for (int n = 0; n < NODE_COUNT; n++) {
@@ -732,6 +763,9 @@ static int FindWayOut(void)
 
 static int FindGoal(void)
 {
+    if (FindAnyGoal())
+        return 1;
+    memset(s_abPerson, 0, sizeof s_abPerson); /* maybe they do not stand in the way any more */
     return FindAnyGoal() || FindWayOut();
 }
 
@@ -894,11 +928,13 @@ static int Play(int nEnd, int nMaxSteps)
         Settle();
         if (s_nFailed > 40)
             return 0;
-        if (EVTSYSTEM_GetEventState(nEnd))
+        if (!s_bAll && EVTSYSTEM_GetEventState(nEnd))
             return 1;
-        if (!INVEN_IsHavingEmptySlot(6, 0))
+        if (!INVEN_IsHavingEmptySlot(12, 0))
             EmptyBags();
         if (!FindGoal()) {
+            if (s_bAll)
+                return EVTSYSTEM_GetEventState(nEnd);
             BAD("nothing to do at %d,%d of map %d (%d goals, no way to %d)", PLAYER_pMainPlayer->nX >> 4,
                 PLAYER_pMainPlayer->nY >> 4, MAP_nID, s_nGoals, s_nFar);
             for (int q = 0; q < QUESTINFOBASE_nRecordCount; q++) {

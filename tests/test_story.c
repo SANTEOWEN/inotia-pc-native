@@ -277,6 +277,7 @@ static void CountItems(int aItem[ITEM_COUNT])
 }
 
 static int s_bWay, s_nEventsRunTotal;
+static int s_anRuns[1024]; /* of each event */
 static int s_bModel; /* the way: s_Model follows the game */
 
 static CHAR *s_apParty[PARTY_MAX]; /* before the event */
@@ -336,6 +337,7 @@ static void ModelQuest(int q, int nState)
             s_Model.aItem[pItem->nItemID] += pItem->nCount;
         }
         s_Model.aQuest[q] = pInfo->nType == QUESTTYPE_TALK || pInfo->nType == QUESTTYPE_DELIVER ? MASK(QUESTSTATE_READY)
+                            : q == 489 ? MASK(QUESTSTATE_READY) /* he says yes: to rate the game */
                             : pInfo->nType == QUESTTYPE_COLLECT ? MASK(QUESTSTATE_READY) | MASK(QUESTSTATE_GOING)
                                                                 : MASK(QUESTSTATE_GOING);
         return;
@@ -443,6 +445,7 @@ void __wrap_GAMESTATE_SetState(int nState)
             s_bModel = 1;
         }
         s_nEventsRunTotal++;
+        s_anRuns[EVTSYSTEM_nID]++;
         ModelEvent(EVTSYSTEM_nID);
     }
 }
@@ -489,6 +492,25 @@ static void CheckModel(void)
 }
 
 static int s_nLife, s_nMaxLife, s_nLevel;
+
+/* A script that began for this check put somebody on cell x, y. Some that hang
+ * on whom one talks to can begin on another map than they were written for, one
+ * counts wrongly: then the cell is not on the map (sic) */
+static int IsPlaced(const CHAR *pChar)
+{
+    for (int i = 0; i < s_Model.nRun && i < 64; i++) {
+        const int n = s_Model.anRun[i];
+
+        for (int k = 0; k < EVTINFOBASE_GET(n)->nCmdCount; k++) {
+            const EVTCMD *pCmd = &s_apScript[n][k];
+
+            if (pCmd->nP == pChar->nType && pCmd->nQ == pChar->nID && (int)(pCmd->nV >> 8 & 0xff) == pChar->nX >> 4 &&
+                (int)(pCmd->nV & 0xff) == pChar->nY >> 4)
+                return 1;
+        }
+    }
+    return 0;
+}
 
 /* The game goes on as before the event */
 static void CheckControl(int nWay)
@@ -562,8 +584,11 @@ static void CheckActors(void)
             BAD("%d/%d is left in state %d", pChar->nType, pChar->nID, pChar->nState);
         if (pChar->nControl != (pChar == PLAYER_pActivePlayer ? CHAR_CONTROL_PLAYER : CHAR_CONTROL_AI))
             BAD("%d/%d is left with control %d", pChar->nType, pChar->nID, pChar->nControl);
-        if (pChar->nX < 0 || pChar->nY < 0 || pChar->nX >= MAP_nW * 16 || pChar->nY >= MAP_nH * 16)
+        if (pChar->nX < 0 || pChar->nY < 0 || pChar->nX >= MAP_nW * 16 || pChar->nY >= MAP_nH * 16) {
+            if (s_bWay && pChar->nX >= 0 && pChar->nY >= 0 && IsPlaced(pChar))
+                continue;
             BAD("%d/%d is at %d,%d of map %d", pChar->nType, pChar->nID, pChar->nX, pChar->nY, MAP_nID);
+        }
     }
 }
 
@@ -1108,8 +1133,11 @@ static void PartEvents1(void) { TestEvents(0, 608); }
 
 #include "test_story_way.h"
 
-static void PartMain(void)
+static void WholeStory(int bAll)
 {
+    int nLeft = 0;
+
+    s_bAll = bAll;
     s_bLog = getenv("INOTIA_TEST_STORY_LOG") != NULL;
     s_bDraw = getenv("INOTIA_TEST_STORY_DRAW") != NULL;
     s_nWay = getenv("INOTIA_TEST_STORY_WAY") != NULL ? atoi(getenv("INOTIA_TEST_STORY_WAY")) : WAY_SKIP;
@@ -1123,8 +1151,26 @@ static void PartMain(void)
     s_bWay = 1;
     snprintf(s_szWhat, sizeof s_szWhat, "the story");
     EVTSYSTEM_SetReady(0);
-    CHECK(Play(445, 6000));
+    CHECK(Play(445, bAll ? 20000 : 6000));
+    for (int q = 0; q < QUESTINFOBASE_nRecordCount && bAll; q++) {
+        if (s_abHandedIn[q] || QUESTSYSTEM_pState[q] == QUESTSTATE_ENDED)
+            continue;
+        printf("quest %d is not done: state %d\n", q, QUESTSYSTEM_pState[q]);
+        nLeft++;
+    }
+    if (bAll)
+        printf("%d of %d quests are not done\n", nLeft, QUESTINFOBASE_nRecordCount);
     printf("%d events, %d maps, %d kills\n", s_nEventsRunTotal, s_nMapsSeen, s_nKills);
+}
+
+static void PartMain(void)
+{
+    WholeStory(0);
+}
+
+static void PartQuests(void)
+{
+    WholeStory(1);
 }
 
 /* ---- running ------------------------------------------------------------------- */
@@ -1135,6 +1181,7 @@ static const struct {
 } s_aPart[] = {
     { "events1", PartEvents1 },
     { "main", PartMain },
+    { "quests", PartQuests },
 };
 
 static void StartGame(void)
