@@ -38,8 +38,6 @@ int  INSTANTEFFECT_IsEmpty(void);
 int  INSTANTEFFECT_ProcessAndDraw(void);
 void INSTANTEFFECT_Destroy(void);
 void UnlockAchievement(const char *szID);
-void MONEY_DrawPorting(int64_t nMoney, int x, int y, int nAlign, int nFont, int bUnit, int nParam,
-                       int nColor);
 extern uint8_t t_inappitemcheck; /* the tutorial's item is on the screen */
 
 #ifdef __cplusplus

@@ -273,8 +273,8 @@ enum { /* ITEMDATABASE_Record.nClassMask */
     ITEMDATA_USABLE   = 1,
     ITEMDATA_RECIPE   = 2,
     ITEMDATA_NODROP   = 8,    /* never picked by the random item makers */
-    ITEMDATA_NOSHOP   = 0x20, /* not in the shops that list all of a level */
-    ITEMDATA_NOCHANGE = 0x10  /* no enchant, jewel, grade or option change; cannot be worn */
+    ITEMDATA_NOCHANGE = 0x10, /* no enchant, jewel, grade or option change; cannot be worn */
+    ITEMDATA_NOSHOP   = 0x20  /* not in the shops that list all of a level */
 };
 
 static inline const ITEMDATABASE_Record *ITEM_GetData(const ITEM *pItem)

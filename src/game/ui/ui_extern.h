@@ -15,6 +15,7 @@
 #include "game/item/act.h"
 #include "game/item/item.h"
 #include "game/sgl/grpx.h"
+#include "game/shop/money.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -69,7 +70,6 @@ int  IMGFONT_DrawNumber(int nNumber, int nFont, int x, int y, int nAlign, int nC
 /* nAlignH as GRP_DrawString; nAlignV 2 = centred on y, 4 = below y */
 void MW_Graphic_DrawString(int64_t x, int64_t y, const char *szText, int64_t nAlignH,
                            int64_t nAlignV);
-void MONEY_DrawWithUnit(int64_t nMoney, int x, int y);
 
 
 /* ---- other screens --------------------------------------------------------- */
