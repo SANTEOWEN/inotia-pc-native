@@ -33,7 +33,7 @@
 #define IMAGE IMGSYS_UI_005 /* icon frames */
 #define LEFT  GRPX_ALIGN_LEFT
 
-#define AUTOATTACK_COUNT 3 /* CHAR_SetAutoAttack: often, sometimes, never */
+#define AUTOATTACK_COUNT 3 /* CHAR_SetAutoAttack: never, low, high */
 #define SETTING_COUNT    4
 #define SETTING_RESET    3 /* the button that gives back all points */
 
@@ -90,7 +90,7 @@ static ControlObject *s_pBase;      /* 0x3045e8 */
 static ControlObject *s_pBack;      /* 0x3045f0 */
 static ControlObject *s_pMenuGroup; /* 0x3045f8 */
 
-/* Button pictures of the uses "often", "sometimes", "never": 0xb3688 */
+/* Button pictures of the uses 0 "not use", 1 "low", 2 "high": 0xb3688 */
 static const uint8_t s_aUsageLoc[3] = {9, 8, 7};
 
 /* Name invented: draws loc nLoc of the pictures with text in them */
@@ -456,7 +456,8 @@ void UISkill_MakeSkillInfo(CHAR *pChar)
     }
 }
 
-/* 0x17802c size 316 */
+/* 0x17802c size 316. (sic) The level stays 0, so the description on this page is
+ * always that of level 1. */
 void UISkill_MakeAIInfo(CHAR *pChar)
 {
     int nFound = 0;
@@ -739,7 +740,7 @@ static ControlObject *GetSkillOfAIButton(ControlObject *pButton)
     return nIndex >= 0 ? ControlObject_GetChild(s_pAIGroup, (unsigned)nIndex) : NULL;
 }
 
-/* 0x177524 size 252: often, sometimes, never */
+/* 0x177524 size 252: not use, low, high */
 int64_t UISkill_ButtonAIExe(ControlObject *pButton)
 {
     ControlObject *pSkill = GetSkillOfAIButton(pButton);
