@@ -719,6 +719,17 @@ static void char_EndBlow(CHAR *pChar, CHAR *pTarget, int nDamage, int nHit, int 
     }
 }
 
+/* name invented: the throw against the next slice of the 1000, which lies behind the slices
+ * tried before (nEnd is where they end). A chance of 0 or less has no slice. */
+static int char_IsInSlice(int nRandom, int nRate, int *pnEnd)
+{
+    if (nRate < 1) {
+        return 0;
+    }
+    *pnEnd += nRate;
+    return nRandom < *pnEnd;
+}
+
 /* name invented: one throw decides between miss, shield, parry, critical and normal */
 static int char_RollHit(CHAR *pChar, CHAR *pTarget, int nActID)
 {
@@ -726,8 +737,10 @@ static int char_RollHit(CHAR *pChar, CHAR *pTarget, int nActID)
     int aParam[2] = {pChar->nLevel, pTarget->nLevel};
     int nAdvantage; /* by the level */
     int nMiss = char_GetMissRate(pChar, pTarget);
+    int nEnd = 0;
     int nHit;
-    int nRate;
+    int nShield;
+    int nParry;
 
     if (aParam[0] < aParam[1]) {
         nAdvantage = -MATH_Abs(EXPRESS_Calculate(EXPRESS_LEVEL_BELOW, aParam, 2));
@@ -737,21 +750,21 @@ static int char_RollHit(CHAR *pChar, CHAR *pTarget, int nActID)
     if (nActID == 0x26) {
         nMiss -= CHAR_GetAttr(pChar, 0x32);
     }
-    nMiss = MATH_Max(nMiss, 0);
-    nRate = CHAR_GetAttr(pTarget, CHAR_ATTR_SHIELD_BLOCK_RATE);
-    if (nRandom < nMiss) {
+    nShield = CHAR_GetAttr(pTarget, CHAR_ATTR_SHIELD_BLOCK_RATE);
+    nParry = CHAR_GetAttr(pTarget, CHAR_ATTR_WEAPON_BLOCK_RATE);
+    if (char_IsInSlice(nRandom, nMiss, &nEnd)) {
         nHit = CHAR_HIT_MISS;
-    } else if (nRate > 0 && nRate - nAdvantage > 0 && nRandom < nRate - nAdvantage + nMiss) {
+    } else if (nShield > 0 && char_IsInSlice(nRandom, nShield - nAdvantage, &nEnd)) {
         nHit = CHAR_HIT_SHIELD;
+    } else if (nParry > 0 && char_IsInSlice(nRandom, nParry - nAdvantage, &nEnd)) {
+        nHit = CHAR_HIT_PARRY;
     } else {
-        nRate = CHAR_GetAttr(pTarget, CHAR_ATTR_WEAPON_BLOCK_RATE);
-        if (nRate > 0 && nRate - nAdvantage > 0 && nRandom < nRate - nAdvantage + nMiss) {
-            nHit = CHAR_HIT_PARRY;
-        } else {
-            nRate = CHAR_GetAttr(pChar, CHAR_ATTR_CRITICAL_RATE) + nAdvantage -
-                    CHAR_GetAttr(pTarget, CHAR_ATTR_CRITICAL_RESIST);
-            return nRate > 0 && nRandom < nRate + nMiss ? CHAR_HIT_CRITICAL : CHAR_HIT_NORMAL;
-        }
+        return char_IsInSlice(nRandom,
+                              CHAR_GetAttr(pChar, CHAR_ATTR_CRITICAL_RATE) + nAdvantage -
+                                  CHAR_GetAttr(pTarget, CHAR_ATTR_CRITICAL_RESIST),
+                              &nEnd)
+                   ? CHAR_HIT_CRITICAL
+                   : CHAR_HIT_NORMAL;
     }
     char_CreateBuffFromAttr(pTarget, pTarget, 0x4d, 4);
     if (nHit != CHAR_HIT_SHIELD && CHAR_RollAttr(pTarget, 0x36)) {
@@ -814,7 +827,7 @@ int CHAR_Act_M_DD(CHAR *pChar, CHAR *pTarget, int nDamage, int nActID)
 {
     int nRandom;
     int nLevels;
-    int nMiss;
+    int nEnd = 0;
     int nHit = CHAR_HIT_NORMAL;
     int nRate;
 
@@ -824,20 +837,18 @@ int CHAR_Act_M_DD(CHAR *pChar, CHAR *pTarget, int nDamage, int nActID)
     nRandom = MATH_GetRandom(0, 999);
     nLevels = MATH_Abs(pChar->nLevel - pTarget->nLevel);
     nLevels = nLevels / (nLevels + 100) * 10; /* (sic) always 0 */
-    nMiss = MATH_Max(char_GetMissRate(pChar, pTarget), 0);
-    if (nRandom < nMiss) {
+    if (char_IsInSlice(nRandom, char_GetMissRate(pChar, pTarget), &nEnd)) {
         CHAR_SuccessOnMiss(pChar, pTarget);
         return 0;
     }
     nRate = CHAR_GetAttr(pTarget, CHAR_ATTR_SHIELD_BLOCK_RATE);
-    if (nRate > 0 && nRate - nLevels > 0 && nRandom < nRate - nLevels + nMiss) {
+    if (nRate > 0 && char_IsInSlice(nRandom, nRate - nLevels, &nEnd)) {
         nHit = CHAR_HIT_SHIELD;
-    } else {
-        nRate = CHAR_GetAttr(pChar, CHAR_ATTR_CRITICAL_RATE) + nLevels -
-                CHAR_GetAttr(pTarget, CHAR_ATTR_CRITICAL_RESIST);
-        if (nRate > 0 && nRandom < nRate + nMiss) {
-            nHit = CHAR_HIT_CRITICAL;
-        }
+    } else if (char_IsInSlice(nRandom,
+                              CHAR_GetAttr(pChar, CHAR_ATTR_CRITICAL_RATE) + nLevels -
+                                  CHAR_GetAttr(pTarget, CHAR_ATTR_CRITICAL_RESIST),
+                              &nEnd)) {
+        nHit = CHAR_HIT_CRITICAL;
     }
     nRate = CHAR_GetAttr(pChar, CHAR_ATTR_MAGIC_DAMAGE_RATE);
     if ((ACTDATABASE_GET(nActID)->nFlags & ACT_FLAG_SKILL) != 0) {
