@@ -539,6 +539,8 @@ static void CheckActors(void)
             continue;
         if (pChar->nMercenarySlot >= 0 && CHAR_GetPartyIndex(pChar) == -1)
             continue; /* made room for somebody of the story; hidden until the map changes */
+        if (pChar->nState == CHAR_STATE_EVENT && pChar->nEventState == 2 && CHAR_GetPartyIndex(pChar) == -1)
+            continue; /* somebody of the story who has left; the same */
         if (pChar->nX == 0x800 && pChar->nY == 0x800 && CHAR_GetPartyIndex(pChar) == -1)
             continue; /* made by a command although it was not there, and never placed (sic) */
         if (pChar->nState == CHAR_STATE_FADE_IN || pChar->nState == CHAR_STATE_FADE_OUT ||

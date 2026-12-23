@@ -180,13 +180,26 @@ static uint8_t s_anAnswer[64]; /* the next answer of each choice */
         }                                                                                \
     } while (0)
 
-/* Nobody of the party dies on the way */
+/* The party is always strong enough, and gets up again when it was not */
 static void WayFrame(void)
 {
+    const int nLevel = MAPINFOBASE_GET(MAP_nID)->nLevel + 5;
+
     for (int i = 0; i < PARTY_MAX; i++) {
         CHAR *pChar = PARTY_GetMember(i);
 
-        if (pChar != NULL && pChar->nLife > 0)
+        if (pChar == NULL)
+            continue;
+        if (pChar->nState == CHAR_STATE_DEAD) {
+            LOG("  %d/%d has died on map %d\n", pChar->nType, pChar->nID, MAP_nID);
+            CHARSYSTEM_Revive(pChar, pChar->nX, pChar->nY, 100, 0);
+        }
+        if (pChar->nLevel < nLevel && pChar->nState == CHAR_STATE_NORMAL) {
+            CHAR_SetLevel(pChar, nLevel);
+            SV_TSkillPointSet(CHAR_GetSkillPoint(PLAYER_pMainPlayer)); /* the hidden copies */
+            SV_TStatPointSet(CHAR_GetStatusPoint(PLAYER_pMainPlayer));
+        }
+        if (pChar->nLife > 0)
             pChar->nLife = CHAR_GetAttr(pChar, CHAR_ATTR_MAX_HP);
     }
     Frame();
@@ -357,8 +370,15 @@ static int WalkTo(int nTo)
         pHero->nY = (int16_t)(nCY * 16 + 8);
         CHAR_SetDirection(pHero, x > nCX ? DIR_RIGHT : x < nCX ? DIR_LEFT : y > nCY ? DIR_DOWN : DIR_UP);
         nMove = CHAR_Move(pHero, pHero->nDirection, 16, 0);
+        for (int k = 0; k < 600 && nMove == 3 && IsQuiet(); k++) { /* a blow has stunned him */
+            WayFrame();
+            nMove = CHAR_IsNoMove(pHero) ? 3 : 0;
+            if (nMove == 0)
+                return 0;
+        }
         if (nMove != 0) {
-            LOG("  cannot step to %d,%d (%d)\n", x, y, nMove);
+            LOG("  cannot step to %d,%d (%d): state %d, speed %d, %#llx\n", x, y, nMove, pHero->nState,
+                CHAR_GetAttr(pHero, CHAR_ATTR_MOVE_SPEED), (unsigned long long)pHero->nStateMask);
             return 0;
         }
         if (i % 4 == 0)
