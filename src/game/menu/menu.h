@@ -61,6 +61,14 @@ int UIPortrait_GetWidth(int nPortrait, int nMode);
 int UIPortrait_GetHeight(int nPortrait, int nMode);
 int UIPortrait_DrawPortChar(const struct CHAR *pChar, int x, int y, int nMode, int nAlign);
 int UIPortrait_DrawPortClass(int nClass, int x, int y, int nMode, int nAlign);
+/* nRow: a PORTRAITBASE row */
+void UIPortrait_DrawPort1(int x, int y, int64_t nRow, int nAlign); /* dialogue; y: the lower edge */
+void UIPortrait_DrawPort2(int x, int y, int64_t nRow, int nAlign);
+void UIPortrait_DrawPort3(const struct CHAR *pChar, int x, int y, int nAlign);
+void UIPortrait_DrawPort4(int x, int y, int64_t nRow, int nAlign, int bChar);
+void UIPortrait_DrawPortPartyButton(const struct CHAR *pChar, int x, int y, int nAlpha);
+void UIPortrait_DrawPortPlayUI(const struct CHAR *pChar, int x, int y, int64_t nLook);
+void UIPortrait_UnloadEvent(void); /* the images of DrawPort1 */
 
 /* ---- starting a game ------------------------------------------------------------ */
 extern int64_t GAMEINFO_nStartTime;

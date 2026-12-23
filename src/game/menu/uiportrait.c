@@ -1,11 +1,12 @@
 /* UIPortrait_*: which portrait belongs to a character or class, and drawing it.
- * Portraits are locs of one image (mode 3) or images of their own (mode 0). */
+ * Portraits are locs of one image (mode 3) or images of their own (mode 0); the
+ * faces of the party members are in UI_portrait_status_*.png. */
 #include <stddef.h>
 
 #include "game/char/char.h"
+#include "game/char/charsystem.h"
 #include "game/data/tables.h"
 #include "game/menu/menu.h"
-#include "game/todo.h"
 
 /* 0x14e608 size 192: the last row that fits, as in the original; here
  * CHARSYSTEM_FindPortrait (used by the original's draw function) is the same */
@@ -100,13 +101,199 @@ static void UIPortrait_DrawSlotPortrait(int nLoc, int x, int y, int nAlign)
         MENU_DrawLoc(IMGSYS_UI_TITLESLOT_01, nLoc, x, y, nAlign, 1);
 }
 
+/* ---- the large portraits of a dialogue ------------------------------------------ */
+
+static int64_t s_anEventImage[2] = { -1, -1 }; /* 0x2d72a0 the images loaded last */
+static int64_t s_nEventImage0 = -1;            /* 0x2d72b0 the same for image 0 */
+static int64_t s_nEventImageNext;              /* 0x2e0820 which one is replaced next */
+
+/* 0x14eb6c size 440: (x, y) is the lower edge. A PORTRAITBASE row; also called
+ * with a PORTRAITCLASSBASE row by UIPortrait_DrawPortClass, which reads the wrong
+ * table (sic, nobody asks for that mode). */
+void UIPortrait_DrawPort1(int x, int y, int64_t nRow, int nAlign)
+{
+    static const int8_t aHat[7] = { 0, -1, -1, 1, 2, -1, 3 }; /* 0xb3110, bit mask 0x59 */
+    const int nImage = PORTRAITBASE_GET(nRow)->nImageSmall;
+    int nLoc = -1; /* a second part above the portrait */
+    const GRPX_PART *pLoc;
+
+    if (s_anEventImage[0] != nImage && nImage == IMGSYS_PORTRAIT_001) {
+        IMGSYS_UnitLoad(IMGSYS_PORTRAIT_001);
+        s_nEventImage0 = 0;
+    } else {
+        if (s_anEventImage[0] != nImage) { /* the second one is not looked at (sic) */
+            if (s_anEventImage[s_nEventImageNext] >= 0)
+                IMGSYS_UnitUnload((unsigned)s_anEventImage[s_nEventImageNext]);
+            IMGSYS_UnitLoad((unsigned)nImage);
+            s_anEventImage[s_nEventImageNext] = nImage;
+            s_nEventImageNext = ~s_nEventImageNext & 1;
+        }
+        if (nImage >= IMGSYS_PORTRAIT_004 && nImage < IMGSYS_PORTRAIT_004 + 7)
+            nLoc = aHat[nImage - IMGSYS_PORTRAIT_004];
+        if (nLoc >= 0)
+            IMGSYS_UnitLoad(IMGSYS_PORTRAIT_014);
+    }
+    pLoc = IMGSYS_GetLoc(nImage, 0);
+    if (pLoc == NULL)
+        return;
+    MENU_DrawLoc(nImage, 0, x, y - pLoc->nHeight, nAlign, 1);
+    if (nLoc >= 0)
+        MENU_DrawLoc(IMGSYS_PORTRAIT_014, nLoc, x,
+                     y - pLoc->nHeight - IMGSYS_GetLoc(IMGSYS_PORTRAIT_014, nLoc)->nHeight, nAlign, 1);
+}
+
+/* 0x14f2b8 size 116 */
+void UIPortrait_UnloadEvent(void)
+{
+    int i;
+
+    for (i = 0; i < 2; i++) {
+        if (s_anEventImage[i] >= 0)
+            IMGSYS_UnitUnload((unsigned)s_anEventImage[i]);
+        s_anEventImage[i] = -1;
+    }
+    if (s_nEventImage0 >= 0)
+        IMGSYS_UnitUnload((unsigned)s_nEventImage0);
+    s_nEventImage0 = -1;
+    s_nEventImageNext = 0;
+    IMGSYS_UnitUnload(IMGSYS_PORTRAIT_014);
+}
+
+/* ---- the faces of the party ------------------------------------------------------ */
+
+/* The image and the loc of the face of somebody with a PORTRAITBASE row, by
+ * nImageMedium - 13 (0xb312c, 0xb30e0; names invented) */
+#define FACE_MEDIUM_FIRST 13
+static const uint8_t s_aCharFaceImage[7] = {
+    IMGSYS_UI_PORTRAIT_STATUS_005, IMGSYS_UI_PORTRAIT_STATUS_005, IMGSYS_UI_PORTRAIT_STATUS_006,
+    IMGSYS_UI_PORTRAIT_STATUS_001, IMGSYS_UI_PORTRAIT_STATUS_001, IMGSYS_UI_PORTRAIT_STATUS_001,
+    IMGSYS_UI_PORTRAIT_STATUS_006
+};
+static const uint8_t s_aCharFaceLoc[7] = { 0, 7, 0, 0, 0, 0, 7 };
+/* The same by class - 1, for everybody else (0xb3148, 0xb30fc) */
+static const uint8_t s_aClassFaceImage[5] = {
+    IMGSYS_UI_PORTRAIT_STATUS_002, IMGSYS_UI_PORTRAIT_STATUS_003, IMGSYS_UI_PORTRAIT_STATUS_003,
+    IMGSYS_UI_PORTRAIT_STATUS_004, IMGSYS_UI_PORTRAIT_STATUS_004
+};
+static const uint8_t s_aClassFaceLoc[5] = { 7, 0, 7, 0, 7 };
+
+/* 0x14f220 size 152 */
+void UIPortrait_DrawPort2(int x, int y, int64_t nRow, int nAlign)
+{
+    const int nLoc = PORTRAITBASE_GET(nRow)->nImageMedium;
+
+    if (IMGSYS_GetLoc(IMGSYS_UI_004, nLoc) != NULL)
+        MENU_DrawLoc(IMGSYS_UI_004, nLoc, x, y, nAlign, 1);
+}
+
+/* 0x14ea48 size 292 */
+void UIPortrait_DrawPort3(const struct CHAR *pChar, int x, int y, int nAlign)
+{
+    const int nRow = CHARSYSTEM_FindPortrait(pChar->nType, pChar->nID);
+    int nImage, nLoc = 0;
+
+    if (nRow < 0) {
+        const unsigned nClass = (unsigned)(uint8_t)pChar->nClass - 1;
+
+        nImage = IMGSYS_UI_PORTRAIT_STATUS_002;
+        if (nClass < 5) {
+            nImage = s_aClassFaceImage[nClass];
+            nLoc = s_aClassFaceLoc[nClass];
+        }
+    } else {
+        const uint8_t nFace = (uint8_t)(PORTRAITBASE_GET(nRow)->nImageMedium - FACE_MEDIUM_FIRST);
+
+        nImage = IMGSYS_UI_PORTRAIT_STATUS_001;
+        if (nFace < 7) {
+            nImage = s_aCharFaceImage[nFace];
+            nLoc = s_aCharFaceLoc[nFace];
+        }
+    }
+    MENU_DrawLoc(nImage, nLoc, x, y, nAlign, 1);
+}
+
+/* 0x14ed24 size 192: a row of PORTRAITBASE (bChar) or PORTRAITCLASSBASE */
+void UIPortrait_DrawPort4(int x, int y, int64_t nRow, int nAlign, int bChar)
+{
+    UIPortrait_DrawSlotPortrait(bChar ? PORTRAITBASE_GET(nRow)->nImageLarge
+                                      : PORTRAITCLASSBASE_GET(nRow)->nImageMode3, x, y, nAlign);
+}
+
+/* 0x14ef10 size 412: a dead character has a grey face. nAlpha as in GRPX_DrawPart. */
+void UIPortrait_DrawPortPartyButton(const struct CHAR *pChar, int x, int y, int nAlpha)
+{
+    static const uint8_t aCharDeadLoc[7] = { 9, 11, 9, 5, 5, 5, 11 };
+    static const uint8_t aClassDeadLoc[5] = { 11, 9, 11, 9, 11 };
+    const int nRow = CHARSYSTEM_FindPortrait(pChar->nType, pChar->nID);
+    const int bDead = pChar->nState == CHAR_STATE_DEAD;
+    int nImage = IMGSYS_UI_004, nLoc;
+
+    if (nRow < 0) {
+        const uint8_t nClass = (uint8_t)(pChar->nClass - 1);
+
+        if (!bDead) {
+            nLoc = PORTRAITCLASSBASE_GET(pChar->nClass)->nImageMode1;
+        } else {
+            nImage = nClass < 5 ? s_aClassFaceImage[nClass] : IMGSYS_UI_PORTRAIT_STATUS_002;
+            nLoc = nClass < 5 ? aClassDeadLoc[nClass] : 9;
+        }
+    } else {
+        const uint8_t nMedium = PORTRAITBASE_GET(nRow)->nImageMedium;
+        const uint8_t nFace = (uint8_t)(nMedium - FACE_MEDIUM_FIRST);
+
+        if (bDead) {
+            nImage = nFace < 7 ? s_aCharFaceImage[nFace] : IMGSYS_UI_PORTRAIT_STATUS_001;
+            nLoc = nFace < 7 ? aCharDeadLoc[nFace] : 5;
+        } else if (nMedium == 19) {
+            nImage = IMGSYS_UI_005;
+            nLoc = 21;
+        } else {
+            nLoc = nMedium;
+        }
+    }
+    GRPX_DrawPart(IMGSYS_GetGroup(nImage), x, y, IMGSYS_GetLoc(nImage, nLoc), GRPX_ALIGN_LEFT, 1, nAlpha);
+}
+
+/* 0x14f0ac size 372: nLook 5 = the small one of the members who are not steered */
+void UIPortrait_DrawPortPlayUI(const struct CHAR *pChar, int x, int y, int64_t nLook)
+{
+    /* 0xadba0: first or second face of the image; alive or dead, large or small */
+    static const int8_t aLoc[2][4] = { { 1, 2, 8, 3 }, { 4, 5, 10, 6 } };
+    const int nRow = CHARSYSTEM_FindPortrait(pChar->nType, pChar->nID);
+    const int bSmall = nLook == 5, bDead = pChar->nState == CHAR_STATE_DEAD;
+    int nImage, nFace = 0, nLoc;
+
+    if (nRow < 0) {
+        const unsigned nClass = (unsigned)(uint8_t)pChar->nClass - 1;
+
+        nImage = nClass < 5 ? s_aClassFaceImage[nClass] : IMGSYS_UI_PORTRAIT_STATUS_002;
+        nFace = nClass < 5 && s_aClassFaceLoc[nClass] != 0; /* 0xb3160 */
+        nLoc = aLoc[nFace][bSmall + bDead * 2];
+    } else {
+        const int nMedium = PORTRAITBASE_GET(nRow)->nImageMedium;
+
+        if (nMedium == 0) {
+            nImage = IMGSYS_UI_PORTRAIT_STATUS_001;
+            nLoc = (bDead ? CHAR_STATE_DEAD : 1) + bSmall;
+        } else {
+            nImage = nMedium == 15 || nMedium == 19 ? IMGSYS_UI_PORTRAIT_STATUS_006
+                                                    : IMGSYS_UI_PORTRAIT_STATUS_005;
+            nFace = nMedium == 14 || nMedium == 19;
+            nLoc = aLoc[nFace][bSmall + bDead * 2];
+        }
+    }
+    MENU_DrawLoc(nImage, nLoc, x, y, GRPX_ALIGN_CENTER, 1);
+}
+
+/* ---- by character or class ------------------------------------------------------------ */
+
 /* 0x14e940 size 264 */
 int UIPortrait_DrawPortChar(const struct CHAR *pChar, int x, int y, int nMode, int nAlign)
 {
     int nRow;
 
     if (nMode == PORTRAIT_3) {
-        INOTIA_TODO("UIPortrait_DrawPort3");
+        UIPortrait_DrawPort3(pChar, x, y, nAlign);
         return -1;
     }
     nRow = UIPortrait_GetNpcPortraitIndex(pChar);
@@ -115,7 +302,7 @@ int UIPortrait_DrawPortChar(const struct CHAR *pChar, int x, int y, int nMode, i
     if (nMode == PORTRAIT_SLOT)
         UIPortrait_DrawSlotPortrait(PORTRAITBASE_GET(nRow)->nImageLarge, x, y, nAlign);
     else if (nMode == PORTRAIT_SMALL)
-        INOTIA_TODO("UIPortrait_DrawPort1");
+        UIPortrait_DrawPort1(x, y, nRow, nAlign);
     return nRow;
 }
 
@@ -129,6 +316,6 @@ int UIPortrait_DrawPortClass(int nClass, int x, int y, int nMode, int nAlign)
     if (nMode == PORTRAIT_SLOT)
         UIPortrait_DrawSlotPortrait(PORTRAITCLASSBASE_GET(nRow)->nImageMode3, x, y, nAlign);
     else if (nMode == PORTRAIT_SMALL)
-        INOTIA_TODO("UIPortrait_DrawPort1");
+        UIPortrait_DrawPort1(x, y, nRow, nAlign);
     return nRow;
 }
