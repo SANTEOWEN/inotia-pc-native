@@ -86,7 +86,7 @@ inotia4 [--data DIR] [--save DIR] [--window WxH] [--logical WxH] [--fullscreen]
 * Saves go to the per-user folder from `SDL_GetPrefPath`
   (`%APPDATA%\inotia-pc-native\Inotia4\` / `~/.local/share/inotia-pc-native/Inotia4/`).
 * `F11` / `Alt+Enter` toggles fullscreen. Left mouse = touch, arrows = d-pad,
-  Enter/Space = OK, Esc = Back, Tab = Menu.
+  Enter/Space = OK, Esc = Back, Tab = Menu, N = world map.
 * Headless check (CI / no GPU):
   `xvfb-run -a ./build/inotia4 --frames 10 --screenshot shot.png`
 
