@@ -27,8 +27,6 @@
 #include "game/sys/soundsystem.h"
 #include "platform/cs/jni.h"
 
-#define MINIMAP_MEMORY_SIZE 0x128e00
-
 int64_t g_nGlobalFrame;
 int64_t g_nGlobalCoolTimeCount;
 EVENT_PARAM g_Pointer;
@@ -37,7 +35,6 @@ unsigned char NW_bResumeFlag;
 
 static char *s_pCallbackParam;            /* 0x2ea938 */
 static unsigned char s_bAgeMessageShown;  /* 0x2ea94c */
-static uint8_t *s_pMiniMapMemory;         /* 0x2e8578 */
 
 /* 0x17f0e4 size 120: fpEvent runs in the next frame with a pointer to a copy of
  * the data (NULL without data). A second event before that replaces the first. */
@@ -98,23 +95,6 @@ void StartCletProcess(CS_Timer *pTimer, void *pParam)
         break;
     }
     CS_knlSetTimer(pTimer, 100, pParam);
-}
-
-/* 0x1700a8 size 60 */
-void UIPlay_CreateMiniMapMemory(void)
-{
-    s_pMiniMapMemory = MEM_Malloc(MINIMAP_MEMORY_SIZE);
-    if (s_pMiniMapMemory != NULL)
-        memset(s_pMiniMapMemory, 0, MINIMAP_MEMORY_SIZE);
-}
-
-/* 0x1700e4 size 44 */
-void UIPlay_DestroyMiniMapMemory(void)
-{
-    if (s_pMiniMapMemory != NULL) {
-        MEM_Free(s_pMiniMapMemory);
-        s_pMiniMapMemory = NULL;
-    }
 }
 
 /* 0x1b28b4 size 28 */

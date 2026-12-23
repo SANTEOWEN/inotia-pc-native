@@ -1,0 +1,26 @@
+/* hud_fallback.c - stand-ins for hud_extern.h, see there. CMake drops one as
+ * soon as another source file defines the symbol. */
+#include "game/hud/hud_extern.h"
+
+#ifndef INOTIA_HAVE_TutorialDescription
+int TutorialDescription(void)
+{
+    return 0;
+}
+#endif
+
+#ifndef INOTIA_HAVE_TutorialSkillButtonDraw
+void TutorialSkillButtonDraw(int x, int y)
+{
+    (void)x;
+    (void)y;
+}
+#endif
+
+/* 0: the lesson about potions, which locks the swap button, never starts */
+#ifndef INOTIA_HAVE_Tutorialpotioncheck
+int Tutorialpotioncheck(void)
+{
+    return 0;
+}
+#endif
