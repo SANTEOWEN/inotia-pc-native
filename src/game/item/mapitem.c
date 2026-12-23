@@ -396,11 +396,29 @@ void MAPITEMSYSTEM_DrawMsg(void)
 }
 
 /* ---- pick-up texts ------------------------------------------------------------------------ */
+/* PORT: the gold of texts that are cut short, as when the map changes. The original
+ * forgets it, and each time one of the 300 ITEMs is lost until the game is loaded
+ * again; in the end monsters drop nothing any more, not even what a quest wants. */
+static void FreeGold(void)
+{
+    int i;
+
+    for (i = 0; i < MAPITEM_PICKUPMSG_MAX; i++) {
+        MAPITEMPICKUPMSG *pMsg = &MAPITEM_PICKUPMSG_Pool[i];
+
+        if (pMsg->nTime > 0 && pMsg->pItem != NULL && pMsg->bMoney && ITEMPOOL_pPool != NULL &&
+            ITEM_GetID(pMsg->pItem) == ITEM_MONEY)
+            ITEMPOOL_Free(pMsg->pItem);
+        pMsg->bMoney = 0;
+    }
+}
+
 /* 0x1c9f18 size 324 */
 void MAPITEMPICKUPMSG_Create(void)
 {
     int i;
 
+    FreeGold();
     for (i = 0; i < MAPITEM_PICKUPMSG_MAX; i++)
         MAPITEMPICKUPMSG_Initialize(&MAPITEM_PICKUPMSG_Pool[i]);
     MAPITEMPICKUPMSG_Destroy();
@@ -417,9 +435,10 @@ void MAPITEMPICKUPMSG_Initialize(void *pMsg)
     }
 }
 
-/* 0x1ca070 size 56: Forgets the items without freeing them; so does the original. */
+/* 0x1ca070 size 56 */
 void MAPITEMPICKUPMSG_Destroy(void)
 {
+    FreeGold();
     LINKEDLIST_reset(&MAPITEM_PICKUPMSG_lnk, NULL, MAPITEMPICKUPMSG_Initialize);
     LINKEDLIST_clear(&MAPITEM_PICKUPMSG_lnk);
 }
@@ -555,8 +574,11 @@ void MAPITEMSYSTEM_AddPickupMsg(CHAR *pChar, int x, int y, int nLeft, int nOffse
     if (pItem == NULL)
         return;
     pMsg = MAPITEMPICKUPMSG_Allocate();
-    if (pMsg == NULL)
+    if (pMsg == NULL) {
+        if (ITEM_GetID(pItem) == ITEM_MONEY) /* PORT: lost in the original */
+            ITEMPOOL_Free(pItem);
         return;
+    }
     pMsg->pItem = pItem;
     pMsg->bMoney = ITEM_GetID(pItem) == ITEM_MONEY;
     pMsg->nLeft = (int16_t)nLeft;
