@@ -4,6 +4,8 @@
 
 #include <stddef.h>
 
+#include "game/ui/ui.h"
+
 #ifndef INOTIA_HAVE_TutorialDescription
 int TutorialDescription(void)
 {
@@ -63,8 +65,9 @@ void UIRollDice_Create(void)
 #endif
 
 #ifndef INOTIA_HAVE_UIRollDice_Free
-void UIRollDice_Free(void)
+void UIRollDice_Free(intptr_t nParam)
 {
+    (void)nParam;
 }
 #endif
 
@@ -77,6 +80,56 @@ int UIRollDice_IsOn(void)
 
 #ifndef INOTIA_HAVE_UIRollDice_Draw
 void UIRollDice_Draw(void)
+{
+}
+#endif
+
+/* An empty page */
+#ifndef INOTIA_HAVE_UIHelp_CreateMainControl
+struct ControlObject *UIHelp_CreateMainControl(struct ControlObject *pParent)
+{
+    return UI_CreateGroupBaseControl(pParent, 0, 0, 0, 0);
+}
+#endif
+
+#ifndef INOTIA_HAVE_UIHelp_Enter
+void UIHelp_Enter(void)
+{
+}
+#endif
+
+#ifndef INOTIA_HAVE_UIHelp_Exit
+void UIHelp_Exit(void)
+{
+}
+#endif
+
+#ifndef INOTIA_HAVE_UIHelp_Terminate
+void UIHelp_Terminate(void)
+{
+}
+#endif
+
+#ifndef INOTIA_HAVE_UIHelp_Process
+void UIHelp_Process(void)
+{
+}
+#endif
+
+#ifndef INOTIA_HAVE_UIHelp_Draw
+void UIHelp_Draw(void)
+{
+}
+#endif
+
+#ifndef INOTIA_HAVE_UIHelp_PressButtonEvent
+void UIHelp_PressButtonEvent(void)
+{
+}
+#endif
+
+#ifndef INOTIA_HAVE_UIHelp_ReleaseButtonEvent
+void UIHelp_ReleaseButtonEvent(void)
 {
 }
 #endif

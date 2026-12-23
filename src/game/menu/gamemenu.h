@@ -270,6 +270,22 @@ void    UISkill_ResetSkillPointUIInAppProcess(void);
 void    UISkill_ResetSkillPointEndProcess(void);
 int64_t Skill_ButtonBackExe(ControlObject *pButton);
 
+/* ---- tab "system" ---------------------------------------------------------------------- */
+int64_t SystemMenu_ButtonBackExe(ControlObject *pButton);
+int64_t SystemMenu_ButtonSaveExe(ControlObject *pButton);
+int64_t SystemMenu_ButtonHelpExe(ControlObject *pButton);
+int64_t SystemMenu_ButtonExitExe(ControlObject *pButton);
+void    SystemMenu_ButtonListDraw(ControlObject *pButton);
+void    SystemMenu_ConfirmExitOK(intptr_t nParam);
+void    SystemMenu_ConfirmExitNo(intptr_t nParam);
+void    SystemMenu_SetControlState(void);
+void    UISystemMenu_Terminate(void);
+void    UISystemMenu_InitGraph(void);
+void    UISystemMenu_PressButtonEvent(void);
+void    UISystemMenu_ReleaseButtonEvent(void);
+void    UISystemMenu_OnEnterNode(UI_BUTTON_NODE *pNode);
+void    UISystemMenu_OnExitNode(UI_BUTTON_NODE *pNode);
+
 /* ---- putting something on the shortcut bar --------------------------------------------- */
 enum { /* names invented */
     SHORTCUTMENU_SKILL = 0, /* pData: SKILLINFO */

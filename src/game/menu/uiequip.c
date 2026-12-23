@@ -1308,7 +1308,7 @@ void UIEquip_Enter(void)
     UIEquip_RefreshBagArea();
     UIEquip_RefreshItemArea();
     UIDesc_SetOff();
-    UIRollDice_Free();
+    UIRollDice_Free(0);
     PLAYER_MakeShortcut(PARTY_GetMenuCharacter());
     for (int i = 0; i < 3; i++)
         s_aNode[NODE_DICE + i].pControl = UIRollDice_Buttons[i];

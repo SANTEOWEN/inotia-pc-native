@@ -21,9 +21,19 @@ struct ControlObject;
 extern struct ControlObject *UIRollDice_Buttons[3];
 struct ControlObject *UIRollDice_CreateBaseControl(struct ControlObject *pParent);
 void UIRollDice_Create(void); /* shows it */
-void UIRollDice_Free(void);   /* hides it */
+void UIRollDice_Free(intptr_t nParam); /* hides it */
 int  UIRollDice_IsOn(void);
 void UIRollDice_Draw(void);
+
+/* ---- the help page inside the system tab ---- */
+struct ControlObject *UIHelp_CreateMainControl(struct ControlObject *pParent);
+void UIHelp_Enter(void);
+void UIHelp_Exit(void);
+void UIHelp_Terminate(void);
+void UIHelp_Process(void);
+void UIHelp_Draw(void);
+void UIHelp_PressButtonEvent(void);
+void UIHelp_ReleaseButtonEvent(void);
 
 /* ---- the screen of a choice (events) ---- */
 void UIChoice_PrepareRefresh(void); /* it will be opened anew, keep its data */
