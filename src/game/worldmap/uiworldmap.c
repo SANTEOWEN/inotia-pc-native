@@ -28,6 +28,7 @@
 #include "game/ui/popup.h"
 #include "game/ui/touch.h"
 #include "game/ui/ui.h"
+#include "game/state/state_extern.h"
 #include "game/worldmap/uiworldmap.h"
 #include "game/worldmap/worldmap_extern.h"
 #include "game/worldmap/worldmap_picture.h"
@@ -41,11 +42,13 @@
 #define PANEL_MARGIN 16
 #define PANEL_Y      108 /* below the back button */
 #define PANEL_FONT   1
+#define HERE_FONT    0
 #define PANEL_INSET  18
 
 /* Locs of IMGSYS_UI_015 and _002, as on the play screen */
 #define LOC_PAD  0x13
 #define LOC_HERE 7 /* the player on the small map */
+#define HERE_SCALE 200
 
 WORLDMAPNODE *g_psWorldmapBuilder;
 
@@ -215,6 +218,18 @@ static const char *UIWorldMap_GetName(int nMapID)
     return MEMORYTEXT_GetText(MAPINFOBASE_GET(nMapID)->nNameText);
 }
 
+/* PORT: the mark of the player, twice as large as on the small map; its tip is at (x, y) */
+static void UIWorldMap_DrawHere(int x, int y)
+{
+    const GRPX_PART *pPart = IMGSYS_GetLoc(IMGSYS_UI_002, LOC_HERE);
+    const intptr_t   nOldScale = GRPX_Scale;
+
+    GRPX_Scale = HERE_SCALE;
+    MENU_DrawLoc(IMGSYS_UI_002, LOC_HERE, x - pPart->nWidth * HERE_SCALE / 200,
+                 y - pPart->nHeight * HERE_SCALE / 100, GRPX_ALIGN_LEFT, 1);
+    GRPX_Scale = nOldScale;
+}
+
 /* PORT: the chosen area and, if it is another one, where the player is */
 static void UIWorldMap_DrawNames(int nMapLeft)
 {
@@ -226,16 +241,16 @@ static void UIWorldMap_DrawNames(int nMapLeft)
     char        szHere[128];
     int         y = PANEL_Y + PANEL_INSET + nLine / 2;
 
-    UI_DrawBorderRect(PANEL_MARGIN, PANEL_Y, nW, 2 * PANEL_INSET + nLine * (bAway ? 6 : 3));
+    UI_DrawBorderRect(PANEL_MARGIN, PANEL_Y, nW, 2 * PANEL_INSET + nLine * (bAway ? 11 : 6) / 2);
     if (g_psWorldmapBuilder != NULL) {
         UI_DrawStringInWidthWithFont(UIWorldMap_GetName(g_psWorldmapBuilder->nMapID), x, y + nLine / 2,
                                      nTextW, PANEL_FONT, PANEL_FONT, GRPX_ALIGN_CENTER, 0xffffffff);
     }
     if (bAway) {
-        y += nLine * 5 / 2;
-        MENU_DrawLoc(IMGSYS_UI_002, LOC_HERE, PANEL_MARGIN + nW / 2, y, GRPX_ALIGN_CENTER, 1);
+        y += nLine * 3;
+        UIWorldMap_DrawHere(PANEL_MARGIN + nW / 2, y);
         snprintf(szHere, sizeof szHere, "<%s>", UIWorldMap_GetName(MAP_nID)); /* "<%s>" is the original's */
-        UI_DrawStringInWidthWithFont(szHere, x, y + nLine, nTextW, PANEL_FONT, PANEL_FONT,
+        UI_DrawStringInWidthWithFont(szHere, x, y + nLine * 3 / 4, nTextW, HERE_FONT, HERE_FONT,
                                      GRPX_ALIGN_CENTER, 0xff9ecbe2);
     }
 }
@@ -281,8 +296,8 @@ void UIWorldMap_Draw(void)
     if (pHere != NULL && WORLDMAPPICTURE_GetCenter(pHere->nSprite, &nX, &nY)) {
         const int nHop = (int)(((uint64_t)g_nGlobalFrame >> 1) % 4);
 
-        MENU_DrawLoc(IMGSYS_UI_002, LOC_HERE, x + nX * s_nMapScale / 100,
-                     y + nY * s_nMapScale / 100 - (nHop == 3 ? 1 : nHop) * 3, GRPX_ALIGN_CENTER, 1);
+        UIWorldMap_DrawHere(x + nX * s_nMapScale / 100,
+                            y + nY * s_nMapScale / 100 - (nHop == 3 ? 1 : nHop) * 3);
     }
 
     UIWorldMap_DrawNames(x);
