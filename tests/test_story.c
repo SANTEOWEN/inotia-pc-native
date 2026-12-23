@@ -1141,6 +1141,22 @@ static void PartEvents1(void) { TestEvents(0, 608); }
 
 #include "test_story_way.h"
 
+/* Quests nobody gives and no script begins: left over from the making */
+static const int s_anUnused[] = { 0, 1, 3, 4, 8, 13, 14, 15, 16, 17, 19, 20, 27, 101, 147, 451, 488 };
+/* Hidden ones that scripts begin and wait for, but never end */
+static const int s_anMark[] = { 178, 296, 297, 459, 472 };
+/* 463, 464 and 465 begin together, and the end of 463 takes the others back */
+#define QUEST_EITHER 465
+
+static int IsIn(const int *pList, int nCount, int q)
+{
+    for (int i = 0; i < nCount; i++) {
+        if (pList[i] == q)
+            return 1;
+    }
+    return 0;
+}
+
 static void WholeStory(int bAll)
 {
     int nLeft = 0;
@@ -1163,8 +1179,12 @@ static void WholeStory(int bAll)
     for (int q = 0; q < QUESTINFOBASE_nRecordCount && bAll; q++) {
         if (s_abHandedIn[q] || QUESTSYSTEM_pState[q] == QUESTSTATE_ENDED)
             continue;
-        printf("quest %d is not done: state %d\n", q, QUESTSYSTEM_pState[q]);
         nLeft++;
+        if (IsIn(s_anUnused, (int)(sizeof s_anUnused / sizeof s_anUnused[0]), q) ||
+            (IsIn(s_anMark, (int)(sizeof s_anMark / sizeof s_anMark[0]), q) && QUESTSYSTEM_pState[q] != QUESTSTATE_NONE) ||
+            q == QUEST_EITHER)
+            continue;
+        BAD("quest %d is not done: state %d", q, QUESTSYSTEM_pState[q]);
     }
     if (bAll)
         printf("%d of %d quests are not done\n", nLeft, QUESTINFOBASE_nRecordCount);

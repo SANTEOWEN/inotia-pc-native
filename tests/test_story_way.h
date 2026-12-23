@@ -507,6 +507,19 @@ static void AddCharGoals(int nKind, int nClass, int nType, int nID, int nQuest, 
     }
 }
 
+/* Before it can die it becomes somebody a quest wants: it drops nothing for now */
+static int IsChanging(int nMonster)
+{
+    for (int k = 0; k < QUESTOBJECTCHANGEBASE_nRecordCount; k++) {
+        const QUESTOBJECTCHANGEBASE_Record *pChange = QUESTOBJECTCHANGEBASE_GET(k);
+
+        if (pChange->nNpcID == nMonster && QUESTSYSTEM_pState[pChange->nQuestID] == QUESTSTATE_GOING &&
+            QUESTSYSTEM_GetUseItemCompleteIndex(QUESTSYSTEM_Find(pChange->nQuestID), pChange->nEventParam) >= 0)
+            return 1;
+    }
+    return 0;
+}
+
 static void AddItemGoals(int nClass, int q, int nItem, const char *szWhy)
 {
     GOAL goal;
@@ -538,7 +551,8 @@ static void AddItemGoals(int nClass, int q, int nItem, const char *szWhy)
         AddGoal(goal, 0);
     }
     for (int i = 0; i < QUESTDROPBASE_nRecordCount; i++) {
-        if (QUESTDROPBASE_GET(i)->nItemID == nItem && QUESTDROPBASE_GET(i)->nRate > 0)
+        if (QUESTDROPBASE_GET(i)->nItemID == nItem && QUESTDROPBASE_GET(i)->nRate > 0 &&
+            !IsChanging(QUESTDROPBASE_GET(i)->nMonsterID))
             AddCharGoals(GOAL_HIT, nClass, CHAR_TYPE_MONSTER, QUESTDROPBASE_GET(i)->nMonsterID, -1, szWhy);
     }
 }
@@ -635,7 +649,8 @@ static int IsOpen(int n, const EVTCONDBASE_Record **ppTrigger)
     return nOpen;
 }
 
-#define REPEAT_MAX 40 /* so often he begins one that can happen again and again; the rarest first */
+#define EVENT_LAST_REALM 539 /* from here on also places are entered again and again */
+#define REPEAT_MAX 12 /* so often he begins one that can happen again and again; the rarest first */
 
 static void AddEventGoals(int n)
 {
@@ -648,7 +663,8 @@ static void AddEventGoals(int n)
     if (!nOpen)
         return;
     if ((pInfo->nFlags & EVTINFO_REPEAT) &&
-        (pTrigger == NULL || pTrigger->nType != EVTCOND_TALK || s_anRuns[n] >= REPEAT_MAX))
+        (pTrigger == NULL || s_anRuns[n] >= REPEAT_MAX ||
+         (pTrigger->nType != EVTCOND_TALK && !(s_bAll && n >= EVENT_LAST_REALM))))
         return;
     nClass = pInfo->nFlags & EVTINFO_REPEAT ? 4 + s_anRuns[n] : nOpen == 2 ? 2 : 3;
     snprintf(szWhy, sizeof szWhy, "event %d", n);
@@ -769,8 +785,11 @@ static int FindWayOut(void)
 
 static int FindGoal(void)
 {
-    if (FindAnyGoal())
-        return 1;
+    if (FindAnyGoal()) {
+        if (!s_bAll || s_Goal.nClass < 2)
+            return 1;
+        return FindWayOut() || FindAnyGoal(); /* before the story goes on he fetches what he had to leave */
+    }
     memset(s_abPerson, 0, sizeof s_abPerson); /* maybe they do not stand in the way any more */
     return FindAnyGoal() || FindWayOut();
 }

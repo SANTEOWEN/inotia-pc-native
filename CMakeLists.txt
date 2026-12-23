@@ -395,7 +395,7 @@ if(BUILD_TESTING)
                GAMESTATE_SetState gles1_glDrawArrays CS_knlCurrentTime GRP_FillRect)
     target_link_options(test_story PRIVATE -Wl,--wrap=${name}) # see test_story.c
   endforeach()
-  foreach(part events1 main)
+  foreach(part events1 main quests)
     add_test(NAME story_${part} COMMAND test_story --data ${INOTIA_TEST_RAW_DATA}
              --save ${CMAKE_CURRENT_BINARY_DIR}/test_story_save_${part} --frames 1)
     set_tests_properties(story_${part} PROPERTIES SKIP_RETURN_CODE 77 ENVIRONMENT "INOTIA_TEST_STORY=${part}")
