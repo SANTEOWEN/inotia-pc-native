@@ -393,7 +393,7 @@ static int WalkTo(int nTo)
 
 /* ---- what to do next ----------------------------------------------------------------- */
 
-enum { GOAL_AREA, GOAL_TALK, GOAL_HIT, GOAL_ITEM, GOAL_WAIT, GOAL_SEAL };
+enum { GOAL_AREA, GOAL_TALK, GOAL_HIT, GOAL_ITEM, GOAL_WAIT, GOAL_SEAL, GOAL_LEAVE };
 #define ITEM_EMBLEM 50 /* makes a mercenary */
 
 typedef struct GOAL {
@@ -408,6 +408,7 @@ static GOAL s_Goal; /* the best */
 static int  s_bAll; /* also the side quests */
 static uint8_t s_abGone[3][CHAR_ID_MAX][MAP_COUNT]; /* was not there */
 static uint8_t s_abNoItem[ITEM_COUNT][MAP_COUNT];
+static uint8_t s_anComeBack[MAP_COUNT]; /* how often he left a map for others to come back there */
 static int  s_nGoals, s_nFar, s_bLogFar;
 
 /* nMargin: so many cells beside it are enough */
@@ -685,7 +686,7 @@ static void FindStoryQuests(void)
     }
 }
 
-static int FindGoal(void)
+static int FindAnyGoal(void)
 {
     s_Goal.nClass = -1;
     s_nGoals = s_nFar = 0;
@@ -697,6 +698,41 @@ static int FindGoal(void)
     for (int n = 0; n < s_nEvents; n++)
         AddEventGoals(n);
     return s_Goal.nClass >= 0;
+}
+
+/* Someone he needs is not on this map any more: he goes to the next one and
+ * comes back. (Original: the place of a monster that became an NPC stays taken,
+ * nobody comes there until the map is loaded again.) */
+static int FindWayOut(void)
+{
+    int bGone = 0;
+
+    for (int nType = 0; nType < 3; nType++) {
+        for (int nID = 0; nID < CHAR_ID_MAX; nID++) {
+            bGone |= s_abGone[nType][nID][MAP_nID];
+            s_abGone[nType][nID][MAP_nID] = 0;
+        }
+    }
+    if (!bGone || s_anComeBack[MAP_nID] >= 10)
+        return 0;
+    s_anComeBack[MAP_nID]++;
+    memset(&s_Goal, 0, sizeof s_Goal);
+    s_Goal.nDist = -1;
+    for (int n = 0; n < NODE_COUNT; n++) {
+        if (NODE_MAP(n) != MAP_nID && s_anDist[n] >= 0 && (s_Goal.nDist < 0 || s_anDist[n] < s_Goal.nDist)) {
+            s_Goal.nNode = n;
+            s_Goal.nMap = NODE_MAP(n);
+            s_Goal.nDist = s_anDist[n];
+        }
+    }
+    s_Goal.nKind = GOAL_LEAVE;
+    snprintf(s_Goal.szWhy, sizeof s_Goal.szWhy, "leaves map %d for a moment", MAP_nID);
+    return s_Goal.nDist >= 0;
+}
+
+static int FindGoal(void)
+{
+    return FindAnyGoal() || FindWayOut();
 }
 
 /* ---- doing it --------------------------------------------------------------------------- */
@@ -886,6 +922,8 @@ static int Play(int nEnd, int nMaxSteps)
         if (!WalkTo(s_Goal.nNode))
             continue;
         switch (s_Goal.nKind) {
+        case GOAL_LEAVE:
+            break;
         case GOAL_AREA:
             StepAround();
             if (IsQuiet() && nSame > 3) {

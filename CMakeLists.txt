@@ -392,10 +392,10 @@ if(BUILD_TESTING)
   foreach(name MAP_DrawBase MAP_DrawLayer MAP_DrawTopLayer EFFECTSYSTEM_DrawGround EFFECTSYSTEM_DrawTop WEATHERSYSTEM_Draw
                ACTTRANSSYSTEM_Draw INSTANTMSGSYSTEM_Draw EVTSYSTEMPorting_Draw UIPlay_Draw UIPlayPorting_Draw
                UIPopupMsg_Draw SGL_FrameBufferToScreen SGL_grpFillRect SAVE_Save CS_knlExit
-               GAMESTATE_SetState gles1_glDrawArrays)
+               GAMESTATE_SetState gles1_glDrawArrays CS_knlCurrentTime)
     target_link_options(test_story PRIVATE -Wl,--wrap=${name}) # see test_story.c
   endforeach()
-  foreach(part events1)
+  foreach(part events1 main)
     add_test(NAME story_${part} COMMAND test_story --data ${INOTIA_TEST_RAW_DATA}
              --save ${CMAKE_CURRENT_BINARY_DIR}/test_story_save_${part} --frames 1)
     set_tests_properties(story_${part} PROPERTIES SKIP_RETURN_CODE 77 ENVIRONMENT "INOTIA_TEST_STORY=${part}")

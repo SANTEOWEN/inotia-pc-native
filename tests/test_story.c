@@ -54,8 +54,21 @@ static int s_nFailed;
 
 static CS_Timer s_Timer;
 
+/* The clock goes with the frames: ITEM.nUID holds minutes and a count that
+ * starts again after 1024 items, so two things on the ground were taken for
+ * one another when hours of play passed in half a minute. */
+#define FRAME_MS 66
+static int64_t s_nClock = 1700000000000ll;
+
+int64_t __wrap_CS_knlCurrentTime(void);
+int64_t __wrap_CS_knlCurrentTime(void)
+{
+    return s_nClock;
+}
+
 static void Frame(void)
 {
+    s_nClock += FRAME_MS;
     APPINFO_nTimer = 1;
     MainProcess(&s_Timer, NULL);
 }
@@ -68,6 +81,7 @@ static void SlowFrame(void)
     APPINFO_nTimer = 1;
     for (int i = 0; i < 100 && (int64_t)g_nGlobalFrame < nEnd; i++) {
         SDL_Delay(2);
+        s_nClock += 2;
         Java_com_com2us_wrapper_kernel_CWrapperKernel_nativeProcess();
         cs_render_requested(1);
     }
