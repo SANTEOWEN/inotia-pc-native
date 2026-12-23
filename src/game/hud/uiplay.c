@@ -170,10 +170,11 @@ void UIPlay_Create(int bVirtualKey)
         ControlObject_SetActive(InputLayer_GetMap(), !bVirtualKey);
         ControlObject_SetActive(InputLayer_GetCharacter(), !bVirtualKey);
         ControlObject_SetActive(InputLayer_GetItem(), !bVirtualKey);
+        /* only with new controls (0x16d804); a second call changes nothing */
+        UIPlay_bPressedDirection = 0;
+        UIPlay_bPressedAction = 0;
+        UIPlay_nSetMiniMapID = -1;
     }
-    UIPlay_bPressedDirection = 0;
-    UIPlay_bPressedAction = 0;
-    UIPlay_nSetMiniMapID = -1;
 }
 
 /* 0x16d86c size 4 */
