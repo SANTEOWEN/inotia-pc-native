@@ -13,6 +13,7 @@
 #include "game/char/mercenary.h"
 #include "game/char/player.h"
 #include "game/char/char_extern.h"
+#include "game/core/appinfo.h"
 #include "game/data/tables.h"
 #include "game/item/item.h"
 #include "game/menu/menu.h"
@@ -22,6 +23,7 @@
 #include "game/shop/uiinputitemcount.h"
 #include "game/shop/uistore.h"
 #include "game/sgl/sgl.h"
+#include "game/state/clet.h"
 #include "game/state/state.h"
 #include "game/sys/cal.h"
 #include "game/sys/math.h"
@@ -63,10 +65,15 @@ static const char *s_szShot;
 
 /* ---- driving the game -------------------------------------------------------- */
 
+/* Frames of the game: its timer calls MainProcess when it is time */
 static void Frames(int nCount)
 {
-    while (nCount-- > 0) {
-        SDL_Delay(10); /* its main timer */
+    const int64_t nEnd = (int64_t)g_nGlobalFrame + nCount;
+    int i;
+
+    APPINFO_nTimer = 1; /* as short as it gets */
+    for (i = 0; i < 100 * nCount && (int64_t)g_nGlobalFrame < nEnd; i++) {
+        SDL_Delay(2);
         Java_com_com2us_wrapper_kernel_CWrapperKernel_nativeProcess();
         cs_render_requested(1);
     }
@@ -289,9 +296,9 @@ static void TestStore(void)
     DEALSYSTEM_UnloadAll(); /* the next map; there are only 16 random goods on one */
     OpenStore(3, NPCTASK_BROKEN);
     CHECK_EQ(DEALSYSTEM_GetSaleCount(), 12);
-    pItem = DEALSYSTEM_pSaleList[0].pItem;
+    pItem = DEALSYSTEM_pSaleList[1].pItem;
     CHECK(ITEM_IsRealBroken(pItem));
-    Tap(158, 188);
+    Tap(220, 188); /* a touch on the first, already chosen with the keys, shows nothing */
     Shot("broken");
     nMoney -= ITEM_GetBuyPrice(pItem);
     TapBuy();
@@ -303,7 +310,7 @@ static void TestStore(void)
 
     /* no money, no room */
     INVEN_MinusMoney(nMoney - 1);
-    Tap(220, 188);
+    Tap(282, 188);
     TapBuy();
     TapYes();
     Shot("no_money");
@@ -313,12 +320,12 @@ static void TestStore(void)
     INVEN_AddMoney(1000000);
     for (i = 3; i < 16; i++)
         INVEN_pItem[0][i] = ITEMSYSTEM_CreateItem(65);
-    Tap(220, 188);
+    Tap(344, 188);
     TapBuy();
     TapYes();
     Shot("no_room");
     CHECK_EQ(INVEN_GetMoney(), 1000001);
-    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 12);
+    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 12); /* gaps count */
     Key(AKEY_ENTER);
     Key(AKEY_BACK);
 
