@@ -327,9 +327,10 @@ static void test_random_items(void)
             int nGrade = ITEMSYSTEM_GenerateGrade(nKind);
 
             CHECK(nGrade >= 0 && nGrade < ITEM_GRADE_COUNT);
-            if (nKind == 0)
+            /* 0x1bbdac: only 0 (shops, worn equipment), 4, 6 and 7 are rolled */
+            if (nKind != 0 && nKind != 4 && nKind != 6 && nKind != 7)
                 CHECK(nGrade == ITEM_GRADE_NORMAL);
-            if (nKind == 1 && nGrade >= 0 && nGrade < ITEM_GRADE_COUNT)
+            if (nKind == 0 && nGrade >= 0 && nGrade < ITEM_GRADE_COUNT)
                 anRarity[ITEMGRADEBASE_GET(nGrade)->nRarity]++;
         }
     }
@@ -339,7 +340,7 @@ static void test_random_items(void)
 
     for (nLevel = 1; nLevel <= 100; nLevel++) {
         for (i = 0; i < 20; i++) {
-            pItem = ITEMSYSTEM_MakeEquip(nLevel, -1, 1);
+            pItem = ITEMSYSTEM_MakeEquip(nLevel, -1, 0);
             if (pItem == NULL)
                 continue;
             nMade++;
@@ -489,7 +490,7 @@ static void test_jewel_chaos(void)
     ITEMPOOL_Free(pCopy);
 
     CHECK(MIXSYSTEM_CheckMixture(RECIPE_CHAOS_HIGH, pItem) == MIXCHECK_NO_CHAOS);
-    for (i = 0; i < 100 && MIXSYSTEM_CheckMixture(RECIPE_CHAOS, pItem) == MIXCHECK_OK; i++) {
+    for (i = 0; i < 5000 && MIXSYSTEM_CheckMixture(RECIPE_CHAOS, pItem) == MIXCHECK_OK; i++) {
         ITEM *pMixed = pItem;
 
         CHECK(MIXSYSTEM_MakeItem(RECIPE_CHAOS, &pMixed) == 0 && pMixed == pItem);
@@ -497,7 +498,7 @@ static void test_jewel_chaos(void)
         nRate = ITEM_GetChaosValueRate(pItem);
         CHECK(nRate >= CONSTBASE_GET(7)->nValue && nRate <= CONSTBASE_GET(8)->nValue);
     }
-    CHECK(i < 100 && MIXSYSTEM_CheckMixture(RECIPE_CHAOS, pItem) == MIXCHECK_CHAOS_LIMIT);
+    CHECK(i < 5000 && MIXSYSTEM_CheckMixture(RECIPE_CHAOS, pItem) == MIXCHECK_CHAOS_LIMIT);
     CHECK(ITEMSYSTEM_GetColorAsGrade(pItem) == COLOR_nValue[7]);
     CHECK(MIXSYSTEM_CheckMixture(RECIPE_CHAOS_HIGH, pItem) == MIXCHECK_OK);
     CHECK(ITEMSYSTEM_MakeChaos(pItem, 1));

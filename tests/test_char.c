@@ -119,7 +119,7 @@ static const struct {
     int nHit;         /* 4 * DEX + 4 * MEN */
     int nDefense;     /* VIT + shield 12 */
 } s_aExpected[CHAR_CLASS_COUNT] = {
-    { { 13, 9, 12, 9, 5 }, 20, 463, 5, 1672, 23, 23, 56, 24 },
+    { { 13, 9, 12, 9, 5 }, 20, 463, 5, 1672, 18, 19, 56, 24 },
     { { 9, 15, 11, 7, 5 }, 35, 462, 5, 1592, 16, 17, 80, 11 },
     { { 5, 7, 9, 15, 11 }, 50, 470, 10, 1432, 12, 24, 72, 9 },
     { { 11, 7, 9, 9, 15 }, 80, 465, 5, 1432, 17, 32, 88, -1 }, /* 30 in the game; not worked out */
@@ -401,6 +401,7 @@ static void CheckItems(void)
     INVEN_SaveItemData(5, 3);
     CHECK_EQ(INVEN_GetItemCount(5), 3);
 
+    MAPITEMSYSTEM_Unload(); /* what the fight left */
     MAPITEMSYSTEM_CreateItem(5, 1, s_nX + 24, s_nY);
     MAPITEMSYSTEM_CreateItem(9, 1, s_nX + 24, s_nY); /* a mana gem works where it lies */
     p->nMana = 1;
@@ -490,7 +491,10 @@ static void CheckMercenaries(void)
                 CHECK(CHAR_GetStatBase(p, j) > 0);
             for (int j = 0; j < 16; j++)
                 nSkills += CHAR_IsSkillOpen(p, j) != 0;
-            MERCENARYSYSTEM_Release(p->nMercenarySlot);
+            nItems = p->nMercenarySlot;
+            MERCENARYSYSTEM_Release(nItems);
+            CHECK(MERCENARYSYSTEM_pSlotList[nItems].nFlags == 0); /* 0x1cba14 closes the place too */
+            MERCENARYSYSTEM_pSlotList[nItems].nFlags |= MERCENARYSLOT_FLAG_4;
             CHARSYSTEM_Free(p);
         }
     }

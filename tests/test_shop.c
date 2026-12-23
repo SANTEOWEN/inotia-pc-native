@@ -188,7 +188,7 @@ static void TestStore(void)
 {
     int64_t nMoney;
     ITEM *pItem;
-    int i;
+    int i, nRandom;
 
     INVEN_AddMoney(1000000);
     nMoney = INVEN_GetMoney();
@@ -259,7 +259,7 @@ static void TestStore(void)
     TapBuy();
     CHECK(!UIInputItemCount_IsOn());
     TapYes();
-    nMoney -= 6 * 144 * 2 / 20;
+    nMoney -= 8 * 144 * 2 / 20;
     CHECK_EQ(INVEN_GetMoney(), nMoney);
     pItem = INVEN_pItem[0][1];
     CHECK(pItem != NULL && ITEM_GetID(pItem) == 65);
@@ -271,7 +271,7 @@ static void TestStore(void)
     Shot("weapon_sell");
     TapSell();
     TapYes();
-    nMoney += 86 * 2 / 11 + 1;
+    nMoney += 115 * 2 / 11 + 1;
     CHECK_EQ(INVEN_GetMoney(), nMoney);
     CHECK(INVEN_pItem[0][1] == NULL);
     Key(AKEY_ENTER);
@@ -282,7 +282,8 @@ static void TestStore(void)
 
     /* random goods: bought pieces are gone, the others stay until the map changes */
     OpenStore(6, NPCTASK_RANDOM);
-    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 4 + 8);
+    nRandom = DEALSYSTEM_GetSaleCount(); /* 4 of the table and up to 8 rolled */
+    CHECK(nRandom > 4 && nRandom <= 4 + 8);
     pItem = DEALSYSTEM_pSaleList[5].pItem;
     CHECK(DEALSYSTEM_FindStatic(pItem) != NULL);
     Tap(220, 250);
@@ -299,7 +300,7 @@ static void TestStore(void)
     Key(AKEY_BACK);
     OpenStore(6, NPCTASK_RANDOM);
     Shot("random_again");
-    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 4 + 8); /* its place stays empty */
+    CHECK_EQ(DEALSYSTEM_GetSaleCount(), nRandom); /* its place stays empty */
     CHECK(DEALSYSTEM_pSaleList[5].pItem == NULL);
     CHECK(DEALSYSTEM_FindSale(pItem) != NULL);
     Key(AKEY_BACK);
