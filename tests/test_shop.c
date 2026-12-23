@@ -23,8 +23,10 @@
 #include "game/shop/money.h"
 #include "game/shop/shop_extern.h"
 #include "game/shop/uiinputitemcount.h"
+#include "game/shop/uihelp.h"
 #include "game/shop/uimercenary.h"
 #include "game/shop/uimix.h"
+#include "game/shop/shopui.h"
 #include "game/shop/uinpcservice.h"
 #include "game/shop/uistore.h"
 #include "game/sgl/sgl.h"
@@ -875,6 +877,93 @@ static void TestService(void)
     CHECK(!POPUPSTATE_Exist());
 }
 
+/* ---- the help pages ---------------------------------------------------------------- */
+
+/* They are a part of the system menu, another module: this scene takes its place. It
+ * is put over the list of combinations, which is what opens and closes. */
+static ControlObject *s_pHelpBase;
+
+static void HelpProcess(void)
+{
+    UIHelp_Process();
+    SHOPUI_DrawBackground();
+    GRPX_Start();
+    UIHelp_Draw();
+    GRPX_End();
+}
+
+static int64_t HelpEvent(int64_t nType, intptr_t nParam, int64_t nParam2)
+{
+    (void)nParam2;
+    if (nType == CONTROL_INPUT_KEYPRESS)
+        UIHelp_PressButtonEvent();
+    else if (nType == CONTROL_INPUT_KEYRELEASE)
+        UIHelp_ReleaseButtonEvent();
+    else
+        TouchHandle_Event(s_pHelpBase, nType, (const void *)nParam, NULL);
+    return 0;
+}
+
+static void TapHelp(int nRow) { TapMain(0x2f + 0x80, 0x1b + 0x1c + 0x40 * nRow); }
+
+static void TestHelp(void)
+{
+    POPUPSTATE *pState;
+    int i;
+
+    memset(&s_Npc, 0, sizeof s_Npc);
+    s_Npc.nType = CHAR_TYPE_NPC;
+    s_Npc.nID = 2;
+    UINpc_pGameStateNpc = &s_Npc;
+    Open(POPUP_SC_MIX);
+    pState = (POPUPSTATE *)Array_GetData(&g_arrPopupStack) + Array_GetCount(&g_arrPopupStack) - 1;
+    CHECK_EQ(pState->nID, POPUP_SC_MIX);
+    s_pHelpBase = UIGameMenu_CreateBaseControl(InputLayer_GetMenu());
+    UIHelp_CreateMainControl(UIGameMenu_CreateMainControl(s_pHelpBase));
+    UIHelp_Enter();
+    pState->fpProcess = HelpProcess;
+    pState->fpEvent = HelpEvent;
+    CHECK_EQ(UIHelp_ui8State, UIHELP_CONTROLS);
+    Shot("help_controls");
+    TapMain(0x15e + 189 + 90, 0xf + 30); /* a part of the picture */
+    Shot("help_controls4");
+    TapHelp(1);
+    CHECK_EQ(UIHelp_ui8State, UIHELP_GAMEMENU);
+    Shot("help_menu");
+    TapHelp(2);
+    CHECK_EQ(UIHelp_ui8State, UIHELP_TEXT);
+    Shot("help_class");
+    TapHelp(4);
+    Shot("help_stats");
+    TapHelp(2); /* longer than the page */
+    jEventQueuePush(JEV_TOUCH_PRESS, 330, 230, 1, 1); /* drag the text up */
+    Frames(2);
+    for (i = 0; i < 10; i++) {
+        jEventQueuePush(JEV_TOUCH_DRAG, 330, 220 - 10 * i, 1, 1);
+        Frames(2);
+    }
+    jEventQueuePush(JEV_TOUCH_RELEASE, 330, 130, 1, 1);
+    Frames(20);
+    Shot("help_scrolled");
+    /* the keys take the first row again; the last is above it */
+    Key(AKEY_DPAD_UP);
+    Shot("help_key_last");
+    Key(AKEY_ENTER);
+    CHECK_EQ(UIHelp_ui8State, UIHELP_TEXT);
+    Key(AKEY_DPAD_UP);
+    Key(AKEY_ENTER);
+    Shot("help_questions");
+    Key(AKEY_DPAD_UP);
+    Key(AKEY_ENTER);
+    Shot("help_backup");
+    UIHelp_Terminate();
+    TouchHandle_DeleteControl(s_pHelpBase);
+    UIHelp_Exit();
+    UI_SetPopupProcessInfo(UIPOPUPPROCESS_POP, 0);
+    Frames(3);
+    CHECK(!POPUPSTATE_Exist());
+}
+
 /* -------------------------------------------------------------------------------- */
 
 static const struct {
@@ -885,6 +974,7 @@ static const struct {
     { "mercenary", TestMercenary },
     { "mix", TestMix },
     { "service", TestService },
+    { "help", TestHelp },
 };
 
 static int AppInit(void *pUser)
