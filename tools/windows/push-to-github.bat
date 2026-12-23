@@ -2,7 +2,8 @@
 setlocal
 title Push Inotia 4 PC port to GitHub
 set "REPO_URL=https://github.com/SANTEOWEN/inotia-pc-native.git"
-set "REPO_DIR=%USERPROFILE%\inotia-pc-native"
+set "REPO_DIR=%USERPROFILE%\Documents\inotia-pc-native"
+set "OLD_DIR=%USERPROFILE%\inotia-pc-native"
 set "BUNDLE="
 
 echo Inotia 4 PC port: push to GitHub
@@ -18,6 +19,13 @@ echo Bundle: "%BUNDLE%"
 echo Folder: "%REPO_DIR%"
 echo.
 
+rem Earlier versions of this script used OLD_DIR. Move that copy, never delete it.
+if exist "%REPO_DIR%" goto placed
+if not exist "%OLD_DIR%\.git" goto placed
+echo Moving your existing copy from "%OLD_DIR%"...
+move "%OLD_DIR%" "%REPO_DIR%"
+if errorlevel 1 goto move_failed
+:placed
 if exist "%REPO_DIR%\.git" goto update
 if exist "%REPO_DIR%" goto folder_taken
 
@@ -61,6 +69,12 @@ goto end
 :folder_taken
 echo "%REPO_DIR%" already exists but is not a git repository.
 echo Nothing was changed. Rename that folder and run this again.
+goto end
+
+:move_failed
+echo.
+echo Your existing copy could not be moved. It may be open in another program.
+echo Close anything using "%OLD_DIR%" and run this again.
 goto end
 
 :diverged
