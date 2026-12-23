@@ -20,7 +20,7 @@ enum {
     UIPLAY_ID_MENU      = 3,
     UIPLAY_ID_TARGET    = 4, /* name and life of the target; takes no input */
     UIPLAY_ID_MINIMAP   = 5, /* takes no input */
-    UIPLAY_ID_MAPNAME   = 6, /* the same place: shows the name of the map */
+    UIPLAY_ID_MAPNAME   = 6, /* the same place: shows the name of the map (PORT: opens the world map) */
     UIPLAY_ID_SWAP      = 7, /* the other six shortcuts */
     UIPLAY_ID_SKILL     = 8, /* and the next five */
     UIPLAY_ID_PORTRAIT  = 0x65 /* and the next two */
@@ -70,6 +70,10 @@ void    UIPlay_CallInAppShopProc(void);
 int64_t UIPlay_CallOpenWorldmap(ControlObject *pControl);
 int64_t UIPlay_SelectPlayer(ControlObject *pControl);
 void    UIPlay_NextMap(void); /* off, small map, world map */
+/* PORT: the original has no way to the world map that a PC or a touch screen offers */
+#define UIPLAY_KEY_WORLDMAP      42 /* Android's key code of N; no other key has it */
+#define UIPLAY_KEY_WORLDMAP_NAME "N"
+int64_t UIPlay_CallWorldMap(ControlObject *pControl);
 /* 0xAABBGGRR as GRPX_SetFontColor takes it: how dangerous a monster is */
 uint32_t UIPlay_GetMonNameColor(const CHAR *pPlayer, const CHAR *pMon);
 
@@ -79,6 +83,7 @@ void UIPlay_FillRectMinimap(int64_t x, int64_t y, int64_t w, int64_t h, int r, i
 void UIPlay_DrawMinimap(void);
 
 void UIPlayPorting_Draw(void);
+void UIPlayPorting_DrawKeyName(const char *szKey, int x, int y); /* x, y: the middle */
 void UIPlayPorting_DrawBuffInfo(const CHAR *pChar, int x, int y); /* from x to the left */
 
 /* ---- shortcut buttons ------------------------------------------------------- */

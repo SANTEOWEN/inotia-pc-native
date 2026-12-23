@@ -1,57 +1,59 @@
-/* uiworldmap.c - UIWorldMap_* and the scene WORLDMAP: the picture of the world, which
- * can be moved from area to area.
+/* uiworldmap.c - UIWorldMap_* and the scene WORLDMAP: the picture of the world with
+ * the area the player is in; a mark can be moved from area to area.
  *
- * A leftover of the version for older phones, as in the original: everything is drawn
- * with GRP into the software frame buffer, which the OpenGL version never shows, and
- * at places of the 960 pixel wide user interface, partly outside that buffer. The
- * screen still opens (KEYSET_NEXT_MAP twice, on a keyboard) and takes the keys; one
- * sees the play screen standing still until it is closed. */
+ * PORT: the look of the screen. It is a leftover of the version for older phones: the
+ * original draws it with GRP into the software frame buffer, which it never shows after
+ * that (no GRPX_Start), at places of the 960 pixel wide user interface, partly outside
+ * that buffer, and through a window of 220 x 198 pixels that moves over the picture.
+ * One saw the play screen standing still. Here the picture is a texture, shown whole, and
+ * everything is drawn with GRPX. What the keys and arrows do is as in the original. */
 #include <stddef.h>
 #include <stdio.h>
 
 #include "game/core/map.h"
-#include "game/core/mem.h"
-#include "game/core/menustateutil.h"
 #include "game/core/snasys.h"
 #include "game/core/util.h"
 #include "game/data/tables.h"
-#include "game/draw/snasys_draw.h"
-#include "game/draw/spr_draw.h"
-#include "game/sgl/grp.h"
+#include "game/draw/imgsys.h"
+#include "game/menu/gamemenu.h"
+#include "game/menu/menu.h"
+#include "game/sgl/grpx.h"
+#include "game/sgl/sgl.h"
 #include "game/state/clet.h"
-#include "game/state/state.h"
-#include "game/sys/color.h"
+#include "game/sys/app.h"
 #include "game/sys/key.h"
 #include "game/sys/memorytext.h"
+#include "game/sys/soundsystem.h"
 #include "game/ui/control.h"
 #include "game/ui/popup.h"
 #include "game/ui/touch.h"
 #include "game/ui/ui.h"
 #include "game/worldmap/uiworldmap.h"
 #include "game/worldmap/worldmap_extern.h"
-
-#define VIEW_W 220 /* the window on the picture */
-#define VIEW_H 198
-#define SCROLL_MIN_X (-79) /* how far the picture can be moved */
-#define SCROLL_MIN_Y (-187)
+#include "game/worldmap/worldmap_picture.h"
 
 #define TEXTDATA_NO_WORLDMAP 0x5d
-#define PACK_UI              8
-#define ANIMATION_HERE       0x351 /* "you are here" */
-#define FRAME_WINDOW         0x28a
-#define COLOR_BLACK          1     /* COLOR_nValue */
 
-/* Children of the play screen (names invented) */
-#define UIPLAY_ID_SMALLMAP 5
-#define UIPLAY_ID_MAPOFF   6
+/* PORT: places, in pixels of the 640 high user interface */
+#define MAP_MARGIN_Y 33  /* above and below the picture */
+#define MAP_FRAME    5
+#define PAD_SIZE     252 /* the pad of the play screen: UIPLAY_ID_DIRECTION */
+#define PANEL_MARGIN 16
+#define PANEL_Y      108 /* below the back button */
+#define PANEL_FONT   1
+#define PANEL_INSET  18
+
+/* Locs of IMGSYS_UI_015 and _002, as on the play screen */
+#define LOC_PAD  0x13
+#define LOC_HERE 7 /* the player on the small map */
 
 WORLDMAPNODE *g_psWorldmapBuilder;
-SIMPLEMOVE    g_sMoveType;
 
 static ControlObject *s_pMain;                              /* 0x2ea858 */
 static ControlObject *s_apDirection[WORLDMAP_LINK_COUNT];   /* 0x2ea860 */
-static ControlObject *s_pMiniMap;                           /* 0x2ea880 */
+static ControlObject *s_pMap;                               /* PORT: the picture */
 static SPR           *s_pSprite;                            /* 0x2ea888 */
+static int            s_nMapScale;                          /* PORT: percent */
 
 static ControlObject *s_pSceneBase;                         /* 0x305fc0 */
 static ControlObject *s_pSceneClose;                        /* 0x305fc8 */
@@ -59,22 +61,77 @@ static ControlObject *s_pSceneMain;                         /* 0x305fd0 */
 
 /* ---- UIWorldMap ------------------------------------------------------------------ */
 
-/* Moves the picture until the area g_psWorldmapBuilder is in the middle of the
- * window, as far as the picture goes (inlined, name invented) */
-static void UIWorldMap_MoveToArea(int nStartX, int nStartY, int nStepMax)
+/* PORT: chooses the area under a point of the screen. Of areas that lie over each other
+ * the one with the nearer middle counts, of its maps the first in the table. */
+static void UIWorldMap_ChooseAt(int64_t nScreenX, int64_t nScreenY)
 {
-    int64_t nX = VIEW_W / 2;
-    int64_t nY = VIEW_H / 2;
+    const UIRECT  rect = ControlObject_GetAbsoluteRect(s_pMap);
+    WORLDMAPNODE *pBest = NULL;
+    int           nBest = 0;
+    int           x, y;
 
-    if (s_pSprite != NULL) {
-        const SPR *pSpr = &s_pSprite[g_psWorldmapBuilder->nSprite];
-
-        nX += pSpr->nOriginX - (pSpr->nWidth >> 1);
-        nY += pSpr->nOriginY - (pSpr->nHeight >> 1);
+    if (s_nMapScale <= 0) {
+        return;
     }
-    nX = nX > 0 ? 0 : nX < SCROLL_MIN_X ? SCROLL_MIN_X : nX;
-    nY = nY > 0 ? 0 : nY < SCROLL_MIN_Y ? SCROLL_MIN_Y : nY;
-    MENUSTATEUTIL_SetSimpleMoveType(&g_sMoveType, nStartX, nStartY, (int)nX, (int)nY, nStepMax, 0);
+    x = (int)(nScreenX - rect.nX) * 100 / s_nMapScale;
+    y = (int)(nScreenY - rect.nY) * 100 / s_nMapScale;
+    for (int i = 0; i < WORLDMAPBUILDER_GetCount(); i++) {
+        WORLDMAPNODE *pNode = WORLDMAPBUILDER_Find((uint64_t)i);
+        int           nX, nY, nDistance;
+
+        if (!WORLDMAPPICTURE_HasPixel(pNode->nSprite, x, y) ||
+            !WORLDMAPPICTURE_GetCenter(pNode->nSprite, &nX, &nY)) {
+            continue;
+        }
+        nDistance = (nX - x) * (nX - x) + (nY - y) * (nY - y);
+        if (pBest == NULL || nDistance < nBest) {
+            pBest = pNode;
+            nBest = nDistance;
+        }
+    }
+    if (pBest != NULL) {
+        WORLDMAPNODE *pHere = WORLDMAPBUILDER_FindByMapID(MAP_nID);
+
+        /* the player's own area: the map the player is on */
+        g_psWorldmapBuilder = pHere != NULL && pHere->nSprite == pBest->nSprite ? pHere : pBest;
+    }
+}
+
+/* PORT: a touch of the picture */
+static int64_t UIWorldMap_MapControlProc(ControlObject *pControl, int64_t nEvent,
+                                         const TOUCHPOINT *pPoint, void *pParam)
+{
+    (void)pControl;
+    (void)pParam;
+    if (nEvent == CONTROL_EVENT_PRESS && pPoint != NULL) {
+        UIWorldMap_ChooseAt(pPoint->nX, pPoint->nY);
+    }
+    return CONTROL_HANDLED;
+}
+
+/* PORT: the picture in the middle of the screen, the arrows to the right of it, placed
+ * as in the pad of the play screen */
+static void UIWorldMap_Layout(void)
+{
+    static const int16_t anPlace[WORLDMAP_LINK_COUNT][4] = { /* as in UIPlay_Create */
+        { 15, 81, 70, 90 }, { 167, 81, 70, 90 }, { 81, 15, 90, 70 }, { 81, 167, 90, 70 }
+    };
+    const int nScreenW = (int)SGL_GetScreenWidth();
+    const int nScreenH = (int)SGL_GetScreenHeight();
+    const int nPicW = WORLDMAPPICTURE_GetWidth();
+    const int nPicH = WORLDMAPPICTURE_GetHeight();
+    int       nW, nH, nRight, nPadX;
+
+    s_nMapScale = nPicH != 0 ? (nScreenH - 2 * MAP_MARGIN_Y) * 100 / nPicH : 0;
+    nW = nPicW * s_nMapScale / 100;
+    nH = nPicH * s_nMapScale / 100;
+    ControlObject_SetRect(s_pMap, (nScreenW - nW) / 2, (nScreenH - nH) / 2, nW, nH);
+    nRight = (nScreenW + nW) / 2 + MAP_FRAME;
+    nPadX = nRight + (nScreenW - nRight - PAD_SIZE) / 2;
+    for (int i = 0; i < WORLDMAP_LINK_COUNT; i++) {
+        ControlObject_SetRect(s_apDirection[i], nPadX + anPlace[i][0],
+                              nScreenH - PAD_SIZE + anPlace[i][1], anPlace[i][2], anPlace[i][3]);
+    }
 }
 
 /* 0x17d8a0 size 324: one of the four arrows */
@@ -91,41 +148,29 @@ static int64_t UIWorldMap_ButtonDirExe(ControlObject *pControl)
     if (pNode != NULL) {
         g_psWorldmapBuilder = pNode;
     }
-    UIWorldMap_MoveToArea((int)g_sMoveType.nX, (int)g_sMoveType.nY, 6);
     return CONTROL_HANDLED;
 }
 
-/* 0x17d9e4 size 96: closes the world map and opens the small map */
-static int64_t UIWorldMap_ButtonMiniMapExe(ControlObject *pControl)
+/* 0x17d9e4 size 96: closes the world map and opens the small map. PORT: the latter is
+ * always there and stays as it is; the original's button for this is left out, the keys
+ * remain. */
+static void UIWorldMap_ButtonMiniMapExe(void)
 {
-    (void)pControl;
     UI_SetPopupProcessInfo(UIPOPUPPROCESS_POP, 0);
-    if (UIPlay_GetInstance() != NULL) { /* PORT: check */
-        ControlObject_SetActive(ControlObject_FindByID(UIPlay_GetInstance(), UIPLAY_ID_SMALLMAP), 1);
-        ControlObject_SetActive(ControlObject_FindByID(UIPlay_GetInstance(), UIPLAY_ID_MAPOFF), 0);
-    }
-    UIPlay_i8MapMode = 1;
-    return CONTROL_HANDLED;
+    UIPlay_i8MapMode = UIPLAY_MAP_SMALL;
 }
 
 /* 0x17d710 size 400 */
 void UIWorldMap_CreateMainControl(ControlObject *pParent)
 {
-    static const int16_t anPlace[WORLDMAP_LINK_COUNT][2] = {
-        { 0, 95 }, { 185, 95 }, { 95, 5 }, { 95, 180 }
-    };
-
     s_pMain = pParent;
     for (int i = 0; i < WORLDMAP_LINK_COUNT; i++) {
         s_apDirection[i] = ControlButton_Create(pParent, UIWorldMap_ButtonDirExe);
         ControlObject_SetControlEventCallType(s_apDirection[i], CONTROL_CALL_ON_RELEASE);
-        ControlObject_SetRect(s_apDirection[i], anPlace[i][0], anPlace[i][1], 55, 55);
     }
-    s_pMiniMap = ControlButton_Create(pParent, UIWorldMap_ButtonMiniMapExe);
-    ControlObject_SetControlEventCallType(s_pMiniMap, CONTROL_CALL_ON_RELEASE);
-    ControlObject_SetRect(s_pMiniMap, 190, 219, 36, 18);
-    ControlButton_SetDrawType(s_pMiniMap, 3);
-    ControlButton_SetText(s_pMiniMap, "미니맵"); /* "mini map" */
+    s_pMap = ControlButton_Create(pParent, NULL);
+    ControlObject_SetControlProc(s_pMap, UIWorldMap_MapControlProc);
+    UIWorldMap_Layout();
 }
 
 /* 0x17da44 size 268 */
@@ -136,19 +181,20 @@ void UIWorldMap_Enter(void)
         g_psWorldmapBuilder = NULL; /* PORT: the original keeps the freed node of last time */
         return;
     }
+    WORLDMAPPICTURE_Create(s_pSprite, WORLDMAP_SPRITE_COUNT);
+    UIWorldMap_Layout();
     WORLDMAPBUILDER_Maker();
     g_psWorldmapBuilder = WORLDMAPBUILDER_FindByMapID(MAP_nID);
     if (g_psWorldmapBuilder == NULL) {
         UI_SetPopupProcessInfo(UIPOPUPPROCESS_POP, 0);
         UIPopupMsg_CreateOKFromTextData(TEXTDATA_NO_WORLDMAP, 0, NULL, 0);
-        return;
     }
-    UIWorldMap_MoveToArea(0, 0, 5);
 }
 
 /* 0x17dbf4 size 60 */
 void UIWorldMap_Exit(void)
 {
+    WORLDMAPPICTURE_Destroy();
     if (s_pSprite != NULL) {
         SNASYS_UnloadSpriteList(&s_pSprite, WORLDMAP_SPRITE_COUNT);
         s_pSprite = NULL;
@@ -157,69 +203,93 @@ void UIWorldMap_Exit(void)
     g_psWorldmapBuilder = NULL; /* PORT: points to a freed node in the original */
 }
 
-/* 0x17dc30 size 12 */
+/* 0x17dc30 size 12: moved the window over the picture. PORT: nothing to do. */
 void UIWorldMap_Process(void)
 {
-    MENUSTATEUTIL_ProcessSimpleMoveType(&g_sMoveType);
 }
 
-/* 0x17dc3c size 944 */
+/* PORT: the name of a map as the rest of the game shows it; the names in the table of
+ * the world map are Korean only */
+static const char *UIWorldMap_GetName(int nMapID)
+{
+    return MEMORYTEXT_GetText(MAPINFOBASE_GET(nMapID)->nNameText);
+}
+
+/* PORT: the chosen area and, if it is another one, where the player is */
+static void UIWorldMap_DrawNames(int nMapLeft)
+{
+    const int   nW = nMapLeft - MAP_FRAME - 2 * PANEL_MARGIN;
+    const int   nLine = (int)GRPX_GetFontHeight(PANEL_FONT);
+    const int   nTextW = nW - 2 * PANEL_INSET;
+    const int   x = PANEL_MARGIN + PANEL_INSET;
+    const int   bAway = g_psWorldmapBuilder != NULL && g_psWorldmapBuilder->nMapID != MAP_nID;
+    char        szHere[128];
+    int         y = PANEL_Y + PANEL_INSET + nLine / 2;
+
+    UI_DrawBorderRect(PANEL_MARGIN, PANEL_Y, nW, 2 * PANEL_INSET + nLine * (bAway ? 6 : 3));
+    if (g_psWorldmapBuilder != NULL) {
+        UI_DrawStringInWidthWithFont(UIWorldMap_GetName(g_psWorldmapBuilder->nMapID), x, y + nLine / 2,
+                                     nTextW, PANEL_FONT, PANEL_FONT, GRPX_ALIGN_CENTER, 0xffffffff);
+    }
+    if (bAway) {
+        y += nLine * 5 / 2;
+        MENU_DrawLoc(IMGSYS_UI_002, LOC_HERE, PANEL_MARGIN + nW / 2, y, GRPX_ALIGN_CENTER, 1);
+        snprintf(szHere, sizeof szHere, "<%s>", UIWorldMap_GetName(MAP_nID)); /* "<%s>" is the original's */
+        UI_DrawStringInWidthWithFont(szHere, x, y + nLine, nTextW, PANEL_FONT, PANEL_FONT,
+                                     GRPX_ALIGN_CENTER, 0xff9ecbe2);
+    }
+}
+
+/* PORT: one of the arrows, with the name of its key */
+static void UIWorldMap_DrawArrow(int nLink)
+{
+    static const struct {
+        uint8_t     nLoc, nPressed; /* of IMGSYS_UI_015, as in uiplayporting.c */
+        const char *szKey;
+    } aArrow[WORLDMAP_LINK_COUNT] = { { 6, 0xd, "A" }, { 7, 0xe, "D" }, { 8, 0xf, "W" }, { 9, 0x10, "S" } };
+    const UIRECT rect = ControlObject_GetAbsoluteRect(s_apDirection[nLink]);
+    const int    x = (int)(rect.nX + (rect.nW >> 1));
+    const int    y = (int)(rect.nY + (rect.nH >> 1));
+
+    MENU_DrawLoc(IMGSYS_UI_015, aArrow[nLink].nLoc, x, y, GRPX_ALIGN_CENTER, 1);
+    if (MENU_IsPressed(s_apDirection[nLink])) {
+        MENU_DrawLoc(IMGSYS_UI_015, aArrow[nLink].nPressed, x, y, GRPX_ALIGN_CENTER, 2);
+    }
+    UIPlayPorting_DrawKeyName(aArrow[nLink].szKey, x, y);
+}
+
+/* 0x17dc3c size 944. PORT: see the top of the file; the shining of the chosen area is
+ * the original's. */
 void UIWorldMap_Draw(void)
 {
     static const uint8_t anAlpha[7] = { 25, 50, 75, 75, 75, 50, 25 }; /* 0xb37c0 */
-    const UIRECT  rect = ControlObject_GetAbsoluteRect(s_pMain);
-    const int     nLeft = (int)(rect.nX + ((rect.nW - VIEW_W) / 2));
-    const int     nTop = (int)(rect.nY + ((rect.nH - VIEW_H) / 2));
-    const int     nMoveX = (int)g_sMoveType.nX;
-    const int     nMoveY = (int)g_sMoveType.nY;
-    const int64_t nBlack = COLOR_nValue[COLOR_BLACK];
-    const WORLDMAPNODE *pHere;
-    char          szName[64]; /* PORT: 38 bytes in the original */
+    const UIRECT  rect = ControlObject_GetAbsoluteRect(s_pMap);
+    const UIRECT  left = ControlObject_GetAbsoluteRect(s_apDirection[WORLDMAP_LEFT]);
+    const UIRECT  right = ControlObject_GetAbsoluteRect(s_apDirection[WORLDMAP_RIGHT]);
+    const int     x = (int)rect.nX;
+    const int     y = (int)rect.nY;
+    const WORLDMAPNODE *pHere = WORLDMAPBUILDER_FindByMapID(MAP_nID);
+    int           nX, nY;
 
-    snprintf(szName, sizeof szName, "<%s>",
-             MEMORYTEXT_GetText(MAPINFOBASE_GET(MAP_nID)->nNameText));
-    UI_DrawStringHAlign(szName, rect.nX + rect.nW - 18, rect.nY + 7, nBlack, 1);
-    if (g_psWorldmapBuilder != NULL) {
-        UI_DrawString(g_psWorldmapBuilder->szName, rect.nX + 18, rect.nY + 7, nBlack);
+    GRPX_FillRectRGBAlpha(x - MAP_FRAME, y - MAP_FRAME, (int)rect.nW + 2 * MAP_FRAME,
+                          (int)rect.nH + 2 * MAP_FRAME, 83, 59, 42, 100);
+    WORLDMAPPICTURE_Draw(x, y, s_nMapScale);
+    if (g_psWorldmapBuilder != NULL) { /* the chosen area shines */
+        WORLDMAPPICTURE_DrawGlow(g_psWorldmapBuilder->nSprite, x, y, s_nMapScale,
+                                 anAlpha[((uint64_t)g_nGlobalFrame >> 1) % 7]);
+    }
+    if (pHere != NULL && WORLDMAPPICTURE_GetCenter(pHere->nSprite, &nX, &nY)) {
+        const int nHop = (int)(((uint64_t)g_nGlobalFrame >> 1) % 4);
+
+        MENU_DrawLoc(IMGSYS_UI_002, LOC_HERE, x + nX * s_nMapScale / 100,
+                     y + nY * s_nMapScale / 100 - (nHop == 3 ? 1 : nHop) * 3, GRPX_ALIGN_CENTER, 1);
     }
 
-    GRP_SetClip(nLeft, nTop, nLeft + VIEW_W - 1, nTop + VIEW_H - 1);
-    for (int i = 0; s_pSprite != NULL && i < WORLDMAP_SPRITE_COUNT; i++) {
-        SPR_Draw(&s_pSprite[i], nLeft - 3 + nMoveX, nTop - 1 + nMoveY);
-    }
-    if (g_psWorldmapBuilder != NULL && s_pSprite != NULL) { /* the chosen area shines */
-        GRP_AddFilter(GRP_FILTER_COLORDODGE);
-        GRP_AddAlpha(anAlpha[((uint64_t)g_nGlobalFrame >> 1) % 7]);
-        SPR_Draw(&s_pSprite[g_psWorldmapBuilder->nSprite], nLeft - 1 + nMoveX, nTop - 1 + nMoveY);
-        GRP_RemoveFilter();
-        GRP_RemoveFilter();
-    }
-    pHere = WORLDMAPBUILDER_FindByMapID(MAP_nID);
-    if (pHere != NULL) {
-        const int nFrames = SNASYS_GetFrameSize(PACK_UI, ANIMATION_HERE);
-        const int nKey = nFrames != 0 ? (int)(g_nGlobalFrame % nFrames) : (int)g_nGlobalFrame;
-        int       x = -1;
-        int       y = -1;
-
-        if (s_pSprite != NULL) {
-            const SPR *pSpr = &s_pSprite[pHere->nSprite];
-
-            x += nLeft - pSpr->nOriginX + (pSpr->nWidth >> 1);
-            y += nTop - pSpr->nOriginY + (pSpr->nHeight >> 1);
-        }
-        SNASYS_DrawAnimationAsPaletteID(PACK_UI, ANIMATION_HERE, nKey, nMoveX + x, nMoveY + y, 0,
-                                        -1);
-    }
-    GRP_ResetClip();
-
-    SNASYS_DrawFrame(PACK_UI, FRAME_WINDOW, (int)(rect.nX + rect.nW / 2),
-                     (int)(rect.nY + rect.nH / 2), 0, 100);
-    GRP_nColor = GRP_procGetPixelFromRGB(83, 59, 42);
-    GRP_DrawRect(nLeft, nTop, VIEW_W, VIEW_H);
-    if (TouchInfo_IsSupport()) {
-        ControlButton_Draw(s_pMiniMap);
-    } else {
-        UI_DrawString("F2:미니맵", rect.nX + rect.nW - 60, rect.nY + rect.nH - 18, nBlack);
+    UIWorldMap_DrawNames(x);
+    MENU_DrawLoc(IMGSYS_UI_015, LOC_PAD, (int)(left.nX + right.nX + right.nW) / 2,
+                 (int)(left.nY + left.nH / 2), GRPX_ALIGN_CENTER, 1);
+    for (int i = 0; i < WORLDMAP_LINK_COUNT; i++) {
+        UIWorldMap_DrawArrow(i);
     }
 }
 
@@ -236,7 +306,7 @@ int UIWorldMap_KeyEventProc(int64_t nCode)
 
     switch (nCode) {
     case KEY_SOFT2:
-        UIWorldMap_PressControl(s_pMiniMap);
+        UIWorldMap_ButtonMiniMapExe();
         return 1;
     case KEY_LEFT:
         nLink = WORLDMAP_LEFT;
@@ -264,7 +334,8 @@ static int64_t WorldMap_ButtonCloseExe(ControlObject *pControl)
 {
     (void)pControl;
     UI_SetPopupProcessInfo(UIPOPUPPROCESS_POP, 0);
-    UIPlay_i8MapMode = 0;
+    UIPlay_i8MapMode = UIPLAY_MAP_OFF;
+    SOUNDSYSTEM_Play(0); /* PORT: like the other screens */
     return CONTROL_HANDLED;
 }
 
@@ -272,12 +343,16 @@ static int64_t WorldMap_ButtonCloseExe(ControlObject *pControl)
 void Scene_Init_POPUP_SC_WORLDMAP(void)
 {
     UI_SetRefreshLCDFlag(1);
+    UIPlayPorting_bDrawFlag = 0; /* PORT: only the map of the game in the background */
     s_pSceneBase = UIGameMenu_CreateBaseControl(InputLayer_GetMenu());
     s_pSceneClose = ControlButton_Create(s_pSceneBase, WorldMap_ButtonCloseExe);
     UIGameMenu_InitBackButton(s_pSceneClose);
     s_pSceneMain = UIGameMenu_CreateMainControl(s_pSceneBase);
     ControlObject_SetAnchor(s_pSceneMain,
                             CONTROL_ANCHOR(CONTROL_ANCHOR_FIXED, CONTROL_ANCHOR_FIXED));
+    /* PORT: the whole screen */
+    ControlObject_SetRect(s_pSceneMain, -CalcResolutionWidth(), -CalcResolutionHeight(),
+                          SGL_GetScreenWidth(), SGL_GetScreenHeight());
     UIWorldMap_CreateMainControl(s_pSceneMain);
     UIWorldMap_Enter();
 }
@@ -285,24 +360,14 @@ void Scene_Init_POPUP_SC_WORLDMAP(void)
 /* 0x209f28 size 220 */
 static void Scene_Draw_POPUP_SC_WORLDMAP(void)
 {
-    if (UI_GetRefreshLCDFlag()) {
-        UIRECT rect;
-
-        STATE_fpResume(); /* the play screen below */
-        GRP_AddAlpha(75);
-        rect = ControlObject_GetAbsoluteRect(s_pSceneMain);
-        GRP_nColor = 0;
-        GRP_FillRect((int)rect.nX, (int)rect.nY, (int)rect.nW, (int)rect.nH);
-        GRP_RemoveFilter();
-        GRP_SaveLCD();
-        UI_SetRefreshLCDFlag(0);
-    } else {
-        GRP_RestoreLCD();
-    }
-    if (TouchInfo_IsSupport()) {
-        ControlButton_Draw(s_pSceneClose);
-    }
+    GAMEMENU_DrawBackground(); /* PORT: darkens the whole screen, not only the window */
+    GRPX_Start();              /* PORT: shows it, and what is drawn next */
+    ControlButton_Draw(s_pSceneClose);
     UIWorldMap_Draw();
+    if (UIPopupMsg_bOn) {
+        UIPopupMsg_Draw();
+    }
+    GRPX_End();
 }
 
 /* 0x209dd4 size 28 */
@@ -317,6 +382,7 @@ void Scene_Terminate_POPUP_SC_WORLDMAP(void)
 {
     TouchHandle_DeleteControl(s_pSceneBase);
     UIWorldMap_Exit();
+    UIPlayPorting_bDrawFlag = 1; /* PORT */
 }
 
 /* 0x20a004 size 28 */
@@ -329,7 +395,14 @@ void Scene_Resume_POPUP_SC_WORLDMAP(void)
  * (KETSET_ConvertKeyCode), which this screen does not use. */
 static void Scene_Event_KeyPress_POPUP_SC_WORLDMAP(int64_t nCode)
 {
-    if (!UIWorldMap_KeyEventProc(nCode) && nCode == KEY_BACK) {
+    UIWorldMap_KeyEventProc(nCode);
+}
+
+/* PORT: the keys that close the map. The original does it when they are pressed; letting
+ * them go then opens the system menu, or the map again. */
+static void Scene_Event_KeyRelease_POPUP_SC_WORLDMAP(int64_t nCode)
+{
+    if (nCode == KEY_BACK || (nCode == UIPLAY_KEY_WORLDMAP && APP_IsGooglePlayGamesPC())) {
         UIWorldMap_PressControl(s_pSceneClose);
     }
 }
@@ -342,6 +415,8 @@ int64_t Scene_Event_POPUP_SC_WORLDMAP(int64_t nType, intptr_t nParam, int64_t nP
         TouchHandle_Event(s_pSceneBase, nType, (const void *)nParam, NULL);
     } else if (nType == CONTROL_INPUT_KEYPRESS) {
         Scene_Event_KeyPress_POPUP_SC_WORLDMAP(nParam);
+    } else if (nType == CONTROL_INPUT_KEYRELEASE) {
+        Scene_Event_KeyRelease_POPUP_SC_WORLDMAP(nParam);
     }
     return 0;
 }

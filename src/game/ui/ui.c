@@ -200,6 +200,17 @@ void UI_DrawScrollBar(int x, int64_t y, int64_t nLength, int64_t nPos, int64_t n
     GRPX_FillRect(x, (int)nKnobY, 2, (int)nKnob, (int)0xff4398e6);
 }
 
+/* 0x14293c size 44: nAlignV 2 the middle, 3 the lower edge, else the top is at y */
+void MW_Graphic_DrawString(int64_t x, int64_t y, const char *szText, int64_t nAlignH,
+                           int64_t nAlignV)
+{
+    if (nAlignV == 2)
+        y -= 6;
+    else if (nAlignV == 3)
+        y -= 12;
+    GRP_DrawString(szText, (int)x, (int)y, (int)nAlignH);
+}
+
 /* 0x150428 size 44 */
 void UI_DrawString(const char *szText, int64_t x, int64_t y, int64_t nColor)
 {

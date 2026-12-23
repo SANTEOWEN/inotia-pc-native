@@ -2,7 +2,6 @@
 #ifndef INOTIA_GAME_WORLDMAP_UIWORLDMAP_H
 #define INOTIA_GAME_WORLDMAP_UIWORLDMAP_H
 
-#include "game/core/menustateutil.h"
 #include "game/ui/control.h"
 #include "game/worldmap/worldmapbuilder.h"
 
@@ -11,7 +10,6 @@ extern "C" {
 #endif
 
 extern WORLDMAPNODE *g_psWorldmapBuilder; /* the chosen area */
-extern SIMPLEMOVE    g_sMoveType;         /* 0x2ea890: where the picture is */
 
 void UIWorldMap_CreateMainControl(ControlObject *pParent);
 void UIWorldMap_Enter(void);

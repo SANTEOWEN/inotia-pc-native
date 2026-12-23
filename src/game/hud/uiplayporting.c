@@ -44,7 +44,7 @@ static int IsLessonFlash(int bLesson)
 }
 
 /* Name invented: the name of a key on a small plate; for PCs only */
-static void DrawKeyName(const char *szKey, int x, int y)
+void UIPlayPorting_DrawKeyName(const char *szKey, int x, int y)
 {
     if (!APP_IsGooglePlayGamesPC())
         return;
@@ -103,7 +103,7 @@ static void DrawShortcutButton(const ControlObject *pButton, const UIRECT *pRect
         GRPX_SetFontColorFromRGB(0xe2, 0xcb, 0x9e);
         UIPorting_DrawNumber(pShortcut->u.nCount, x + 0x21, y + 0xb, CENTER, 0);
     }
-    DrawKeyName(s_aKey[nSlot], x, (int)pRect->nY + 8);
+    UIPlayPorting_DrawKeyName(s_aKey[nSlot], x, (int)pRect->nY + 8);
 }
 
 /* Name invented: a party member; the active one is larger */
@@ -205,6 +205,8 @@ static void DrawUIControl(const ControlObject *pControl)
         break;
     case UIPLAY_ID_MINIMAP:
         UIPlay_DrawMinimap();
+        /* PORT: the key of the world map */
+        UIPlayPorting_DrawKeyName(UIPLAY_KEY_WORLDMAP_NAME, x, (int)(rect.nY + rect.nH));
         break;
     case UIPLAY_ID_SWAP:
         MENU_DrawLoc(IMGSYS_UI_015, LOC_SWAP, x, y, CENTER, 1);
@@ -264,11 +266,11 @@ static void DrawVirtualKey(const ControlObject *pControl)
             MENU_DrawLoc(IMGSYS_UI_014, 3, x, y, CENTER, 2);
         if (ControlObject_GetValue(pControl) == 1)
             MENU_DrawLoc(IMGSYS_UI_014, 3, x, y, CENTER, 2);
-        DrawKeyName("5", x, (int)rect.nY + 0xc);
+        UIPlayPorting_DrawKeyName("5", x, (int)rect.nY + 0xc);
     } else if (nArrow >= 0 && nArrow < 4) {
         GRPX_DrawPart(IMGSYS_GetGroup(IMGSYS_UI_015), x, y,
                       IMGSYS_GetLoc(IMGSYS_UI_015, s_aArrow[nArrow].nLoc), CENTER, 1, 25);
-        DrawKeyName(s_aArrow[nArrow].szKey, x, y);
+        UIPlayPorting_DrawKeyName(s_aArrow[nArrow].szKey, x, y);
         if (KEY_bPressed && KEY_nCode == s_aArrow[nArrow].nCode)
             MENU_DrawLoc(IMGSYS_UI_015, s_aArrow[nArrow].nPressed, x, y, CENTER, 2);
     }

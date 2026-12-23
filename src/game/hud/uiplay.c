@@ -122,7 +122,9 @@ void UIPlay_Create(int bVirtualKey)
         pControl = CreateButton(pUI, UIPlay_CallMenu, UIPLAY_ID_MENU);
         ControlObject_SetRect(pControl, 1, 0x135, 0x4b, 0x4b);
         ControlObject_SetAnchor(pControl, CONTROL_ANCHOR(CONTROL_ANCHOR_NEAR, CONTROL_ANCHOR_NEAR));
-        CreateButton(pUI, UIPlay_CallMapName, UIPLAY_ID_MAPNAME);
+        /* PORT: UIPlay_CallMapName in the original. The name of the map is on the
+         * world map too. */
+        CreateButton(pUI, UIPlay_CallWorldMap, UIPLAY_ID_MAPNAME);
         for (int i = 0; i < PARTY_MAX; i++) {
             pControl = CreateButton(pUI, UIPlay_SelectPlayer, UIPLAY_ID_PORTRAIT + i);
             ControlObject_SetRect(pControl, nW - 0x5d, 10 + 100 * i, 0x4e, 0x51);
@@ -406,6 +408,16 @@ void UIPlay_NextMap(void)
     UIPlay_i8MapMode = (int8_t)((UIPlay_i8MapMode + 1) % 3);
     if (UIPlay_i8MapMode == UIPLAY_MAP_WORLD)
         UI_SetPopupProcessInfo(UIPOPUPPROCESS_PUSH, POPUP_WORLDMAP);
+}
+
+/* PORT: the world map by the small map or the key UIPLAY_KEY_WORLDMAP */
+int64_t UIPlay_CallWorldMap(ControlObject *pControl)
+{
+    (void)pControl;
+    SOUNDSYSTEM_Play(0);
+    UIPlay_i8MapMode = UIPLAY_MAP_WORLD;
+    UI_SetPopupProcessInfo(UIPOPUPPROCESS_PUSH, POPUP_WORLDMAP);
+    return CONTROL_HANDLED;
 }
 
 /* 0x170024 size 132 */

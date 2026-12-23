@@ -13,6 +13,7 @@
 #include "game/event/event.h"
 #include "game/draw/effect.h"
 #include "game/draw/map_draw.h"
+#include "game/hud/hud.h"
 #include "game/menu/menu.h"
 #include "game/menu/menu_extern.h"
 #include "game/state/devoptions.h"
@@ -21,6 +22,7 @@
 #include "game/sgl/grpx.h"
 #include "game/sgl/sgl.h"
 #include "game/state/clet.h"
+#include "game/sys/app.h"
 #include "game/sys/key.h"
 #include "game/sys/memorytext.h"
 #include "game/sys/securevar.h"
@@ -437,7 +439,9 @@ static void GAMESTATE_ReleaseKeyPlay(void)
 {
     if (UIGameMenu_OpenFromPlay(UIGameMenu_GetShortcutMenuIndex(KEY_nCode)) != 0)
         return;
-    if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_CALLMENU)) {
+    if (KEY_nCode == UIPLAY_KEY_WORLDMAP && APP_IsGooglePlayGamesPC()) { /* PORT */
+        UIPlay_CallWorldMap(NULL);
+    } else if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_CALLMENU)) {
         UIPlay_CallMenu(NULL);
     } else if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_BACK)) {
         UIPlayPorting_bDrawFlag = 0;
