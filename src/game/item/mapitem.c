@@ -396,11 +396,29 @@ void MAPITEMSYSTEM_DrawMsg(void)
 }
 
 /* ---- pick-up texts ------------------------------------------------------------------------ */
+/* PORT: the gold of texts that are cut short, as when the map changes. The original
+ * forgets it, and each time one of the 300 ITEMs is lost until the game is loaded
+ * again; in the end monsters drop nothing any more, not even what a quest wants. */
+static void FreeGold(void)
+{
+    int i;
+
+    for (i = 0; i < MAPITEM_PICKUPMSG_MAX; i++) {
+        MAPITEMPICKUPMSG *pMsg = &MAPITEM_PICKUPMSG_Pool[i];
+
+        if (pMsg->nTime > 0 && pMsg->pItem != NULL && pMsg->bMoney && ITEMPOOL_pPool != NULL &&
+            ITEM_GetID(pMsg->pItem) == ITEM_MONEY)
+            ITEMPOOL_Free(pMsg->pItem);
+        pMsg->bMoney = 0;
+    }
+}
+
 /* 0x1c9f18 size 324 */
 void MAPITEMPICKUPMSG_Create(void)
 {
     int i;
 
+    FreeGold();
     for (i = 0; i < MAPITEM_PICKUPMSG_MAX; i++)
         MAPITEMPICKUPMSG_Initialize(&MAPITEM_PICKUPMSG_Pool[i]);
     MAPITEMPICKUPMSG_Destroy();
@@ -417,9 +435,10 @@ void MAPITEMPICKUPMSG_Initialize(void *pMsg)
     }
 }
 
-/* 0x1ca070 size 56: Forgets the items without freeing them; so does the original. */
+/* 0x1ca070 size 56 */
 void MAPITEMPICKUPMSG_Destroy(void)
 {
+    FreeGold();
     LINKEDLIST_reset(&MAPITEM_PICKUPMSG_lnk, NULL, MAPITEMPICKUPMSG_Initialize);
     LINKEDLIST_clear(&MAPITEM_PICKUPMSG_lnk);
 }
@@ -441,8 +460,11 @@ int MAPITEMPICKUPMSG_Process(MAPITEMPICKUPMSG *pMsg)
 {
     if (pMsg->nTime > 0) {
         if (--pMsg->nTime == 0) {
-            /* gold was only counted, so the ITEM is still ours */
-            if (ITEM_GetID(pMsg->pItem) == ITEM_MONEY)
+            /* Gold was only counted, so the ITEM is still ours. PORT: the original asks
+             * pItem itself. A potion that joined a stack was freed when it was picked up; if a
+             * monster had dropped gold in the same ITEM since then, that was freed while it
+             * lay on the ground, and later two things shared one ITEM. */
+            if (pMsg->bMoney)
                 ITEMPOOL_Free(pMsg->pItem);
             LINKEDLIST_remove(&pMsg->sLink);
             MAPITEMPICKUPMSG_DecCount();
@@ -479,7 +501,7 @@ int64_t MAPITEMPICKUPMSG_Draw(void *pMsg, void *pUnused)
     else if (p->nType == PICKUPMSG_ON_CHAR)
         y = MAP_SCREEN_Y(p->pChar->nY) - nFaceY + p->nOffset;
     Point_ChangeGameBufferPosToUIBufferPos(&x, &y);
-    if (ITEM_GetID(p->pItem) == ITEM_MONEY) {
+    if (p->bMoney) {
         MONEY_DrawPorting(p->pItem->nValue, x, y + 2, 0, 1, 0, 0, COLOR_nValue[0]);
     } else {
         GRPX_SetFontColor(GRPX_GetColorFromGRP((unsigned)ITEMSYSTEM_GetColorAsGrade(p->pItem)));
@@ -552,9 +574,13 @@ void MAPITEMSYSTEM_AddPickupMsg(CHAR *pChar, int x, int y, int nLeft, int nOffse
     if (pItem == NULL)
         return;
     pMsg = MAPITEMPICKUPMSG_Allocate();
-    if (pMsg == NULL)
+    if (pMsg == NULL) {
+        if (ITEM_GetID(pItem) == ITEM_MONEY) /* PORT: lost in the original */
+            ITEMPOOL_Free(pItem);
         return;
+    }
     pMsg->pItem = pItem;
+    pMsg->bMoney = ITEM_GetID(pItem) == ITEM_MONEY;
     pMsg->nLeft = (int16_t)nLeft;
     if (nType == PICKUPMSG_LIST) {
         int nSize = (int)LINKEDLIST_size(&MAPITEM_PICKUPMSG_lnk);

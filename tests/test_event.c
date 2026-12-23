@@ -270,6 +270,24 @@ static void test_other_quests(void)
     CHECK_EQ(QUESTSYSTEM_nCount, 0);
 }
 
+/* Quests 19 to 22 all want one of monster 58: one kill counts for each
+ * (0x1d91e0: a counted kill leaves the "dropped" flag as it was). */
+static void test_shared_kill(void)
+{
+    QUESTSYSTEM_Initialize();
+    for (int i = 19; i <= 22; i++)
+        CHECK_EQ(QUESTSYSTEM_ChangeQuestState(i, QUESTSTATE_GOING), 0);
+    CHECK_EQ(QUESTSYSTEM_OnEvent(QUESTSYSTEM_EVENT_KILL, 58, 0), 0);
+    for (int i = 19; i <= 22; i++) {
+        const QUESTINFOBASE_Record *pInfo = QUESTINFOBASE_GET(i);
+        const QUEST *pQuest = QUESTSYSTEM_FindQuest(i);
+
+        for (int k = 0; k < pInfo->nCompleteCount; k++)
+            CHECK_EQ(pQuest->aCount[k], QUESTCOMPLETEBASE_GET(pInfo->nCompleteStart + k)->nItemID == 58);
+    }
+    QUESTSYSTEM_Initialize();
+}
+
 static void test_quest_text(void)
 {
     char szText[1024];
@@ -398,6 +416,7 @@ static int Test_Init(void *user)
     make_hero(CHAR_CLASS_PRIEST);
     test_conditions();
     test_kill_quest();
+    test_shared_kill();
     test_collect_quest();
     test_other_quests();
     test_quest_text();

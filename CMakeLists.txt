@@ -378,6 +378,28 @@ if(BUILD_TESTING)
              --frames 1 --screenshot ${CMAKE_CURRENT_BINARY_DIR}/shop_${part}.png)
     set_tests_properties(shop_${part} PROPERTIES SKIP_RETURN_CODE 77 ENVIRONMENT "INOTIA_TEST_SHOP=${part}")
   endforeach()
+
+  add_executable(test_story tests/test_story.c)
+  target_include_directories(test_story PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/cs ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
+  target_link_libraries(test_story PRIVATE inotia_game)
+  if(TARGET SDL2::SDL2main)
+    target_link_libraries(test_story PRIVATE SDL2::SDL2main)
+  endif()
+  if(MINGW)
+    target_link_options(test_story PRIVATE -static -static-libgcc -static-libstdc++)
+  endif()
+  inotia_target_flags(test_story)
+  foreach(name MAP_DrawBase MAP_DrawLayer MAP_DrawTopLayer EFFECTSYSTEM_DrawGround EFFECTSYSTEM_DrawTop WEATHERSYSTEM_Draw
+               ACTTRANSSYSTEM_Draw INSTANTMSGSYSTEM_Draw EVTSYSTEMPorting_Draw UIPlay_Draw UIPlayPorting_Draw
+               UIPopupMsg_Draw SGL_FrameBufferToScreen SGL_grpFillRect SAVE_Save CS_knlExit
+               GAMESTATE_SetState gles1_glDrawArrays CS_knlCurrentTime GRP_FillRect)
+    target_link_options(test_story PRIVATE -Wl,--wrap=${name}) # see test_story.c
+  endforeach()
+  foreach(part events1 main quests)
+    add_test(NAME story_${part} COMMAND test_story --data ${INOTIA_TEST_RAW_DATA}
+             --save ${CMAKE_CURRENT_BINARY_DIR}/test_story_save_${part} --frames 1)
+    set_tests_properties(story_${part} PROPERTIES SKIP_RETURN_CODE 77 ENVIRONMENT "INOTIA_TEST_STORY=${part}")
+  endforeach()
   set_tests_properties(draw_map PROPERTIES ENVIRONMENT "INOTIA_TEST_SCENE=map20")
   set_tests_properties(draw_title PROPERTIES ENVIRONMENT "INOTIA_TEST_SCENE=title")
   if(INOTIA_TEST_DATA)

@@ -633,7 +633,7 @@ static int quest_DropItem(const QUESTINFOBASE_Record *pInfo, int nMonster, int n
     return 0;
 }
 
-/* pbUsed: a quest has counted or dropped something already */
+/* pbUsed: a quest has dropped something already */
 static int quest_OnKill(QUEST *pQuest, int nMonster, int nParam, int *pbUsed)
 {
     const QUESTINFOBASE_Record *pInfo = QUESTINFOBASE_GET(pQuest->nID);
@@ -646,9 +646,7 @@ static int quest_OnKill(QUEST *pQuest, int nMonster, int nParam, int *pbUsed)
         if (nRow < 0)
             return 0;
         quest_Count(pQuest, nRow, MONDATABASE_GET(nMonster)->nNameText);
-        /* after a drop or another kill quest the rest gets nothing (sic) */
-        *pbUsed = !*pbUsed;
-        return !*pbUsed;
+        return *pbUsed; /* after a drop the rest gets nothing (sic) */
     }
     if (pInfo->nType == QUESTTYPE_COLLECT && !*pbUsed)
         *pbUsed = quest_DropItem(pInfo, nMonster, nParam);

@@ -131,6 +131,7 @@ typedef struct MAPITEMPICKUPMSG { /* 0x78 bytes */
     int16_t        nLeft;   /* +0xc nX to use with nAlign 2 */
     int16_t        nOffset; /* +0xe */
     int            nTime;   /* +0x10 frames left, -1 = free */
+    uint8_t        bMoney;  /* +0x14 PORT: pItem is gold and ours to free (padding in the original) */
     struct CHAR   *pChar;   /* +0x18 who picked it up */
     uint8_t        nAlign;  /* +0x20 0 and 1: beside pChar; 2: nLeft */
     uint8_t        nType;   /* +0x21 PICKUPMSG_* */

@@ -533,6 +533,8 @@ void SGL_grpAppendStringImage(SGL_Texture_Text *texture, const char *text, int x
 int  SGL_grpGetStringImageWidth(SGL_Texture *texture);
 int  SGL_grpGetStringImageHeight(SGL_Texture *texture);
 void SGL_grpDestroyStringImageInRect(SGL_Texture_Text *texture);
+void SGL_grpHoldStringImage(SGL_Texture_Text *texture);   /* PORT: stays when it leaves the cache */
+void SGL_grpUnholdStringImage(SGL_Texture_Text *texture); /* PORT */
 void SGL_grpDrawStringImage(void *fb, int x, int y, SGL_Texture *texture, int align);
 void SGL_grpDrawStringImageEx(void *fb, intptr_t x, intptr_t y, intptr_t sx, intptr_t sy,
                               intptr_t w, intptr_t h, SGL_Texture *texture, int align);
