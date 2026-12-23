@@ -9,8 +9,10 @@
 #include "game/char/mercenary.h"
 #include "game/draw/effect.h"
 #include "game/draw/gobj.h"
+#include "game/draw/maptrash.h"
 #include "game/item/acttrans.h"
 #include "game/item/item.h"
+#include "game/monster/gensystem.h"
 
 static inline void test_create_char_systems(void)
 {
@@ -28,6 +30,8 @@ static inline void test_create_char_systems(void)
     ITEMSYSTEM_Create();
     INVEN_Initialize();
     ACTTRANSSYSTEM_Create();
+    GENSYSTEM_Create();
+    MAPTRASHSYSTEM_Create();
     MERCENARYGROUPSKILLSYSTEM_Initialize();
 }
 

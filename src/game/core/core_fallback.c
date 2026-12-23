@@ -381,12 +381,6 @@ void MAPPALETTE_InitializeTilePalette(void) {}
 #ifndef INOTIA_HAVE_MAPPALETTE_DestroyTilePalette
 void MAPPALETTE_DestroyTilePalette(void) {}
 #endif
-#ifndef INOTIA_HAVE_MAPTRASHSYSTEM_Apply
-void MAPTRASHSYSTEM_Apply(void) {}
-#endif
-#ifndef INOTIA_HAVE_WEATHERSYSTEM_Initialize
-void WEATHERSYSTEM_Initialize(void) {}
-#endif
 #ifndef INOTIA_HAVE_SOUNDSYSTEM_StopAll
 void SOUNDSYSTEM_StopAll(void) {}
 #endif
@@ -410,9 +404,6 @@ void MAPITEMSYSTEM_CreateDrop(void) {}
 #endif
 #ifndef INOTIA_HAVE_UIPlay_MakeMinimap
 void UIPlay_MakeMinimap(void) {}
-#endif
-#ifndef INOTIA_HAVE_MAP_ProduceNPCItem
-void MAP_ProduceNPCItem(void) {}
 #endif
 #ifndef INOTIA_HAVE_MAP_LoadDeadMercenary
 void MAP_LoadDeadMercenary(void) {}
@@ -442,23 +433,6 @@ int MAPPALETTE_GetTileGroupID(int nTile) { (void)nTile; return -1; }
 #ifndef INOTIA_HAVE_MAPPALETTE_GetTilePalette
 const struct SNAPAL *MAPPALETTE_GetTilePalette(int nGroup) { (void)nGroup; return NULL; }
 #endif
-#ifndef INOTIA_HAVE_MAPTRASHSYSTEM_Find
-int MAPTRASHSYSTEM_Find(int nMapID, int nKind, int nID)
-{
-    (void)nMapID; (void)nKind; (void)nID;
-    return -1;
-}
-#endif
-#ifndef INOTIA_HAVE_GENSYSTEM_Add
-int GENSYSTEM_Add(int nType, int nMonster, int x, int y, int nInterval)
-{
-    (void)nType; (void)nMonster; (void)x; (void)y; (void)nInterval;
-    return 1;
-}
-#endif
-#ifndef INOTIA_HAVE_WEATHERSYSTEM_Add
-int WEATHERSYSTEM_Add(int nID, int x, int y) { (void)nID; (void)x; (void)y; return 1; }
-#endif
 #ifndef INOTIA_HAVE_SOUNDSYSTEM_SetBGM
 void SOUNDSYSTEM_SetBGM(int nBGM, int nFade) { (void)nBGM; (void)nFade; }
 #endif
@@ -467,13 +441,6 @@ void NOTIFIER_RemoveAll(int nKind) { (void)nKind; }
 #endif
 #ifndef INOTIA_HAVE_MAP_SetFocus
 void MAP_SetFocus(int x, int y) { MAP_nFocusX = x; MAP_nFocusY = y; }
-#endif
-#ifndef INOTIA_HAVE_MAP_AddNPCItemLocation
-int MAP_AddNPCItemLocation(int nMapID, int nID, int x, int y)
-{
-    (void)nMapID; (void)nID; (void)x; (void)y;
-    return 0;
-}
 #endif
 #ifndef INOTIA_HAVE_MAPSYSTEM_pLink
 static MAPLINK s_aFallbackLink[MAP_MAX_LINKS];

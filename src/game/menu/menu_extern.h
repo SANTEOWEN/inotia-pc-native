@@ -14,11 +14,15 @@
 #include "game/char/monsterai.h"
 #include "game/char/player.h"
 #include "game/core/map.h"
+#include "game/draw/instanteffect.h"
+#include "game/draw/maptrash.h"
+#include "game/draw/weather.h"
 #include "game/item/act.h"
 #include "game/item/acttrans.h"
 #include "game/item/buff.h"
 #include "game/item/item.h"
 #include "game/item/mixsystem.h"
+#include "game/monster/gensystem.h"
 #include "game/sys/math.h"
 #include "game/sys/memorytext.h"
 #include "game/sys/notifier.h"
@@ -53,28 +57,17 @@ void EVTSYSTEM_Initialize(void);
 void EVTSYSTEM_InitializeVariable(void);
 void EVTSYSTEM_SetReady(int nEvent);
 
-#define MAPTRASHSYSTEM_COUNT 256
-extern uint8_t *MAPTRASHSYSTEM_pTrash; /* MAPTRASHSYSTEM_COUNT entries of 8 bytes */
-void MAPTRASHSYSTEM_Initialize(void);
-
 void MAP_LoadDeadMercenary(void);
 
 /* ---- the rest of what GAME_Initialize resets --------------------------------------- */
 void ASSYSTEM_Initialize(void);
-void GENSYSTEM_Initialize(void);
 void GOBJPOOL_Initialize(void);
-void WEATHERSYSTEM_Initialize(void);
-void WEATHERSYSTEM_Draw(void);
-void WEATHERSYSTEM_Create(void);
-void WEATHERSYSTEM_Destroy(void);
 void GOBJSYSTEM_RemoveAll(void);
-void INSTANTEFFECT_RemoveAll(void);
 void INSTANTMSGSYSTEM_Unload(void);
 void DEALSYSTEM_Initialize(void);
 
 /* ---- the running game (state_game.c) ------------------------------------------------ */
 extern int      SURFACE_nType; /* 0: no full-screen surface (store, help) */
-extern int64_t  GENSYSTEM_nCheckTime;
 extern int      EVTSYSTEM_nID;
 int  SURFACE_CheckProcess(void);  /* 1: the game stands still */
 int  SURFACE_CheckPressKey(void); /* 1: it took the key */
@@ -83,12 +76,9 @@ void DEALSYSTEM_UnloadAll(void);
 void EVTSYSTEM_Process(void);
 void EVTSYSTEM_PressKey(int nCode);
 void EVTSYSTEMPorting_Draw(void);
-void GENSYSTEM_Process(void);
 void GOBJSYSTEM_Process(void);
 void INSTANTMSGSYSTEM_Process(void);
 void INSTANTMSGSYSTEM_Draw(void);
-void MAP_ApplySkillEffect(void);
-void MAP_ProcessSkillEffect(void);
 void UIGameMenu_SetGamePlayShortcutIndex(int nIndex);
 int  UIGameMenu_GetShortcutMenuIndex(int64_t nCode);
 int64_t UIGameMenu_OpenFromPlay(int64_t nMenu); /* 0: nothing opened */
@@ -98,7 +88,6 @@ void UIPlay_Draw(void);
 int64_t UIPlay_CallMenu(struct ControlObject *pControl);
 void UIPlayPorting_Draw(void);
 void UIPortrait_UnloadEvent(void);
-void WEATHERSYSTEM_Process(void);
 
 /* ---- the tutorial --------------------------------------------------------------------- */
 extern int64_t tutorialsaveslot;

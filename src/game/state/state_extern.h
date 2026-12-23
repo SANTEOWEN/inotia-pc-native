@@ -52,22 +52,17 @@ void Network_PingObserver_End(void);
 void Network_NextInterrup(void);
 int64_t NetworkStore_GetType(void);
 void NetworkStore_SetState(int64_t nState);
-void SAVE_UnMerge(void);
 
 /* ---- game systems created while loading (GAMELOADER_ProcessLoad) ------------------------ */
-void MAP_ReapplyDisplaySize(void);
 void IMGFONT_Create(void);
 void OBJVIEWPOOL_Create(void);
 void MAPSYSTEM_Create(void);
 void ITEMSYSTEM_Create(void);
 void EFFECTSYSTEM_Create(void);
-void MONSYSTEM_Create(void);
 void EVTSYSTEM_Create(void);
 void QUESTSYSTEM_Create(void);
 void NPCSYSTEM_Create(void);
 void INSTANTMSGSYSTEM_Create(void);
-void GENSYSTEM_Create(void);
-void MAPTRASHSYSTEM_Create(void);
 void DROPSYSTEM_Create(void);
 void PLAYUI_Create(void);
 

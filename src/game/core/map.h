@@ -9,6 +9,7 @@
 
 #include "game/core/spr.h"
 #include "game/core/util.h"
+#include "game/ui/container.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -50,6 +51,13 @@ typedef struct MAPPREVLINK {
 } MAPPREVLINK;
 extern MAPPREVLINK MAPPREVLINK_Info; /* 0x2ff508 */
 
+/* An area that starts an event (type name invented) */
+#define MAP_EVENT_COUNT 8
+typedef struct MAPEVENT {
+    int32_t nEvent; /* +0 EVTINFOBASE row */
+    UIBOX   area;   /* +8 cells */
+} MAPEVENT;
+
 /* A rectangle of adjacent link cells, in cells (g_rtMapLinkAreaList). */
 typedef UTILRECT MAPLINKAREA;
 
@@ -82,8 +90,8 @@ extern int      MAP_nScrollDX, MAP_nScrollDY;
 extern uint8_t  MAP_nPaintType;
 extern uint8_t  MAP_nShakeType, MAP_nShakeFrame;
 extern uint8_t  MAP_nNPCItemLocationCount, MAP_nLegendSwordLocationCount;
-extern uint8_t  MAP_nEventCount;
-extern uint8_t  MAP_sEventList[320]; /* event list; layout not decoded yet */
+extern int8_t   MAP_nEventCount;
+extern MAPEVENT MAP_sEventList[MAP_EVENT_COUNT];
 extern int      g_nMapLinkAreaCount;
 extern MAPLINKAREA g_rtMapLinkAreaList[MAP_MAX_LINKS];
 
@@ -124,6 +132,39 @@ void MAP_InitializeShake(void);
 void MAP_SetShake(int nType); /* 1 shakes for 6 frames, 0 stops */
 void MAP_SetShakeOff(void);
 void MAP_ProcessShake(void);
+
+/* ---- map_place.c: what a map puts on itself, events, the size of the view ----- */
+#define MAP_NPCITEM_COUNT     16
+#define MAP_LEGENDSWORD_COUNT 8
+#define MAP_SKILLEFFECT_NONE  0xffff
+extern uint8_t  MAP_nNPCItemLocationXList[MAP_NPCITEM_COUNT];
+extern uint8_t  MAP_nNPCItemLocationYList[MAP_NPCITEM_COUNT];
+extern int16_t  MAP_nNPCItemLocationIDList[MAP_NPCITEM_COUNT];
+extern uint8_t  MAP_nLegendSwordLocationXList[MAP_LEGENDSWORD_COUNT];
+extern uint8_t  MAP_nLegendSwordLocationYList[MAP_LEGENDSWORD_COUNT];
+extern uint16_t MAP_nSkillEffect; /* frame of a flash over the ground; nothing starts one */
+
+int  MAP_AddLocationEx(int nCX, int nCY, int nID, uint8_t *pnCount, uint8_t *pXList, uint8_t *pYList,
+                       int16_t *pIDList, unsigned nMax); /* 0: full */
+/* Chests, springs and the like only stand there now and then. 1: nID is one of them */
+int  MAP_AddNPCItemLocation(int nMapID, int nID, int nCX, int nCY);
+int  MAP_ProduceLegendSword(void);
+int  MAP_ProduceNPCItem(void);
+int  MAP_ProduceInGenLocation(int nType, int nID); /* where a monster would have appeared */
+int  MAP_IsAdjacentPoint(int x1, int y1, int x2, int y2);
+int  MAP_FindMapLinkAsOutMap(int nMapID, int *pnX, int *pnY); /* middle of the ways there, pixels */
+int  MAP_AddEventID(int nEvent, int nBX, int nBY, int nEX, int nEY); /* how many there are, -1: full */
+int  MAP_GetEventID(int nCX, int nCY, int nWhen); /* -1: none */
+void MAP_SetEventAreaOff(int nBX, int nBY, int nEX, int nEY); /* cells */
+void MAP_LoadWeather(void);
+int  MAP_GetSkillEffectAlpha(void); /* percent, -1: none */
+void MAP_ProcessSkillEffect(void);
+void MAP_ApplySkillEffect(void);
+int  MAP_GetValidFocusX(int nX);
+int  MAP_GetValidFocusY(int nY);
+void MAP_SetInformation(void);        /* from the sizes of map and screen */
+void MAP_SetDisplayInformation(void); /* from the focus */
+void MAP_ReapplyDisplaySize(void);    /* the screen has another size */
 
 /* mapsystem.c */
 extern MAPLINK *MAPSYSTEM_pLink;       /* of the current map */

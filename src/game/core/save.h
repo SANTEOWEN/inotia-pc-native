@@ -118,6 +118,12 @@ int      SAVE_IsSaveLocation(void);
 SAVESLOT *SAVE_GetSaveSlot(unsigned nSlot);
 int      SAVE_GetLastRestoreError(void);
 uint32_t SAVE_GetLastRestoredSlotMask(void);
+int      SAVE_CheckRestoredSlots(void);
+/* All slots in one buffer for the backup on the publisher's servers. PORT: these
+ * are gone, so of SAVE_Merge, SAVE_UnMerge, SAVE_GetMergeData, SAVE_MergeDatInit,
+ * SAVE_MergeDataDelete, SAVE_GetExtraInfo and their _v119 forms only this is left;
+ * it reports that there is nothing to restore. */
+int      SAVE_UnMerge(void);
 
 /* The slot list */
 void     SAVESLOT_Initialize(SAVESLOT *pSlot);
@@ -140,6 +146,7 @@ int  SAVE_LoadCharacter(const uint8_t *p, struct CHAR *pChar);
 /* nSlot: mercenary slot; bExperience: with what it earned while away */
 struct CHAR *SAVE_LoadCharacterEx(int nSaveSlot, int nMercenarySlot);
 struct CHAR *SAVE_LoadCharacterDirectEx(const uint8_t *pData, int nSlot, int bExperience);
+struct CHAR *SAVE_LoadCharacterDirect(int nSaveSlot, int nMercenarySlot);
 int  SAVE_LoadCharacterAll(void);
 int  SAVE_SaveMercenarySlot(uint8_t *p);
 int  SAVE_LoadMercenarySlot(const uint8_t *p);

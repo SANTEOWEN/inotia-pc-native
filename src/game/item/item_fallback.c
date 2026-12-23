@@ -138,14 +138,6 @@ void VIBRATION_Play(int nStrength)
 }
 #endif
 
-#ifndef INOTIA_HAVE_CHARBOSS_AddEffectHolyBless
-/* 0x1a46c8 size 4: empty in the original */
-void CHARBOSS_AddEffectHolyBless(struct ACTTRANS *pTrans)
-{
-    (void)pTrans;
-}
-#endif
-
 #ifndef INOTIA_HAVE_CHAR_ProcessActionDirectByActTrans
 /* 0x19a444 size 1680 */
 int CHAR_ProcessActionDirectByActTrans(struct ACTTRANS *pTrans)
@@ -153,30 +145,6 @@ int CHAR_ProcessActionDirectByActTrans(struct ACTTRANS *pTrans)
     (void)pTrans;
     INOTIA_TODO("CHAR_ProcessActionDirectByActTrans");
     return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_INSTANTEFFECT_IsEmpty
-/* 0x1b4b94 size 24: true while nothing can add one */
-int INSTANTEFFECT_IsEmpty(void)
-{
-    return 1;
-}
-#endif
-
-#ifndef INOTIA_HAVE_INSTANTEFFECT_ProcessAndDraw
-/* 0x1b4bac size 244 */
-int INSTANTEFFECT_ProcessAndDraw(void)
-{
-    INOTIA_TODO("INSTANTEFFECT_ProcessAndDraw");
-    return 0;
-}
-#endif
-
-#ifndef INOTIA_HAVE_INSTANTEFFECT_Destroy
-/* 0x1b53e4 size 84: no pool yet */
-void INSTANTEFFECT_Destroy(void)
-{
 }
 #endif
 

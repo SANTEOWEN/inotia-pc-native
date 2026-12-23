@@ -497,20 +497,6 @@ void NetworkStore_SetState(int64_t nState)
 }
 #endif
 
-#ifndef INOTIA_HAVE_SAVE_UnMerge
-void SAVE_UnMerge(void)
-{
-    INOTIA_TODO("SAVE_UnMerge");
-}
-#endif
-
-#ifndef INOTIA_HAVE_MAP_ReapplyDisplaySize
-void MAP_ReapplyDisplaySize(void)
-{
-    INOTIA_TODO("MAP_ReapplyDisplaySize");
-}
-#endif
-
 #ifndef INOTIA_HAVE_IMGFONT_Create
 void IMGFONT_Create(void)
 {
@@ -546,13 +532,6 @@ void EFFECTSYSTEM_Create(void)
 }
 #endif
 
-#ifndef INOTIA_HAVE_MONSYSTEM_Create
-void MONSYSTEM_Create(void)
-{
-    INOTIA_TODO("MONSYSTEM_Create");
-}
-#endif
-
 #ifndef INOTIA_HAVE_EVTSYSTEM_Create
 void EVTSYSTEM_Create(void)
 {
@@ -578,20 +557,6 @@ void NPCSYSTEM_Create(void)
 void INSTANTMSGSYSTEM_Create(void)
 {
     INOTIA_TODO("INSTANTMSGSYSTEM_Create");
-}
-#endif
-
-#ifndef INOTIA_HAVE_GENSYSTEM_Create
-void GENSYSTEM_Create(void)
-{
-    INOTIA_TODO("GENSYSTEM_Create");
-}
-#endif
-
-#ifndef INOTIA_HAVE_MAPTRASHSYSTEM_Create
-void MAPTRASHSYSTEM_Create(void)
-{
-    INOTIA_TODO("MAPTRASHSYSTEM_Create");
 }
 #endif
 

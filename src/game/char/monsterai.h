@@ -8,6 +8,11 @@
 extern "C" {
 #endif
 
+/* Not used, see the .c file (type name invented) */
+#define MONSTERAI_PROC_COUNT 15
+typedef int (*MONSTERAI_PROC)(CHAR *pChar);
+extern MONSTERAI_PROC MONSTERAI_pfpFuncList[MONSTERAI_PROC_COUNT];
+
 int MONSTERAI_Init(CHAR *pChar); /* 1: it has skills */
 int MONSTERAI_RunAIProc(CHAR *pChar, CHARAI *pAI, ACT **ppAct); /* 1: *ppAct is what to do */
 int MONSTERAI_CheckConditionProgress(CHAR *pChar, int nAIType); /* MONAIINFOBASE row */

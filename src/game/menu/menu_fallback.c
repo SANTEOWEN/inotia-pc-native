@@ -329,10 +329,6 @@ ACT *CHAR_LearnAction(CHAR *pChar, int nActID, int nLevel)
     return *pp;
 }
 #endif
-#ifndef INOTIA_HAVE_MONSTERAI_Init
-void MONSTERAI_Init(CHAR *pChar) { (void)pChar; }
-#endif
-
 /* ---- party and player ------------------------------------------------------ */
 #ifndef INOTIA_HAVE_PARTY_pChar
 CHAR *PARTY_pChar[PARTY_MAX];
@@ -500,7 +496,6 @@ void EVTSYSTEM_SetReady(int nEvent)
 /* ---- quests, events, recipes, map state ------------------------------------ */
 MENU_FALLBACK_UNUSED static uint8_t fallback_aEventState[256];
 MENU_FALLBACK_UNUSED static uint8_t fallback_aRecipeBook[256];
-MENU_FALLBACK_UNUSED static uint8_t fallback_aTrash[MAPTRASHSYSTEM_COUNT * 8];
 #ifndef INOTIA_HAVE_QUESTSYSTEM_Add
 int QUESTSYSTEM_Add(int nQuestID)
 {
@@ -566,12 +561,6 @@ int MIXSYSTEM_GetRecipeBookSize(void)
     return (nCount + 7) >> 3;
 }
 #endif
-#ifndef INOTIA_HAVE_MAPTRASHSYSTEM_pTrash
-uint8_t *MAPTRASHSYSTEM_pTrash = fallback_aTrash;
-#endif
-#ifndef INOTIA_HAVE_MAPTRASHSYSTEM_Initialize
-void MAPTRASHSYSTEM_Initialize(void) { memset(MAPTRASHSYSTEM_pTrash, 0, MAPTRASHSYSTEM_COUNT * 8); }
-#endif
 #ifndef INOTIA_HAVE_MAP_bFocusMove
 uint8_t MAP_bFocusMove;
 #endif
@@ -585,9 +574,6 @@ CHAR *PLAYER_pGazeTarget;
 #endif
 #ifndef INOTIA_HAVE_PLAYER_pNearNPC
 CHAR *PLAYER_pNearNPC;
-#endif
-#ifndef INOTIA_HAVE_INSTANTEFFECT_RemoveAll
-void INSTANTEFFECT_RemoveAll(void) {}
 #endif
 #ifndef INOTIA_HAVE_CHARSYSTEM_UpdateTownAll
 void CHARSYSTEM_UpdateTownAll(void) {}
@@ -604,12 +590,6 @@ void MAPITEMSYSTEM_Destroy(void) {}
 #ifndef INOTIA_HAVE_MAPITEMSYSTEM_Unload
 void MAPITEMSYSTEM_Unload(void) {}
 #endif
-#ifndef INOTIA_HAVE_WEATHERSYSTEM_Create
-void WEATHERSYSTEM_Create(void) {}
-#endif
-#ifndef INOTIA_HAVE_WEATHERSYSTEM_Destroy
-void WEATHERSYSTEM_Destroy(void) {}
-#endif
 #ifndef INOTIA_HAVE_GOBJSYSTEM_RemoveAll
 void GOBJSYSTEM_RemoveAll(void) {}
 #endif
@@ -621,9 +601,6 @@ void BUFFPOOL_Initialize(void) {}
 #endif
 #ifndef INOTIA_HAVE_ASSYSTEM_Initialize
 void ASSYSTEM_Initialize(void) {}
-#endif
-#ifndef INOTIA_HAVE_GENSYSTEM_Initialize
-void GENSYSTEM_Initialize(void) {}
 #endif
 #ifndef INOTIA_HAVE_GOBJPOOL_Initialize
 void GOBJPOOL_Initialize(void) {}
@@ -639,9 +616,6 @@ void INSTANTMSGSYSTEM_Unload(void) {}
 #endif
 #ifndef INOTIA_HAVE_DEALSYSTEM_Initialize
 void DEALSYSTEM_Initialize(void) {}
-#endif
-#ifndef INOTIA_HAVE_WEATHERSYSTEM_Draw
-void WEATHERSYSTEM_Draw(void) {}
 #endif
 #ifndef INOTIA_HAVE_PATHPOOL_Initialize
 void PATHPOOL_Initialize(void) {}
@@ -662,9 +636,6 @@ int GAMEPLAY_nFillTrans = 100;
 #endif
 #ifndef INOTIA_HAVE_GAMEPLAY_nFillColor
 int GAMEPLAY_nFillColor;
-#endif
-#ifndef INOTIA_HAVE_GENSYSTEM_nCheckTime
-int64_t GENSYSTEM_nCheckTime;
 #endif
 #ifndef INOTIA_HAVE_MAPITEMSYSTEM_bCheck
 uint8_t MAPITEMSYSTEM_bCheck;
@@ -723,9 +694,6 @@ void EVTSYSTEM_Process(void) {}
 #ifndef INOTIA_HAVE_EVTSYSTEMPorting_Draw
 void EVTSYSTEMPorting_Draw(void) {}
 #endif
-#ifndef INOTIA_HAVE_GENSYSTEM_Process
-void GENSYSTEM_Process(void) {}
-#endif
 #ifndef INOTIA_HAVE_GOBJSYSTEM_Process
 void GOBJSYSTEM_Process(void) {}
 #endif
@@ -734,12 +702,6 @@ void INSTANTMSGSYSTEM_Process(void) {}
 #endif
 #ifndef INOTIA_HAVE_INSTANTMSGSYSTEM_Draw
 void INSTANTMSGSYSTEM_Draw(void) {}
-#endif
-#ifndef INOTIA_HAVE_MAP_ApplySkillEffect
-void MAP_ApplySkillEffect(void) {}
-#endif
-#ifndef INOTIA_HAVE_MAP_ProcessSkillEffect
-void MAP_ProcessSkillEffect(void) {}
 #endif
 #ifndef INOTIA_HAVE_MAP_MoveFocus
 void MAP_MoveFocus(void) {}
@@ -767,9 +729,6 @@ void UIPlayPorting_Draw(void) {}
 #endif
 #ifndef INOTIA_HAVE_UIPortrait_UnloadEvent
 void UIPortrait_UnloadEvent(void) {}
-#endif
-#ifndef INOTIA_HAVE_WEATHERSYSTEM_Process
-void WEATHERSYSTEM_Process(void) {}
 #endif
 #ifndef INOTIA_HAVE_CHARSYSTEM_Process
 void CHARSYSTEM_Process(void) {}
