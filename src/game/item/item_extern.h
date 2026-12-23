@@ -7,6 +7,7 @@
 #include <stdint.h>
 
 #include "game/char/char.h"
+#include "game/shop/money.h"
 
 #ifdef __cplusplus
 extern "C" {
