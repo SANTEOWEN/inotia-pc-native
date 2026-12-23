@@ -120,6 +120,13 @@ static void logical_size_from_window(void)
     int w = 0, h = 0;
 
     SDL_GL_GetDrawableSize(P.win, &w, &h);
+#ifdef __ANDROID__
+    {
+        /* The bars of the system still take their part of the window now */
+        SDL_DisplayMode mode;
+        if (SDL_GetDesktopDisplayMode(0, &mode) == 0 && mode.w > 0 && mode.h > 0) { w = mode.w; h = mode.h; }
+    }
+#endif
     if (w < h) { int t = w; w = h; h = t; } /* Android: not turned to landscape yet */
     if (h <= 0) { w = 800; h = 480; }
     P.lh = h < SCREEN_LINES_MAX ? h : SCREEN_LINES_MAX;
@@ -243,7 +250,7 @@ int plat_run(const plat_app *app, const plat_config *cfg)
 
         /* --- render + present --- */
         if (app->render) app->render(app->user, acc / step);
-        gles1_backbuffer_present(dw, dh, cfg->linear_filter);
+        int changed = gles1_backbuffer_present(dw, dh, cfg->linear_filter);
         {
             int lx, ly, lw2, lh2;
             gles1_get_letterbox(&lx, &ly, &lw2, &lh2);
@@ -252,7 +259,8 @@ int plat_run(const plat_app *app, const plat_config *cfg)
         frames++;
         int last = deterministic && frames >= cfg->max_frames;
         if (last && cfg->screenshot_path) save_screenshot(cfg->screenshot_path, dw, dh);
-        SDL_GL_SwapWindow(P.win);
+        if (changed) SDL_GL_SwapWindow(P.win);
+        else SDL_Delay(1);
         if (last) P.quit = 1;
     }
     rc = 0;

@@ -182,6 +182,7 @@ if(ANDROID)
   add_dependencies(main SDL2::SDL2-static)
   inotia_target_flags(main)
   include(cmake/inotia_fallback.cmake)
+  include(cmake/inotia_core.cmake)
   return()
 endif()
 

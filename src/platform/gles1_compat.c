@@ -162,7 +162,8 @@ REAL_FUNCS(REAL_DECL_)
 #define MAX_TEX_UNITS 4
 
 typedef struct {
-    GLboolean   enabled;
+    GLboolean   enabled;     /* by the game */
+    GLboolean   driver_on;   /* in the driver, which gets only arrays that have a pointer */
     GLint       size;
     GLenum      type;
     GLsizei     stride;
@@ -177,15 +178,19 @@ static struct {
     int         has_multitex;
     ClientArray vertex, normal, color, texcoord[MAX_TEX_UNITS];
     int         client_active_unit;
+    int         active_unit;
+    GLboolean   texture_2d[MAX_TEX_UNITS]; /* GL_TEXTURE_2D is enabled */
     int         max_units;
 
     /* "ES default framebuffer" */
     int         use_fbo;
+    int         drawn;               /* something since the last present */
     GLuint      fbo, fbo_color, fbo_depth;
     int         fbo_tex_w, fbo_tex_h; /* powers of two with ES */
     int         logical_w, logical_h;
     int         lb_x, lb_y, lb_w, lb_h; /* letterbox rect in window pixels */
     float       fallback_scale;          /* only when !use_fbo */
+    int         viewport[4];             /* of the game */
     char        info[256];
 } S;
 
@@ -286,6 +291,7 @@ int gles1_backbuffer_setup(int w, int h)
     S.fbo_tex_w = w;
     S.fbo_tex_h = h;
     if (S.es) {
+        while (r_glGetError() != GL_NO_ERROR) {}
         for (S.fbo_tex_w = 1; S.fbo_tex_w < w; S.fbo_tex_w *= 2) {}
         for (S.fbo_tex_h = 1; S.fbo_tex_h < h; S.fbo_tex_h *= 2) {}
     }
@@ -316,7 +322,8 @@ int gles1_backbuffer_setup(int w, int h)
         st = r_glCheckFramebufferStatus(GL_FRAMEBUFFER);
     }
     if (st != GL_FRAMEBUFFER_COMPLETE) {
-        plat_log_warn(TAG, "FBO incomplete (0x%x); falling back to window rendering", st);
+        plat_log_warn(TAG, "FBO incomplete (0x%x); falling back to window rendering. %s", st,
+                      (const char *)r_glGetString(GL_EXTENSIONS));
         r_glBindFramebuffer(GL_FRAMEBUFFER, 0);
         S.use_fbo = 0;
         return 0;
@@ -332,8 +339,20 @@ void gles1_backbuffer_bind(void)
     if (S.use_fbo) r_glBindFramebuffer(GL_FRAMEBUFFER, S.fbo);
 }
 
+static void apply_viewport(void)
+{
+    const int *v = S.viewport;
+    const float s = S.fallback_scale;
+
+    if (S.use_fbo || S.logical_w == 0) { r_glViewport(v[0], v[1], v[2], v[3]); return; }
+    r_glViewport(S.lb_x + (GLint)((float)v[0] * s), S.lb_y + (GLint)((float)v[1] * s),
+                 (GLsizei)((float)v[2] * s + 0.5f), (GLsizei)((float)v[3] * s + 0.5f));
+}
+
 static void compute_letterbox(int ww, int wh)
 {
+    const int old[4] = { S.lb_x, S.lb_y, S.lb_w, S.lb_h };
+
     int lw = S.logical_w > 0 ? S.logical_w : ww;
     int lh = S.logical_h > 0 ? S.logical_h : wh;
     /* fit preserving aspect ratio */
@@ -347,6 +366,10 @@ static void compute_letterbox(int ww, int wh)
     S.lb_x = (ww - S.lb_w) / 2;
     S.lb_y = (wh - S.lb_h) / 2;
     S.fallback_scale = (float)S.lb_w / (float)lw;
+    /* The game sets its viewport once, the window can still change. */
+    if (!S.use_fbo && S.viewport[2] > 0 &&
+        (old[0] != S.lb_x || old[1] != S.lb_y || old[2] != S.lb_w || old[3] != S.lb_h))
+        apply_viewport();
 }
 
 /* ES 1.1: the picture as a quad over the letterbox rect, which is the viewport.
@@ -373,7 +396,7 @@ static void present_quad(int linear)
             unit_on[i] = r_glIsEnabled(GL_TEXTURE_2D);
             if (i > 0 && unit_on[i]) r_glDisable(GL_TEXTURE_2D);
             r_glClientActiveTexture(GL_TEXTURE0 + (GLenum)i);
-            if (i > 0) r_glDisableClientState(GL_TEXTURE_COORD_ARRAY);
+            if (i > 0 && S.texcoord[i].driver_on) r_glDisableClientState(GL_TEXTURE_COORD_ARRAY);
         }
     } else {
         unit_on[0] = r_glIsEnabled(GL_TEXTURE_2D);
@@ -413,7 +436,7 @@ static void present_quad(int linear)
     if (!unit_on[0]) r_glDisable(GL_TEXTURE_2D);
     for (int i = 1; i < S.max_units; i++) {
         r_glClientActiveTexture(GL_TEXTURE0 + (GLenum)i);
-        if (S.texcoord[i].enabled) r_glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+        if (S.texcoord[i].driver_on) r_glEnableClientState(GL_TEXTURE_COORD_ARRAY);
         r_glActiveTexture(GL_TEXTURE0 + (GLenum)i);
         if (unit_on[i]) r_glEnable(GL_TEXTURE_2D);
     }
@@ -421,20 +444,23 @@ static void present_quad(int linear)
         r_glClientActiveTexture(GL_TEXTURE0);
         r_glActiveTexture((GLenum)unit);
     }
-    if (!S.texcoord[0].enabled) r_glDisableClientState(GL_TEXTURE_COORD_ARRAY);
+    if (!S.texcoord[0].driver_on) r_glDisableClientState(GL_TEXTURE_COORD_ARRAY);
     if (S.has_multitex) r_glClientActiveTexture(GL_TEXTURE0 + (GLenum)S.client_active_unit);
-    if (!S.vertex.enabled) r_glDisableClientState(GL_VERTEX_ARRAY);
-    if (S.normal.enabled) r_glEnableClientState(GL_NORMAL_ARRAY);
-    if (S.color.enabled) r_glEnableClientState(GL_COLOR_ARRAY);
+    if (!S.vertex.driver_on) r_glDisableClientState(GL_VERTEX_ARRAY);
+    if (S.normal.driver_on) r_glEnableClientState(GL_NORMAL_ARRAY);
+    if (S.color.driver_on) r_glEnableClientState(GL_COLOR_ARRAY);
     r_glColor4f(color[0], color[1], color[2], color[3]);
     for (size_t i = 0; i < sizeof caps / sizeof caps[0]; i++)
         if (on[i]) r_glEnable(caps[i]);
 }
 
-void gles1_backbuffer_present(int ww, int wh, int linear)
+int gles1_backbuffer_present(int ww, int wh, int linear)
 {
+    const int drawn = S.drawn;
+
+    S.drawn = 0;
     compute_letterbox(ww, wh);
-    if (!S.use_fbo) return;
+    if (!S.use_fbo) return drawn; /* swapping buffers again would show an older picture */
 
     GLboolean scissor = r_glIsEnabled(GL_SCISSOR_TEST);
     GLfloat cc[4];
@@ -463,6 +489,7 @@ void gles1_backbuffer_present(int ww, int wh, int linear)
     r_glColorMask(cmask[0], cmask[1], cmask[2], cmask[3]);
     if (scissor) r_glEnable(GL_SCISSOR_TEST);
     /* The game's viewport lives in FBO space; restore it on next bind. */
+    return 1;
 }
 
 void gles1_get_letterbox(int *x, int *y, int *w, int *h)
@@ -542,9 +569,42 @@ static const float *convert_array(ClientArray *a, GLint first, GLsizei count)
     return a->scratch;
 }
 
+/* Texture coordinates of a unit without a texture have no effect, but the ES 1.1
+ * driver of the Android emulator still reads the old texture with them. */
+static GLboolean array_wanted(const ClientArray *a)
+{
+    if (!a->enabled || !a->ptr) return GL_FALSE;
+    if (a >= S.texcoord && a < S.texcoord + MAX_TEX_UNITS) return S.texture_2d[a - S.texcoord];
+    return GL_TRUE;
+}
+
+/* The game leaves arrays enabled that never got a pointer. Drivers may refuse to draw then. */
+static void sync_array(ClientArray *a, GLenum array)
+{
+    const GLboolean on = array_wanted(a);
+
+    if (on == a->driver_on) return;
+    if (on) r_glEnableClientState(array);
+    else r_glDisableClientState(array);
+    a->driver_on = on;
+}
+
+static void sync_texcoord_array(int unit)
+{
+    if (array_wanted(&S.texcoord[unit]) == S.texcoord[unit].driver_on) return;
+    if (S.has_multitex) r_glClientActiveTexture(GL_TEXTURE0 + (GLenum)unit);
+    sync_array(&S.texcoord[unit], GL_TEXTURE_COORD_ARRAY);
+    if (S.has_multitex) r_glClientActiveTexture(GL_TEXTURE0 + (GLenum)S.client_active_unit);
+}
+
 static void apply_arrays(GLint first, GLsizei count)
 {
     ClientArray *a;
+    sync_array(&S.vertex, GL_VERTEX_ARRAY);
+    sync_array(&S.normal, GL_NORMAL_ARRAY);
+    sync_array(&S.color, GL_COLOR_ARRAY);
+    for (int u = 0; u < S.max_units; u++) sync_texcoord_array(u);
+    S.drawn = 1;
     a = &S.vertex;
     if (a->enabled && a->ptr) {
         if (native_ok(ARR_VERTEX, a->type)) r_glVertexPointer(a->size, a->type, a->stride, a->ptr);
@@ -585,13 +645,13 @@ void gles1_glEnableClientState(GLenum array)
 {
     ClientArray *a = array_for_cap(array);
     if (a) a->enabled = GL_TRUE;
-    r_glEnableClientState(array);
+    else r_glEnableClientState(array);
 }
 void gles1_glDisableClientState(GLenum array)
 {
     ClientArray *a = array_for_cap(array);
     if (a) a->enabled = GL_FALSE;
-    r_glDisableClientState(array);
+    else r_glDisableClientState(array);
 }
 void gles1_glVertexPointer(GLint size, GLenum type, GLsizei stride, const GLvoid *ptr)
 { set_array(&S.vertex, size, type, stride, ptr); }
@@ -609,7 +669,12 @@ void gles1_glClientActiveTexture(GLenum texture)
     S.client_active_unit = u;
     if (r_glClientActiveTexture) r_glClientActiveTexture(texture);
 }
-void gles1_glActiveTexture(GLenum texture) { if (r_glActiveTexture) r_glActiveTexture(texture); }
+void gles1_glActiveTexture(GLenum texture)
+{
+    int u = (int)(texture - GL_TEXTURE0);
+    if (u >= 0 && u < MAX_TEX_UNITS) S.active_unit = u;
+    if (r_glActiveTexture) r_glActiveTexture(texture);
+}
 
 void gles1_glDrawArrays(GLenum mode, GLint first, GLsizei count)
 {
@@ -870,9 +935,11 @@ void gles1_glTexEnvxv(GLenum t, GLenum p, const GLfixed *v)
 /* ------------------------------------------------------------------------ */
 void gles1_glViewport(GLint x, GLint y, GLsizei w, GLsizei h)
 {
-    if (S.use_fbo || S.logical_w == 0) { r_glViewport(x, y, w, h); return; }
-    float s = S.fallback_scale;
-    r_glViewport(S.lb_x + (GLint)(x * s), S.lb_y + (GLint)(y * s), (GLsizei)(w * s + 0.5f), (GLsizei)(h * s + 0.5f));
+    S.viewport[0] = x;
+    S.viewport[1] = y;
+    S.viewport[2] = w;
+    S.viewport[3] = h;
+    apply_viewport();
 }
 void gles1_glScissor(GLint x, GLint y, GLsizei w, GLsizei h)
 {
@@ -906,8 +973,16 @@ void gles1_glDepthFunc(GLenum f) { r_glDepthFunc(f); }
 void gles1_glDepthMask(GLboolean f) { r_glDepthMask(f); }
 void gles1_glDepthRangef(GLclampf n, GLclampf f) { if (S.es) r_glDepthRangef(n, f); else r_glDepthRange(n, f); }
 void gles1_glDepthRangex(GLclampx n, GLclampx f) { gles1_glDepthRangef(GLES1_X2F(n), GLES1_X2F(f)); }
-void gles1_glDisable(GLenum c) { r_glDisable(c); }
-void gles1_glEnable(GLenum c) { r_glEnable(c); }
+void gles1_glDisable(GLenum c)
+{
+    if (c == GL_TEXTURE_2D) S.texture_2d[S.active_unit] = GL_FALSE;
+    r_glDisable(c);
+}
+void gles1_glEnable(GLenum c)
+{
+    if (c == GL_TEXTURE_2D) S.texture_2d[S.active_unit] = GL_TRUE;
+    r_glEnable(c);
+}
 void gles1_glFinish(void) { r_glFinish(); }
 void gles1_glFlush(void) { r_glFlush(); }
 void gles1_glFrontFace(GLenum m) { r_glFrontFace(m); }

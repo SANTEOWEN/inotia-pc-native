@@ -416,7 +416,7 @@ void gles1_backbuffer_bind(void);
 /* Letterbox the logical image into the window (window FB stays bound so the
  * caller can glReadPixels it before swapping). In fallback mode it only
  * updates the viewport mapping for the next frame. */
-void gles1_backbuffer_present(int window_w, int window_h, int linear_filter);
+int  gles1_backbuffer_present(int window_w, int window_h, int linear_filter);
 /* Logical->window mapping currently in effect (for input + screenshots). */
 void gles1_get_letterbox(int *x, int *y, int *w, int *h);
 /* Read RGBA8 pixels of the currently bound framebuffer (bottom-up rows). */
