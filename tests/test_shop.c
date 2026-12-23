@@ -6,7 +6,7 @@
  * from the main menu straight into a new game, opens each screen the way the
  * NPC's menu does and works it with key and touch events from the queue the
  * platform layer fills. Next to out.png every screen is saved as
- * out_<name>.png. INOTIA_TEST_SHOP names one part to run. Exits 77 (skipped)
+ * out_<name>.png. INOTIA_TEST_SHOP names the part to run, "store" without it. Exits 77 (skipped)
  * when RAW_DIR has no packs. */
 #include "game/char/char.h"
 #include "game/char/charsystem.h"
@@ -999,18 +999,23 @@ static int AppInit(void *pUser)
 static void AppUpdate(void *pUser, double dt)
 {
     const char *szPart = getenv("INOTIA_TEST_SHOP");
+    int bFound = 0;
     size_t i;
 
     (void)pUser;
     (void)dt;
     StartGame();
+    if (szPart == NULL)
+        szPart = s_aPart[0].szName;
     for (i = 0; s_nFailed == 0 && i < sizeof s_aPart / sizeof s_aPart[0]; i++) {
-        if (szPart == NULL || strcmp(szPart, s_aPart[i].szName) == 0) {
+        if (strcmp(szPart, s_aPart[i].szName) == 0) {
+            bFound = 1;
             printf("part %s\n", s_aPart[i].szName);
             fflush(stdout);
             s_aPart[i].fpRun();
         }
     }
+    CHECK(bFound);
 }
 
 static void AppShutdown(void *pUser)

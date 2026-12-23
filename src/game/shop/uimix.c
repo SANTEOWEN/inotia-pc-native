@@ -429,6 +429,18 @@ static void UIMix_CreateRecipeGroupControl(void)
 
 /* ---- descriptions --------------------------------------------------------------------- */
 
+/* 0x168bc0 size 116: inlined where it is used */
+static int UIMix_FindJewelUpgradeStuff(const ITEM *pItem)
+{
+    int64_t i;
+
+    for (i = 0; i < s_nStuffCount; i++) {
+        if (GetStuffItem(i) == pItem)
+            return 1;
+    }
+    return 0;
+}
+
 /* 0x166dcc size 608: the item of the inventory under the cursor becomes a jewel to
  * combine or the piece of equipment to work on */
 static int64_t UIMix_ButtonInvenItemSelectExe(ControlObject *pControl)
@@ -436,7 +448,7 @@ static int64_t UIMix_ButtonInvenItemSelectExe(ControlObject *pControl)
     const ControlObject *pCursor = ControlObject_GetCursor(s_Inven.pItemGroup);
     ITEM *pItem = pCursor != NULL ? ControlItem_GetItem(pCursor) : NULL; /* PORT: no cursor is not checked */
     int nText = 0;
-    int nLevel, i;
+    int nLevel;
 
     (void)pControl;
     UIDesc_SetOff();
@@ -448,13 +460,10 @@ static int64_t UIMix_ButtonInvenItemSelectExe(ControlObject *pControl)
             nText = TEXTDATA_NOT_JEWEL;
         } else if (s_pStuff == NULL || ITEM_GetID(pItem) != s_pStuff[0].nItemID) {
             nText = TEXTDATA_WRONG_JEWEL;
-        } else {
-            for (i = 0; i < s_nStuffCount; i++) {
-                if (GetStuffItem(i) == pItem)
-                    nText = TEXTDATA_JEWEL_USED;
-            }
-            if (nText == 0 && s_nStuffSelected >= 0)
-                ControlItem_SetItem(ControlObject_GetChild(s_pStuffGroup, (unsigned)s_nStuffSelected), pItem);
+        } else if (UIMix_FindJewelUpgradeStuff(pItem)) {
+            nText = TEXTDATA_JEWEL_USED;
+        } else if (s_nStuffSelected >= 0) {
+            ControlItem_SetItem(ControlObject_GetChild(s_pStuffGroup, (unsigned)s_nStuffSelected), pItem);
         }
         break;
     case UIMIX_SOCKET:
