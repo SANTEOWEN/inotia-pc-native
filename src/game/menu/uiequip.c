@@ -1200,7 +1200,6 @@ void UIEquip_InitGraph(void)
 static const uint8_t s_aMenuKey[3] = {KEYSET_OK, KEYSET_SHORTCUT + 4, KEYSET_SHORTCUT + 5};
 #define KEYSET_DESC_DOWN  0xc
 #define KEYSET_DESC_UP    0xd
-#define KEYSET_DESC_CLOSE 0xe
 
 /* 0x15be04 size 636 */
 void UIEquip_PressButtonEvent(void)
@@ -1283,7 +1282,7 @@ void UIEquip_ReleaseButtonEvent(void)
         for (int i = 0; i < 3; i++)
             if (KEYSET_HasCodeImpl(KEY_nCode, s_aMenuKey[i]) && s_aMenuNode[i].pControl != NULL)
                 UI_BUTTON_NODE_ReleaseNode(&s_aMenuNode[i]);
-        if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_DESC_CLOSE))
+        if (GAMEMENU_IsCloseKey())
             UIDesc_SetOff();
     }
 }

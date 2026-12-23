@@ -161,6 +161,8 @@ static void StartGame(void)
     CHECK_EQ(STATE_nState, STATE_GAME);
     CHECK_EQ(GAMESTATE_nState, GAMESTATE_PLAY);
     CHECK(PLAYER_pMainPlayer != NULL);
+    /* the story revives only those who are down */
+    CHECK_EQ(PLAYER_pMainPlayer->nLife, CHAR_GetAttr(PLAYER_pMainPlayer, CHAR_ATTR_MAX_HP));
 }
 
 /* ---- the store ----------------------------------------------------------------- */

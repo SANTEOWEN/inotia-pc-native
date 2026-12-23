@@ -1210,7 +1210,7 @@ void UIMix_ReleaseButtonEvent(void)
     if (s_bOnItem && UIDesc_IsOn()) {
         if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_OK) && s_bDescPressed)
             UI_BUTTON_NODE_ReleaseNode(&s_DescNode);
-        if (SHOPUI_IsCloseKey())
+        if (GAMEMENU_IsCloseKey())
             UIDesc_SetOff();
     } else if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_OK)) {
         UI_BUTTON_GRAPH_ReleaseSelectedObject(&s_Graph);

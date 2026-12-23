@@ -1018,7 +1018,7 @@ void UIMerc_ReleaseButtonEvent(void)
         else
             UI_BUTTON_GRAPH_ReleaseSelectedObject(&s_Graph);
     }
-    if (SHOPUI_IsCloseKey()) {
+    if (GAMEMENU_IsCloseKey()) {
         if (s_nState == UIMERCENARY_EQUIP && s_nCursorState == UIMERC_CURSOR_EQUIP) {
             if (UIDesc_IsOn()) /* first the description, then the equipment */
                 UIDesc_SetOff();

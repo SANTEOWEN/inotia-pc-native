@@ -15,8 +15,7 @@ extern "C" {
 
 enum { /* KEYSET_nData rows of the shop screens (names invented) */
     KEYSET_DESC_DOWN  = 12,
-    KEYSET_DESC_UP    = 13,
-    KEYSET_DESC_CLOSE = 14 /* gamemenu.h has the ones that change the tab */
+    KEYSET_DESC_UP    = 13 /* gamemenu.h has more */
 };
 
 /* The pictures most of the frames come from */
@@ -31,10 +30,6 @@ void SHOPUI_AdjustScrollPosition(ControlObject *pScroll, const ControlObject *pC
 void SHOPUI_SetScrollPosition(ControlObject *pScroll, int64_t nPos);
 /* A press and a release of the selected button at once */
 void SHOPUI_ClickSelected(const UI_BUTTON_GRAPH *pGraph);
-
-/* KEYSET_DESC_CLOSE, the B button. PORT: also KEYSET_BACK: that button is in both
- * sets, Escape only in the second and could not leave a description */
-int SHOPUI_IsCloseKey(void);
 
 /* ---- drawing ------------------------------------------------------------------ */
 void SHOPUI_DrawBackground(void); /* the darkened game, from the saved screen when it can */

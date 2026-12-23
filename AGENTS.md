@@ -54,5 +54,6 @@ Read this first. It overrides the skills in `.claude/skills/`.
 - A definition must start in column 0 with its name on the first line, or the scanner misses it.
 - Include the owning module's header instead of redeclaring a prototype. Two lanes guessed different types for
   the same function six times in the first round.
+- `CHAR_IsNormalDying` means "dies the usual way", not "is dying". Check what a function does before using it by its name.
 - Tests that touch `CS_*` call `test_platform_init()` (`tests/test_platform.h`) first.
 - Windows check: `cmake -S . -B <dir> -G Ninja -DCMAKE_TOOLCHAIN_FILE=/tmp/work/mingw.cmake -DINOTIA_FETCH_SDL2=ON`.

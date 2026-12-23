@@ -154,7 +154,18 @@ static void test_save(void)
     CHECK(SAVE_GetConnectCount(2) == -1);
 
     /* wrong key fails, key change keeps the content */
-    CHECK(!SAVE_LoadDataAsKey(1, &pLoaded, &nLoaded, "not-the-key"));
+    { /* the 8-bit sum accepts a wrong key once in 256 times; three in a row are an error */
+        static const char *const aszWrong[] = { "not-the-key", "nor-this-one", "wrong" };
+        int nAccepted = 0;
+
+        for (int i = 0; i < 3; i++) {
+            if (SAVE_LoadDataAsKey(1, &pLoaded, &nLoaded, aszWrong[i])) {
+                MEM_Free(pLoaded);
+                nAccepted++;
+            }
+        }
+        CHECK(nAccepted < 3);
+    }
     CHECK(SAVE_ChangeKey(1, szKey, "other-key"));
     CHECK(!SAVE_LoadData(1, &pLoaded, &nLoaded));
     CHECK(SAVE_LoadDataAsKey(1, &pLoaded, &nLoaded, "other-key"));

@@ -248,8 +248,6 @@ void UIShortcutMenu_PressButtonEvent(void)
 {
 }
 
-#define KEYSET_CLOSE 0xe /* name invented */
-
 /* 0x1759dc size 508: the keys of the bar */
 void UIShortcutMenu_ReleaseButtonEvent(void)
 {
@@ -260,7 +258,7 @@ void UIShortcutMenu_ReleaseButtonEvent(void)
             break;
         }
     }
-    if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_CLOSE)) {
+    if (GAMEMENU_IsCloseKey()) {
         PLAYER_MakeShortcut(PARTY_GetMenuCharacter());
         UIShortcutMenu_ButtonCloseExe(NULL);
         UIShortcutMenu_i32PressedIndex = -1;

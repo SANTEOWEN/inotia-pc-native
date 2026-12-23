@@ -247,7 +247,7 @@ int jGetActiveNetwork(void) { return 1; }
 int jGetActiveAirplaneMode(void) { return 0; }
 int jGetRoaming(void) { return 0; }
 int jIsActiveUsim(void) { return 0; }
-int jIsGooglePlayGamesPC(void) { return 0; }
+int jIsGooglePlayGamesPC(void) { return 1; } /* PORT: always the PC controls and their key labels */
 int jGetNativeAvailableMemory(void) { return 512 * 1024 * 1024; }
 intptr_t jMemory_getMaxMemory(void) { return (intptr_t)512 * 1024 * 1024; }
 intptr_t jMemory_getTotalMemory(void) { return (intptr_t)512 * 1024 * 1024; }

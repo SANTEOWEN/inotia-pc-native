@@ -26,6 +26,7 @@ enum { /* the tabs, from left to right (names invented) */
 
 /* KEYSET_nData rows used in the menu (names invented) */
 enum {
+    KEYSET_DESC_CLOSE      = 0x0e,
     KEYSET_NEXT_TAB        = 0x18,
     KEYSET_PREV_TAB        = 0x19,
     KEYSET_NEXT_MENUMEMBER = 0x1a
@@ -85,6 +86,9 @@ ControlObject *GAMEMENU_CreateButton(ControlObject *pParent, CONTROL_EXECUTEPROC
                                      int64_t w, int64_t h);
 /* The rows of KEYSET that change the tab; pressed keys */
 void GAMEMENU_PressTabKeys(void);
+/* KEYSET_DESC_CLOSE, the B button. PORT: also KEYSET_BACK: that button is in both
+ * sets, Escape only in the second and could not leave a description */
+int  GAMEMENU_IsCloseKey(void);
 /* Released keys: 1 when a tab was opened directly */
 int  GAMEMENU_ReleaseTabKeys(void);
 /* The arrow keys in a graph */

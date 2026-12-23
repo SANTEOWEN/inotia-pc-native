@@ -499,6 +499,12 @@ static void evtsystem_HideParty(void)
     }
 }
 
+/* Dying, dead or without life (inlined, name invented) */
+static int evtsystem_IsDown(const CHAR *pChar)
+{
+    return pChar->nState == CHAR_STATE_DYING || pChar->nState == CHAR_STATE_DEAD || pChar->nLife < 1;
+}
+
 /* EVTSTATE_READY (inlined, name invented). bScene: with bars and without the
  * interface. */
 static void evtsystem_Begin(int bScene)
@@ -522,7 +528,7 @@ static void evtsystem_Begin(int bScene)
     if (!bScene)
         return;
     evtsystem_HideParty();
-    if (PLAYER_pMainPlayer != NULL && CHAR_IsNormalDying(PLAYER_pMainPlayer)) {
+    if (PLAYER_pMainPlayer != NULL && evtsystem_IsDown(PLAYER_pMainPlayer)) {
         const CHAR *pAt = PLAYER_pActivePlayer != NULL ? PLAYER_pActivePlayer : PLAYER_pMainPlayer;
 
         CHARSYSTEM_Revive(PLAYER_pMainPlayer, pAt->nX, pAt->nY, 10, 0);
@@ -664,7 +670,7 @@ void EVTSYSTEM_SetState(int nState)
 /* Dead people get up for the event; 0 when that fails (inlined, name invented) */
 static int evtsystem_Awake(CHAR *pChar)
 {
-    return !CHAR_IsNormalDying(pChar) ||
+    return !evtsystem_IsDown(pChar) ||
            CHARSYSTEM_Revive(pChar, PLAYER_pMainPlayer->nX, PLAYER_pMainPlayer->nY, 10, 0);
 }
 

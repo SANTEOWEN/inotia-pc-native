@@ -481,3 +481,8 @@ void UIGameMenu_DrawCharacterInfoValueBar(int x, int y, int64_t nWidth, int64_t 
                     (int)nLength, 13, 0, 0, 0, 1, 0);
     MENU_DrawLoc(IMGSYS_UI_003, nLoc + 2, x + 7 + (int)nLength, y, GRPX_ALIGN_LEFT, 1);
 }
+
+int GAMEMENU_IsCloseKey(void) /* name invented */
+{
+    return KEYSET_HasCodeImpl(KEY_nCode, KEYSET_DESC_CLOSE) || KEYSET_HasCodeImpl(KEY_nCode, KEYSET_BACK);
+}
