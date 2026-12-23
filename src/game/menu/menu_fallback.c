@@ -657,8 +657,3 @@ void CHAR_DrawEx(CHAR *pChar, int x, int y, int nDirection, int nAnimation, int 
 #ifndef INOTIA_HAVE_CHARSYSTEM_pHeroName
 char CHARSYSTEM_pHeroName[CHAR_NAME_SIZE];
 #endif
-
-/* ---- the tutorial ---------------------------------------------------------- */
-#ifndef INOTIA_HAVE_T_Mainplayerset
-void T_Mainplayerset(void) {}
-#endif
