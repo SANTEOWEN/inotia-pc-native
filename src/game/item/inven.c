@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "game/item/item.h"
+#include "game/event/quest.h"
 #include "game/item/item_extern.h"
 #include "game/sys/securevar.h"
 #include "platform/cs/cs.h"

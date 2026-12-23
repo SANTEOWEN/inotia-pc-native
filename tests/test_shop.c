@@ -152,8 +152,11 @@ static void StartGame(void)
     GAMESTATE_bNewGame = 1;
     GAME_ExitSaveSlotSelectCharacter(); /* a new game leaves that screen */
     STATE_Set(STATE_GAME);
-    for (i = 0; i < 1000 && !(STATE_nState == STATE_GAME && GAMESTATE_nState == GAMESTATE_PLAY); i++)
+    for (i = 0; i < 1000 && !(STATE_nState == STATE_GAME && GAMESTATE_nState == GAMESTATE_PLAY); i++) {
         Frames(1);
+        if (STATE_nState == STATE_GAME && GAMESTATE_nState == GAMESTATE_EVENT && i % 20 == 19)
+            Tap(720, 55); /* skips the opening scene; a key would put the shops into key mode */
+    }
     Frames(20);
     CHECK_EQ(STATE_nState, STATE_GAME);
     CHECK_EQ(GAMESTATE_nState, GAMESTATE_PLAY);

@@ -38,24 +38,6 @@ extern int64_t GAMEINFO_nConnectCount;
 extern int64_t GAMEINFO_nCreateTime;
 
 /* ---- quests, events, recipes, map state ----------------------------------------- */
-#ifndef INOTIA_GAME_CORE_EXTERN_H
-typedef struct QUESTSYSTEM_ENTRY { /* as in core_extern.h */
-    uint16_t nQuestID;
-    uint8_t  unk_2[10]; /* the first 8 are saved */
-} QUESTSYSTEM_ENTRY;
-extern QUESTSYSTEM_ENTRY *QUESTSYSTEM_pPool;
-extern uint8_t  QUESTSYSTEM_nCount;
-extern uint8_t *QUESTSYSTEM_pState; /* 0..3 for each quest */
-#endif
-int  QUESTSYSTEM_Add(int nQuestID);
-void QUESTSYSTEM_Initialize(void);
-
-extern uint8_t *EVTSYSTEM_pEventState; /* a bit per event */
-extern uint8_t  EVTSYSTEM_nEventStateSize;
-void EVTSYSTEM_SetEventState(int nEvent, int bOn);
-void EVTSYSTEM_Initialize(void);
-void EVTSYSTEM_InitializeVariable(void);
-void EVTSYSTEM_SetReady(int nEvent);
 
 void MAP_LoadDeadMercenary(void);
 
@@ -68,14 +50,9 @@ void DEALSYSTEM_Initialize(void);
 
 /* ---- the running game (state_game.c) ------------------------------------------------ */
 extern int      SURFACE_nType; /* 0: no full-screen surface (store, help) */
-extern int      EVTSYSTEM_nID;
 int  SURFACE_CheckProcess(void);  /* 1: the game stands still */
 int  SURFACE_CheckPressKey(void); /* 1: it took the key */
 void SURFACEPorting_Process(void);
-void DEALSYSTEM_UnloadAll(void);
-void EVTSYSTEM_Process(void);
-void EVTSYSTEM_PressKey(int nCode);
-void EVTSYSTEMPorting_Draw(void);
 void GOBJSYSTEM_Process(void);
 void INSTANTMSGSYSTEM_Process(void);
 void INSTANTMSGSYSTEM_Draw(void);
@@ -90,9 +67,6 @@ void UIPlayPorting_Draw(void);
 void UIPortrait_UnloadEvent(void);
 
 /* ---- the tutorial --------------------------------------------------------------------- */
-extern int64_t tutorialsaveslot;
-void TutorialInit(void);
-void TutorialStart(void);
 void T_Mainplayerset(void);
 
 #ifdef __cplusplus

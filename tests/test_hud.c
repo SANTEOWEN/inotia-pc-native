@@ -171,6 +171,7 @@ static int StartGame(int nWidth, int nHeight)
         return 0;
 
     MATH_SetRandom(1);
+    InputLayer_Create(); /* as the main menu; the opening scene hangs its buttons there */
     GAME_StartNewGame(0, 0, "Tester");
     CHECK(PLAYER_pMainPlayer != NULL);
     if (PLAYER_pMainPlayer == NULL)

@@ -13,6 +13,7 @@
 #include "game/draw/mappalette.h"
 #include "game/item/item.h"
 #include "game/menu/menu.h"
+#include "game/shop/dealsystem.h"
 #include "game/menu/menu_extern.h"
 #include "game/sgl/grp.h"
 #include "game/state/clet.h"

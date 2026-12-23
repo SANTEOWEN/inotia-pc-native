@@ -65,6 +65,7 @@ void INSTANTMSGSYSTEM_CopySlot(int nSrc, int nDst);
 int  INSTANTMSGSYSTEM_DestroySlot(unsigned nSlot);
 int  INSTANTMSGSYSTEM_Add(int nType, const char *szText, int x, int y, int nWait, int nFrames,
                           int nTextFlags, void *pChar);
+void INSTANTSYSTEM_DestroyType(int nType);
 void INSTANTMSGSYSTEM_Process(void);
 void INSTANTMSGSYSTEM_Draw(void);
 

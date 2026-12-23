@@ -64,36 +64,6 @@ void MAPITEMSYSTEM_Draw(void) {}
 #ifndef INOTIA_HAVE_GAMESTATE_nState
 int GAMESTATE_nState;
 #endif
-#ifndef INOTIA_HAVE_t_dealersaveinfo
-uint8_t t_dealersaveinfo;
-#endif
-#ifndef INOTIA_HAVE_t_dealercheck
-uint8_t t_dealercheck;
-#endif
-#ifndef INOTIA_HAVE_t_barricadesaveinfo
-uint8_t t_barricadesaveinfo;
-#endif
-#ifndef INOTIA_HAVE_t_barricadecheck
-uint8_t t_barricadecheck;
-#endif
-#ifndef INOTIA_HAVE_tutorialdraw
-uint8_t tutorialdraw;
-#endif
-#ifndef INOTIA_HAVE_tutorialstate
-int64_t tutorialstate;
-#endif
-#ifndef INOTIA_HAVE_tutorial_tempX
-int64_t tutorial_tempX;
-#endif
-#ifndef INOTIA_HAVE_tutorial_tempY
-int64_t tutorial_tempY;
-#endif
-#ifndef INOTIA_HAVE_TutorialDrawFocusing
-void TutorialDrawFocusing(int64_t nTarget) { (void)nTarget; }
-#endif
 #ifndef INOTIA_HAVE_GAMEPLAY_DrawFocus
 void GAMEPLAY_DrawFocus(void) {}
-#endif
-#ifndef INOTIA_HAVE_MAPSYSTEM_DrawQuestLink
-void MAPSYSTEM_DrawQuestLink(void) {}
 #endif

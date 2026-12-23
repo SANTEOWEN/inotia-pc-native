@@ -43,6 +43,7 @@ typedef struct UTILSTOPWATCH {
 
 /* UTIL_CopyText / UTIL_ReleaseText flags */
 #define UTIL_TEXT_COPY  1 /* duplicate the text into MEM */
+#define UTIL_TEXT_FREE  2 /* the text was made with MEM_Malloc and is handed over */
 #define UTIL_TEXT_OWNED 3 /* ReleaseText: free when any of these bits is set */
 
 extern uint8_t UTIL_bLoadeadUDID;

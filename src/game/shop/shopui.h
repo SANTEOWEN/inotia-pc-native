@@ -6,6 +6,7 @@
 
 #include "game/draw/imgsys.h"
 #include "game/item/item.h"
+#include "game/menu/gamemenu.h"
 #include "game/ui/ui.h"
 
 #ifdef __cplusplus
@@ -15,9 +16,7 @@ extern "C" {
 enum { /* KEYSET_nData rows of the shop screens (names invented) */
     KEYSET_DESC_DOWN  = 12,
     KEYSET_DESC_UP    = 13,
-    KEYSET_DESC_CLOSE = 14,
-    KEYSET_NEXT_TAB   = 24,
-    KEYSET_PREV_TAB   = 25
+    KEYSET_DESC_CLOSE = 14 /* gamemenu.h has the ones that change the tab */
 };
 
 /* The pictures most of the frames come from */

@@ -1,5 +1,6 @@
 /* gensystem.c - see gensystem.h. */
 #include "game/monster/gensystem.h"
+#include "game/event/quest.h"
 
 #include <stddef.h>
 #include <string.h>

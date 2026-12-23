@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "game/item/item.h"
+#include "game/event/npc.h"
 #include "game/item/item_extern.h"
 #include "game/sys/cal.h"
 #include "game/sys/memorytext.h"

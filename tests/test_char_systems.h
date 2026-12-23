@@ -10,6 +10,8 @@
 #include "game/draw/effect.h"
 #include "game/draw/gobj.h"
 #include "game/draw/maptrash.h"
+#include "game/event/event.h"
+#include "game/event/quest.h"
 #include "game/item/acttrans.h"
 #include "game/item/item.h"
 #include "game/monster/gensystem.h"
@@ -33,6 +35,8 @@ static inline void test_create_char_systems(void)
     GENSYSTEM_Create();
     MAPTRASHSYSTEM_Create();
     MERCENARYGROUPSKILLSYSTEM_Initialize();
+    EVTSYSTEM_Create(); /* after EXCELDATA_Create: one bit for each event */
+    QUESTSYSTEM_Create();
 }
 
 #endif

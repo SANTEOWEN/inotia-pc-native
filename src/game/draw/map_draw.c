@@ -11,6 +11,8 @@
 #include "game/draw/objviewpool.h"
 #include "game/draw/snasys_draw.h"
 #include "game/draw/spr_draw.h"
+#include "game/event/quest.h"
+#include "game/event/tutorial.h"
 #include "game/sgl/grp.h"
 
 #define MAP_CELL_PX       16

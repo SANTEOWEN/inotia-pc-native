@@ -14,6 +14,7 @@
 #include "game/core/res.h"
 #include "game/core/snasys.h"
 #include "game/data/tables.h"
+#include "game/draw/imgsys.h"
 #include "game/draw/mappalette.h"
 #include "game/sgl/grp.h"
 #include "game/sgl/grpx.h"
@@ -81,6 +82,9 @@ static void InitGame(void)
     GRPX_CreateFont();
     TouchHandle_Create();
     CHECK(InputLayer_Create() != NULL);
+    i = 0;
+    IMGSYS_LoadTitleImg();
+    IMGSYS_LoadPreImg(&i); /* the frame of the back button */
 }
 
 static void CheckMoveType(void)

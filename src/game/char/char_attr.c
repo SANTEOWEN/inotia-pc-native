@@ -1191,7 +1191,7 @@ void CHAR_AddExperience(CHAR *pChar, int nExperience, int bShow)
         }
         if (t_levelupsaveinfo == 0 && nLevel == 2) {
             if (tutorialstate != 7) {
-                Tutorialaddstate();
+                Tutorialaddstate(tutorialstate);
                 tutorialstate = 7;
             }
             tutorialdraw = 1;

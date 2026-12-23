@@ -14,6 +14,7 @@
 #include "game/core/mem.h"
 #include "game/core/snasys.h"
 #include "game/sys/hub.h"
+#include "game/event/tutorial.h"
 #include "game/ui/popup.h"
 
 uint32_t SAVE_nVersion;

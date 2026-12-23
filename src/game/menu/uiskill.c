@@ -355,7 +355,7 @@ void UISKill_Terminate(void)
 /* ---- the skills of the member ----------------------------------------------------------- */
 
 /* 0x1e132c size 20 */
-static void SKILLINFO_Initialize(SKILLINFO *pInfo)
+void SKILLINFO_Initialize(SKILLINFO *pInfo)
 {
     memset(pInfo, 0, sizeof *pInfo);
     pInfo->nMaxLevel = 4;

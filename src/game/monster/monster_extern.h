@@ -3,16 +3,5 @@
 #ifndef INOTIA_GAME_MONSTER_EXTERN_H
 #define INOTIA_GAME_MONSTER_EXTERN_H
 
-#include <stdint.h>
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-int EVTSYSTEM_GetEventState(int nEvent);
-int EVTSYSTEM_CheckCondition(int nEvent, int nWhen);
-
-#ifdef __cplusplus
-}
-#endif
+#include "game/event/event.h"
 #endif

@@ -358,6 +358,16 @@ int INSTANTMSGSYSTEM_DestroySlot(unsigned nSlot)
     return INSTANTMSGSYSTEM_RemoveSlot(nSlot);
 }
 
+/* 0x1f2128 size 132: the message that moves into a freed place is not looked at (sic) */
+void INSTANTSYSTEM_DestroyType(int nType)
+{
+    unsigned i;
+
+    for (i = 0; i < INSTANTMSGSYSTEM_nCount; i++)
+        if (INSTANTMSGSYSTEM_pPool[i].nType == nType)
+            INSTANTMSGSYSTEM_DestroySlot(i);
+}
+
 /* 0x1f21ac size 344 */
 int INSTANTMSGSYSTEM_Add(int nType, const char *szText, int x, int y, int nWait, int nFrames,
                          int nTextFlags, void *pChar)

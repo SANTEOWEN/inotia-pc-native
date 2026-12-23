@@ -10,6 +10,7 @@
 #include "game/core/map.h"
 #include "game/core/save.h"
 #include "game/data/tables.h"
+#include "game/event/event.h"
 #include "game/draw/effect.h"
 #include "game/draw/map_draw.h"
 #include "game/menu/menu.h"
@@ -68,6 +69,12 @@ static int64_t Event_ButtonOKExe(ControlObject *pControl)
     (void)pControl;
     EVTSYSTEM_PressKey(KEYSET_nData[KEYSET_OK][0]);
     return CONTROL_HANDLED;
+}
+
+/* 0x13bcec size 12 */
+ControlObject *EVENT_GetSkipControl(void)
+{
+    return s_pEventSkip;
 }
 
 /* 0x13bcf8 size 292. PORT: without the store's achievements. */
@@ -141,10 +148,10 @@ static void GAMESTATE_ResumeEvent(void)
     GAMESTATE_DrawEvent();
 }
 
-/* 0x13c08c size 4: empty; the two buttons do it */
+/* 0x13c08c size 4 */
 static void GAMESTATE_PressKeyEvent(int nCode)
 {
-    (void)nCode;
+    EVTSYSTEM_PressKey(nCode);
 }
 
 /* ---- the change of map ------------------------------------------------------------------ */

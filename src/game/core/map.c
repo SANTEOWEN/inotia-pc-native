@@ -13,6 +13,8 @@
 #include "game/core/file.h"
 #include "game/core/lzma.h"
 #include "game/core/mem.h"
+#include "game/event/event.h"
+#include "game/event/quest.h"
 #include "game/core/res.h"
 #include "game/core/snasys.h"
 #include "game/core/util.h"
@@ -505,7 +507,7 @@ void MAP_Load(int nID, int bForce)
     EVTSYSTEM_CheckOnMapLoad();
     MAPSYSTEM_nQuestLinkCount = 0;
     for (i = 0; i < QUESTSYSTEM_nCount; i++) {
-        unsigned nQuest = QUESTSYSTEM_pPool[i].nQuestID;
+        unsigned nQuest = QUESTSYSTEM_pPool[i].nID;
 
         if (QUESTSYSTEM_pState[nQuest] == 2)
             MAPSYSTEM_AddQuestLinkAsQuest((int)nQuest);

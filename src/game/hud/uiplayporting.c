@@ -148,7 +148,7 @@ static void DrawPortrait(const ControlObject *pButton, int nIndex, int x, int y)
         if (!tutorialpotion && tutorialhpotioncheck && !t_hpsaveinfo &&
             PLAYER_pMainPlayer->nLevel < 10) {
             if (tutorialstate != 6) {
-                Tutorialaddstate();
+                Tutorialaddstate(tutorialstate);
                 tutorialstate = 6;
             }
             tutorialpotion = 1;

@@ -486,8 +486,8 @@ int SAVE_SaveQuest(uint8_t *p)
     }
     MEM_WriteUint8_S(&q, QUESTSYSTEM_nCount);
     for (i = 0; i < QUESTSYSTEM_nCount; i++) {
-        MEM_WriteUint16_S(&q, QUESTSYSTEM_pPool[i].nQuestID);
-        MEM_Write_S(&q, QUESTSYSTEM_pPool[i].unk_2, 8);
+        MEM_WriteUint16_S(&q, QUESTSYSTEM_pPool[i].nID);
+        MEM_Write_S(&q, QUESTSYSTEM_pPool[i].aCount, QUEST_COUNT_MAX);
     }
     return (int)(q - p);
 }
@@ -509,7 +509,7 @@ int SAVE_LoadQuest(const uint8_t *p)
     for (i = 0; i < nCount; i++) {
         if (!QUESTSYSTEM_Add(MEM_ReadUint16_S(&p)))
             return 0;
-        MEM_Read_S(QUESTSYSTEM_pPool[i].unk_2, &p, 8);
+        MEM_Read_S(QUESTSYSTEM_pPool[i].aCount, &p, QUEST_COUNT_MAX);
     }
     return 1;
 }

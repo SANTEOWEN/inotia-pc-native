@@ -35,7 +35,7 @@ CHAR *CHARSYSTEM_FindSummon(CHAR *pSummoner);
 CHAR *CHARSYSTEM_GetCharacterBlock(CHAR *pChar, int nX, int nY, int nTX, int nTY);
 int   CHARSYSTEM_ApplyNPCInfo(CHAR *pChar);
 CHAR *CHARSYSTEM_Produce(int nType, int nID); /* nID: class, monster or NPC */
-int   CHARSYSTEM_ProduceRandomBoss(void);
+CHAR *CHARSYSTEM_ProduceRandomBoss(void); /* never does */
 int   CHARSYSTEM_GetMonsterLevel(int nMonsterID, int nMapID);
 void  CHARSYSTEM_ForgetMeAsTarget(CHAR *pChar, int bEnemies); /* only by its enemies */
 void  CHARSYSTEM_ForgetMe(CHAR *pChar);

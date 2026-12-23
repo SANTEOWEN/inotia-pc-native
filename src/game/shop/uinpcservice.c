@@ -37,7 +37,7 @@ enum { /* TEXTDATABASE rows */
 #define SYMBOL_RESTED 0x67 /* SYMBOLBASE row */
 #define DISPLAY_MONEY 2    /* UIPopupMsg: with an amount of money */
 
-static uint16_t UINpc_RESTSTATE_nFrame;
+static uint8_t  UINpc_RESTSTATE_nFrame;
 static uint8_t  REVIVE_nFrame;
 uint8_t         UINpcRevive_bSave;
 

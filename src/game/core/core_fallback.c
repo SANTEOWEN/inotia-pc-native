@@ -384,12 +384,6 @@ void MAPPALETTE_DestroyTilePalette(void) {}
 #ifndef INOTIA_HAVE_SOUNDSYSTEM_StopAll
 void SOUNDSYSTEM_StopAll(void) {}
 #endif
-#ifndef INOTIA_HAVE_QUESTSYSTEM_LoadGenInfo
-void QUESTSYSTEM_LoadGenInfo(void) {}
-#endif
-#ifndef INOTIA_HAVE_EVTSYSTEM_CheckOnMapLoad
-void EVTSYSTEM_CheckOnMapLoad(void) {}
-#endif
 #ifndef INOTIA_HAVE_ACTTRANSSYSTEM_Initialize
 void ACTTRANSSYSTEM_Initialize(void) {}
 #endif
@@ -449,23 +443,6 @@ struct MAPLINK *MAPSYSTEM_pLink = s_aFallbackLink;
 #ifndef INOTIA_HAVE_MAPSYSTEM_nLinkCount
 uint8_t MAPSYSTEM_nLinkCount;
 #endif
-#ifndef INOTIA_HAVE_MAPSYSTEM_nQuestLinkCount
-uint8_t MAPSYSTEM_nQuestLinkCount;
-#endif
-#ifndef INOTIA_HAVE_MAPSYSTEM_AddQuestLinkAsQuest
-void MAPSYSTEM_AddQuestLinkAsQuest(int nQuestID) { (void)nQuestID; }
-#endif
-#ifndef INOTIA_HAVE_QUESTSYSTEM_pPool
-QUESTSYSTEM_ENTRY *QUESTSYSTEM_pPool;
-#endif
-#ifndef INOTIA_HAVE_QUESTSYSTEM_nCount
-uint8_t QUESTSYSTEM_nCount;
-#endif
-#ifndef INOTIA_HAVE_QUESTSYSTEM_pState
-static uint8_t s_aFallbackQuestState[0x400];
-uint8_t *QUESTSYSTEM_pState = s_aFallbackQuestState;
-#endif
-
 /* ---- systems SAVE uses ---------------------------------------------------- */
 #ifndef INOTIA_HAVE_CS_knlCurrentTime2
 int64_t CS_knlCurrentTime2(void) { return CS_knlCurrentTime(); }
@@ -497,7 +474,4 @@ int MAP_IsNoSave(int nMapID) { (void)nMapID; return 0; }
 #endif
 #ifndef INOTIA_HAVE_KEY_ResetActive
 void KEY_ResetActive(void) {}
-#endif
-#ifndef INOTIA_HAVE_Tutorialchecksave
-void Tutorialchecksave(void) {}
 #endif

@@ -27,15 +27,12 @@ int   CHAR_FindCharacterLocation(CHAR *pChar, CHAR *pOther, int nDirection, int 
 void  PLAYER_UpdateShortcut(int nItemID);
 
 /* ---- other systems ----------------------------------------------------------- */
-void QUESTSYSTEM_OnEvent(int nEvent, int nID, int nCount); /* 0 = got an item */
-int  NPCSYSTEM_GetFuncID(int nNPCID); /* NPCFUNCBASE row, negative none */
 int  MERCENARYGROUPSKILLSYSTEM_CheckCondition(int nSkill, int nParam);
 void MAP_SetShake(int nType);
 void VIBRATION_Play(int nStrength);
 struct ACTTRANS;
 int  CHAR_ProcessActionDirectByActTrans(struct ACTTRANS *pTrans);
 void UnlockAchievement(const char *szID);
-extern uint8_t t_inappitemcheck; /* the tutorial's item is on the screen */
 
 #ifdef __cplusplus
 }

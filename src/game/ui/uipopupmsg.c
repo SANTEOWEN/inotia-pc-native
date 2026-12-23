@@ -3,6 +3,7 @@
 
 #include "game/core/mem.h"
 #include "game/core/util.h"
+#include "game/event/tutorial.h"
 #include "game/sgl/sgl.h"
 #include "game/ui/popup.h"
 #include "game/ui/touch.h"

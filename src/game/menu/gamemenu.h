@@ -215,6 +215,7 @@ enum { /* the pages (names invented) */
     UISKILL_PAGE_SETTING = 2, /* default attack, giving back all points */
     UISKILL_PAGE_COUNT   = 3
 };
+void    SKILLINFO_Initialize(SKILLINFO *pInfo);
 void    UISkill_CreateMain(ControlObject *pMain);
 void    UISkill_SetSceneSubControl(ControlObject *pSub);
 void    UISkill_Enter(void);

@@ -532,26 +532,6 @@ void EFFECTSYSTEM_Create(void)
 }
 #endif
 
-#ifndef INOTIA_HAVE_EVTSYSTEM_Create
-void EVTSYSTEM_Create(void)
-{
-    INOTIA_TODO("EVTSYSTEM_Create");
-}
-#endif
-
-#ifndef INOTIA_HAVE_QUESTSYSTEM_Create
-void QUESTSYSTEM_Create(void)
-{
-    INOTIA_TODO("QUESTSYSTEM_Create");
-}
-#endif
-
-#ifndef INOTIA_HAVE_NPCSYSTEM_Create
-void NPCSYSTEM_Create(void)
-{
-    INOTIA_TODO("NPCSYSTEM_Create");
-}
-#endif
 
 #ifndef INOTIA_HAVE_INSTANTMSGSYSTEM_Create
 void INSTANTMSGSYSTEM_Create(void)
