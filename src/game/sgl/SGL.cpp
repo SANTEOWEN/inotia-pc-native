@@ -17,8 +17,10 @@
 #include "sgl_extern.h"
 
 #include <GLES/gl.h>
+#include <algorithm>
 #include <chrono>
 #include <list>
+#include <map>
 #include <math.h>
 #include <set>
 #include <stdlib.h>
@@ -1657,12 +1659,51 @@ void SGL_Androidresume(void)
     SGL_InitState();
 }
 
+/* PORT: text controls keep the image they got from the cache. The original
+ * releases it all the same when 72 newer strings have come, and draws with
+ * freed memory afterwards. Here an image that is still held waits in
+ * s_strayStrings; not more than STRAY_STRINGS_MAX, for controls that are
+ * forgotten without being destroyed. */
+#define STRAY_STRINGS_MAX 256
+static std::map<SGL_Texture_Text *, int> s_heldStrings; /* image, number of holders */
+static std::list<SGL_Texture_Text *> s_strayStrings;    /* held, but no longer cached; oldest first */
+
+void SGL_grpHoldStringImage(SGL_Texture_Text *texture)
+{
+    if (texture != NULL)
+        s_heldStrings[texture]++;
+}
+
+void SGL_grpUnholdStringImage(SGL_Texture_Text *texture)
+{
+    std::map<SGL_Texture_Text *, int>::iterator held = s_heldStrings.find(texture);
+
+    if (held == s_heldStrings.end() || --held->second > 0)
+        return;
+    s_heldStrings.erase(held);
+    std::list<SGL_Texture_Text *>::iterator stray =
+        std::find(s_strayStrings.begin(), s_strayStrings.end(), texture);
+    if (stray != s_strayStrings.end()) {
+        s_strayStrings.erase(stray);
+        texture->Release();
+    }
+}
+
 /* Drops the oldest entry of the string-image LRU (inlined twice). */
 static void SGL_EvictOldestCachedString()
 {
     CachedString *oldest = s_cachedStringOrder.front();
     s_cachedStrings.erase(oldest);
-    oldest->pTexture->Release();
+    if (s_heldStrings.count(oldest->pTexture) == 0) {
+        oldest->pTexture->Release();
+    } else {
+        s_strayStrings.push_back(oldest->pTexture);
+        if (s_strayStrings.size() > STRAY_STRINGS_MAX) {
+            s_heldStrings.erase(s_strayStrings.front());
+            s_strayStrings.front()->Release();
+            s_strayStrings.pop_front();
+        }
+    }
     oldest->pFont->Release();
     delete oldest;
     s_cachedStringOrder.pop_front();

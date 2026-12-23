@@ -279,10 +279,13 @@ void GRPX_DrawStringInRectWithFont(const char *text, int x, int y, int width, in
                                     drawAlign);
 }
 
-/* 0x0012cfbc size 36 */
+/* 0x0012cfbc size 36. PORT: held until GRPX_DestroyStringImage. */
 SGL_Texture_Text *GRPX_CreateStringImage(const char *text, int width, int align, int font)
 {
-    return SGL_grpCreateStringImageInRect(width, text, -1, GRPX_Font[font], align);
+    SGL_Texture_Text *image = SGL_grpCreateStringImageInRect(width, text, -1, GRPX_Font[font], align);
+
+    SGL_grpHoldStringImage(image);
+    return image;
 }
 
 /* 0x0012cfe0 size 4 */
@@ -313,6 +316,7 @@ void GRPX_DrawStringImageEx(SGL_Texture *image, int x, int y, int sx, int sy, in
 /* 0x0012d044 size 4 */
 void GRPX_DestroyStringImage(SGL_Texture_Text *image)
 {
+    SGL_grpUnholdStringImage(image);
     SGL_grpDestroyStringImageInRect(image);
 }
 
