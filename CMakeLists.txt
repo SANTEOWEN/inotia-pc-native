@@ -16,6 +16,7 @@ option(INOTIA_SANITIZE      "Build with AddressSanitizer + UndefinedBehaviorSani
 option(INOTIA_WERROR        "Treat warnings as errors" OFF)
 option(INOTIA_FETCH_SDL2    "Always download/build SDL2 instead of using a system copy" OFF)
 option(INOTIA_STATIC_SDL2   "Link SDL2 statically when it is built from source" ON)
+option(INOTIA_DEV_OPTIONS   "Start options for testing (src/game/state/devoptions.h)" OFF)
 option(INOTIA_WIN32_CONSOLE "Keep a console window on Windows (log output)" ON)
 
 # ---------------------------------------------------------------------------
@@ -158,6 +159,9 @@ target_include_directories(inotia_game PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third
 target_link_libraries(inotia_game PUBLIC inotia_cs inotia_platform)
 target_link_libraries(inotia_cs PUBLIC inotia_game)
 inotia_target_flags(inotia_game)
+if(INOTIA_DEV_OPTIONS)
+  target_compile_definitions(inotia_game PRIVATE INOTIA_DEV_OPTIONS=1)
+endif()
 
 add_executable(inotia4 src/main.c)
 target_link_libraries(inotia4 PRIVATE inotia_game inotia_cs inotia_platform)
@@ -294,6 +298,22 @@ if(BUILD_TESTING)
            --save ${CMAKE_CURRENT_BINARY_DIR}/test_char_save
            --frames 60 --screenshot ${CMAKE_CURRENT_BINARY_DIR}/char.png)
   set_tests_properties(char PROPERTIES SKIP_RETURN_CODE 77)
+
+  # Monsters (src/game/monster): appearing, all of their skills, every boss.
+  add_executable(test_monster tests/test_monster.c)
+  target_include_directories(test_monster PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/cs ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
+  target_link_libraries(test_monster PRIVATE inotia_game)
+  if(TARGET SDL2::SDL2main)
+    target_link_libraries(test_monster PRIVATE SDL2::SDL2main)
+  endif()
+  if(MINGW)
+    target_link_options(test_monster PRIVATE -static -static-libgcc -static-libstdc++)
+  endif()
+  inotia_target_flags(test_monster)
+  add_test(NAME monster COMMAND test_monster --data ${INOTIA_TEST_RAW_DATA}
+           --save ${CMAKE_CURRENT_BINARY_DIR}/test_monster_save
+           --frames 60 --screenshot ${CMAKE_CURRENT_BINARY_DIR}/monster.png)
+  set_tests_properties(monster PROPERTIES SKIP_RETURN_CODE 77)
   set_tests_properties(draw_map PROPERTIES ENVIRONMENT "INOTIA_TEST_SCENE=map20")
   set_tests_properties(draw_title PROPERTIES ENVIRONMENT "INOTIA_TEST_SCENE=title")
   if(INOTIA_TEST_DATA)

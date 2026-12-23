@@ -212,7 +212,9 @@ static int MONSTERAI_IsLifeBelow(CHAR *pChar, int nPercent)
     return pChar->nLife > 0 && pChar->nLife <= CHAR_GetAttr(pChar, CHAR_ATTR_MAX_HP) * nPercent / 100;
 }
 
-/* 0x0014e1f0 size 836 */
+/* 0x0014e1f0 size 836. Original bug: nCombatTime has only the low 32 bits of the
+ * time in ms (since 1970), but is compared with all of it, so for rows 3, 5 and 7
+ * the time has always come. */
 int MONSTERAI_CheckConditionProgress(CHAR *pChar, int nAIType)
 {
     CHARAI *pAI = &pChar->ai;
@@ -225,7 +227,7 @@ int MONSTERAI_CheckConditionProgress(CHAR *pChar, int nAIType)
         return MONSTERAI_IsLifeBelow(pChar, 30);
     case 1:
         return pChar->nLife == 0;
-    case 3: /* every 10 seconds */
+    case 3: /* meant: every 10 seconds */
         if (CS_knlCurrentTime() - pAI->nCombatTime < 10000) {
             return 0;
         }
@@ -233,7 +235,7 @@ int MONSTERAI_CheckConditionProgress(CHAR *pChar, int nAIType)
         return 1;
     case 4:
         return MONSTERAI_IsLifeBelow(pChar, 20);
-    case 5: /* once, 10 seconds into the fight */
+    case 5: /* once; meant: 10 seconds into the fight */
         if (pAI->nCombatTime == -1 || CS_knlCurrentTime() - pAI->nCombatTime < 10000) {
             return 0;
         }
@@ -248,7 +250,7 @@ int MONSTERAI_CheckConditionProgress(CHAR *pChar, int nAIType)
             }
         }
         return 0;
-    case 7: /* every 3 seconds */
+    case 7: /* meant: every 3 seconds */
         if (CS_knlCurrentTime() - pAI->nCombatTime < 3000) {
             return 0;
         }

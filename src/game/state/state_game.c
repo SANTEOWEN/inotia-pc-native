@@ -14,6 +14,7 @@
 #include "game/draw/map_draw.h"
 #include "game/menu/menu.h"
 #include "game/menu/menu_extern.h"
+#include "game/state/devoptions.h"
 #include "game/state/gameplay.h"
 #include "game/sgl/grp.h"
 #include "game/sgl/grpx.h"
@@ -176,6 +177,10 @@ static void GAMESTATE_ProcessPlay(void)
 {
     if (tutorialpotion)
         return;
+#ifdef INOTIA_DEV_OPTIONS
+    if (GAMESTATE_nState == GAMESTATE_PLAY)
+        DEVOPTIONS_Process();
+#endif
     MAP_ProcessSkillEffect();
     EFFECTSYSTEM_Process();
     if (MAP_bFocusMove)
