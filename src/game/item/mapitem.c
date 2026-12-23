@@ -441,8 +441,11 @@ int MAPITEMPICKUPMSG_Process(MAPITEMPICKUPMSG *pMsg)
 {
     if (pMsg->nTime > 0) {
         if (--pMsg->nTime == 0) {
-            /* gold was only counted, so the ITEM is still ours */
-            if (ITEM_GetID(pMsg->pItem) == ITEM_MONEY)
+            /* Gold was only counted, so the ITEM is still ours. PORT: the original asks
+             * pItem itself. A potion that joined a stack was freed when it was picked up; if a
+             * monster had dropped gold in the same ITEM since then, that was freed while it
+             * lay on the ground, and later two things shared one ITEM. */
+            if (pMsg->bMoney)
                 ITEMPOOL_Free(pMsg->pItem);
             LINKEDLIST_remove(&pMsg->sLink);
             MAPITEMPICKUPMSG_DecCount();
@@ -479,7 +482,7 @@ int64_t MAPITEMPICKUPMSG_Draw(void *pMsg, void *pUnused)
     else if (p->nType == PICKUPMSG_ON_CHAR)
         y = MAP_SCREEN_Y(p->pChar->nY) - nFaceY + p->nOffset;
     Point_ChangeGameBufferPosToUIBufferPos(&x, &y);
-    if (ITEM_GetID(p->pItem) == ITEM_MONEY) {
+    if (p->bMoney) {
         MONEY_DrawPorting(p->pItem->nValue, x, y + 2, 0, 1, 0, 0, COLOR_nValue[0]);
     } else {
         GRPX_SetFontColor(GRPX_GetColorFromGRP((unsigned)ITEMSYSTEM_GetColorAsGrade(p->pItem)));
@@ -555,6 +558,7 @@ void MAPITEMSYSTEM_AddPickupMsg(CHAR *pChar, int x, int y, int nLeft, int nOffse
     if (pMsg == NULL)
         return;
     pMsg->pItem = pItem;
+    pMsg->bMoney = ITEM_GetID(pItem) == ITEM_MONEY;
     pMsg->nLeft = (int16_t)nLeft;
     if (nType == PICKUPMSG_LIST) {
         int nSize = (int)LINKEDLIST_size(&MAPITEM_PICKUPMSG_lnk);
