@@ -102,6 +102,31 @@ extern int16_t PLAYUI_nShortcutBY;
 void PLAYUI_Create(void);
 void PLAYUI_Destroy(void);
 
+/* ---- walking and attacking by touching the game itself ---------------------------
+ * Not used by the game: nothing calls the Add functions. */
+struct MAPITEM;
+void    TouchGameObject_SetActionWalk(CHAR *pChar, CHAR *pTarget);
+void    TouchGameObject_ArrivedLocation(CHAR *pChar);
+void    TouchGameObject_PickItem(CHAR *pChar);
+int     TouchGameObject_AddMap(void);
+void    TouchGameObject_DeleteMap(void);
+int64_t TouchGameObject_EventMap(ControlObject *pControl, int64_t nInput, const void *pParam,
+                                 void *pParam2);
+int     TouchGameObject_AddItem(struct MAPITEM *pMapItem);
+void    TouchGameObject_DeleteItem(struct MAPITEM *pMapItem);
+int64_t TouchGameObject_EventItem(ControlObject *pControl, int64_t nInput, const void *pParam,
+                                  void *pParam2);
+int64_t TouchGameObject_ProcessItem(ControlObject *pControl, int64_t nEvent,
+                                    const TOUCHPOINT *pPoint, void *pParam);
+int     TouchGameObject_CompareItem(const ControlObject *pControl, const void *pKey);
+int     TouchGameObject_AddCharacter(CHAR *pChar);
+void    TouchGameObject_DeleteCharacter(CHAR *pChar);
+int64_t TouchGameObject_EventCharacter(ControlObject *pControl, int64_t nInput, const void *pParam,
+                                       void *pParam2);
+int     TouchGameObject_ProcessCharacter(ControlObject *pControl, int64_t nInput,
+                                         const TOUCHPOINT *pPoint, int bRelease);
+int     TouchGameObject_CompareCharacter(const ControlObject *pControl, const void *pKey);
+
 #ifdef __cplusplus
 }
 #endif
