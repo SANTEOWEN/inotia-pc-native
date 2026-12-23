@@ -314,7 +314,7 @@ typedef struct CHAR {
     uint8_t  bOnWater;           /* +0x2e1 half speed, drawn 3 pixels lower without a shadow */
     CHARDEST dest;               /* +0x2e2 */
     PATH    *pPath;              /* +0x2f0 */
-    uint8_t  unk_2f8[2];
+    int16_t  nGenSlot;           /* +0x2f8 GENSYSTEM slot of a monster; written only */
     uint8_t  nControl;           /* +0x2fa CHAR_CONTROL_* */
     uint8_t  unk_2fb;            /* +0x2fb 0 */
     int64_t  aActParam[2];       /* +0x300 scratch of some skills (y | x << 16) */
