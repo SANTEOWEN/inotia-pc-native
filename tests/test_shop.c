@@ -14,6 +14,7 @@
 #include "game/char/player.h"
 #include "game/char/char_extern.h"
 #include "game/core/appinfo.h"
+#include "game/core/save.h"
 #include "game/data/tables.h"
 #include "game/item/item.h"
 #include "game/menu/menu.h"
@@ -21,6 +22,7 @@
 #include "game/shop/money.h"
 #include "game/shop/shop_extern.h"
 #include "game/shop/uiinputitemcount.h"
+#include "game/shop/uimercenary.h"
 #include "game/shop/uistore.h"
 #include "game/sgl/sgl.h"
 #include "game/state/clet.h"
@@ -346,6 +348,73 @@ static void TestStore(void)
     CHECK(!POPUPSTATE_Exist());
 }
 
+/* ---- the mercenaries --------------------------------------------------------------- */
+
+/* A touch on a point of the main control of a menu screen */
+static void TapMain(int x, int y)
+{
+    int w;
+
+    plat_get_logical_size(&w, NULL);
+    Tap((CalcResolutionWidth() + x) * w / SGL_GetScreenWidth(),
+        (CalcResolutionHeight() + 0x85 + y) * w / SGL_GetScreenWidth());
+}
+
+static void TapPlace(int i) /* of the list */
+{
+    TapMain(0x46 + i % 3 * 0x88 + 0x3f, 5 + i / 3 * 0x7b + 0x39);
+}
+
+static CHAR *Hire(int nSeal)
+{
+    ITEM *pItem = ITEMSYSTEM_CreateItem(nSeal);
+    CHAR *pChar;
+
+    CHECK(INVEN_SaveItem(pItem));
+    pChar = MERCENARYSYSTEM_MakeMercenary(pItem);
+    CHECK(pChar != NULL);
+    return pChar;
+}
+
+static void TestMercenary(void)
+{
+    CHAR *apMerc[4];
+    int i;
+
+    for (i = 0; i < 4; i++) {
+        apMerc[i] = Hire(42 /* a seal of each class */ + i);
+        if (apMerc[i] == NULL)
+            return;
+        CHECK_EQ(apMerc[i]->nMercenarySlot, i + 1);
+    }
+    MERCENARYSYSTEM_IncludeParty(apMerc[0]);
+    MERCENARYSYSTEM_IncludeParty(apMerc[1]);
+    CHECK_EQ(PARTY_GetSize(), 3);
+    /* the last is only in the saved game, and has earned something meanwhile */
+    CHECK(SAVE_Save());
+    CHARSYSTEM_Free(apMerc[3]);
+    MERCENARYSYSTEM_pSlotList[4].nExperience = 1;
+
+    Open(POPUP_SC_MERCENARY_MANAGER);
+    CHECK_EQ(MERCENARYSYSTEM_pSlotList[4].nExperience, 0);
+    CHECK_EQ(UIMercenary_GetState(), UIMERCENARY_NONE);
+    Shot("merc");
+    TapPlace(0);
+    CHECK_EQ(UIMercenary_GetState(), UIMERCENARY_INFO);
+    CHECK(UIMercenary_GetSelectedCharList() == apMerc[0]);
+    Shot("merc_info");
+    TapMain(0x372 + 0x19, 0x29 + 0x75 + 0x39);
+    CHECK_EQ(UIMercenary_GetState(), UIMERCENARY_EQUIP);
+    Shot("merc_equip");
+    TapMain(0x372 + 0x19, 0x29 + 2 * 0x75 + 0x39);
+    CHECK_EQ(UIMercenary_GetState(), UIMERCENARY_SKILL);
+    Shot("merc_skill");
+    TapPlace(7);
+    Shot("merc_locked");
+    TapPlace(3);
+    Shot("merc_waiting");
+}
+
 /* -------------------------------------------------------------------------------- */
 
 static const struct {
@@ -353,6 +422,7 @@ static const struct {
     void (*fpRun)(void);
 } s_aPart[] = {
     { "store", TestStore },
+    { "mercenary", TestMercenary },
 };
 
 static int AppInit(void *pUser)

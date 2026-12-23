@@ -30,6 +30,18 @@ void UIGameMenu_ChangePrevMenu(void);
 void UIGameMenu_DrawCharacterInfoValueBar(int x, int y, int64_t nWidth, int64_t nKind, int64_t nValue,
                                           int64_t nMax); /* nKind: 0 life, 1 mana, 2 experience */
 
+/* ---- parts of the character screens (CharacterInfo, UIEquip, CONVERTSKILL) ------ */
+void CharacterInfo_DrawInfoValue(int64_t x, int64_t y, int nValue, int64_t nMax); /* "1/2", x: the slash */
+void CharacterInfo_DrawInfoValuePercent(int64_t x, int64_t y, int64_t nValue, int64_t nMax);
+void UIEquip_DrawEquipBackground(int x, int y, int w, int h, char bCorners);
+int  CONVERTSKILL_GetIconGroup(unsigned nIcon); /* IMGSYS id for ACTDATABASE nIcon, -1 none */
+int  CONVERTSKILL_GetIconIndex(unsigned nIcon); /* the loc in it */
+void SKILLINFO_Initialize(SKILLINFO *pInfo);
+
+/* ---- the tutorial --------------------------------------------------------------- */
+extern uint8_t t_inappitemsaveinfo;
+void TutorialMenuDescription(void); /* the hint for tutorialstate over a menu */
+
 /* ---- the NPC being talked to (UINpc) ---------------------------------------- */
 extern CHAR    *UINpc_pGameStateNpc;
 extern uint16_t NPCTASKLIST_nSelectedID; /* NPCTASK_* */
