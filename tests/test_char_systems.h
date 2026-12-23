@@ -9,6 +9,8 @@
 #include "game/char/mercenary.h"
 #include "game/draw/effect.h"
 #include "game/draw/gobj.h"
+#include "game/event/event.h"
+#include "game/event/quest.h"
 #include "game/item/acttrans.h"
 #include "game/item/item.h"
 
@@ -29,6 +31,8 @@ static inline void test_create_char_systems(void)
     INVEN_Initialize();
     ACTTRANSSYSTEM_Create();
     MERCENARYGROUPSKILLSYSTEM_Initialize();
+    EVTSYSTEM_Create(); /* after EXCELDATA_Create: one bit for each event */
+    QUESTSYSTEM_Create();
 }
 
 #endif
