@@ -28,7 +28,6 @@ unsigned char UIPlayPorting_bDrawFlag; /* a frame was drawn; cleared by every sc
 /* locs of IMGSYS_UI_015 */
 #define LOC_MENU         0
 #define LOC_SAVE         1
-#define LOC_SHOP         2
 #define LOC_SWAP         3
 #define LOC_GLOW         4
 #define LOC_COUNTBACK    0xa
@@ -175,23 +174,6 @@ static void DrawUIControl(const ControlObject *pControl)
                 tutorialdraw = 0;
             MENU_DrawLoc(IMGSYS_UI_015, LOC_GLOW, x, y, CENTER, 2);
         } else if (IsLessonFlash(tutorialstate == 1)) {
-            MENU_DrawLoc(IMGSYS_UI_015, LOC_GLOW, x, y, CENTER, 2);
-        }
-        break;
-    case UIPLAY_ID_SHOP:
-        MENU_DrawLoc(IMGSYS_UI_015, LOC_SHOP, x, y, CENTER, 1);
-        if (MENU_IsPressed(pControl)) {
-            if (tutorialstate == 2) {
-                t_inappmarketinfo = 1;
-                if (!t_inappmarketcheck || MAP_nID != 0) {
-                    tutorialstate = Tutorialgetstate();
-                } else {
-                    tutorialstate = 3;
-                    tutorialdraw = 0;
-                }
-            }
-            MENU_DrawLoc(IMGSYS_UI_015, LOC_GLOW, x, y, CENTER, 2);
-        } else if (IsLessonFlash(tutorialstate == 2)) {
             MENU_DrawLoc(IMGSYS_UI_015, LOC_GLOW, x, y, CENTER, 2);
         }
         break;

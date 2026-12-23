@@ -24,8 +24,6 @@
 #define LOC_TEXT_LINE 2
 enum { LOC_OK = 14, LOC_OK_ON = 8 }; /* of UI_GetButtonImgGroup(1) */
 
-#define QUEST_REVIEW       0x1e9
-#define TEXTDATA_REVIEW    0x98
 enum { SYMBOL_ACCEPTED = 0x5d, SYMBOL_COMPLETED = 0x5e, SYMBOL_EXP = 0x61 };
 
 #define SCROLL_KEYSTEP     0x78
@@ -76,9 +74,6 @@ static int64_t UINpcQuest_ButtonOKExe(ControlObject *pButton)
     } else if (s_nPopupState == QUESTSTATE_NONE) {
         QUESTSYSTEM_ChangeQuestState(s_nPopupQuest, QUESTSTATE_GOING);
         EVTSYSTEM_DoCheckAllEvent(EVTWHEN_TALK);
-        if (s_nPopupQuest == QUEST_REVIEW)
-            UIPopupMsg_CreateYesNoFromTextData(TEXTDATA_REVIEW, 0, UIPOPUPMSG_BANNER, QUESTSYSTEM_AcceptReivew,
-                                               QUESTSYSTEM_RefuseReview, 0);
     }
     return 1;
 }

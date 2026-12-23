@@ -16,7 +16,7 @@ extern "C" {
 /* IDs of the controls in the UI layer (names invented) */
 enum {
     UIPLAY_ID_SAVE      = 1,
-    UIPLAY_ID_SHOP      = 2,
+    UIPLAY_ID_SHOP      = 2, /* PORT: offline, not made */
     UIPLAY_ID_MENU      = 3,
     UIPLAY_ID_TARGET    = 4, /* name and life of the target; takes no input */
     UIPLAY_ID_MINIMAP   = 5, /* takes no input */
@@ -65,8 +65,6 @@ int64_t UIPlay_ButtonSKill(ControlObject *pControl, int64_t nEvent, const TOUCHP
 int64_t UIPlay_CallMenu(ControlObject *pControl);
 int64_t UIPlay_CallSave(ControlObject *pControl);
 int64_t UIPlay_CallMapName(ControlObject *pControl);
-int64_t UIPlay_CallInAppShop(ControlObject *pControl);
-void    UIPlay_CallInAppShopProc(void);
 int64_t UIPlay_CallOpenWorldmap(ControlObject *pControl);
 int64_t UIPlay_SelectPlayer(ControlObject *pControl);
 void    UIPlay_NextMap(void); /* off, small map, world map */

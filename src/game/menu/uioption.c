@@ -8,30 +8,24 @@
 #include "game/state/gameloader.h"
 #include "game/state/state.h"
 #include "game/state/state_extern.h"
-#include "game/sys/hub.h"
 #include "game/sys/key.h"
 #include "game/sys/language.h"
 #include "game/sys/soundsystem.h"
-#include "game/todo.h"
-#include "platform/cs/cs.h"
 
 #define ROW_HEIGHT 110
-#define TEXTDATA_NO_NETWORK 0x4e
 
-/* The buttons, two in a row (names invented) */
+/* The buttons, two in a row (names invented). PORT: offline, the rows "Data Backup"
+ * and "HIVE Withdrawal" and the logout button are left out. */
 enum {
     OPTION_SOUND_ON = 0,
     OPTION_SOUND_OFF = 1,
     OPTION_EFFECT_ON = 2,
     OPTION_EFFECT_OFF = 3,
-    OPTION_BACKUP_SAVE = 4,
-    OPTION_BACKUP_LOAD = 5,
-    OPTION_LANGUAGE_PREV = 6,
-    OPTION_LANGUAGE_NEXT = 7,
-    OPTION_WITHDRAWAL = 8,
-    OPTION_COUNT = 9
+    OPTION_LANGUAGE_PREV = 4,
+    OPTION_LANGUAGE_NEXT = 5,
+    OPTION_COUNT = 6
 };
-#define OPTION_ROWS 5
+#define OPTION_ROWS 3
 
 /* Parts of the title button image (names invented) */
 enum {
@@ -39,9 +33,7 @@ enum {
     TITLEBUT_DIMMED = 9,
     TITLEBUT_SEPARATOR = 14,
     TITLEBUT_ON = 15,
-    TITLEBUT_OFF = 16,
-    TITLEBUT_SAVE = 17,
-    TITLEBUT_LOAD = 18
+    TITLEBUT_OFF = 16
 };
 
 /* Parts of IMGSYS_UI_TITLE_SETTINGS_01 (names invented); 0, 1 and 4..8 are the
@@ -52,8 +44,7 @@ enum {
     SETTINGS_PREV = 9,
     SETTINGS_PREV_ON = 10,
     SETTINGS_NEXT = 11,
-    SETTINGS_NEXT_ON = 12,
-    SETTINGS_LOGOUT = 13
+    SETTINGS_NEXT_ON = 12
 };
 
 static int s_nLanguage;                          /* 0x2d72c8 */
@@ -68,7 +59,6 @@ static UI_BUTTON_NODE s_aOptionNode[OPTION_COUNT]; /* 0x2e8408 */
 
 static ControlObject *s_pSceneGroup;             /* 0x304290 */
 static ControlObject *s_pBack;                   /* 0x304298 */
-static ControlObject *s_pLogout;                 /* 0x3042a0 */
 static ControlObject *s_pOptionGroup;            /* 0x3042a8 */
 
 /* ---- UIOption ------------------------------------------------------------------ */
@@ -95,23 +85,6 @@ static int64_t UIOption_ButtonListExe(ControlObject *pControl)
     case OPTION_LANGUAGE_NEXT:
         s_nLanguage = (s_nLanguage + 1) % LANGUAGE_COUNT;
         break;
-    case OPTION_BACKUP_SAVE:
-    case OPTION_BACKUP_LOAD:
-        if (CS_netGetActiveNetwork() == 1) {
-            UIPopupMsg_CreateOKFromTextData(TEXTDATA_NO_NETWORK, 0, NULL, 0);
-            break;
-        }
-        /* PORT: never reached, there is no network on PC. The original collects
-         * the slots (SAVE_MergeDatInit, SAVE_Merge) and sends or fetches them
-         * with HttpConnectPage(1) or (3). */
-        INOTIA_TODO("SAVE_Merge");
-        break;
-    case OPTION_WITHDRAWAL:
-        if (CS_netGetActiveNetwork() == 1)
-            UIPopupMsg_CreateOKFromTextData(TEXTDATA_NO_NETWORK, 0, NULL, 0);
-        else
-            UI_IDDeletePopup();
-        break;
     default:
         break;
     }
@@ -125,7 +98,6 @@ static void UIOption_ButtonListDraw(ControlObject *pControl)
     const UIRECT rect = ControlObject_GetAbsoluteRect(pControl);
     const int bPressed = MENU_IsPressed(pControl);
     const int nTitle = GetGroupTitleImgType();
-    const int nButtonImage = (int)UI_GetButtonImgGroup(0);
     const int nMidX = (int)(rect.nX + rect.nW / 2);
     const int nMidY = (int)(rect.nY + rect.nH / 2);
     int bOn;
@@ -143,13 +115,6 @@ static void UIOption_ButtonListDraw(ControlObject *pControl)
         if (bPressed)
             MENU_DrawLoc(nTitle, TITLEBUT_PRESSED, nMidX, nMidY, GRPX_ALIGN_CENTER, 1);
         break;
-    case OPTION_BACKUP_SAVE:
-    case OPTION_BACKUP_LOAD:
-        MENU_DrawLoc(nTitle, nButton & 1 ? TITLEBUT_LOAD : TITLEBUT_SAVE, nMidX, nMidY,
-                     GRPX_ALIGN_CENTER, 1);
-        if (bPressed)
-            MENU_DrawLoc(nTitle, TITLEBUT_PRESSED, nMidX, nMidY, GRPX_ALIGN_CENTER, 1);
-        break;
     case OPTION_LANGUAGE_PREV:
         MENU_DrawLoc(IMGSYS_UI_TITLE_SETTINGS_01, bPressed ? SETTINGS_PREV_ON : SETTINGS_PREV,
                      (int)rect.nX, (int)rect.nY, GRPX_ALIGN_LEFT, 1);
@@ -157,11 +122,6 @@ static void UIOption_ButtonListDraw(ControlObject *pControl)
     case OPTION_LANGUAGE_NEXT:
         MENU_DrawLoc(IMGSYS_UI_TITLE_SETTINGS_01, bPressed ? SETTINGS_NEXT_ON : SETTINGS_NEXT,
                      (int)(rect.nX + rect.nW), (int)rect.nY, GRPX_ALIGN_RIGHT, 1);
-        break;
-    case OPTION_WITHDRAWAL:
-        MENU_DrawLoc(nButtonImage, 12, nMidX, nMidY, GRPX_ALIGN_CENTER, 1);
-        if (bPressed)
-            MENU_DrawLoc(nButtonImage, 10, nMidX, nMidY, GRPX_ALIGN_CENTER, 1);
         break;
     default:
         break;
@@ -179,7 +139,7 @@ static int64_t UIOption_UIButtonListExe(ControlObject *pControl)
 static void UIOption_UIButtonListDraw(ControlObject *pControl)
 {
     static const char *const aName[OPTION_ROWS] = {
-        "Sound", "Light Effect", "Data Backup", "Language", "HIVE Withdrawal"
+        "Sound", "Light Effect", "Language"
     };
     const UIRECT rect = ControlObject_GetAbsoluteRect(pControl);
     const int64_t nRow = UI_GetChildIndex(pControl, s_pLabelGroup);
@@ -234,10 +194,9 @@ void UIOption_CreateMainControl(ControlObject *pParent)
     }
     for (i = 0; i + 2 < OPTION_COUNT; i++)
         UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[i], &s_aOptionNode[i + 2]);
-    UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[OPTION_WITHDRAWAL], &s_aOptionNode[0]);
-    s_aOptionNode[OPTION_SOUND_OFF].pUp = &s_aOptionNode[OPTION_WITHDRAWAL];
-    s_aOptionNode[OPTION_LANGUAGE_NEXT].pDown = &s_aOptionNode[OPTION_WITHDRAWAL];
-    for (i = 0; i < OPTION_WITHDRAWAL; i += 2) {
+    UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[OPTION_LANGUAGE_PREV], &s_aOptionNode[OPTION_SOUND_ON]);
+    UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[OPTION_LANGUAGE_NEXT], &s_aOptionNode[OPTION_SOUND_OFF]);
+    for (i = 0; i < OPTION_COUNT; i += 2) {
         UI_BUTTON_NODE_LinkNodeLeftRight(&s_aOptionNode[i], &s_aOptionNode[i + 1]);
         UI_BUTTON_NODE_LinkNodeLeftRight(&s_aOptionNode[i + 1], &s_aOptionNode[i]);
     }
@@ -345,33 +304,6 @@ static void OptionMMenu_DrawBackButton(ControlObject *pControl)
                      GRPX_ALIGN_CENTER, 2);
 }
 
-static void OptionMMenu_LogoutOK(intptr_t nParam)
-{
-    (void)nParam;
-    onHubLogout();
-}
-
-/* 0x203afc size 88 */
-static int64_t OptionMMenu_LogoutExe(ControlObject *pControl)
-{
-    (void)pControl;
-    if (isAuthUser())
-        UIPopupMsg_CreateYesNo(
-            GetCharStringFromPlist("config", "ALERT_LOGOUT", (unsigned)GetConfigLanguage()),
-            UTIL_TEXT_COPY, 0, UIPOPUPMSG_BANNER, OptionMMenu_LogoutOK, NULL, 0);
-    return CONTROL_HANDLED;
-}
-
-/* 0x203b54 size 212 */
-static void OptionMMenu_DrawLogout(ControlObject *pControl)
-{
-    const UIRECT rect = ControlObject_GetAbsoluteRect(pControl);
-
-    if (isAuthUser() || CS_hubIsLoginTempUser())
-        MENU_DrawLoc(IMGSYS_UI_TITLE_SETTINGS_01, SETTINGS_LOGOUT, (int)(rect.nX + rect.nW / 2),
-                     (int)(rect.nY + rect.nH / 2), GRPX_ALIGN_CENTER, 1);
-}
-
 /* 0x20382c size 396 */
 void Scene_Init_POPUP_SC_OPTION_MMENU(void)
 {
@@ -384,14 +316,6 @@ void Scene_Init_POPUP_SC_OPTION_MMENU(void)
     ControlObject_SetRect(s_pBack, 0, 11, 74, 81);
     ControlButton_SetDrawType(s_pBack, 5);
     ControlButton_SetDrawProc(s_pBack, OptionMMenu_DrawBackButton);
-    s_pLogout = NULL; /* PORT: the original keeps the pointer of the last visit */
-    if (isAuthUser()) {
-        s_pLogout = ControlButton_Create(s_pSceneGroup, OptionMMenu_LogoutExe);
-        ControlObject_SetControlEventCallType(s_pLogout, CONTROL_CALL_ON_RELEASE);
-        ControlObject_SetRect(s_pLogout, nWidth - 180, 11, 180, 81);
-        ControlButton_SetDrawType(s_pLogout, 5);
-        ControlButton_SetDrawProc(s_pLogout, OptionMMenu_DrawLogout);
-    }
     s_pOptionGroup = UI_CreateGroupBaseControl(s_pSceneGroup, (nWidth - UIOPTION_WIDTH) / 2,
                                                (nHeight - UIOPTION_HEIGHT) / 2, UIOPTION_WIDTH,
                                                UIOPTION_HEIGHT);
@@ -408,8 +332,6 @@ static void Scene_Draw_POPUP_SC_OPTION_MMENU(void)
     GAMELOADER_DrawBackGround(0, 0);
     GRPX_Clear(0, 0, 0, 0x55);
     ControlButton_Draw(s_pBack);
-    if (s_pLogout != NULL)
-        ControlButton_Draw(s_pLogout);
     UIOption_Draw();
     if (UIPopupMsg_bOn)
         UIPopupMsg_Draw();

@@ -182,7 +182,7 @@ int64_t UIPopupMsg_ButtonOKExe(ControlObject *pControl)
     PopupMsg_Answer(UIPopupMsg_fpOK);
     if (!tutorialdraw && tutorialstate == 1) {
         tutorialdraw = 1;
-        tutorialstate = 2;
+        tutorialstate = TutorialGetStateAfterSave(); /* PORT: offline, 2 */
     }
     return CONTROL_HANDLED;
 }

@@ -2,7 +2,7 @@
  * left two pages of nine places, on the right three tabs about the chosen one.
  *
  * The places are MERCENARYSYSTEM slots 1..18; 1..6 are open from the start. The
- * others were for sale: PORT: a touch on a closed place does nothing, and
+ * others were for sale: PORT: offline, all are open (MERCENARYSYSTEM_OpenAll), and
  * UIMercenary_OpenSlot{Next,UIInApp,End}Process (0x1633e0, 0x1634cc, 0x16352c)
  * are left out. */
 #include "game/shop/uimercenary.h"

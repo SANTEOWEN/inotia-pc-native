@@ -42,6 +42,8 @@
 #define EVENT_PRISON 0xd /* the tutorial about the shop begins with it */
 
 #define MESSAGE_SIZE 0x100
+#define SHOPTALK_FIRST 28471 /* records of eventdata.dat, evtsystem_RemoveShopTalk */
+#define SHOPTALK_LAST  28479
 
 /* Packed cells of the tables: x << 8 | y. The place is the middle of the cell. */
 #define CELL_X(nCell) (((int)(nCell) >> 4 & 0xff0) | 8)
@@ -190,6 +192,21 @@ void EVTSYSTEM_Destroy(void)
     EVTSYSTEM_DestroyVariable();
 }
 
+/* PORT: offline. In one scene the hero is told to buy things with the shop button;
+ * these records of eventdata.dat, all of them talk, are taken out. */
+static void evtsystem_RemoveShopTalk(int nCmdStart)
+{
+    int nKept = 0;
+
+    for (int i = 0; i < EVTSYSTEM_nDataCount; i++) {
+        const int nRecord = nCmdStart + i;
+
+        if (nRecord < SHOPTALK_FIRST || nRecord > SHOPTALK_LAST)
+            EVTSYSTEM_pData[nKept++] = EVTSYSTEM_pData[i];
+    }
+    EVTSYSTEM_nDataCount = nKept;
+}
+
 /* 0x001aaf3c size 204, with the part at 0x001ab008 */
 int EVTSYSTEM_LoadEvent(int nEvent)
 {
@@ -230,6 +247,7 @@ int EVTSYSTEM_LoadEvent(int nEvent)
             pCmd->szText = MEMORYTEXT_GetText(MEM_ReadUint16(aRecord + 8));
         }
         bLoaded = 1;
+        evtsystem_RemoveShopTalk(pInfo->nCmdStart);
     }
     FILE_Close(hFile);
     return bLoaded;
@@ -985,7 +1003,11 @@ static void evtsystem_Unequip(CHAR *pChar, int nItemID)
 /* MAP (inlined, name invented) */
 static void evtsystem_ChangeMap(const EVTCMD *pCmd)
 {
-    if (tutorialstate >= TUTORIAL_1 && tutorialstate <= TUTORIAL_3) {
+    /* PORT: offline, a game loaded on the first map came here with TUTORIAL_2 */
+    const int bFirstMap = MAP_nID == 0 && tutorialstate == TUTORIAL_NONE && PLAYER_pMainPlayer != NULL &&
+                          PLAYER_pMainPlayer->nLevel < 3;
+
+    if ((tutorialstate >= TUTORIAL_1 && tutorialstate <= TUTORIAL_3) || bFirstMap) {
         tutorialstate = TUTORIAL_4;
         tutorialdraw = 1;
     }

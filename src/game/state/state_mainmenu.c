@@ -40,21 +40,18 @@ enum {
 
 unsigned char UIMainMenu_bDrawFull;
 
-/* Left/right key navigation between the three large buttons */
+/* PORT: offline. "More games" on the right and the small buttons for news, the hub
+ * and the achievements are left out. */
+
+/* Left/right key navigation between the large buttons */
 static UI_BUTTON_GRAPH mainMenuButtonGraph; /* 0x306058 */
 static UI_BUTTON_NODE settingButtonNode;    /* 0x306070 */
-static UI_BUTTON_NODE moreGameButtonNode;   /* 0x306098 */
 static UI_BUTTON_NODE gameStartButtonNode;  /* 0x3060c0 */
 
 static int64_t s_nFrame;                /* 0x3060e8 */
 static ControlObject *s_pGroup;         /* 0x3060f0 */
 static ControlObject *s_pStart;         /* 0x3060f8 */
 static ControlObject *s_pSettings;      /* 0x306100 */
-static ControlObject *s_pMoreGames;     /* 0x306108 */
-static ControlObject *s_pMercury;       /* 0x306110 */
-static ControlObject *s_pHub;           /* 0x306118 */
-static ControlObject *s_pAchievements;  /* 0x306120 */
-static SGL_Texture *s_pAchievementsImage; /* 0x306128 */
 
 /* ---- the buttons --------------------------------------------------------------- */
 
@@ -96,43 +93,6 @@ static int64_t MainMenu_SettingsExe(ControlObject *pButton)
     (void)pButton;
     SOUNDSYSTEM_Play(0);
     UI_SetPopupProcessInfo(UIPOPUPPROCESS_PUSH, 2);
-    return 1;
-}
-
-/* 0x20b1a8 size 32 */
-static int64_t MainMenu_MoreGamesExe(ControlObject *pButton)
-{
-    (void)pButton;
-    SOUNDSYSTEM_Play(0);
-    GotoShowMoreGames();
-    return 1;
-}
-
-/* 0x20b1c8 size 204: the user id it looks up is not used */
-static int64_t ExeMercury(ControlObject *pButton)
-{
-    (void)pButton;
-    if (CS_netGetActiveNetwork() == 1)
-        UIPopupMsg_CreateOKFromTextData(0x4e, 0, NULL, 0); /* no network */
-    else
-        CS_MercuryShowEx(NULL, MERCURY_NOTICE, "");
-    return 1;
-}
-
-/* 0x20b294 size 24 */
-static int64_t ExeHubButton(ControlObject *pButton)
-{
-    (void)pButton;
-    C2S_HubMain();
-    return 1;
-}
-
-/* 0x20b2ac size 32 */
-static int64_t MainMenu_AchievementsExe(ControlObject *pButton)
-{
-    (void)pButton;
-    SOUNDSYSTEM_Play(0);
-    ShowAchievements();
     return 1;
 }
 
@@ -204,17 +164,6 @@ void STATE_EnterMainMenu(void)
     ControlObject_SetAnchor(s_pSettings, nAnchor);
     settingButtonNode.pControl = s_pSettings;
 
-    s_pMoreGames =
-        MainMenu_CreateButton(MainMenu_MoreGamesExe, nScreenW - nMargin - 300, y, 300, 92);
-    ControlObject_SetAnchor(s_pMoreGames, nAnchor);
-    moreGameButtonNode.pControl = s_pMoreGames;
-
-    s_pMercury = MainMenu_CreateButton(ExeMercury, 0, 0, 128, 128);
-    s_pHub = MainMenu_CreateButton(ExeHubButton, nScreenW - 116, 0, 101, 68);
-    s_pAchievements = MainMenu_CreateButton(MainMenu_AchievementsExe, nScreenW - 116, 78, 64, 64);
-    if (s_pAchievementsImage == NULL)
-        s_pAchievementsImage = GRPX_LoadImage("games_achievements_green.png");
-
     IMGSYS_UnLoadTitleImg();
     IMGSYS_LoadTitleImg();
     UIMainMenu_bDrawFull = 1;
@@ -227,11 +176,9 @@ void STATE_EnterMainMenu(void)
     mainMenuButtonGraph.fpOnSelect = STATE_OnEnterSelectButtonNodeChangeMainMenu;
     mainMenuButtonGraph.fpOnDeselect = STATE_OnExitSelectButtonNodeChangeMainMenu;
     gameStartButtonNode.pLeft = &settingButtonNode;
-    gameStartButtonNode.pRight = &moreGameButtonNode;
-    settingButtonNode.pLeft = &moreGameButtonNode;
+    gameStartButtonNode.pRight = &settingButtonNode;
+    settingButtonNode.pLeft = &gameStartButtonNode;
     settingButtonNode.pRight = &gameStartButtonNode;
-    moreGameButtonNode.pLeft = &gameStartButtonNode;
-    moreGameButtonNode.pRight = &settingButtonNode;
     if (KEY_usingInputCategory == 0)
         ControlButton_GetData(gameStartButtonNode.pControl)->nState = CONTROLBUTTON_PRESSED;
 }
@@ -241,15 +188,10 @@ void STATE_ExitMainMenu(void)
 {
     memset(&mainMenuButtonGraph, 0, sizeof mainMenuButtonGraph);
     memset(&settingButtonNode, 0, sizeof settingButtonNode);
-    memset(&moreGameButtonNode, 0, sizeof moreGameButtonNode);
     memset(&gameStartButtonNode, 0, sizeof gameStartButtonNode);
     TouchHandle_DeleteControl(s_pGroup);
     InputLayer_Destroy();
     IMGSYS_UnLoadTitleImg();
-    if (s_pAchievementsImage != NULL) {
-        GRPX_UnLoadImage(s_pAchievementsImage);
-        s_pAchievementsImage = NULL;
-    }
 }
 
 /* ---- process and keys ----------------------------------------------------------------- */
@@ -449,7 +391,6 @@ static void MainMenu_DrawStartGlow(void)
 /* 0x20b73c size 3008 */
 void STATE_DrawMainMenu(void)
 {
-    UIRECT rect;
     int x, y;
 
     /* the picture, as in GAMELOADER_DrawBackGround */
@@ -478,15 +419,4 @@ void STATE_DrawMainMenu(void)
     MainMenu_DrawButton(s_pStart, TITLEBUT_START, TITLEBUT_START_ON);
     MainMenu_DrawStartGlow();
     MainMenu_DrawButton(s_pSettings, TITLEBUT_SETTINGS, TITLEBUT_SETTINGS_ON);
-    MainMenu_DrawButton(s_pMoreGames, TITLEBUT_MORE, TITLEBUT_MORE_ON);
-    rect = ControlObject_GetAbsoluteRect(s_pMercury);
-    MainMenu_DrawImagePart(IMGSYS_UI_TITLEMAIN_01, TITLEMAIN1_MERCURY, (int)rect.nX, (int)rect.nY,
-                           GRPX_ALIGN_LEFT, 1, 0);
-    rect = ControlObject_GetAbsoluteRect(s_pHub);
-    MainMenu_DrawImagePart(IMGSYS_UI_TITLEMAIN_01, TITLEMAIN1_HUB, (int)rect.nX, (int)rect.nY,
-                           GRPX_ALIGN_LEFT, 1, 0);
-    if (s_pAchievementsImage != NULL) {
-        rect = ControlObject_GetAbsoluteRect(s_pAchievements);
-        GRPX_Draw(s_pAchievementsImage, (int)rect.nX, (int)rect.nY, 1);
-    }
 }

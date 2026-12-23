@@ -741,7 +741,7 @@ int CHAR_ProcessShortcut(CHAR *pChar, int nKeyCode)
         return 0;
     }
     if (CHAR_StartActionEx(pChar, pShortcut->u.pAct, 1) && tutorialstate == 5) {
-        tutorialstate = t_inappmarketinfo == 0 ? 2 : Tutorialgetstate();
+        tutorialstate = Tutorialgetstate(); /* PORT: offline, 2 if it was not done */
     }
     return 1;
 

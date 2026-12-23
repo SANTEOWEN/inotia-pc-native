@@ -381,6 +381,7 @@ int SAVE_LoadMercenarySlot(const uint8_t *p)
         pSlot->nGroupSkill1 = MEM_ReadInt16_S(&p);
         pSlot->nGroupSkill2 = MEM_ReadInt16_S(&p);
     }
+    MERCENARYSYSTEM_OpenAll(); /* PORT: offline */
     return 1;
 }
 

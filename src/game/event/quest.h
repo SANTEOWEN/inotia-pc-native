@@ -103,10 +103,6 @@ int  QUESTSYSTEM_GetObjectChangeIndex(int nQuestID, int nNPCID);  /* QUESTOBJECT
 int  QUESTSYSTEM_CreateGroupDesc(int nGroup);
 void QUESTSYSTEM_DestroyGroupDesc(void);
 int  QUESTSYSTEM_IsCompletedGroup(int nGroup); /* one of its quests can be handed in */
-int  QUESTSYSTEM_CanUseClear(int nGroup);
-int  QUESTSYSTEM_UseClearInApp(int nGroup);
-void QUESTSYSTEM_AcceptReivew(intptr_t nParam); /* (sic) */
-void QUESTSYSTEM_RefuseReview(intptr_t nParam);
 
 /* The marks of finished quests on the exits of the map (MAPSYSTEM) */
 #define MAPSYSTEM_QUESTLINK_MAX 8

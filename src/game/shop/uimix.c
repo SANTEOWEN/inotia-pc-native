@@ -69,7 +69,7 @@ enum { /* s_aNode and what follows it in the original: one array of 150 at 0x2e4
     NODE_MENU   = 0,
     NODE_OPEN   = 5,
     NODE_MIX    = 6,
-    NODE_GEM    = 7,
+    /* 7: PORT: offline, the button that mixed for gems */
     NODE_RESULT = 8,
     NODE_DOWN   = 9,
     NODE_UP     = 10,
@@ -91,7 +91,6 @@ static ControlObject *s_pMenu;        /* 0x2e4bd8 */
 static ControlObject *s_pMain;        /* 0x2e4be0 */
 static uint8_t        s_nType;        /* 0x2e4be8 */
 static ControlObject *s_pMixButton;   /* 0x2e4bf0 */
-static ControlObject *s_pGemButton;   /* 0x2e4bf8 */
 static ControlObject *s_pBase;        /* 0x2e4c00 */
 static ControlObject *s_pMenuGroup;   /* 0x2e4c08 */
 static ControlObject *s_apMenuButton[UIMIX_TYPE_COUNT]; /* 0x2e4c10 */
@@ -198,7 +197,6 @@ static void UIMix_ResetActiveControl(uint64_t nType)
     SetVisible(s_pOpenButton, nType != UIMIX_SOCKET);
     ControlObject_SetActive(s_pResult, nType != UIMIX_JEWEL);
     ControlObject_SetActive(s_pCountGroup, nType == UIMIX_POTION || nType >= UIMIX_TYPE_COUNT);
-    SetVisible(s_pGemButton, nType == UIMIX_CHAOS || nType == UIMIX_BOOK);
     SetVisible(s_pRecipeScroll, 0);
     UIDesc_SetOff();
 }
@@ -208,12 +206,9 @@ void UIMix_SetType(int64_t nType)
 {
     s_nType = (uint8_t)nType;
     UIMix_ResetActiveControl((uint64_t)nType);
-    if (nType == UIMIX_CHAOS || nType == UIMIX_BOOK) {
-        ControlObject_SetRect(s_pMixButton, 0x26, 0x188, BUTTON_WIDTH, BUTTON_HEIGHT);
-        ControlObject_SetRect(s_pGemButton, 0x102, 0x188, BUTTON_WIDTH, BUTTON_HEIGHT);
-    } else {
-        ControlObject_SetRect(s_pMixButton, 0x94, 0x188, BUTTON_WIDTH, BUTTON_HEIGHT);
-    }
+    /* PORT: offline, UIMIX_CHAOS and UIMIX_BOOK had a second button here that mixed for
+     * gems without materials (UIMix_ButtonMixingGemExe, 0x1656bc) */
+    ControlObject_SetRect(s_pMixButton, 0x94, 0x188, BUTTON_WIDTH, BUTTON_HEIGHT);
 }
 
 /* 0x164374 size 12 */
@@ -643,14 +638,6 @@ static int64_t UIMix_ButtonMixingExe(ControlObject *pControl)
     return 1;
 }
 
-/* 0x1656bc size 280: mixes for gems without materials. PORT: there are no
- * purchases, so it does nothing and UIMix_MixGem{Next,UIInApp,End}Process are left out */
-static int64_t UIMix_ButtonMixingGemExe(ControlObject *pControl)
-{
-    (void)pControl;
-    return 1;
-}
-
 static void DrawMixButton(const ControlObject *pControl, int nLoc)
 {
     const UIRECT rect = ControlObject_GetAbsoluteRect(pControl);
@@ -668,12 +655,6 @@ static void DrawMixButton(const ControlObject *pControl, int nLoc)
 static void UIMix_ButtonDrawMixing(ControlObject *pControl)
 {
     DrawMixButton(pControl, ControlObject_GetActive(pControl) == CONTROL_ACTIVE_ON ? 3 : 5);
-}
-
-/* 0x1657d4 size 312 */
-static void UIMix_ButtonDrawMixingGem(ControlObject *pControl)
-{
-    DrawMixButton(pControl, 9);
 }
 
 /* 0x165a48 size 48: goes round, 1 .. s_nCountMax */
@@ -946,8 +927,6 @@ void UIMix_CreateMainControl(ControlObject *pBase)
     s_pOpenButton = CreateButton(s_pMain, NODE_OPEN, 0x17d, -0x18, 0x3e, 0x3e, UIMix_ButtonRecipeListOpenExe,
                                  UIMix_ButtonRecipeListOpenDraw);
     s_pMixButton = CreateButton(s_pMain, NODE_MIX, 0, 0, 0, 0, UIMix_ButtonMixingExe, UIMix_ButtonDrawMixing);
-    s_pGemButton = CreateButton(s_pMain, NODE_GEM, 0, 0, 0, 0, UIMix_ButtonMixingGemExe,
-                                UIMix_ButtonDrawMixingGem);
     s_pRecipeScroll = ControlScroll_Create(s_pMain, CONTROLSCROLL_VERTICAL, UIMix_RecipeListScrollDraw);
     s_pRecipeGroup = NULL;
     s_pResult = SHOPUI_CreateItem(s_pMain, 0xd5, 0x3e, UIMix_ResultItemControlEventProc);
@@ -1041,17 +1020,16 @@ static void UIMix_SetGraphByType(int64_t nType)
     };
     /* chaos and the book: the same but for the last material */
     static const LINK aEquip[] = {
-        { 'H', NODE_OPEN, ITEM_ROW(0) }, { 'H', NODE_RESULT, ITEM_ROW(1) }, { 'H', NODE_GEM, ITEM_ROW(3) },
+        { 'H', NODE_OPEN, ITEM_ROW(0) }, { 'H', NODE_RESULT, ITEM_ROW(1) }, { 'H', NODE_MIX, ITEM_ROW(3) },
         { 'H', BAG(0), NODE_RESULT }, { 'R', BAG(1), NODE_RESULT }, { 'R', BAG(2), STUFF(0) },
         { 'H', BAG(3), STUFF(0) }, { 'R', BAG(4), STUFF(0) }, { 'H', BAG(5), NODE_MIX },
-        { 'D', NODE_MIX, NODE_OPEN }, { 'V', NODE_GEM, NODE_OPEN }, { 'V', NODE_OPEN, NODE_RESULT },
+        { 'V', NODE_MIX, NODE_OPEN }, { 'V', NODE_OPEN, NODE_RESULT },
         { 'V', NODE_RESULT, STUFF(0) }, { 'U', NODE_RESULT, STUFF(1) }, { 'U', NODE_RESULT, STUFF(2) },
-        { 'V', STUFF(0), NODE_MIX }, { 'D', STUFF(1), NODE_MIX }, { 'V', STUFF(2), NODE_GEM },
-        { 'L', NODE_RESULT, NODE_OPEN }, { 'H', STUFF(0), STUFF(1) }, { 'H', STUFF(1), STUFF(2) },
-        { 'H', NODE_MIX, NODE_GEM }
+        { 'V', STUFF(0), NODE_MIX }, { 'D', STUFF(1), NODE_MIX }, { 'D', STUFF(2), NODE_MIX },
+        { 'L', NODE_RESULT, NODE_OPEN }, { 'H', STUFF(0), STUFF(1) }, { 'H', STUFF(1), STUFF(2) }
     };
     static const LINK aChaos[] = { { 'H', STUFF(3), ITEM_ROW(2) }, { 'U', NODE_RESULT, STUFF(3) },
-                                   { 'D', STUFF(3), NODE_GEM }, { 'H', STUFF(2), STUFF(3) } };
+                                   { 'D', STUFF(3), NODE_MIX }, { 'H', STUFF(2), STUFF(3) } };
     static const LINK aBook[] = { { 'H', STUFF(2), ITEM_ROW(2) } };
     const int nCount = (int)s_nStuffCount;
     int i;
@@ -1376,7 +1354,6 @@ void UIMix_Draw(void)
         ControlButton_Draw(s_pOpenButton);
     }
     ControlButton_Draw(s_pMixButton);
-    ControlButton_Draw(s_pGemButton);
     INVENPANEL_DrawBackground(&s_Inven);
     INVENPANEL_DrawItems(&s_Inven, 0);
     INVENPANEL_DrawBags(&s_Inven);

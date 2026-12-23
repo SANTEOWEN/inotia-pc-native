@@ -38,7 +38,6 @@ extern int     GAMESTATE_nState;
 extern int     GAMEPLAY_nFillTrans; /* percent; 100: no veil */
 extern int     GAMEPLAY_nFillColor;
 void UIPlay_NextMap(void); /* the small map: next size */
-void UIPlay_CallInAppShopProc(void);
 extern unsigned char UIPlayPorting_bDrawFlag;
 void GAMESTATE_SetState(int nState);
 extern SCROLLTEXT SCROLLTEXT_Target; /* name of the active player's target */

@@ -13,7 +13,7 @@ extern "C" {
 enum { /* tutorialstate (names invented) */
     TUTORIAL_MOVE        = 0,
     TUTORIAL_1           = 1,
-    TUTORIAL_2           = 2, /* also when nothing else is waiting */
+    TUTORIAL_2           = 2, /* the shop; PORT: offline, never reached */
     TUTORIAL_3           = 3,
     TUTORIAL_4           = 4,
     TUTORIAL_5           = 5,
@@ -51,7 +51,8 @@ extern uint8_t t_dealercheck;
 void    TutorialInit(void);  /* a save slot was chosen */
 void    TutorialStart(void); /* a new game */
 void    Tutorialaddstate(int64_t nState); /* puts it before the others */
-int64_t Tutorialgetstate(void);           /* takes the next one, TUTORIAL_2 or NONE when empty */
+int64_t Tutorialgetstate(void);           /* takes the next one, NONE when empty */
+int64_t TutorialGetStateAfterSave(void);
 void    TutorialDelstate(int64_t nState);
 int     Tutorialpotioncheck(void); /* a potion is among the shortcuts */
 int     TutorialDescription(void); /* 1: it drew one */

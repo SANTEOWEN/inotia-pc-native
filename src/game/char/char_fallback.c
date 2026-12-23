@@ -36,14 +36,6 @@ void UIPlay_NextMap(void)
 }
 #endif
 
-#ifndef INOTIA_HAVE_UIPlay_CallInAppShopProc
-/* 0x0016ff70 size 180 */
-void UIPlay_CallInAppShopProc(void)
-{
-    INOTIA_TODO("UIPlay_CallInAppShopProc");
-}
-#endif
-
 #ifndef INOTIA_HAVE_SCROLLTEXT_SetTarget
 /* 0x001f3008 size 172 */
 void SCROLLTEXT_SetTarget(CHAR *pTarget)

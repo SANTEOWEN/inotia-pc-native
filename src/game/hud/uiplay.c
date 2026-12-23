@@ -116,11 +116,10 @@ void UIPlay_Create(int bVirtualKey)
         pControl = CreateButton(pUI, UIPlay_CallSave, UIPLAY_ID_SAVE);
         ControlObject_SetRect(pControl, 1, 0x9b, 0x4b, 0x4b);
         ControlObject_SetAnchor(pControl, CONTROL_ANCHOR(CONTROL_ANCHOR_NEAR, CONTROL_ANCHOR_NEAR));
-        pControl = CreateButton(pUI, UIPlay_CallInAppShop, UIPLAY_ID_SHOP);
-        ControlObject_SetRect(pControl, 1, 0xe8, 0x4b, 0x4b);
-        ControlObject_SetAnchor(pControl, CONTROL_ANCHOR(CONTROL_ANCHOR_NEAR, CONTROL_ANCHOR_NEAR));
+        /* PORT: offline, the button of the shop (UIPLAY_ID_SHOP) was here and the
+         * one of the menu below it, at 0x135 */
         pControl = CreateButton(pUI, UIPlay_CallMenu, UIPLAY_ID_MENU);
-        ControlObject_SetRect(pControl, 1, 0x135, 0x4b, 0x4b);
+        ControlObject_SetRect(pControl, 1, 0xe8, 0x4b, 0x4b);
         ControlObject_SetAnchor(pControl, CONTROL_ANCHOR(CONTROL_ANCHOR_NEAR, CONTROL_ANCHOR_NEAR));
         /* PORT: UIPlay_CallMapName in the original. The name of the map is on the
          * world map too. */
@@ -368,22 +367,6 @@ int64_t UIPlay_CallMapName(ControlObject *pControl)
     INSTANTMSGSYSTEM_Add(INSTANTMSG_MAPNAME,
                          MEMORYTEXT_GetText(MAPINFOBASE_GET(MAP_nID)->nNameText), 0, 0, 5,
                          INSTANTMSG_MAPNAME_FRAMES, 0, NULL);
-    return CONTROL_HANDLED;
-}
-
-/* 0x16ff70 size 180.
- * PORT: there is no shop; the original's text for "no network" is shown. */
-void UIPlay_CallInAppShopProc(void)
-{
-    SOUNDSYSTEM_Play(0);
-    UIPopupMsg_CreateOKFromTextData(0x4e, 0, NULL, 0);
-}
-
-/* 0x16d898 size 24 */
-int64_t UIPlay_CallInAppShop(ControlObject *pControl)
-{
-    (void)pControl;
-    UIPlay_CallInAppShopProc();
     return CONTROL_HANDLED;
 }
 

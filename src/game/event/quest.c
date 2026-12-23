@@ -63,11 +63,6 @@ char      *QUESTSYSTEM_pText;
 X_TEXTCTRL QUESTSYSTEM_TextCtrl;
 
 /* 0xb3cfc: quests an online item used to finish, with the one that follows */
-#define CLEAR_COUNT 13
-static const int16_t s_anClearQuest[CLEAR_COUNT][2] = {
-    { 373, 374 }, { 376, 377 }, { 379, 380 }, { 391, 392 }, { 394, 395 }, { 397, 398 }, { 417, 418 },
-    { 420, 421 }, { 423, 424 }, { 434, 435 }, { 437, 438 }, { 440, 441 }, { 482, -1 },
-};
 
 /* ---- the pool ---------------------------------------------------------------------- */
 
@@ -225,6 +220,8 @@ int QUESTSYSTEM_IsReadyToBegin(int nQuestID)
     if (!quest_IsID(nQuestID))
         return 0;
     pInfo = QUESTINFOBASE_GET(nQuestID);
+    if (nQuestID == QUEST_REVIEW) /* PORT: offline, it sent the player to the page of the store */
+        return 0;
     if (pInfo->nType == QUESTTYPE_CLOSED || QUESTSYSTEM_pState[nQuestID] != QUESTSTATE_NONE)
         return 0;
     for (int i = 0; i < pInfo->nLinkCount; i++) {
@@ -955,50 +952,6 @@ int QUESTSYSTEM_IsCompletedGroup(int nGroup)
             return 1;
     }
     return 0;
-}
-
-/* ---- finishing a quest with a bought item ------------------------------------------------------------ */
-
-/* 0x001da480 size 248 */
-int QUESTSYSTEM_CanUseClear(int nGroup)
-{
-    for (int i = 0; i < CLEAR_COUNT; i++) {
-        const int nQuestID = s_anClearQuest[i][0];
-
-        if (QUESTSYSTEM_Find(nQuestID) >= 0 && QUESTINFOBASE_GET(nQuestID)->nGroupID == nGroup &&
-            QUESTSYSTEM_pState[nQuestID] == QUESTSTATE_GOING)
-            return 1;
-    }
-    return 0;
-}
-
-/* 0x001da578 size 1032 */
-int QUESTSYSTEM_UseClearInApp(int nGroup)
-{
-    for (int i = 0; i < CLEAR_COUNT; i++) {
-        if (QUESTINFOBASE_GET(s_anClearQuest[i][0])->nGroupID == nGroup) {
-            QUESTSYSTEM_ChangeQuestState(s_anClearQuest[i][0], QUESTSTATE_READY);
-            QUESTSYSTEM_ChangeQuestState(s_anClearQuest[i][1], QUESTSTATE_READY); /* not for -1 */
-            return 1;
-        }
-    }
-    return 0;
-}
-
-/* 0x001da980 size 268. PORT: the original then opens the page of the store
- * (GotoReview), which is not there any more. */
-void QUESTSYSTEM_AcceptReivew(intptr_t nParam)
-{
-    (void)nParam;
-    QUESTSYSTEM_ChangeQuestState(QUEST_REVIEW, QUESTSTATE_READY);
-    SAVE_Save();
-}
-
-/* 0x001daa8c size 12 */
-void QUESTSYSTEM_RefuseReview(intptr_t nParam)
-{
-    (void)nParam;
-    QUESTSYSTEM_ChangeQuestState(QUEST_REVIEW, QUESTSTATE_NONE);
 }
 
 /* ---- the marks on the exits of the map ------------------------------------------------------------------ */

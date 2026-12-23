@@ -103,21 +103,6 @@ static int gameplay_TalkToNPC(CHAR *pChar)
     return 1;
 }
 
-/* The key of the shop (name invented) */
-static void gameplay_PressShopKey(void)
-{
-    if (tutorialstate == 2) {
-        t_inappmarketinfo = 1;
-        if (t_inappmarketcheck && MAP_nID == 0) {
-            tutorialstate = 3;
-            tutorialdraw = 0;
-        } else {
-            tutorialstate = Tutorialgetstate();
-        }
-    }
-    UIPlay_CallInAppShopProc();
-}
-
 /* 0x0013c9f0 size 1420 */
 void GAMESTATE_PressKeyPlay(int nCode)
 {
@@ -146,9 +131,7 @@ void GAMESTATE_PressKeyPlay(int nCode)
     if (KEYSET_HasCodeImpl(nCode, KEYSET_PREV_MEMBER)) { /* goes on, with the member before it (sic) */
         PARTY_SetPrevActivePlayer();
     }
-    if (KEYSET_HasCodeImpl(nCode, KEYSET_SHOP)) {
-        gameplay_PressShopKey();
-    }
+    /* PORT: offline, KEYSET_SHOP opened the shop here */
     if (KEYSET_HasCodeImpl(nCode, KEYSET_MAP_NAME)) {
         INSTANTMSGSYSTEM_Add(3, MEMORYTEXT_GetText(MAPINFOBASE_GET(MAP_nID)->nNameText), 0, 0, 5, 21, 0, NULL);
         return;

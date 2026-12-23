@@ -26,9 +26,8 @@ enum { /* locs of IMAGE_MENU (names invented) */
     LOC_ON_LEFT   = 0x1c,
     LOC_ON_RIGHT  = 0x1d
 };
-enum { LOC_BUTTON_ON = 0, LOC_CLEAR = 4, LOC_QUIT = 7 }; /* of UI_GetButtonImgGroup(1) */
+enum { LOC_BUTTON_ON = 0, LOC_QUIT = 7 }; /* of UI_GetButtonImgGroup(1) */
 
-#define TEXTDATA_NOT_AVAILABLE 0x4e
 #define TEXTDATA_QUIT          0x23
 #define MENU_QUEST             4 /* the tab */
 #define SHORTCUT_NEXT_MENU     0x18 /* KEYSET rows */
@@ -55,7 +54,6 @@ static ControlObject  *s_pButtonGroup;       /* 0x2e8f80 */
 static ControlObject  *s_apRow[LIST_MAX];    /* 0x2e8f88 */
 static UI_BUTTON_NODE  s_aRowNode[LIST_MAX]; /* 0x2e9050 */
 static int64_t         s_nShown = -1;        /* 0x2e9438: the row at the right */
-static ControlObject  *s_pClear;             /* 0x2e9440 */
 static UI_BUTTON_NODE  s_ButtonNode;         /* 0x2e9448 */
 static ControlObject  *s_pQuit;              /* 0x2e9470 */
 static UI_BUTTON_GRAPH s_Graph;              /* 0x2e9478 */
@@ -154,16 +152,7 @@ void UIQuestMenu_SetMenuButtonOn(int bOn)
 
 /* ---- the buttons below the text ------------------------------------------------------------ */
 
-/* 0x0017392c size 172. PORT: the original goes to the store for this. */
-static int64_t UIQuestMenu_ButtonClearExe(ControlObject *pButton)
-{
-    (void)pButton;
-    SOUNDSYSTEM_Play(2);
-    UIPopupMsg_CreateOKFromTextData(TEXTDATA_NOT_AVAILABLE, UIPOPUPMSG_BANNER, NULL, 0);
-    return 1;
-}
-
-/* inlined in the next two, name invented */
+/* inlined, name invented */
 static void uiquestmenu_DrawButton(const ControlObject *pButton, int nLoc)
 {
     const UIRECT rect = ControlObject_GetAbsoluteRect(pButton);
@@ -172,12 +161,6 @@ static void uiquestmenu_DrawButton(const ControlObject *pButton, int nLoc)
     MENU_DrawLoc(nImage, nLoc, (int)rect.nX - 0xf, (int)rect.nY - 0xe, GRPX_ALIGN_LEFT, 1);
     if (MENU_IsPressed(pButton))
         MENU_DrawLoc(nImage, LOC_BUTTON_ON, (int)rect.nX - 0xf, (int)rect.nY - 0xe, GRPX_ALIGN_LEFT, 2);
-}
-
-/* 0x001739d8 size 260 */
-static void UIQuestMenu_ButtonClearDraw(ControlObject *pButton)
-{
-    uiquestmenu_DrawButton(pButton, LOC_CLEAR);
 }
 
 /* 0x00173b18 size 260 */
@@ -286,8 +269,7 @@ static int64_t UIQuestMenu_ButtonListExe(ControlObject *pButton)
     s_ButtonNode.pControl = NULL;
     if (!uiquestmenu_IsMain(nGroup))
         uiquestmenu_AddButton(&s_pQuit, UIQuestMenu_ButtonQuitExe, UIQuestMenu_ButtonQuitDraw);
-    else if (QUESTSYSTEM_CanUseClear((int)nGroup))
-        uiquestmenu_AddButton(&s_pClear, UIQuestMenu_ButtonClearExe, UIQuestMenu_ButtonClearDraw);
+    /* PORT: offline, a quest of QUESTSYSTEM_CanUseClear could be finished for gems */
     if (ControlObject_GetCount(s_pButtonGroup) == 0) {
         ControlObject_SetRect(s_pDetail, DETAIL_X, 0x14, DETAIL_WIDTH, 0x186);
     } else {

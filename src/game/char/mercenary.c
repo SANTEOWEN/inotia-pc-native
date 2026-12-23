@@ -153,6 +153,15 @@ void MERCENARYSYSTEM_Initialize(void)
     }
 }
 
+/* PORT: offline. The places after the sixth were for sale; now all are open, in a
+ * new game and in one that was saved before. */
+void MERCENARYSYSTEM_OpenAll(void)
+{
+    for (int i = 1; i < MERCENARYSYSTEM_nSlotCount - 2; i++) {
+        MERCENARYSYSTEM_pSlotList[i].nFlags |= MERCENARYSLOT_FLAG_4;
+    }
+}
+
 /* 0x001cb9b0 size 100 */
 int MERCENARYSYSTEM_Allocate(int nType)
 {

@@ -510,7 +510,7 @@ static void TestMercenary(void)
 /* An item of the inventory, the button of its description, COMBINE and a recipe of the list */
 static void TapItem(int nSlot) { Tap(456 + 62 * (nSlot % 4), 147 + 62 * (nSlot / 4)); }
 static void TapSelect(void) { Tap(246, 393); }
-static void TapCombine(void) { Tap(UIMix_GetType() >= UIMIX_CHAOS ? 145 : 227, 417); } /* left of the gems' */
+static void TapCombine(void) { Tap(227, 417); }
 static void TapRecipe(int nRow)
 {
     Tap(349, 104);
@@ -959,9 +959,6 @@ static void TestHelp(void)
     Key(AKEY_DPAD_UP);
     Key(AKEY_ENTER);
     Shot("help_questions");
-    Key(AKEY_DPAD_UP);
-    Key(AKEY_ENTER);
-    Shot("help_backup");
     UIHelp_Terminate();
     TouchHandle_DeleteControl(s_pHelpBase);
     UIHelp_Exit();
@@ -981,12 +978,7 @@ static void TestWipeout(void)
     CHECK(POPUPSTATE_Exist());
     Shot("wipeout");
     CHECK_EQ(APPINFO_nEtcInfo & 0x1e, 2 << GAMEINFO_nActiveSlot); /* noted for the next load */
-    Key(AKEY_DPAD_DOWN); /* a revival: nothing is sold */
-    Key(AKEY_ENTER);
-    Shot("wipeout_revive");
-    CHECK(UIPopupMsg_bOn);
-    Key(AKEY_ENTER);
-    CHECK(!UIPopupMsg_bOn);
+    Key(AKEY_DPAD_DOWN); /* offline: there is only one row, no revival to buy */
     Key(AKEY_BACK); /* does not lead out */
     CHECK(POPUPSTATE_Exist());
     Key(AKEY_DPAD_UP);

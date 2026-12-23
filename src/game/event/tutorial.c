@@ -99,14 +99,10 @@ void TutorialInit(void)
     if (!Tutorialcheckload()) {
         for (int i = 0; i < FLAG_COUNT - 1; i++)
             *s_apFlag[i] = 0;
-    } else if (t_inappmarketinfo) {
-        tutorialstate = pretutorialstate[0];
-        tutorial_RemoveAt(0);
-        tutorialdraw = 1;
-        return;
     }
     tutorialdraw = 1;
-    tutorialstate = TUTORIAL_2;
+    /* PORT: offline, TUTORIAL_2 while the lesson about the shop was not done */
+    tutorialstate = Tutorialgetstate();
 }
 
 /* 0x00228c44 size 176 */
@@ -138,13 +134,21 @@ void Tutorialaddstate(int64_t nState)
     pretutorialstate[0] = nState;
 }
 
-/* 0x0022a05c size 64 */
+/* 0x0022a05c size 64. PORT: offline, an empty queue brought TUTORIAL_2, the lesson
+ * about the shop, until it was done */
 int64_t Tutorialgetstate(void)
 {
     const int64_t nState = pretutorialstate[0];
 
     tutorial_RemoveAt(0);
-    return nState != TUTORIAL_NONE || t_inappmarketinfo ? nState : TUTORIAL_2;
+    return nState;
+}
+
+/* PORT: offline, after the lesson about saving came the one about the shop. On
+ * the first map the one about the gate followed it. */
+int64_t TutorialGetStateAfterSave(void)
+{
+    return t_inappmarketcheck && MAP_nID == 0 ? TUTORIAL_3 : Tutorialgetstate();
 }
 
 /* 0x0022a09c size 184 */

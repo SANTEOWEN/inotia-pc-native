@@ -1,6 +1,7 @@
 /* uiskill.c - the third tab of the menu: the skills of a party member on three
  * pages - the skills themselves with a description, how often they are used
- * without the player, and the settings. */
+ * without the player, and the settings. PORT: offline, the settings had a button
+ * "initialize skill points" for gems as well. */
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
@@ -34,13 +35,10 @@
 #define LEFT  GRPX_ALIGN_LEFT
 
 #define AUTOATTACK_COUNT 3 /* CHAR_SetAutoAttack: never, low, high */
-#define SETTING_COUNT    4
-#define SETTING_RESET    3 /* the button that gives back all points */
 
 #define SYMBOL_SKILL_POINT     0x50
 #define SYMBOL_DEFAULT_ATTACK  0x54
 #define SYMBOL_MANA            0x62
-#define SYMBOL_RESET           0x91
 #define SYMBOL_LEVEL           0x25
 
 #define KEYSET_NEXT_PAGE  0x1b /* names invented */
@@ -69,8 +67,7 @@ static UI_BUTTON_NODE  s_aAIButtonNode[UISKILL_AI_COUNT]; /* 0x2e9b58 */
 static ControlObject  *s_pSettingPage;               /* 0x2e9cc0 */
 static ControlObject  *s_pAutoGroup;                 /* 0x2e9cc8 */
 static ControlObject  *s_apAuto[AUTOATTACK_COUNT]; /* 0x2e9cd0 */
-static ControlObject  *s_pReset;                     /* 0x2e9ce8 */
-static UI_BUTTON_NODE  s_aSettingNode[SETTING_COUNT]; /* 0x2e9cf0 */
+static UI_BUTTON_NODE  s_aSettingNode[AUTOATTACK_COUNT]; /* 0x2e9cf0 */
 static ControlObject  *s_pSub;                       /* 0x2e9d90 */
 static uint8_t         s_nPage;                      /* 0x2e9d98 UISKILL_PAGE_* */
 static uint8_t         s_bMercenary;                 /* 0x2e9d99 not the hero */
@@ -206,9 +203,6 @@ void UISkill_CreateMain(ControlObject *pMain)
         s_aSettingNode[i].pControl = s_apAuto[i] =
             GAMEMENU_CreateButton(s_pAutoGroup, UISkill_ButtonAutoExe, UISkill_DrawAutoButton,
                                   CONTROL_CALL_ON_RELEASE, i * 0x66, 0, 0x52, 0x2a);
-    s_aSettingNode[SETTING_RESET].pControl = s_pReset = GAMEMENU_CreateButton(
-        s_pSettingPage, UISkill_ButtonSkillPointResetExe, UISkill_DrawSkillPointResetButton,
-        CONTROL_CALL_ON_RELEASE, 0x4c, 0x122, 0x101, 0x3f);
 }
 
 /* 0x177af0 size 12 */
@@ -849,49 +843,6 @@ void UISkill_DrawAutoButton(ControlObject *pButton)
         DrawButtonLoc(0, 6, x, y, 2, 0);
 }
 
-/* 0x177920 size 208: gems of the network shop give the points back, only to the
- * hero. PORT: always "no network" when the original would go to the shop. */
-int64_t UISkill_ButtonSkillPointResetExe(ControlObject *pButton)
-{
-    int nText = 0x4e;
-
-    (void)pButton;
-    SOUNDSYSTEM_Play(2);
-    if (PARTY_GetMenuCharacter()->nMercenarySlot != CHARSYSTEM_nHeroMercenarySlot)
-        nText = 0x37;
-    UIPopupMsg_CreateOKFromTextData(nText, 0, NULL, 0);
-    return CONTROL_HANDLED;
-}
-
-/* 0x1779f0 size 256 */
-void UISkill_DrawSkillPointResetButton(ControlObject *pButton)
-{
-    UIRECT rect = ControlObject_GetAbsoluteRect(pButton);
-
-    DrawButtonLoc(1, 3, (int)rect.nX, (int)rect.nY - 8, 1, 0);
-    if (MENU_IsPressed(pButton))
-        DrawButtonLoc(1, 1, (int)rect.nX, (int)rect.nY - 8, 2, 0);
-}
-
-/* 0x1798ac size 236: asked "for so many gems?". PORT: no shop, never called */
-void UISkill_ResetSkillPointNextProcess(void)
-{
-}
-
-/* 0x179998 size 56: what the purchase does.
- * PORT: without the save that belongs to the purchase; never called */
-void UISkill_ResetSkillPointUIInAppProcess(void)
-{
-    CHAR_InitializeSkill(PLAYER_pMainPlayer);
-    UISkill_MakeSkillInfo(PARTY_GetMenuCharacter());
-}
-
-/* 0x1799d0 size 24 */
-void UISkill_ResetSkillPointEndProcess(void)
-{
-    UIPopupMsg_CreateOKFromTextData(0x8d, 0, NULL, 0);
-}
-
 /* ---- values of a skill -------------------------------------------------------------------------- */
 
 /* 0x1791e0 size 164: "szNow -> szNext". No callers; the original repeats it inline */
@@ -1048,17 +999,10 @@ void UISkill_Draw(void)
     ControlButton_Draw(s_apParty[PARTY_nMenuIndex]);
     ControlButton_Draw(s_apTab[s_nPage]);
     if (s_nPage == UISKILL_PAGE_SETTING) {
-        int x, y;
-
         rect = ControlObject_GetAbsoluteRect(s_pSettingPage);
-        x = (int)rect.nX;
-        y = (int)(rect.nY + rect.nH / 2);
-        DrawTitle(SYMBOL_DEFAULT_ATTACK, x + (int)(rect.nW / 2), (int)rect.nY + 0x28);
+        DrawTitle(SYMBOL_DEFAULT_ATTACK, (int)(rect.nX + rect.nW / 2), (int)rect.nY + 0x28);
         for (int i = 0; i < AUTOATTACK_COUNT; i++)
             ControlButton_Draw(s_apAuto[i]);
-        GRPX_FillRect(x + 8, y, (int)rect.nW - 0x10, 2, (int)0xff315069);
-        DrawTitle(SYMBOL_RESET, x + (int)(rect.nW / 2), y + 0x14);
-        ControlButton_Draw(s_pReset);
     } else {
         ControlScroll_Draw(s_nPage == UISKILL_PAGE_AI ? s_pAIScroll : s_pSkillScroll);
     }
@@ -1251,18 +1195,12 @@ void UISkill_InitAIGraph(void)
 /* 0x17a924 size 168 */
 void UISkill_InitSettingGraph(void)
 {
-    static const int8_t s_aRow[] = {0, 1, 2, -1}, s_aColumn[] = {0, SETTING_RESET, -1};
-    UI_BUTTON_NODE *pReset = &s_aSettingNode[SETTING_RESET];
+    static const int8_t s_aRow[] = {0, 1, 2, -1};
 
     s_SettingGraph.pCurrent = &s_aSettingNode[0];
     s_SettingGraph.fpOnSelect = UISkill_OnEnterSkillSettingButtonNode;
     s_SettingGraph.fpOnDeselect = UISkill_OnExitSkillSettingButtonNode;
     LinkRing(s_aSettingNode, s_aRow, UI_BUTTON_NODE_LinkNodeLeftRight);
-    LinkRing(s_aSettingNode, s_aColumn, UI_BUTTON_NODE_LinkNodeUpDown);
-    for (int i = 1; i < AUTOATTACK_COUNT; i++) {
-        UI_BUTTON_NODE_LinkNodeToUp(pReset, &s_aSettingNode[i]);
-        UI_BUTTON_NODE_LinkNodeToDown(&s_aSettingNode[i], pReset);
-    }
 }
 
 /* 0x179f8c size 812 */

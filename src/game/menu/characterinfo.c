@@ -50,12 +50,10 @@ static ControlObject *s_pCloseAdjust;                /* 0x303f28 */
 static UI_BUTTON_NODE s_CloseAdjustNode;             /* 0x303f30 */
 static UI_BUTTON_NODE s_aMinusNode[CHAR_STAT_COUNT]; /* 0x303f58 */
 static UI_BUTTON_NODE s_aPlusNode[CHAR_STAT_COUNT];  /* 0x304020 */
-static UI_BUTTON_NODE s_ResetNode;                   /* 0x3040e8 */
 static ControlObject *s_pMinusGroup;                 /* 0x304110 */
 static ControlObject *s_apMinus[CHAR_STAT_COUNT];    /* 0x304118 */
 static ControlObject *s_pPlusGroup;                  /* 0x304140 */
 static ControlObject *s_apPlus[CHAR_STAT_COUNT];     /* 0x304148 */
-static ControlObject *s_pReset;                      /* 0x304170 */
 static UI_BUTTON_GRAPH s_InfoGraph;                  /* 0x304178 */
 static UI_BUTTON_GRAPH s_AdjustGraph;                /* 0x304190 */
 static uint8_t s_bOther;                             /* 0x3041a8 not the hero: nothing to change */
@@ -338,49 +336,6 @@ void CharacterInfo_DrawStatPlusButton(ControlObject *pButton)
                           0);
 }
 
-/* 0x1ff4e8 size 172.
- * PORT: the points are taken back for gems, bought in the shop. There is none:
- * the original's text for "no network" is shown. */
-int64_t CharacterInfo_ButtonStatResetExe(ControlObject *pButton)
-{
-    (void)pButton;
-    SOUNDSYSTEM_Play(2);
-    UIPopupMsg_CreateOKFromTextData(0x4e, 0, NULL, 0);
-    return CONTROL_HANDLED;
-}
-
-/* 0x1ff594 size 256 */
-void CharacterInfo_DrawStatResetButton(ControlObject *pButton)
-{
-    UIRECT rect = ControlObject_GetAbsoluteRect(pButton);
-    int    nImage = (int)UI_GetButtonImgGroup(1);
-
-    MENU_DrawLoc(nImage, 3, (int)rect.nX, (int)rect.nY - 8, LEFT, 1);
-    if (MENU_IsPressed(pButton))
-        MENU_DrawLoc(nImage, 1, (int)rect.nX, (int)rect.nY - 8, LEFT, 2);
-}
-
-/* 0x2014c0 size 236: asked "for so many gems?". PORT: no shop, never called */
-void CharacterInfo_ResetStatNextProcess(void)
-{
-}
-
-/* 0x2015ac size 156: what the purchase does.
- * PORT: without the save that belongs to the purchase; never called */
-void CharacterInfo_ResetStatUIInAppProcess(void)
-{
-    CHAR_InitializeStatus(PLAYER_pMainPlayer);
-    StatDivide_Init();
-    if (s_bAdjust)
-        CharacterInfo_SetDivedeButtonState();
-}
-
-/* 0x201648 size 24 */
-void CharacterInfo_ResetStatEndProcess(void)
-{
-    UIPopupMsg_CreateOKFromTextData(0x8c, 0, NULL, 0);
-}
-
 /* ---- keys ---------------------------------------------------------------------------------------- */
 
 /* Name invented: shows a node of pGroup as chosen */
@@ -434,7 +389,8 @@ void UICharInfo_InitInfoButtonGraph(void)
     s_InfoGraph.fpOnDeselect = UICharInfo_OnExitInfoButtonNode;
 }
 
-/* 0x201978 size 336: close button, the two columns, reset button, in a ring */
+/* 0x201978 size 336: close button and the two columns, in a ring. PORT:
+ * offline, "initialize stat points" for gems was a button below them. */
 void UICharInfo_InitStatAdjustButtonGraph(void)
 {
     const int nLast = CHAR_STAT_COUNT - 1;
@@ -444,13 +400,12 @@ void UICharInfo_InitStatAdjustButtonGraph(void)
     s_AdjustGraph.fpOnDeselect = UICharInfo_OnExitStatAdjustButtonNode;
     UI_BUTTON_NODE_LinkNodeUpDown(&s_CloseAdjustNode, &s_aPlusNode[0]);
     UI_BUTTON_NODE_LinkNodeToUp(&s_CloseAdjustNode, &s_aMinusNode[0]);
-    UI_BUTTON_NODE_LinkNodeUpDown(&s_ResetNode, &s_CloseAdjustNode);
     for (int i = 0; i < nLast; i++) {
         UI_BUTTON_NODE_LinkNodeUpDown(&s_aMinusNode[i], &s_aMinusNode[i + 1]);
         UI_BUTTON_NODE_LinkNodeUpDown(&s_aPlusNode[i], &s_aPlusNode[i + 1]);
     }
-    UI_BUTTON_NODE_LinkNodeUpDown(&s_aPlusNode[nLast], &s_ResetNode);
-    UI_BUTTON_NODE_LinkNodeToDown(&s_aMinusNode[nLast], &s_ResetNode);
+    UI_BUTTON_NODE_LinkNodeUpDown(&s_aPlusNode[nLast], &s_CloseAdjustNode);
+    UI_BUTTON_NODE_LinkNodeToDown(&s_aMinusNode[nLast], &s_CloseAdjustNode);
     for (int i = 0; i < CHAR_STAT_COUNT; i++) {
         UI_BUTTON_NODE_LinkNodeLeftRight(&s_aMinusNode[i], &s_aPlusNode[i]);
         UI_BUTTON_NODE_LinkNodeLeftRight(&s_aPlusNode[i], &s_aMinusNode[i]);
@@ -677,7 +632,6 @@ static void DrawAdjust(CHAR *pChar)
         ControlButton_Draw(s_apMinus[i]);
         ControlButton_Draw(s_apPlus[i]);
     }
-    ControlButton_Draw(s_pReset);
 }
 
 /* 0x1ff9e4 size 3780 */
@@ -738,9 +692,6 @@ void Scene_Init_POPUP_SC_CHARACTER_INFO(void)
         s_aPlusNode[i].pControl = s_apPlus[i] = GAMEMENU_CreateButton(
             s_pPlusGroup, CharacterInfo_ButtonStatPlusExe, CharacterInfo_DrawStatPlusButton,
             CONTROL_CALL_ON_RELEASE, 0, i * 0x40, 0x33, 0x3a);
-    s_ResetNode.pControl = s_pReset = GAMEMENU_CreateButton(
-        s_pAdjustGroup, CharacterInfo_ButtonStatResetExe, CharacterInfo_DrawStatResetButton,
-        CONTROL_CALL_ON_RELEASE, 0x4b, 0x180, 0x101, 0x3f);
 
     UICharInfo_InitInfoButtonGraph();
     UICharInfo_InitStatAdjustButtonGraph();
@@ -765,7 +716,6 @@ void Scene_Terminate_POPUP_SC_CHARACTER_INFO(void)
     memset(&s_CloseAdjustNode, 0, sizeof s_CloseAdjustNode);
     memset(s_aMinusNode, 0, sizeof s_aMinusNode);
     memset(s_aPlusNode, 0, sizeof s_aPlusNode);
-    memset(&s_ResetNode, 0, sizeof s_ResetNode);
     CharacterInfo_ProcessExitAdjustStat();
     TouchHandle_DeleteControl(s_pBase);
 }

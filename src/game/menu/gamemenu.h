@@ -117,18 +117,12 @@ int64_t CharacterInfo_ButtonStatMinusExe(ControlObject *pButton);
 void    CharacterInfo_DrawStatMinusButton(ControlObject *pButton);
 int64_t CharacterInfo_ButtonStatPlusExe(ControlObject *pButton);
 void    CharacterInfo_DrawStatPlusButton(ControlObject *pButton);
-int64_t CharacterInfo_ButtonStatResetExe(ControlObject *pButton);
-void    CharacterInfo_DrawStatResetButton(ControlObject *pButton);
 void    CharacterInfo_DrawInfoValue(int x, int y, int nValue, int nMax);
 void    CharacterInfo_DrawInfoValuePercent(int x, int y, int64_t nValue, int64_t nMax);
 void    CharacterInfo_InfoDraw(int x, int y);
 void    CharacterInfo_SetPartyButton(void);
-void    CharacterInfo_ResetState(void);
 void    CharacterInfo_SetDivedeButtonState(void);
 void    CharacterInfo_ProcessExitAdjustStat(void);
-void    CharacterInfo_ResetStatNextProcess(void);
-void    CharacterInfo_ResetStatUIInAppProcess(void);
-void    CharacterInfo_ResetStatEndProcess(void);
 void    UICharInfo_OnEnterStatAdjustButtonNode(UI_BUTTON_NODE *pNode);
 void    UICharInfo_OnExitStatAdjustButtonNode(UI_BUTTON_NODE *pNode);
 void    UICharInfo_OnEnterInfoButtonNode(UI_BUTTON_NODE *pNode);
@@ -257,7 +251,6 @@ int64_t UISkill_SkillMainExe(ControlObject *pSkill);
 int64_t UISkill_AIMainExe(ControlObject *pSkill);
 int64_t UISkill_ButtonAIExe(ControlObject *pButton);
 int64_t UISkill_ButtonAutoExe(ControlObject *pButton);
-int64_t UISkill_ButtonSkillPointResetExe(ControlObject *pButton);
 int64_t UISkill_ButtonLearnExe(ControlObject *pButton);
 int64_t UISkill_ButtonRemoveShortcutExe(ControlObject *pButton);
 int64_t UISkill_ButtonShortcutExe(ControlObject *pButton);
@@ -270,16 +263,12 @@ void    UISkill_AIScrollDraw(ControlObject *pControl, int64_t nPosition);
 void    UISkill_AIDrawIcon(ControlObject *pSkill);
 void    UISkill_DrawAIButton(ControlObject *pButton);
 void    UISkill_DrawAutoButton(ControlObject *pButton);
-void    UISkill_DrawSkillPointResetButton(ControlObject *pButton);
 void    UISkill_DrawValueCompare(int x, int y, const char *szNow, const char *szNext,
                                  int64_t nDistance);
 int     UISkill_DrawAbility(int x, int y, int nLineHeight, const char *szLabel,
                             const char *szFormat, const char *szExpr, int bPermille,
                             struct CHAR *pChar, int nActID, int nLevel);
 void    UISkill_DrawConfirmLearn(void);
-void    UISkill_ResetSkillPointNextProcess(void);
-void    UISkill_ResetSkillPointUIInAppProcess(void);
-void    UISkill_ResetSkillPointEndProcess(void);
 int64_t Skill_ButtonBackExe(ControlObject *pButton);
 
 /* ---- tab "system" ---------------------------------------------------------------------- */

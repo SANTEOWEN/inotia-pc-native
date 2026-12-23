@@ -345,7 +345,6 @@ static void ModelQuest(int q, int nState)
             s_Model.aItem[pItem->nItemID] += pItem->nCount;
         }
         s_Model.aQuest[q] = pInfo->nType == QUESTTYPE_TALK || pInfo->nType == QUESTTYPE_DELIVER ? MASK(QUESTSTATE_READY)
-                            : q == 489 ? MASK(QUESTSTATE_READY) /* he says yes: to rate the game */
                             : pInfo->nType == QUESTTYPE_COLLECT ? MASK(QUESTSTATE_READY) | MASK(QUESTSTATE_GOING)
                                                                 : MASK(QUESTSTATE_GOING);
         return;
@@ -1146,7 +1145,7 @@ static void PartEvents1(void) { TestEvents(0, 608); }
 #include "test_story_way.h"
 
 /* Quests nobody gives and no script begins: left over from the making */
-static const int s_anUnused[] = { 0, 1, 3, 4, 8, 13, 14, 15, 16, 17, 19, 20, 27, 101, 147, 451, 488 };
+static const int s_anUnused[] = { 0, 1, 3, 4, 8, 13, 14, 15, 16, 17, 19, 20, 27, 101, 147, 451, 488, 489 /* offline: the review */ };
 /* Hidden ones that scripts begin and wait for, but never end */
 static const int s_anMark[] = { 178, 296, 297, 459, 472 };
 /* 463, 464 and 465 begin together, and the end of 463 takes the others back */

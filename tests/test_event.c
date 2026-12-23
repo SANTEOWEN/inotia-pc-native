@@ -98,6 +98,15 @@ static void test_event_data(void)
     EVTSYSTEM_InitializeVariable();
     CHECK_EQ(EVTSYSTEM_pEventState[0], 0);
 
+    /* offline: nobody talks about the button of the shop */
+    CHECK(EVTSYSTEM_LoadEvent(594));
+    CHECK_EQ(EVTSYSTEM_nDataCount, 29 - 9);
+    for (int i = 0; i < EVTSYSTEM_nDataCount; i++)
+        CHECK(EVTSYSTEM_pData[i].szText == NULL || strstr(EVTSYSTEM_pData[i].szText, "cart button") == NULL);
+    EVTSYSTEM_UnloadEvent();
+    EVTSYSTEM_InitializeVariable();
+    CHECK(!QUESTSYSTEM_IsReadyToBegin(489)); /* to rate the game */
+
     /* the opening */
     CHECK(EVTSYSTEM_LoadEvent(0));
     CHECK_EQ(EVTSYSTEM_nDataCount, 70);
@@ -303,6 +312,23 @@ static void test_quest_text(void)
     QUESTSYSTEM_Initialize();
 }
 
+/* offline: three texts are shorter, in every language */
+static void test_offline_text(void)
+{
+    static const char *const aszFile[] = { "memorytext.dat", "memorytext_de.dat", "memorytext_fr.dat", "memorytext_jp.dat",
+                                           "memorytext_zhhans.dat", "memorytext_zhhant.dat", "memorytext_en.dat" };
+
+    for (size_t i = 0; i < sizeof aszFile / sizeof aszFile[0]; i++) {
+        MEMORYTEXT_Destroy();
+        MEMORYTEXT_Create(aszFile[i]);
+        printf("%s: %s | %s | %s\n", aszFile[i], MEMORYTEXT_GetText(35309), MEMORYTEXT_GetText(35329),
+               MEMORYTEXT_GetText(35487));
+        CHECK(strstr(MEMORYTEXT_GetText(35487), "Data Backup") == NULL);
+    }
+    CHECK(strcmp(MEMORYTEXT_GetText(35309), "Save, Game Menu") == 0);
+    CHECK(strstr(MEMORYTEXT_GetText(35329), "cash") == NULL);
+}
+
 static void test_npc(void)
 {
     CHECK_EQ(NPCSYSTEM_GetFuncID(5), NPCFUNC_REST);
@@ -337,7 +363,7 @@ static void test_tutorial(void)
     TutorialStart();
     CHECK_EQ(tutorialstate, TUTORIAL_MOVE);
     CHECK(queue_is(99, 99, 99, 99, 99));
-    CHECK_EQ(Tutorialgetstate(), TUTORIAL_2);
+    CHECK_EQ(Tutorialgetstate(), TUTORIAL_NONE); /* offline: TUTORIAL_2, the shop */
     Tutorialaddstate(5); /* the first lessons do not wait */
     CHECK(queue_is(99, 99, 99, 99, 99));
     for (int i = 6; i <= 11; i++)
@@ -420,6 +446,7 @@ static int Test_Init(void *user)
     test_collect_quest();
     test_other_quests();
     test_quest_text();
+    test_offline_text();
     test_npc();
     test_tutorial();
 

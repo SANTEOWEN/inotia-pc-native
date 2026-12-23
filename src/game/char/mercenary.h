@@ -15,7 +15,7 @@ extern "C" {
 enum { /* MERCENARYSLOT.nFlags (names invented) */
     MERCENARYSLOT_USED   = 1,
     MERCENARYSLOT_FLAG_2 = 2, /* the hero and special NPCs */
-    MERCENARYSLOT_FLAG_4 = 4  /* the place is open; set for slots 1..6 when a game begins */
+    MERCENARYSLOT_FLAG_4 = 4  /* the place is open; PORT: offline, 1..18 are, it was 1..6 */
 };
 
 typedef struct MERCENARYSLOT { /* 0x14 bytes */
@@ -41,6 +41,7 @@ void MERCENARYSLOT_Initialize(MERCENARYSLOT *pSlot);
 int  MERCENARYSYSTEM_Create(void);
 void MERCENARYSYSTEM_Destroy(void);
 void MERCENARYSYSTEM_Initialize(void);
+void MERCENARYSYSTEM_OpenAll(void);
 int  MERCENARYSYSTEM_Allocate(int nType); /* a free slot, -1 none */
 void MERCENARYSYSTEM_Release(int nSlot);
 int  MERCENARYSYSTEM_IsEmptyManagerSlot(void);

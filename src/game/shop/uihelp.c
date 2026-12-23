@@ -27,6 +27,7 @@
 #define MENU_COUNT     4
 #define SHOW_TIME      2000 /* ms */
 #define HELP_LISTED    8 /* HELPTEXTBASE nFlags */
+#define HELP_BACKUP    35579 /* nTitleText of the page about the backup on the server. PORT: offline, not listed */
 #define LIST_WIDTH     0x103
 #define LIST_HEIGHT    0x38
 #define LIST_STEP      0x40
@@ -310,7 +311,7 @@ ControlObject *UIHelp_CreateMainControl(ControlObject *pParent)
     s_nCount = 0;
     s_pRow = (int64_t *)MEM_Malloc((HELPTEXTBASE_nRecordCount + 1u) * sizeof(int64_t));
     for (i = 0; i < HELPTEXTBASE_nRecordCount; i++) {
-        if (HELPTEXTBASE_GET(i)->nFlags & HELP_LISTED)
+        if ((HELPTEXTBASE_GET(i)->nFlags & HELP_LISTED) && HELPTEXTBASE_GET(i)->nTitleText != HELP_BACKUP)
             s_pRow[s_nCount++] = i;
     }
     s_nLast = s_nCount - 1;

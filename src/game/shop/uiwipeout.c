@@ -1,6 +1,7 @@
 /* uiwipeout.c - the screen that comes when the whole party is dead: "game over"
- * (back to the main menu) and the two revivals that were sold for gems. PORT:
- * nothing is sold; the two show the original's text for "no network". */
+ * (back to the main menu). PORT: offline, the two revivals that were sold for gems
+ * (Wipeout_{Button,Draw}{Revive,SpecialRevive}, 0x208e6c to 0x2090e8, and what came
+ * after a purchase, 0x2096c4 to 0x209954) are left out. */
 #include <string.h>
 
 #include "game/char/char_extern.h"
@@ -19,7 +20,7 @@
 
 #define WINDOW_WIDTH   0x1ce
 #define WINDOW_HEIGHT  0x1a7
-#define ROW_COUNT      3
+#define ROW_COUNT      1
 #define ROW_MARGIN     0x24 /* around a row's text */
 #define TEXT_WIDTH     0x18a
 #define COLOR_TEXT     0xff9ecbe2 /* 0xAABBGGRR */
@@ -28,10 +29,7 @@
 
 enum { /* TEXTDATABASE rows */
     TEXTDATA_EXIT           = 0x14,
-    TEXTDATA_NO_NETWORK     = 0x4e,
-    TEXTDATA_GAMEOVER       = 0x8f,
-    TEXTDATA_REVIVE         = 0x90,
-    TEXTDATA_SPECIAL_REVIVE = 0xa7
+    TEXTDATA_GAMEOVER       = 0x8f
 };
 
 static ControlObject  *s_pBase;             /* 0x304718 */
@@ -60,18 +58,7 @@ static int64_t Wipeout_ButtonGameOverExe(ControlObject *pControl)
     return 1;
 }
 
-/* 0x208e6c, 0x209058, both size 144: Wipeout_ButtonReviveExe (item 994) and
- * Wipeout_ButtonSpecialReviveExe (item 999, with a buff). PORT: only what they do
- * without a network; what came after a purchase (0x2096c4 to 0x209954) is left out */
-static int64_t Wipeout_ButtonReviveExe(ControlObject *pControl)
-{
-    (void)pControl;
-    UIPopupMsg_CreateOKFromTextData(TEXTDATA_NO_NETWORK, 0, NULL, 0);
-    return 1;
-}
-
-/* 0x208cdc size 400, 0x208efc and 0x2090e8 size 348: Wipeout_DrawGameOver, DrawRevive,
- * DrawSpecialRevive. The first has a line above and one below, the others only below */
+/* 0x208cdc size 400: Wipeout_DrawGameOver, a line above and one below */
 static void DrawRow(ControlObject *pControl, int nRow)
 {
     const UIRECT rect = ControlObject_GetAbsoluteRect(pControl);
@@ -94,16 +81,6 @@ static void DrawRow(ControlObject *pControl, int nRow)
 static void Wipeout_DrawGameOver(ControlObject *pControl)
 {
     DrawRow(pControl, 0);
-}
-
-static void Wipeout_DrawRevive(ControlObject *pControl)
-{
-    DrawRow(pControl, 1);
-}
-
-static void Wipeout_DrawSpecialRevive(ControlObject *pControl)
-{
-    DrawRow(pControl, 2);
 }
 
 /* 0x208c50 size 88 */
@@ -175,11 +152,9 @@ static void UIWipeout_ReleaseButtonEvent(void)
  * game costs experience (SAVE_Load) */
 void Scene_Init_POPUP_SC_WIPEOUT(void)
 {
-    static const uint8_t aText[ROW_COUNT] = { TEXTDATA_GAMEOVER, TEXTDATA_REVIVE, TEXTDATA_SPECIAL_REVIVE };
-    static const CONTROL_EXECUTEPROC afpExe[ROW_COUNT] = { Wipeout_ButtonGameOverExe, Wipeout_ButtonReviveExe,
-                                                           Wipeout_ButtonReviveExe };
-    static const CONTROL_DRAWPROC afpDraw[ROW_COUNT] = { Wipeout_DrawGameOver, Wipeout_DrawRevive,
-                                                         Wipeout_DrawSpecialRevive };
+    static const uint8_t aText[ROW_COUNT] = { TEXTDATA_GAMEOVER };
+    static const CONTROL_EXECUTEPROC afpExe[ROW_COUNT] = { Wipeout_ButtonGameOverExe };
+    static const CONTROL_DRAWPROC afpDraw[ROW_COUNT] = { Wipeout_DrawGameOver };
     UIRECT rect;
     int64_t nHeight = 0;
     int64_t y = 0;

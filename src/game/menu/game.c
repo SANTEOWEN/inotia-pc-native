@@ -107,7 +107,6 @@ void GAME_StartNewGame(int nSlot, int nClass, const char *szName)
 {
     CHAR *pHero;
     ITEM *pItem;
-    int i;
 
     GAME_Initialize();
     GAMEINFO_Create();
@@ -129,8 +128,7 @@ void GAME_StartNewGame(int nSlot, int nClass, const char *szName)
     }
     CHAR_SetShortcutType(pHero, 5, CHAR_SHORTCUT_ITEM);
     CHAR_SetShortcutID(pHero, 5, ITEMDATA_POTION);
-    for (i = 1; i <= 6; i++)
-        MERCENARYSYSTEM_pSlotList[i].nFlags |= MERCENARYSLOT_FLAG_4;
+    MERCENARYSYSTEM_OpenAll(); /* PORT: offline, only 1..6 */
     EVTSYSTEM_SetReady(0); /* the opening */
     Flurry_EventMainCharacterLevel();
 }
