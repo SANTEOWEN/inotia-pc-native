@@ -288,7 +288,7 @@ typedef struct ITEMRARITYGRADEBASE_Record {
     uint8_t nSocketCount;                /* +0 sockets */
     uint8_t nSocketCountMix;             /* +1 sockets for mixed items */
     uint8_t nOptionCount;                /* +2 random options */
-    uint16_t nWeight3;                   /* +3 random weight summed by ITEMSYSTEM_GenerateGrade, kinds 1, 2, 3, 5 */
+    uint16_t nWeight3;                   /* +3 random weight summed by ITEMSYSTEM_GenerateGrade, kind 0 */
     uint16_t unk_5;                      /* +5 weight-like value, no reader found */
     uint16_t nWeight7;                   /* +7 random weight summed by ITEMSYSTEM_GenerateGrade */
     uint16_t nWeight9;                   /* +9 random weight */

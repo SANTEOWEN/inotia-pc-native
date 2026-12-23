@@ -441,14 +441,14 @@ ITEM *ITEMSYSTEM_CopyAsNewUID(const ITEM *pItem);
 ITEM *ITEMSYSTEM_Copy(const ITEM *pItem);
 ITEM *ITEMSYSTEM_MakeMoney(int64_t nMoney);
 void ITEMSYSTEM_GetEquipMinLevel(int nLevel, int *pnMin, int *pnMax);
-/* nGrade: 0..9, negative = by nKind (ITEMSYSTEM_GenerateGrade), or normal when that is negative too */
+/* nGrade: 0..9, negative = by nKind, see ITEMSYSTEM_GenerateGrade */
 ITEM *ITEMSYSTEM_MakeEquip(int nLevel, int nGrade, int nKind);
 ITEM *ITEMSYSTEM_MakeEquipEx(int nMinLevel, int nMaxLevel, int nGrade, int nKind);
 ITEM *ITEMSYSTEM_MakeEquipDetail(int nType, int nMinLevel, int nMaxLevel, int nGrade, int nKind);
 ITEM *ITEMSYSTEM_MakeItem(int nDropInfo, int nKind, int nLevel);
 struct CHAR *ITEMSYSTEM_MakeMonster(int nLevel);
-/* An ITEMGRADEBASE row. nKind picks the weights: 1, 2, 3, 5 and negative the
- * usual ones, 4, 6 (legend sword) and 7 their own, 0 always the normal grade */
+/* An ITEMGRADEBASE row. nKind picks the weights: 0, 4, 6 and 7 are rolled, any
+ * other kind is always the normal grade */
 int  ITEMSYSTEM_GenerateGrade(int nKind);
 void ITEMSYSTEM_ApplySocket(ITEM *pItem);
 int  ITEMSYSTEM_ApplySocketForMixure(ITEM *pItem);

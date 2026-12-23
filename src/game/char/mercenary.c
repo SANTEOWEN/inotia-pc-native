@@ -175,13 +175,13 @@ void MERCENARYSYSTEM_Release(int nSlot)
 {
     CHAR *pChar = CHARSYSTEM_FindAsMercenarySlot(nSlot);
 
-    MERCENARYSYSTEM_pSlotList[nSlot].nFlags &= ~MERCENARYSLOT_USED;
     if (pChar != NULL) {
         MERCENARYGROUPSKILLSYSTEM_Remove();
         pChar->nMercenarySlot = -1;
         pChar->nDisplayFlags = (uint8_t)UTIL_SetBitValue(pChar->nDisplayFlags, 2, 4, -1);
         CHAR_SetSituation(pChar, CHAR_STATE_FADE_OUT);
     }
+    MERCENARYSLOT_Initialize(&MERCENARYSYSTEM_pSlotList[nSlot]);
     GAMESTATE_SetState(0);
 }
 

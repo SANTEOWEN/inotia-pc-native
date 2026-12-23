@@ -409,3 +409,18 @@ void TutorialAllfiledelete(void)
             CS_fsRemove(szName, 1);
     }
 }
+
+/* 0x00228cf4 size 132 : a loaded hero of level 16 and up has no more lessons */
+void T_Mainplayerset(void)
+{
+    if (PLAYER_pMainPlayer == NULL || PLAYER_pMainPlayer->nLevel < 16)
+        return;
+    t_hpsaveinfo = 1;
+    t_levelupsaveinfo = 1;
+    t_inappitemsaveinfo = 1;
+    t_barricadesaveinfo = 1;
+    t_dealersaveinfo = 1;
+    tutorialdraw = 0;
+    for (int i = 0; i < QUEUE_COUNT; i++)
+        pretutorialstate[i] = TUTORIAL_NONE;
+}

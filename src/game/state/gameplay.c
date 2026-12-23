@@ -8,6 +8,10 @@
 #include "game/char/char_extern.h"
 #include "game/char/player.h"
 #include "game/data/tables.h"
+#include "game/draw/map_draw.h"
+#include "game/draw/snasys_draw.h"
+#include "game/draw/spr_draw.h"
+#include "game/sgl/grp.h"
 #include "game/state/state.h"
 #include "game/sys/key.h"
 #include "game/sys/memorytext.h"
@@ -179,4 +183,43 @@ void GAMESTATE_PressKeyPlay(int nCode)
         tutorialstate == 4) {
         tutorialstate = 5;
     }
+}
+
+/* ---- the marks on the ground ------------------------------------------------------------ */
+
+#define FOCUS_PACK          8
+#define FOCUS_SPRITE_PLAYER 0xf4
+#define FOCUS_SPRITE_TARGET 0xf5
+#define FOCUS_SPRITE_GAZE   0xf6
+
+/* 0x0013cf7c size 540 : below the active player, below his target (it swells while
+ * CHAR_nTargetFrame runs down) and below what a touch has chosen */
+void GAMEPLAY_DrawFocus(void)
+{
+    const CHAR *pPlayer = PLAYER_pActivePlayer;
+
+    GRP_AddFilter(GRP_FILTER_SCREEN);
+    if (pPlayer != NULL && pPlayer->nState == CHAR_STATE_NORMAL) {
+        const CHAR *pTarget = pPlayer->pTarget;
+
+        SPR_Draw(SNASYS_GetSprite(FOCUS_PACK, FOCUS_SPRITE_PLAYER), MAP_SCREEN_X(pPlayer->nX),
+                 MAP_SCREEN_Y(pPlayer->nY));
+        if (pTarget != NULL && pTarget->nState == CHAR_STATE_NORMAL) {
+            const SPR *pSprite = SNASYS_GetSprite(FOCUS_PACK, FOCUS_SPRITE_TARGET);
+            const int x = MAP_SCREEN_X(pTarget->nX);
+            const int y = MAP_SCREEN_Y(pTarget->nY);
+
+            if (CHAR_nTargetFrame > 0) {
+                SPR_DrawEx(pSprite, x, y, 0, 0, CHAR_nTargetFrame % 6 * 10 + 80);
+                CHAR_nTargetFrame--;
+            } else {
+                SPR_Draw(pSprite, x, y);
+            }
+        }
+    }
+    if (PLAYER_pGazeTarget != NULL && PLAYER_pGazeTarget->nState == CHAR_STATE_NORMAL) {
+        SPR_Draw(SNASYS_GetSprite(FOCUS_PACK, FOCUS_SPRITE_GAZE), MAP_SCREEN_X(PLAYER_pGazeTarget->nX),
+                 MAP_SCREEN_Y(PLAYER_pGazeTarget->nY));
+    }
+    GRP_RemoveFilter();
 }

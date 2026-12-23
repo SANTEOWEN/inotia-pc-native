@@ -733,7 +733,11 @@ int CHAR_FindValidLocationEx(CHAR *pChar, int nDirection, int nX, int nY, const 
             *pnY = nY & ~7;
             return 1;
         }
-        nCX = nDirection == DIR_LEFT ? MATH_Max(nCX - 1, nCX1) : MATH_Min(nCX + 1, nCX2);
+        if (nDirection == DIR_LEFT) {
+            nCX = nCX > nCX1 ? nCX - 1 : nCX1;
+        } else { /* goes on at the left end, unlike the other direction */
+            nCX = nCX >= nCX2 ? nCX1 : nCX + 1;
+        }
     }
     return 0;
 }

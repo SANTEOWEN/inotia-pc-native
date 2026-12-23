@@ -15,6 +15,7 @@
 #include "game/core/mem.h"
 #include "game/event/event.h"
 #include "game/event/quest.h"
+#include "game/event/tutorial.h"
 #include "game/core/res.h"
 #include "game/core/snasys.h"
 #include "game/core/util.h"
@@ -413,9 +414,16 @@ void MAP_Load(int nID, int bForce)
     const MAPINFOBASE_Record *pInfo;
 
     if (nID == 20) {
-        /* when !t_dealersaveinfo and byte +0xe of PLAYER_pMainPlayer (level?) < 10:
-         * tutorial state 0xe (Tutorialaddstate, TutorialDelstate(0xe)), tutorialdraw = 1 */
-        INOTIA_TODO("MAP_Load: tutorial hook on map 20");
+        /* the first shops: a lesson for a hero below level 10 who did not have it */
+        if (!t_dealersaveinfo && PLAYER_pMainPlayer != NULL && /* PORT: no hero in tests */
+            PLAYER_pMainPlayer->nLevel < 10) {
+            if (tutorialstate != TUTORIAL_DEALER) {
+                Tutorialaddstate(tutorialstate);
+                TutorialDelstate(TUTORIAL_DEALER);
+                tutorialstate = TUTORIAL_DEALER;
+            }
+            tutorialdraw = 1;
+        }
     }
 
     if (!bForce && MAP_nID == nID)

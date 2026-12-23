@@ -343,7 +343,7 @@ int ITEMSYSTEM_GenerateGrade(int nKind)
     int nSum = 0;
     int i;
 
-    if (nKind == 0 || nKind > 7)
+    if (nKind != 0 && nKind != 4 && nKind != 6 && nKind != 7)
         return ITEM_GRADE_NORMAL;
 
     /* A sum that equals nRandom also ends the search, one row further. */

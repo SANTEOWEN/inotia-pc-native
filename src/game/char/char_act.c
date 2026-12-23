@@ -452,7 +452,7 @@ static int char_ProcessBuffs(CHAR *pChar)
             continue;
         }
         pBuff->nFrame++;
-        if (pBuff->nID == 0x1a && (uint16_t)pBuff->nFrame % 20 == 0) {
+        if (pBuff->nID == 0x1a && (uint16_t)pBuff->nFrame % 10 == 0) {
             char_AddEffectID(pChar, 0x1e);
             char_AddEffectID(pChar, 0x1c4);
         } else if (pBuff->nID == 0x22) {
