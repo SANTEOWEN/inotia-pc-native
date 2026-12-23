@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "game/char/char_extern.h"
 #include "game/char/charsystem.h"
 #include "game/char/mercenary.h"
 #include "game/char/player.h"
