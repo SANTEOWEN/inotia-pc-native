@@ -134,6 +134,163 @@ int     StatDivide_IsStatPlus(void);
 void    StatDivide_OKApply(intptr_t nParam);
 void    StatDivide_CancelApply(intptr_t nParam);
 
+/* ---- tab "equipment" ------------------------------------------------------------------ */
+struct ITEM;
+void    UIEquip_CreatePartyControl(ControlObject *pMain);
+void    UIEquip_CreateEquipControl(ControlObject *pMain);
+void    UIEquip_CreateInvenControl(ControlObject *pMain);
+void    UIEquip_SetSceneSubControl(ControlObject *pSub);
+void    UIEquip_SetBaseControl(ControlObject *pBase);
+void    UIEquip_SetRollDiceControl(ControlObject *pControl);
+void    UIEquip_Enter(void);
+void    UIEquip_Process(void);
+void    UIEquip_Draw(void);
+void    UIEquip_Terminate(void);
+void    UIEquip_PressButtonEvent(void);
+void    UIEquip_ReleaseButtonEvent(void);
+void    UIEquip_ResetSettingWhenUsingKey(void);
+void    UIEquip_InitGraph(void);
+void    UIEquip_OnEnterEquipElemNode(UI_BUTTON_NODE *pNode);
+void    UIEquip_OnExitEquipElemNode(UI_BUTTON_NODE *pNode);
+void    UIEquip_RestoreCurNode(void); /* after the dice were rolled */
+int64_t UIEquip_EquipControlEventProc(ControlObject *pControl, int64_t nEvent,
+                                      const TOUCHPOINT *pPoint, void *pParam);
+int64_t UIEquip_CharacterEvent(ControlObject *pControl, int64_t nInput, const void *pParam,
+                               void *pParam2);
+int64_t UIEquip_CharacterControlEvent(ControlObject *pControl, int64_t nEvent,
+                                      const TOUCHPOINT *pPoint, void *pParam);
+int64_t UIEquip_InvenItemControlEventProc(ControlObject *pControl, int64_t nEvent,
+                                          const TOUCHPOINT *pPoint, void *pParam);
+int64_t UIEquip_InvenBagControlEventProc(ControlObject *pControl, int64_t nEvent,
+                                         const TOUCHPOINT *pPoint, void *pParam);
+int     UIEquip_GetItemSlotIndex(ControlObject *pControl); /* 0x10: none */
+int     UIEquip_GetBagSlotIndex(ControlObject *pControl);  /* 6: none */
+/* Enchant scrolls, jewels, chaos restorers dropped on another item */
+int     UIEquip_IsApplyStuff(struct ITEM *pItem, struct ITEM *pStuff);
+void    UIEquip_ApplyStuff(struct ITEM *pItem, struct ITEM *pStuff);
+void    UIEquip_MakeDesc(ControlObject *pControl, int64_t nSide); /* 0 left, 1 right */
+void    UIEquip_SetDescMenu(struct ITEM *pItem);
+void    UIEquip_SetPartyButton(void);
+void    UIEquip_UpdateCharEquip(void);
+void    UIEquip_RefreshBagArea(void);
+void    UIEquip_RefreshItemArea(void);
+void    UIEquip_DrawPartyButton(ControlObject *pButton);
+void    UIEquip_DrawEquipBackground(int x, int y, int w, int h, int bCorners);
+void    UIEquip_DrawEquip(void);
+void    UIEquip_DrawInvenBackground(void);
+void    UIEquip_DrawInvenItem(void);
+void    UIEquip_DrawInvenBag(void);
+void    UIEquip_DrawMovingItem(void);
+int64_t UIEquip_ButtonPartyExe(ControlObject *pButton);
+int64_t UIEquip_ButtonUnequipExe(ControlObject *pButton);
+int64_t UIEquip_ButtonDestroyExe(ControlObject *pButton);
+int64_t UIEquip_ButtonEquipExe(ControlObject *pButton);
+int64_t UIEquip_ButtonUseExe(ControlObject *pButton);
+int64_t UIEquip_ButtonRemoveShortCutExe(ControlObject *pButton);
+int64_t UIEquip_ButtonShortCutExe(ControlObject *pButton);
+int64_t UIEquip_ButtonUseMercenarySealExe(ControlObject *pButton);
+int64_t UIEquip_ButtonRollDiceExe(ControlObject *pButton);
+int64_t UIEquip_ButtonUseAfterConfirmExe(ControlObject *pButton);
+int64_t UIEquip_ButtonReleaseSealedExe(ControlObject *pButton);
+int64_t UIEquip_ButtonOpenBoxExe(ControlObject *pButton);
+void    UIEquip_OKDestroyItem(intptr_t nParam);
+void    UIEquip_ConfirmUseItem(struct CHAR *pChar, struct ITEM *pItem);
+void    UIEquip_OKConfrimUseItem(intptr_t nParam); /* the ITEM */
+int64_t Equip_ButtonBackExe(ControlObject *pButton);
+
+/* ---- tab "skills" ---------------------------------------------------------------------- */
+#define UISKILL_COUNT       17 /* the last two: group skills of a mercenary (names invented) */
+#define UISKILL_TRAIN_COUNT 15 /* SKILLTRAINBASE.nSlot */
+#define UISKILL_AI_COUNT    9
+enum { /* the pages (names invented) */
+    UISKILL_PAGE_SKILL   = 0,
+    UISKILL_PAGE_AI      = 1, /* how often a skill is used without the player */
+    UISKILL_PAGE_SETTING = 2, /* default attack, giving back all points */
+    UISKILL_PAGE_COUNT   = 3
+};
+void    UISkill_CreateMain(ControlObject *pMain);
+void    UISkill_SetSceneSubControl(ControlObject *pSub);
+void    UISkill_Enter(void);
+void    UISkill_Process(void);
+void    UISkill_Draw(void);
+void    UISKill_Terminate(void); /* original typo */
+void    UISkill_PressButtonEvent(void);
+void    UISKill_ReleaseButtonEvent(void); /* original typo */
+void    UISkill_InitGraph(void);
+void    UISkill_InitAIGraph(void);
+void    UISkill_InitSettingGraph(void);
+void    UISkill_OnEnterSkillIconNode(UI_BUTTON_NODE *pNode);
+void    UISkill_OnExitSkillIconNode(UI_BUTTON_NODE *pNode);
+void    UISkill_OnEnterSkillAIIconNode(UI_BUTTON_NODE *pNode);
+void    UISkill_OnExitSkillAIIconNode(UI_BUTTON_NODE *pNode);
+void    UISkill_OnEnterSkillSettingButtonNode(UI_BUTTON_NODE *pNode);
+void    UISkill_OnExitSkillSettingButtonNode(UI_BUTTON_NODE *pNode);
+void    UISkill_SetPartyButton(void);
+void    UISkill_ResetState(void);
+void    UISkill_MakeSkillInfo(struct CHAR *pChar);
+void    UISkill_MakeAIInfo(struct CHAR *pChar);
+int64_t UISkill_GetLearnedPoint(void); /* points spent on the shown skills */
+void    UISkill_MakeDesc(ControlObject *pSkill);
+void    UISkill_SetDescMenu(ControlObject *pSkill);
+void    UISkill_RefreshSelectedDescMenu(void);
+void    UISkill_SetSkillControlState(ControlObject *pSkill, int nState);
+void    UISkill_ResetSkillControlState(void);
+void    UISkill_ResetAIButtonState(void);
+void    UISkill_ResetAutoAttackButtonState(void);
+void    UISkill_SetScrollPosition(CONTROLSCROLL *pScroll, int64_t nPos);
+void    UISkill_AdjustScrollPosition(CONTROLSCROLL *pScroll, ControlObject *pControl);
+int64_t UISkill_ButtonPartyExe(ControlObject *pButton);
+int64_t UISkill_ButtonTabExe(ControlObject *pButton);
+int64_t UISkill_SkillMainExe(ControlObject *pSkill);
+int64_t UISkill_AIMainExe(ControlObject *pSkill);
+int64_t UISkill_ButtonAIExe(ControlObject *pButton);
+int64_t UISkill_ButtonAutoExe(ControlObject *pButton);
+int64_t UISkill_ButtonSkillPointResetExe(ControlObject *pButton);
+int64_t UISkill_ButtonLearnExe(ControlObject *pButton);
+int64_t UISkill_ButtonRemoveShortcutExe(ControlObject *pButton);
+int64_t UISkill_ButtonShortcutExe(ControlObject *pButton);
+void    UISkill_ButtonLearnOK(intptr_t nParam);
+void    UISkill_DrawPartyButton(ControlObject *pButton);
+void    UISkill_DrawTabButton(ControlObject *pButton);
+void    UISkill_SkillScrollDraw(ControlObject *pControl, int64_t nPosition);
+void    UISkill_SkillDrawIcon(ControlObject *pSkill);
+void    UISkill_AIScrollDraw(ControlObject *pControl, int64_t nPosition);
+void    UISkill_AIDrawIcon(ControlObject *pSkill);
+void    UISkill_DrawAIButton(ControlObject *pButton);
+void    UISkill_DrawAutoButton(ControlObject *pButton);
+void    UISkill_DrawSkillPointResetButton(ControlObject *pButton);
+void    UISkill_DrawValueCompare(int x, int y, const char *szNow, const char *szNext,
+                                 int64_t nDistance);
+int     UISkill_DrawAbility(int x, int y, int nLineHeight, const char *szLabel,
+                            const char *szFormat, const char *szExpr, int bPermille,
+                            struct CHAR *pChar, int nActID, int nLevel);
+void    UISkill_DrawConfirmLearn(void);
+void    UISkill_ResetSkillPointNextProcess(void);
+void    UISkill_ResetSkillPointUIInAppProcess(void);
+void    UISkill_ResetSkillPointEndProcess(void);
+int64_t Skill_ButtonBackExe(ControlObject *pButton);
+
+/* ---- putting something on the shortcut bar --------------------------------------------- */
+enum { /* names invented */
+    SHORTCUTMENU_SKILL = 0, /* pData: SKILLINFO */
+    SHORTCUTMENU_ITEM  = 1  /* pData: ITEM */
+};
+void UIShortcutMenu_Create(int nType, void *pData);
+void UIShortcutMenu_CreateControl(void);
+void UIShortcutMenu_Free(void);
+void UIShortcutMenu_Draw(void);
+void UIShortcutMenu_DrawShortcutControl(ControlObject *pControl);
+void UIShortcutMenu_DrawScrollButton(ControlObject *pButton);
+ControlObject *UIShortcutMenu_GetBaseControl(void);
+int64_t UIShortcutMenu_ButtonCloseExe(ControlObject *pButton);
+int64_t UIShortcutMenu_ButtonScrollExe(ControlObject *pButton);
+int64_t UIShortcutMenu_Shortcut_EventProc(ControlObject *pControl, int64_t nInput,
+                                          const void *pParam, void *pParam2);
+int64_t UIShortcutMenu_Shortcut_ControlEventProc(ControlObject *pControl, int64_t nEvent,
+                                                 const TOUCHPOINT *pPoint, void *pParam);
+void UIShortcutMenu_PressButtonEvent(void);
+void UIShortcutMenu_ReleaseButtonEvent(void);
+
 #ifdef __cplusplus
 }
 #endif

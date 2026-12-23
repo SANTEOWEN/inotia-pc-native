@@ -406,7 +406,10 @@ void           ControlItem_DrawMovingItem(ControlObject *pControl, int x, int y)
 enum { /* SKILLINFO.nFlags */
     SKILLINFO_VALID   = 0x80, /* the slot shows a skill */
     SKILLINFO_LEARNED = 0x40,
-    SKILLINFO_MAXED   = 0x20  /* cannot be raised further now */
+    SKILLINFO_MAXED   = 0x20, /* cannot be raised further now */
+    SKILLINFO_CAN_LEARN = 8,  /* the hero has the points for the next level */
+    SKILLINFO_SHORTCUT  = 4,  /* goes into the shortcut bar */
+    SKILLINFO_HIGHEST   = 2   /* no level above this one; nothing reads it */
 };
 
 typedef struct SKILLINFO { /* 8 bytes in the original, as here */
@@ -414,7 +417,7 @@ typedef struct SKILLINFO { /* 8 bytes in the original, as here */
     uint8_t  unk_1;
     uint16_t nActID;       /* 0x02 ACTDATABASE row */
     uint8_t  nLevel;       /* 0x04 */
-    uint8_t  unk_5;
+    uint8_t  nUsage;       /* 0x05 ACT.nUsage, on the page of the AI */
     uint8_t  nMaxLevel;    /* 0x06 of a mercenary's skill; 4 at first */
     uint8_t  nNextLevel;   /* 0x07 character level the next step needs */
 } SKILLINFO;

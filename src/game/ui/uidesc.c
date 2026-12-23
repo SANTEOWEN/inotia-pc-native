@@ -3,9 +3,13 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "game/char/player.h"
 #include "game/data/tables.h"
+#include "game/item/act.h"
+#include "game/menu/gamemenu.h"
 #include "game/sgl/grpx.h"
-#include "game/todo.h"
+#include "game/sys/cal.h"
+#include "game/sys/memorytext.h"
 #include "game/ui/textctrl.h"
 #include "game/ui/touch.h"
 #include "game/ui/ui.h"
@@ -20,12 +24,20 @@
 enum { /* SYMBOLBASE rows */
     SYMBOL_LEVEL        = 0x10,
     SYMBOL_DEFENSE      = 0x14,
+    SYMBOL_SKILL_LEVEL  = 0x25,
+    SYMBOL_MANA         = 0x62,
+    SYMBOL_COOLTIME     = 0x65,
+    SYMBOL_SECOND       = 0x66,
     SYMBOL_ENCHANT_LEFT = 0x87,
     SYMBOL_SOCKET       = 0x88,
     SYMBOL_DAMAGE       = 0x89,
     SYMBOL_MAGIC_DAMAGE = 0x8a,
     SYMBOL_CLASS_34     = 0x8b, /* ITEMCLASSBASE.nAttr34 */
-    SYMBOL_CLASS_09     = 0x8c
+    SYMBOL_CLASS_09     = 0x8c,
+    SYMBOL_HIGHEST      = 0x8d,
+    SYMBOL_NEED_LEARNED = 0x8e, /* with a %d */
+    SYMBOL_NEED_POINT   = 0x8f,
+    SYMBOL_NEED_LEVEL   = 0x90
 };
 enum { /* ITEMOPTINFOBASE rows whose names the bonuses of the item class use */
     ITEMOPT_ID_CRITICAL = 5,
@@ -33,7 +45,6 @@ enum { /* ITEMOPTINFOBASE rows whose names the bonuses of the item class use */
 };
 #define ITEMOPTINFO_PERMILLE 1 /* ITEMOPTINFOBASE.nFlags */
 #define ITEMOPTINFO_SKILL    2 /* ITEMOPTINFOBASE.nKind: the value is a SKILLTRAINBASE id */
-#define ACT_PASSIVE      4    /* ACTDATABASE +0xb: costs no mana, no cooldown */
 
 static X_TEXTCTRL     g_sText;                  /* 0x2e1220 */
 static X_TEXTCTRL     g_sNextText;              /* 0x2e1a18: the skill's next level */
@@ -47,6 +58,7 @@ static uint8_t        g_bBuyPrice;              /* 0x2e2240 */
 static void          *g_pChar;                  /* 0x2e2248 */
 static char           g_szText[DESC_TEXT_SIZE]; /* 0x2e2250 */
 static int64_t        g_nItemID;                /* 0x2e2450 */
+static char           g_szNextText[DESC_TEXT_SIZE]; /* 0x2e2458 */
 static int64_t        g_nAbilityHeight;         /* 0x2e2658 of the ability table below */
 
 /* 0x153e8c size 36 */
@@ -471,31 +483,111 @@ int UIDesc_GetTextCtrlColorCode(const struct ITEM *pItem)
         nRarity >= 1 && nRarity <= 4 ? aRarityColorID[nRarity - 1] : 8);
 }
 
-/* 0x155a94 size 3052 */
+/* Name invented: how many of SKILLDESCBASE's three abilities the text gets */
+#define SKILL_ABILITY_COUNT 3
+
+/* 0x155a94 size 3052: name, level, text and values; below that what the next
+ * level needs, with room for the table of UISkill_DrawDescAbility.
+ * PORT: both texts are cut to the size of their buffers. */
 void UIDesc_MakeSkill(SKILLINFO *pSkill, struct CHAR *pChar)
 {
-    /* TODO: needs ACT_GetMana, CHAR_GetSkillPoint, ACTSYSTEM_GetSkillParam */
+    const ACTDATABASE_Record   *pAct = ACTDATABASE_GET(pSkill->nActID);
+    const SKILLDESCBASE_Record *pDesc = SKILLDESCBASE_GET(ACTSYSTEM_FindDescID(pSkill->nActID));
+    const char *szName = MEMORYTEXT_GetText(pAct->nNameText);
+    const char *szDesc = MEMORYTEXT_GetText(pDesc->nDescText);
+    int         nLevel = pSkill->nLevel == 0 ? 1 : pSkill->nLevel;
+    char       *pOut = g_szText;
+
     g_pData = pSkill;
     g_pChar = pChar;
-    INOTIA_TODO("UIDesc_MakeSkill");
+    g_nAbilityHeight = 0;
+    memset(g_szText, 0, sizeof(g_szText));
+    memset(g_szNextText, 0, sizeof(g_szNextText));
+    if (pAct->nMercenaryGroupSkill >= 0) {
+        Desc_Print(&pOut, "%s&N", szName);
+        Desc_Print(&pOut, "%s&N", szDesc);
+    } else {
+        Desc_Print(&pOut, "%s (%s %d)&N", szName, Desc_GetSymbol(SYMBOL_SKILL_LEVEL), nLevel);
+        if (pChar != PLAYER_pMainPlayer)
+            Desc_Print(&pOut, "%s %s %d&N", Desc_GetSymbol(SYMBOL_HIGHEST),
+                       Desc_GetSymbol(SYMBOL_SKILL_LEVEL), pSkill->nMaxLevel);
+        Desc_Print(&pOut, "%s&N", szDesc);
+        if (!(pAct->nFlags & ACT_FLAG_PASSIVE)) {
+            Desc_Print(&pOut, "%s: %d&N", Desc_GetSymbol(SYMBOL_MANA),
+                       ACT_GetMana(pChar, pSkill->nActID, nLevel));
+            Desc_Print(&pOut, "%s: %d%s&N", Desc_GetSymbol(SYMBOL_COOLTIME), pAct->nCoolTime / 10,
+                       Desc_GetSymbol(SYMBOL_SECOND));
+        }
+        for (int i = 0; i < SKILL_ABILITY_COUNT; i++)
+            pOut += UIDesc_MakeSkillAbility(
+                pOut, MEMORYTEXT_GetText(pDesc->nAbilityText[i]),
+                MEMORYTEXT_GetText(pDesc->nAbilityText[SKILL_ABILITY_COUNT + i]),
+                MEMORYTEXT_GetText_E(pDesc->nValueExpr[i]), pDesc->nFlags4 >> i & 1,
+                pDesc->nFlags5 >> i & 1, pChar, pSkill->nActID, nLevel);
+        if (!(pSkill->nFlags & SKILLINFO_MAXED)) {
+            pOut = g_szNextText;
+            Desc_Print(&pOut, "%s (%s %d)&N", szName, Desc_GetSymbol(SYMBOL_SKILL_LEVEL),
+                       pSkill->nLevel + 1);
+            if (pChar == PLAYER_pMainPlayer) {
+                const SKILLTRAINBASE_Record *pTrain = SKILLTRAINBASE_GET(pAct->nLevelStep);
+                int nNeed =
+                    SKILLTRAINPOINTBASE_GET(pTrain->nTrainPointStart + pSkill->nLevel)->nNeedPoint;
+                int bLearned = UISkill_GetLearnedPoint() >= pTrain->nLevelStep;
+                int bPoint = CHAR_GetSkillPoint(pChar) >= nNeed;
+                char szFormat[56];
+
+                snprintf(szFormat, sizeof szFormat, "%s&N", Desc_GetSymbol(SYMBOL_NEED_LEARNED));
+                Desc_Print(&pOut, "%s", bLearned ? "" : "$R");
+                Desc_Print(&pOut, szFormat, pTrain->nLevelStep);
+                Desc_Print(&pOut, "%s", bLearned ? "" : "$B");
+                Desc_Print(&pOut, "%s", bPoint ? "" : "$R");
+                Desc_Print(&pOut, "%s %d", Desc_GetSymbol(SYMBOL_NEED_POINT), nNeed);
+                Desc_Print(&pOut, "%s", bPoint ? "" : "$B");
+            } else {
+                Desc_Print(&pOut, "$R%s %s %d$B", Desc_GetSymbol(SYMBOL_NEED_LEVEL),
+                           Desc_GetSymbol(SYMBOL_SKILL_LEVEL), pSkill->nNextLevel);
+            }
+            g_nAbilityHeight = UIDesc_GetSkillAbilityHeight(pSkill);
+        }
+    }
+    X_TEXTCTRL_SetTextControl(&g_sText, g_szText, TEXT_WIDTH, GRPX_ALIGN_LEFT, 0, 0xffffffff);
+    if (g_szNextText[0] == '\0')
+        X_TEXTCTRL_InitTextControl(&g_sNextText);
+    else
+        X_TEXTCTRL_SetTextControl(&g_sNextText, g_szNextText, TEXT_WIDTH, GRPX_ALIGN_LEFT, 0,
+                                  0xffffffff);
+    ControlScroll_SetOption(g_pScroll,
+                            g_sNextText.nHeight > 0 ? g_nAbilityHeight + g_sNextText.nHeight +
+                                                          g_sText.nHeight + 0x19
+                                                    : g_sText.nHeight,
+                            GRPX_GetFontHeight(0));
+    UIDesc_SetOn();
+    ControlScroll_ResetResultPoint(g_pScroll);
 }
 
-/* 0x156680 size 380: only MakeSkill uses it */
+/* 0x156680 size 380: only MakeSkill uses it. The value goes into szFormat, in
+ * green; with bPermille as two numbers. bNewLine (sic) is a blank after the label.
+ * Returns the length written to szOut. */
 int64_t UIDesc_MakeSkillAbility(char *szOut, const char *szLabel, const char *szFormat,
                                 const char *szExpr, int bPermille, int bNewLine, struct CHAR *pChar,
                                 int nActID, int64_t nLevel)
 {
-    (void)szOut;
-    (void)szLabel;
-    (void)szFormat;
-    (void)szExpr;
-    (void)bPermille;
-    (void)bNewLine;
-    (void)pChar;
-    (void)nActID;
-    (void)nLevel;
-    INOTIA_TODO("UIDesc_MakeSkillAbility");
-    return 0;
+    size_t nSpace = (size_t)(g_szText + sizeof(g_szText) - szOut);
+    int    anParam[4];
+    char   szColored[64], szValue[100];
+    int    nValue, nLength;
+
+    if (szLabel == NULL || szFormat == NULL || szExpr == NULL || *szExpr == '\0' ||
+        !ACTSYSTEM_GetSkillParam(pChar, nActID, (int)nLevel, anParam))
+        return 0;
+    nValue = CAL_Calculate(szExpr, anParam, 4);
+    snprintf(szColored, sizeof szColored, "$%c%s$B", TEXTCTRL2_GetCodeFromColorID(3), szFormat);
+    if (bPermille)
+        snprintf(szValue, sizeof szValue, szColored, nValue / 10, nValue % 10);
+    else
+        snprintf(szValue, sizeof szValue, szColored, nValue);
+    nLength = snprintf(szOut, nSpace, "%s%s%s&N", szLabel, bNewLine ? " " : "", szValue);
+    return (size_t)nLength < nSpace ? nLength : (int64_t)nSpace - 1;
 }
 
 /* 0x1567fc size 368: two lines for mana and cooldown, two for each ability */
@@ -505,7 +597,7 @@ int64_t UIDesc_GetSkillAbilityHeight(const SKILLINFO *pSkill)
     static const uint8_t aLabel[3] = { 0, 1, 1 };
     const SKILLDESCBASE_Record *pDesc = SKILLDESCBASE_GET(ACTSYSTEM_FindDescID(pSkill->nActID));
     int64_t nEntry = GRPX_GetFontHeight(0) * 2 + 8;
-    int64_t nHeight = ACTDATABASE_GET(pSkill->nActID)->nFlags & ACT_PASSIVE ? 0 : nEntry;
+    int64_t nHeight = ACTDATABASE_GET(pSkill->nActID)->nFlags & ACT_FLAG_PASSIVE ? 0 : nEntry;
     int     i;
 
     for (i = 0; i < 3; i++) {
