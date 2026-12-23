@@ -1,7 +1,9 @@
-/* test_event.c - events, quests, NPC tasks and the tutorial (src/game/event), as
- * far as they run without a display. Works in ./test_event_dir.
- *   test_event RAW_DIR
- * RAW_DIR is the output of "assetx --raw"; exits 77 (skipped) without it. The
+/* test_event.c - events, quests, NPC tasks and the tutorial (src/game/event).
+ *
+ *   test_event --data RAW_DIR --save DIR --frames 3 --screenshot out.png
+ *
+ * RAW_DIR is the output of "assetx --raw"; exits 77 (skipped) without it. Then
+ * draws the window for rolling the stats and the hints of the tutorial. The
  * numbers come from the tables of game.dat and eventdata.dat, read with a script
  * of their own, and from the disassembly. */
 #include <stdio.h>
@@ -13,21 +15,32 @@
 #include "game/char/player.h"
 #include "game/core/appinfo.h"
 #include "game/core/exceldata.h"
+#include "game/core/filepack.h"
 #include "game/core/map.h"
 #include "game/core/mem.h"
+#include "game/core/res.h"
 #include "game/core/save.h"
+#include "game/core/snasys.h"
 #include "game/data/tables.h"
+#include "game/draw/imgsys.h"
 #include "game/event/event.h"
 #include "game/event/npc.h"
 #include "game/event/quest.h"
+#include "game/event/questmenu.h"
 #include "game/event/tutorial.h"
 #include "game/item/item.h"
+#include "game/sgl/grp.h"
+#include "game/sgl/grpx.h"
+#include "game/sgl/sgl.h"
 #include "game/state/state.h"
+#include "game/sys/color.h"
 #include "game/sys/math.h"
 #include "game/sys/memorytext.h"
+#include "game/ui/control.h"
 #include "game/ui/popup.h"
-#include "platform/core_os.h"
-#include "platform/vfs.h"
+#include "game/ui/touch.h"
+#include "game/ui/ui.h"
+#include "platform/platform.h"
 #include "test_char_systems.h"
 #include "test_platform.h"
 
@@ -142,7 +155,7 @@ static void test_conditions(void)
     CHECK_EQ(EVTSYSTEM_GetTalkEvent(239), -1);
     QUESTSYSTEM_pState[81] = QUESTSTATE_GOING;
     CHECK_EQ(EVTSYSTEM_GetTalkEvent(239), 146);
-    CHECK_EQ(EVTSYSTEM_GetTalkEvent(240), -1);
+    CHECK_EQ(EVTSYSTEM_GetTalkEvent(240), 128); /* asks for nothing else */
     CHECK(!EVTSYSTEM_CheckCondition(146, EVTWHEN_QUEST));
     QUESTSYSTEM_Initialize();
 }
@@ -340,32 +353,46 @@ static void test_tutorial(void)
     CHECK(!Tutorialcheckload());
 }
 
-int main(int argc, char **argv)
-{
-    const char *szDir = "test_event_dir";
-    char szPath[1024];
-    FILE *f;
+/* ---- the window ------------------------------------------------------------------------- */
 
-    snprintf(szPath, sizeof szPath, "%s/eventdata.dat", argc > 1 ? argv[1] : ".");
-    f = fopen(szPath, "rb");
-    if (f == NULL) {
-        printf("skipped: %s not found\n", szPath);
-        return 77;
-    }
-    fclose(f);
-    if (system("rm -rf test_event_dir") != 0)
-        fprintf(stderr, "could not clear %s\n", szDir);
-    core_os_mkdir(szDir);
-    vfs_init(argv[1], szDir);
-    test_platform_init(0, 0);
+static void PressButton(ControlObject *pButton)
+{
+    ((CONTROLBUTTON *)ControlObject_GetData(pButton))->fpExecute(pButton);
+}
+
+static int Test_Init(void *user)
+{
+    int w, h;
+
+    (void)user;
+    plat_get_logical_size(&w, &h);
+    test_platform_init(w, h);
     MEM_Create();
+    SGL_grpInitialize(NULL, NULL, NULL);
+    if (!GRP_Initialize())
+        return -1;
+    GRPX_CreateFont();
+    COLOR_Initialize();
     MATH_SetRandom(1234);
     CHECK(APPINFO_Initialize());
     CHECK(EXCELDATA_Create());
     MEMORYTEXT_Create_E("memorytext_e.dat");
     MEMORYTEXT_Create("memorytext_en.dat");
+    CHECK(FILEPACK_Create());
+    for (int i = 0; i < FILEPACK_nCount; i++)
+        CHECK(FILEPACK_Install(i));
+    FILEPACK_CreateComplete();
+    CHECK(FILEPACK_Load());
+    CHECK(SNASYS_Create());
+    SNASYS_CreateGroup(1); /* icons */
+    IMGSYS_Load();
+    for (int i = 0; i < 5; i++)
+        UI_SetButtonImgGroup(i, IMGSYS_UI_BUT_ENG_001 + i);
+    CHECK(RES_MoveToFileEx("eventdata.dat", 1)); /* installed at the first start */
     test_create_char_systems();
     MAPSYSTEM_Create();
+    TouchHandle_Create();
+    CHECK(InputLayer_Create() != NULL);
 
     test_event_data();
     make_hero(CHAR_CLASS_PRIEST);
@@ -377,10 +404,63 @@ int main(int argc, char **argv)
     test_npc();
     test_tutorial();
 
-    if (s_nFailed != 0) {
-        fprintf(stderr, "test_event: %d checks failed\n", s_nFailed);
-        return 1;
-    }
-    printf("test_event: ok\n");
+    UIRollDice_CreateBaseControl(InputLayer_GetMenu());
+    UIRollDice_Free(0); /* UIEquip_Enter does this */
+    CHECK(!UIRollDice_IsOn());
+    UIRollDice_Create();
+    CHECK(UIRollDice_IsOn());
+    /* the roll takes a die; the button is off when it was the last one */
+    CHECK(INVEN_SaveItemData(STATUSDICE_GetItemID(), 2));
+    PressButton(UIRollDice_Buttons[0]);
+    CHECK_EQ(INVEN_GetItemCount(STATUSDICE_GetItemID()), 1);
+    CHECK(ControlObject_GetActive(UIRollDice_Buttons[0]) == CONTROL_ACTIVE_ON && (STATUSDICE_nInfo & 1));
+    PressButton(UIRollDice_Buttons[0]);
+    CHECK_EQ(INVEN_GetItemCount(STATUSDICE_GetItemID()), 0);
+    CHECK(ControlObject_GetActive(UIRollDice_Buttons[0]) == CONTROL_ACTIVE_OFF);
     return 0;
+}
+
+static void Test_Update(void *user, double dt)
+{
+    (void)user;
+    (void)dt;
+    GRP_Clear(24, 32, 64);
+    SGL_FrameBufferToScreen();
+    UIRollDice_Draw();
+    tutorialstate = TUTORIAL_MOVE;
+    TutorialDescription();
+    SGL_Flush();
+}
+
+int main(int argc, char **argv)
+{
+    plat_config cfg;
+    plat_app app = { 0 };
+    char szPath[1024];
+    FILE *f;
+    int nResult;
+
+    plat_config_defaults(&cfg);
+    if (cfg.logical_w < 960) {
+        cfg.logical_w = 960;
+        cfg.logical_h = 640;
+    }
+    if (plat_parse_args(&cfg, argc, argv) != 0)
+        return 2;
+    snprintf(szPath, sizeof szPath, "%s/eventdata.dat", cfg.data_dir);
+    f = fopen(szPath, "rb");
+    if (f == NULL) {
+        printf("skipped: %s not found\n", szPath);
+        return 77;
+    }
+    fclose(f);
+    if (cfg.max_frames == 0)
+        cfg.max_frames = 3;
+    app.title = "test_event";
+    app.init = Test_Init;
+    app.update = Test_Update;
+    nResult = plat_run(&app, &cfg);
+    if (nResult == 0 && s_nFailed == 0)
+        printf("event: all checks passed\n");
+    return nResult != 0 ? nResult : s_nFailed != 0;
 }

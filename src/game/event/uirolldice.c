@@ -76,7 +76,7 @@ static void UIRollDice_DrawRollButton(ControlObject *pButton)
     const UIRECT rect = ControlObject_GetAbsoluteRect(pButton);
     const int x = (int)rect.nX - 0xc, y = (int)rect.nY - 9;
 
-    if (!ControlObject_GetActive(pButton)) {
+    if (ControlObject_GetActive(pButton) != CONTROL_ACTIVE_ON) {
         MENU_DrawLoc((int)UI_GetButtonImgGroup(3), LOC_ROLL_OFF, x, y, GRPX_ALIGN_LEFT, 1);
         return;
     }
@@ -181,7 +181,7 @@ void UIRollDice_Free(intptr_t nParam)
 /* 0x00174ac0 size 36 */
 int UIRollDice_IsOn(void)
 {
-    return ControlObject_GetActive(s_pBase) != 0;
+    return ControlObject_GetActive(s_pBase) == CONTROL_ACTIVE_ON;
 }
 
 static void uirolldice_SetTextColor(void)

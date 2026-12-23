@@ -217,7 +217,8 @@ static ControlObject *evtlist_GetActiveParent(const UI_BUTTON_NODE *pNode)
     if (pNode == NULL || pNode->pControl == NULL)
         return NULL;
     pParent = ControlObject_GetParent(pNode->pControl);
-    if (pParent == NULL || !ControlObject_GetFocusType(pNode->pControl) || !ControlObject_GetActive(pParent))
+    if (pParent == NULL || !ControlObject_GetFocusType(pNode->pControl) ||
+        ControlObject_GetActive(pParent) != CONTROL_ACTIVE_ON)
         return NULL;
     return pParent;
 }

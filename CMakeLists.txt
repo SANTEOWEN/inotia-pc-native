@@ -279,6 +279,22 @@ if(BUILD_TESTING)
            --frames 3 --screenshot ${CMAKE_CURRENT_BINARY_DIR}/item.png)
   set_tests_properties(item PROPERTIES SKIP_RETURN_CODE 77)
 
+  # Events, quests, NPC tasks and the tutorial (src/game/event).
+  add_executable(test_event tests/test_event.c)
+  target_include_directories(test_event PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/cs ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
+  target_link_libraries(test_event PRIVATE inotia_game)
+  if(TARGET SDL2::SDL2main)
+    target_link_libraries(test_event PRIVATE SDL2::SDL2main)
+  endif()
+  if(MINGW)
+    target_link_options(test_event PRIVATE -static -static-libgcc -static-libstdc++)
+  endif()
+  inotia_target_flags(test_event)
+  add_test(NAME event COMMAND test_event --data ${INOTIA_TEST_RAW_DATA}
+           --save ${CMAKE_CURRENT_BINARY_DIR}/test_event_save
+           --frames 3 --screenshot ${CMAKE_CURRENT_BINARY_DIR}/event.png)
+  set_tests_properties(event PROPERTIES SKIP_RETURN_CODE 77)
+
   # Characters (src/game/char): values, walking, fighting and drawing on a map.
   add_executable(test_char tests/test_char.c)
   target_include_directories(test_char PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/cs ${CMAKE_CURRENT_SOURCE_DIR}/third_party)

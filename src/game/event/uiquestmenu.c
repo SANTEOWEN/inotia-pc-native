@@ -379,7 +379,7 @@ void UIQuestMenu_Draw(void)
     for (int i = 0; i < ControlObject_GetCount(s_pButtonGroup); i++) {
         ControlObject *pButton = ControlObject_GetChild(s_pButtonGroup, (unsigned)i);
 
-        if (ControlObject_GetShow(pButton))
+        if (ControlObject_GetShow(pButton) == CONTROL_SHOW_ON)
             ControlButton_Draw(pButton);
     }
 }
@@ -437,7 +437,8 @@ static void UIQM_OnEnterQMElemNode(UI_BUTTON_NODE *pNode)
     if (pNode == NULL || pNode->pControl == NULL)
         return;
     pParent = ControlObject_GetParent(pNode->pControl);
-    if (pParent == NULL || !ControlObject_GetFocusType(pNode->pControl) || !ControlObject_GetActive(pParent))
+    if (pParent == NULL || !ControlObject_GetFocusType(pNode->pControl) ||
+        ControlObject_GetActive(pParent) != CONTROL_ACTIVE_ON)
         return;
     TouchHandle_SetCursor(pParent, pNode->pControl);
     ControlObject_CalcCursorIndex(pNode->pControl);
