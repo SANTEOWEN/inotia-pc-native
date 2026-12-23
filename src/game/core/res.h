@@ -17,6 +17,14 @@ enum {
 };
 
 intptr_t RES_LoadToHeap(const char *szName, int *pnSize);
+
+/* Not `hData < 0`: 64-bit ARM Android puts a tag into the top byte of every heap
+ * address (Android 11 and later), which makes good addresses negative. */
+static inline int RES_IsError(intptr_t hData)
+{
+    return (uintptr_t)hData >= (uintptr_t)RES_ERROR_NO_MEMORY;
+}
+
 int      RES_LoadToPool(const char *szName, uint8_t **ppData, int *pnSize);
 int      RES_MoveToFilePack(int hFile, const char *szName, int bUnwrap);
 int      RES_MoveToFileEx(const char *szName, int bUnwrap);

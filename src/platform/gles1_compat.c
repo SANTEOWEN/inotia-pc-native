@@ -597,6 +597,20 @@ static void sync_texcoord_array(int unit)
     if (S.has_multitex) r_glClientActiveTexture(GL_TEXTURE0 + (GLenum)S.client_active_unit);
 }
 
+#if defined(__SANITIZE_ADDRESS__)
+/* The driver is not built with the address sanitizer: read what it will read. */
+static void check_array(const ClientArray *a, GLint first, GLsizei count)
+{
+    const int size = a->size * type_size(a->type);
+    const int stride = a->stride ? a->stride : size;
+    volatile GLubyte sum = 0;
+
+    if (!a->enabled || !a->ptr) return;
+    for (GLsizei i = first; i < first + count; i++)
+        for (int k = 0; k < size; k++) sum = (GLubyte)(sum + ((const GLubyte *)a->ptr)[i * stride + k]);
+}
+#endif
+
 static void apply_arrays(GLint first, GLsizei count)
 {
     ClientArray *a;
@@ -605,6 +619,13 @@ static void apply_arrays(GLint first, GLsizei count)
     sync_array(&S.color, GL_COLOR_ARRAY);
     for (int u = 0; u < S.max_units; u++) sync_texcoord_array(u);
     S.drawn = 1;
+#if defined(__SANITIZE_ADDRESS__)
+    check_array(&S.vertex, first, count);
+    check_array(&S.normal, first, count);
+    check_array(&S.color, first, count);
+    for (int u = 0; u < S.max_units; u++)
+        if (array_wanted(&S.texcoord[u])) check_array(&S.texcoord[u], first, count);
+#endif
     a = &S.vertex;
     if (a->enabled && a->ptr) {
         if (native_ok(ARR_VERTEX, a->type)) r_glVertexPointer(a->size, a->type, a->stride, a->ptr);

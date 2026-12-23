@@ -98,6 +98,7 @@ add_library(inotia_platform STATIC
   src/platform/input.c
   src/platform/vfs.c
   src/platform/log.c
+  $<$<BOOL:${ANDROID}>:src/platform/crash.c>
   src/platform/screenshot.c
   src/platform/gles1_compat.c
   src/platform/gles1_texdecode.c

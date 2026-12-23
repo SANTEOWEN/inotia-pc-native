@@ -1,10 +1,13 @@
 package com.inotia4.offline;
 
+import android.app.AlertDialog;
+import android.content.pm.PackageManager;
 import android.content.res.AssetManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.WindowManager;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import org.libsdl.app.SDLActivity;
@@ -30,6 +33,10 @@ public class GameActivity extends SDLActivity {
     private static final String DATA_ZIP = "data.zip";
     private static final String DATA_VERSION = "data.version"; /* changes with data.zip */
 
+    private static final String CRASH_REPORT = "crash.txt";
+
+    private static boolean sCreated; /* in this process */
+
     @Override
     protected String[] getLibraries() {
         return new String[] { "main" }; /* SDL is inside */
@@ -43,6 +50,83 @@ public class GameActivity extends SDLActivity {
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         }
         super.onCreate(savedInstanceState);
+        if (sCreated) {
+            RestartActivity.restart(this);
+            return;
+        }
+        sCreated = true;
+        catchJavaCrashes();
+        showCrashReport();
+    }
+
+    /** Where the player can also find it with a USB cable. */
+    private File crashReport() {
+        File dir = getExternalFilesDir(null);
+
+        return new File(dir != null ? dir : getFilesDir(), CRASH_REPORT);
+    }
+
+    private void catchJavaCrashes() {
+        final Thread.UncaughtExceptionHandler old = Thread.getDefaultUncaughtExceptionHandler();
+        final File report = crashReport();
+
+        Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+            @Override
+            public void uncaughtException(Thread thread, Throwable e) {
+                try (OutputStream out = new FileOutputStream(report)) {
+                    out.write(Log.getStackTraceString(e).getBytes("UTF-8"));
+                } catch (IOException ignored) {
+                    /* the system still reports e */
+                }
+                if (old != null)
+                    old.uncaughtException(thread, e);
+            }
+        });
+    }
+
+    /** A crash leaves a report (src/platform/crash.c); show it once, small enough for one screenshot. */
+    private void showCrashReport() {
+        File report = crashReport();
+        StringBuilder text = new StringBuilder();
+
+        if (!report.isFile())
+            return;
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(new FileInputStream(report), "UTF-8"))) {
+            String line;
+
+            while ((line = reader.readLine()) != null)
+                text.append(line).append('\n');
+        } catch (IOException e) {
+            text.append(e);
+        }
+        File shown = new File(report.getPath() + ".old");
+        shown.delete();
+        if (!report.renameTo(shown))
+            report.delete();
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle("The game crashed last time. Please send a screenshot of this.")
+            .setMessage(versionText() + "\n" + text)
+            .setPositiveButton("Continue", null)
+            .show();
+        TextView message = (TextView) dialog.findViewById(android.R.id.message);
+
+        if (message != null) {
+            message.setTextSize(9);
+            message.setTextIsSelectable(true);
+        }
+    }
+
+    private String versionText() {
+        String version = "?";
+
+        try {
+            version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (PackageManager.NameNotFoundException e) {
+            Log.w(TAG, e);
+        }
+        return "version " + version + ", " + Build.MANUFACTURER + " " + Build.MODEL + ", Android "
+            + Build.VERSION.RELEASE + ", " + Build.SUPPORTED_ABIS[0];
     }
 
     /** Runs on the game's thread just before main(), so that unpacking does not block the screen. */
@@ -65,7 +149,8 @@ public class GameActivity extends SDLActivity {
             Log.e(TAG, "cannot unpack the game data", e);
             say("Cannot unpack the game data. Is there enough free storage?");
         }
-        return new String[] { "--data", data.getPath(), "--save", save.getPath() };
+        return new String[] { "--data", data.getPath(), "--save", save.getPath(),
+            "--crash-report", crashReport().getPath() };
     }
 
     @Override

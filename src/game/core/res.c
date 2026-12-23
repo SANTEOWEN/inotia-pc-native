@@ -41,7 +41,7 @@ int RES_LoadToPool(const char *szName, uint8_t **ppData, int *pnSize)
     hData = RES_LoadToHeap(szName, &nSize);
     /* PORT: the original went on with an unset size and an error code as the
      * source handle when the resource is missing; fail cleanly instead. */
-    if (hData < 0)
+    if (RES_IsError(hData))
         return RES_ERROR_NO_MEMORY;
     pData = (uint8_t *)MEM_Malloc((size_t)nSize);
     if (pData == NULL) {
@@ -68,7 +68,7 @@ int RES_MoveToFilePack(int hFile, const char *szName, int bUnwrap)
     int bOk;
 
     hData = RES_LoadToHeap(szName, &nSize);
-    if (hData < 0)
+    if (RES_IsError(hData))
         return 0; /* PORT: see RES_LoadToPool */
     pRes = (const uint8_t *)hData;
     if (!bUnwrap) {

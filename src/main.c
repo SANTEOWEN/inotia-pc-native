@@ -19,6 +19,9 @@
 #include <android/log.h>
 
 #include "platform/platform.h"
+#ifdef __ANDROID__
+#include "platform/crash.h"
+#endif
 #ifdef INOTIA_HAVE_GAME
 #include "cs_internal.h"
 #endif
@@ -268,8 +271,11 @@ int main(int argc, char **argv)
     int test_scene = 0;
     int nargs = 1;
 
-    /* --test-scene is ours; everything else goes to plat_parse_args. */
+    /* --test-scene and --crash-report are ours; everything else goes to plat_parse_args. */
     for (int i = 1; i < argc; i++) {
+#ifdef __ANDROID__
+        if (!strcmp(argv[i], "--crash-report") && i + 1 < argc) { plat_crash_install(argv[++i]); continue; }
+#endif
         if (!strcmp(argv[i], "--test-scene")) test_scene = 1;
         else argv[nargs++] = argv[i];
     }

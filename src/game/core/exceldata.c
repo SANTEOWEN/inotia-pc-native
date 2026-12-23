@@ -273,7 +273,7 @@ int EXCELDATA_LoadFullResource(const char *szName, uint8_t **ppData)
     uint8_t *pRes;
 
     hRes = RES_LoadToHeap(szName, &nSize);
-    if (hRes < 0)
+    if (RES_IsError(hRes))
         return -1; /* PORT: the original dereferenced the error code */
     pRes = (uint8_t *)hRes;
     if (pRes[0] == EXCELDATA_WRAP_LZMA) {

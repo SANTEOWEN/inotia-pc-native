@@ -519,7 +519,7 @@ int UTIL_LoadSpriteListFromResource(const char *szName, SPR **ppList, int nFirst
     intptr_t hRes = RES_LoadToHeap(szName, NULL);
     int bOk;
 
-    if (hRes < 0)
+    if (RES_IsError(hRes))
         return 0; /* the original passes the error code on to CS_GETDPTR */
     bOk = SNASYS_LoadSpriteListFromMemory((const uint8_t *)hRes, ppList, nFirst, nCount);
     CS_knlFree((void *)hRes);

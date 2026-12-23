@@ -55,5 +55,7 @@ Read this first. It overrides the skills in `.claude/skills/`.
 - Include the owning module's header instead of redeclaring a prototype. Two lanes guessed different types for
   the same function six times in the first round.
 - `CHAR_IsNormalDying` means "dies the usual way", not "is dying". Check what a function does before using it by its name.
+- A heap address can be negative as an `intptr_t`: 64-bit ARM Android 11+ keeps a tag in its top byte. Test error codes with
+  `RES_IsError`, never with `< 0`.
 - Tests that touch `CS_*` call `test_platform_init()` (`tests/test_platform.h`) first.
 - Windows check: `cmake -S . -B <dir> -G Ninja -DCMAKE_TOOLCHAIN_FILE=/tmp/work/mingw.cmake -DINOTIA_FETCH_SDL2=ON`.
