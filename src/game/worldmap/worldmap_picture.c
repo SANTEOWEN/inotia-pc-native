@@ -34,9 +34,11 @@ static int GetIndex(const SPR *pSpr, int u, int v)
     return nIndex == pSpr->nTransparent ? -1 : nIndex;
 }
 
+/* Eleven of the sprites are white lines that separate the groups. They all lie at x = 0,
+ * which the original keeps out of its window (it draws at nLeft - 3). */
 static int IsDrawable(const SPR *pSpr)
 {
-    return pSpr->pPixels != NULL && pSpr->pPalette != NULL && !(pSpr->nFlags & SPR_FLAG_FIG);
+    return pSpr->nWidth > 1 && pSpr->pPixels != NULL && pSpr->pPalette != NULL && !(pSpr->nFlags & SPR_FLAG_FIG);
 }
 
 /* Draws a sprite at (x, y) of a picture with rows of nRowBytes */

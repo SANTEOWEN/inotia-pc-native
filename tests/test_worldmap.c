@@ -41,6 +41,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* The sprites (without the lines at x = 0) cover x 3..301 and y 1..384 */
+#define PICTURE_W     299
+#define PICTURE_H     384
+#define PICTURE_SCALE 149 /* percent: 640 - 2 * 33 pixels high */
+
 static int s_nFailed;
 
 #define CHECK(cond)                                                                      \
@@ -160,21 +165,20 @@ static void CheckPicture(void)
 
     CHECK(UTIL_LoadSpriteListFromResource("i_worldmap.dat", &pList, 0, WORLDMAP_SPRITE_COUNT));
     CHECK(WORLDMAPPICTURE_Create(pList, WORLDMAP_SPRITE_COUNT));
-    /* from the sprites: 11 of them are strips over the whole height, 0..385; sprite 60 of
-     * 27 x 25 at (231, 73) */
-    CHECK_EQ(WORLDMAPPICTURE_GetWidth(), 302);
-    CHECK_EQ(WORLDMAPPICTURE_GetHeight(), 386);
+    /* sprite 60 is 27 x 25 at (231, 73) */
+    CHECK_EQ(WORLDMAPPICTURE_GetWidth(), PICTURE_W);
+    CHECK_EQ(WORLDMAPPICTURE_GetHeight(), PICTURE_H);
     CHECK(WORLDMAPPICTURE_GetCenter(60, &x, &y));
-    CHECK_EQ(x, 231 + 13);
-    CHECK_EQ(y, 73 + 12);
+    CHECK_EQ(x, 231 - 3 + 13);
+    CHECK_EQ(y, 73 - 1 + 12);
     CHECK(!WORLDMAPPICTURE_GetCenter(WORLDMAP_SPRITE_COUNT, &x, &y));
-    CHECK(!WORLDMAPPICTURE_HasPixel(60, 230, 85));
-    CHECK(!WORLDMAPPICTURE_HasPixel(60, 231 + 27, 85));
+    CHECK(!WORLDMAPPICTURE_HasPixel(60, 227, 84));
+    CHECK(!WORLDMAPPICTURE_HasPixel(60, 228 + 27, 84));
     p = WORLDMAPPICTURE_GetPixels();
-    for (int i = 0; i < 302 * 386; i++)
+    for (int i = 0; i < PICTURE_W * PICTURE_H; i++)
         nOpaque += p[i * 4 + 3] == 0xff;
-    printf("%d of %d pixels of the picture are painted\n", nOpaque, 302 * 386);
-    CHECK(nOpaque > 302 * 386 * 95 / 100);
+    printf("%d of %d pixels of the picture are painted\n", nOpaque, PICTURE_W * PICTURE_H);
+    CHECK(nOpaque > PICTURE_W * PICTURE_H * 95 / 100);
     WORLDMAPPICTURE_Destroy();
     CHECK_EQ(WORLDMAPPICTURE_GetWidth(), 0);
     SNASYS_UnloadSpriteList(&pList, WORLDMAP_SPRITE_COUNT);
@@ -190,22 +194,22 @@ static unsigned char *ReadScreen(void)
     return p;
 }
 
-/* The picture is in the middle of the display, at 640 - 2 * 33 pixels high: 148% */
+/* The picture is in the middle of the display, at 640 - 2 * 33 pixels high: 149% */
 static void CheckDisplay(void)
 {
     const char    *szPath = getenv("INOTIA_TEST_WORLDMAP_PNG");
     const int      w = (int)SGL_GetScreenWidth(), h = (int)SGL_GetScreenHeight();
-    const int      nLeft = (w - 302 * 148 / 100) / 2, nTop = (h - 386 * 148 / 100) / 2;
+    const int      nLeft = (w - PICTURE_W * PICTURE_SCALE / 100) / 2, nTop = (h - PICTURE_H * PICTURE_SCALE / 100) / 2;
     const uint8_t *pPicture = WORLDMAPPICTURE_GetPixels();
     unsigned char *pScreen = ReadScreen();
     int            nPoints = 0, nLike = 0;
 
     CHECK_EQ(w, 960);
     CHECK_EQ(h, 640);
-    for (int v = 10; v < 376; v += 7) {
-        for (int u = 10; u < 292; u += 7) {
-            const uint8_t *a = pPicture + (v * 302 + u) * 4;
-            const uint8_t *b = pScreen + ((h - 1 - (nTop + v * 148 / 100)) * w + nLeft + u * 148 / 100) * 4;
+    for (int v = 10; v < PICTURE_H - 10; v += 7) {
+        for (int u = 10; u < PICTURE_W - 10; u += 7) {
+            const uint8_t *a = pPicture + (v * PICTURE_W + u) * 4;
+            const uint8_t *b = pScreen + ((h - 1 - (nTop + v * PICTURE_SCALE / 100)) * w + nLeft + u * PICTURE_SCALE / 100) * 4;
 
             nPoints++;
             nLike += abs(a[0] - b[0]) < 48 && abs(a[1] - b[1]) < 48 && abs(a[2] - b[2]) < 48;
@@ -221,8 +225,8 @@ static void CheckDisplay(void)
 /* A touch at a place of the picture */
 static void TouchPicture(int x, int y)
 {
-    TOUCHPOINT point = { (960 - 302 * 148 / 100) / 2 + x * 148 / 100,
-                         (640 - 386 * 148 / 100) / 2 + y * 148 / 100, 0 };
+    TOUCHPOINT point = { (960 - PICTURE_W * PICTURE_SCALE / 100) / 2 + x * PICTURE_SCALE / 100,
+                         (640 - PICTURE_H * PICTURE_SCALE / 100) / 2 + y * PICTURE_SCALE / 100, 0 };
 
     Scene_Event_POPUP_SC_WORLDMAP(CONTROL_INPUT_PRESS, (intptr_t)&point, 0);
     Scene_Event_POPUP_SC_WORLDMAP(CONTROL_INPUT_RELEASE, (intptr_t)&point, 0);
@@ -278,7 +282,7 @@ static void CheckScreen(void)
     }
     printf("%d moves checked\n", nChecked);
     { /* the right arrow by touch: at (167, 81) of the pad of 252 x 252 in the lower corner,
-       * 70 x 90; the frame around the picture ends at 256 + 446 + 5 */
+       * 70 x 90; the frame around the picture ends at 257 + 445 + 5 */
         TOUCHPOINT    point = { 707 + (960 - 707 - 252) / 2 + 167 + 35, 640 - 252 + 81 + 45, 0 };
         WORLDMAPNODE *p = WORLDMAPBUILDER_FindByMapID(26);
 
@@ -288,7 +292,7 @@ static void CheckScreen(void)
         Scene_Event_POPUP_SC_WORLDMAP(CONTROL_INPUT_RELEASE, (intptr_t)&point, 0);
         CHECK(g_psWorldmapBuilder == WORLDMAPBUILDER_FindByMapID(42));
     }
-    TouchPicture(3 + 32, 105 + 31); /* the castle of Arnen, sprite 0 */
+    TouchPicture(32, 104 + 31); /* the castle of Arnen, sprite 0 */
     CHECK_EQ(g_psWorldmapBuilder->nMapID, 26);
     {
         int x, y;
