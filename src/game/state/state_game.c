@@ -147,10 +147,10 @@ static void GAMESTATE_ResumeEvent(void)
     GAMESTATE_DrawEvent();
 }
 
-/* 0x13c08c size 4: empty; the two buttons do it */
+/* 0x13c08c size 4 */
 static void GAMESTATE_PressKeyEvent(int nCode)
 {
-    (void)nCode;
+    EVTSYSTEM_PressKey(nCode);
 }
 
 /* ---- the change of map ------------------------------------------------------------------ */
