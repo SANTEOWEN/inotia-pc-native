@@ -1,6 +1,7 @@
 /* ui_scene_fallback.c - link-time stand-ins for the popup screens (popup.h)
  * whose modules are not written yet; each is compiled out as soon as another
  * source file defines the function. A screen without its module closes itself. */
+#include "game/menu/gamemenu.h"
 #include "game/todo.h"
 #include "game/ui/popup.h"
 #include "game/ui/ui.h"
@@ -165,25 +166,32 @@ int64_t Scene_Event_POPUP_SC_SKILL(int64_t nType, intptr_t nParam, int64_t nPara
 void Scene_Init_POPUP_SC_QUESTMENU(void)
 {
     INOTIA_TODO("Scene_Init_POPUP_SC_QUESTMENU");
-    UI_SetPopupProcessInfo(UIPOPUPPROCESS_POP, 0);
+    GAMEMENU_EmptyTab_Init(GAMEMENU_QUEST);
 }
 #endif
 #ifndef INOTIA_HAVE_Scene_Process_POPUP_SC_QUESTMENU
-void Scene_Process_POPUP_SC_QUESTMENU(void) {}
+void Scene_Process_POPUP_SC_QUESTMENU(void)
+{
+    GAMEMENU_EmptyTab_Process();
+}
 #endif
 #ifndef INOTIA_HAVE_Scene_Terminate_POPUP_SC_QUESTMENU
-void Scene_Terminate_POPUP_SC_QUESTMENU(void) {}
+void Scene_Terminate_POPUP_SC_QUESTMENU(void)
+{
+    GAMEMENU_EmptyTab_Terminate();
+}
 #endif
 #ifndef INOTIA_HAVE_Scene_Resume_POPUP_SC_QUESTMENU
-void Scene_Resume_POPUP_SC_QUESTMENU(void) {}
+void Scene_Resume_POPUP_SC_QUESTMENU(void)
+{
+    UI_SetRefreshLCDFlag(1);
+}
 #endif
 #ifndef INOTIA_HAVE_Scene_Event_POPUP_SC_QUESTMENU
 int64_t Scene_Event_POPUP_SC_QUESTMENU(int64_t nType, intptr_t nParam, int64_t nParam2)
 {
-    (void)nType;
-    (void)nParam;
     (void)nParam2;
-    return 0;
+    return GAMEMENU_EmptyTab_Event(nType, nParam);
 }
 #endif
 
@@ -191,25 +199,32 @@ int64_t Scene_Event_POPUP_SC_QUESTMENU(int64_t nType, intptr_t nParam, int64_t n
 void Scene_Init_POPUP_SC_MERCENARY_MANAGER(void)
 {
     INOTIA_TODO("Scene_Init_POPUP_SC_MERCENARY_MANAGER");
-    UI_SetPopupProcessInfo(UIPOPUPPROCESS_POP, 0);
+    GAMEMENU_EmptyTab_Init(GAMEMENU_MERCENARY);
 }
 #endif
 #ifndef INOTIA_HAVE_Scene_Process_POPUP_SC_MERCENARY_MANAGER
-void Scene_Process_POPUP_SC_MERCENARY_MANAGER(void) {}
+void Scene_Process_POPUP_SC_MERCENARY_MANAGER(void)
+{
+    GAMEMENU_EmptyTab_Process();
+}
 #endif
 #ifndef INOTIA_HAVE_Scene_Terminate_POPUP_SC_MERCENARY_MANAGER
-void Scene_Terminate_POPUP_SC_MERCENARY_MANAGER(void) {}
+void Scene_Terminate_POPUP_SC_MERCENARY_MANAGER(void)
+{
+    GAMEMENU_EmptyTab_Terminate();
+}
 #endif
 #ifndef INOTIA_HAVE_Scene_Resume_POPUP_SC_MERCENARY_MANAGER
-void Scene_Resume_POPUP_SC_MERCENARY_MANAGER(void) {}
+void Scene_Resume_POPUP_SC_MERCENARY_MANAGER(void)
+{
+    UI_SetRefreshLCDFlag(1);
+}
 #endif
 #ifndef INOTIA_HAVE_Scene_Event_POPUP_SC_MERCENARY_MANAGER
 int64_t Scene_Event_POPUP_SC_MERCENARY_MANAGER(int64_t nType, intptr_t nParam, int64_t nParam2)
 {
-    (void)nType;
-    (void)nParam;
     (void)nParam2;
-    return 0;
+    return GAMEMENU_EmptyTab_Event(nType, nParam);
 }
 #endif
 

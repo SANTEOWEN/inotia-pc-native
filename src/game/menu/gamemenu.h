@@ -94,6 +94,13 @@ void GAMEMENU_SetCursorToChild(ControlObject *pParent, const ControlObject *pChi
 /* MENU_DrawLoc with a transparency in percent */
 void GAMEMENU_DrawAlpha(int nImage, int nLoc, int x, int y, int nAlign, int nMode, int nAlpha);
 
+/* A tab whose screen is not written yet: only the tabs and the back button.
+ * For ui/ui_scene_fallback.c; not in the original. */
+void    GAMEMENU_EmptyTab_Init(int nMenu); /* GAMEMENU_* */
+void    GAMEMENU_EmptyTab_Process(void);
+void    GAMEMENU_EmptyTab_Terminate(void);
+int64_t GAMEMENU_EmptyTab_Event(int64_t nType, intptr_t nParam);
+
 /* ---- tab "character" ------------------------------------------------------------------ */
 int64_t CharacterInfo_ButtonBackExe(ControlObject *pButton);
 int64_t CharacterInfo_ButtonPartyExe(ControlObject *pButton);
