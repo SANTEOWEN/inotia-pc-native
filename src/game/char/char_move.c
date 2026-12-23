@@ -475,6 +475,7 @@ void CHAR_SetOnWater(CHAR *pChar, int bOnWater)
 /* 0x0019c120 size 228 */
 void CHAR_CheckOnWater(CHAR *pChar)
 {
+    const int nCX = pChar->nX >> 4, nCY = pChar->nY >> 4;
     int bWater;
     GOBJ *pSplash;
 
@@ -482,7 +483,11 @@ void CHAR_CheckOnWater(CHAR *pChar)
         (MONDATABASE_GET(pChar->nID)->nDrawFlags & MONSTER_DRAWFLAG_NO_SPLASH)) {
         return;
     }
-    bWater = (MAP_nBaseInfo[pChar->nY >> 4][pChar->nX >> 4] & MAP_INFO_WATER) != 0;
+    /* PORT: the hero of a new game is on no map yet when the opening begins;
+     * the original reads outside of the array then */
+    bWater = nCX >= 0 && nCX < (int)(sizeof MAP_nBaseInfo[0] / sizeof MAP_nBaseInfo[0][0]) && nCY >= 0 &&
+             nCY < (int)(sizeof MAP_nBaseInfo / sizeof MAP_nBaseInfo[0]) &&
+             (MAP_nBaseInfo[nCY][nCX] & MAP_INFO_WATER) != 0;
     if (bWater != (pChar->bOnWater != 0)) {
         CHAR_SetOnWater(pChar, bWater);
     } else if (bWater) {

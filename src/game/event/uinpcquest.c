@@ -220,7 +220,7 @@ static void uinpcquest_CreatePopupControls(int64_t nHeight, UIPOPUPMSG_PROC fpOK
 {
     UIPopupMsg_CreateMainControl((SGL_GetScreenWidth() - POPUP_WIDTH) / 2, (SGL_GetScreenHeight() - nHeight) / 2,
                                  POPUP_WIDTH, nHeight);
-    UIPopupMsg_CreateButtonControl(UIPOPUPMSG_OK, UIPOPUPMSG_BANNER);
+    UIPopupMsg_CreateButtonControl(UIPOPUPMSG_OK, UIPOPUPMSG_RECT);
     UIPopupMsg_i32Param = nParam;
     UIPopupMsg_fpOK = fpOK;
 }
