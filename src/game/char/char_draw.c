@@ -833,9 +833,10 @@ void CHAR_Draw(CHAR *pChar, int x, int y)
                                                    EFFECTINFOBASE_GET(pData->nEffectID)->nAnimation);
             }
             if ((uint16_t)pBuff->nFrame > nStartFrames) {
-                int nEffectID = pData->nEffectID2 < 0 && pBuff->nID == 0 ? 0x1a : pData->nEffectID2;
-
-                CHAR_DrawLoopEffect(nEffectID, (uint16_t)pBuff->nFrame, x, y, nFaceY);
+                CHAR_DrawLoopEffect(pData->nEffectID2, (uint16_t)pBuff->nFrame, x, y, nFaceY);
+                if (pBuff->nID == 0) { /* this buff has two */
+                    CHAR_DrawLoopEffect(0x1a, (uint16_t)pBuff->nFrame, x, y, nFaceY);
+                }
             }
         }
     }
