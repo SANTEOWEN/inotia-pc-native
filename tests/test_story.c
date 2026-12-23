@@ -481,7 +481,7 @@ static void CheckControl(int nWay)
 {
     CHAR *pHero = PLAYER_pMainPlayer;
     /* the last event had bars; the others leave the party and the view alone */
-    const int bScene = !(EVTINFOBASE_GET(EVTSYSTEM_nID)->nFlags & EVTINFO_INPLAY);
+    const int bScene = s_Model.nRun > 0 && !(EVTINFOBASE_GET(EVTSYSTEM_nID)->nFlags & EVTINFO_INPLAY);
     int nFX, nFY;
 
     if (GAMESTATE_nState != GAMESTATE_PLAY || EVTSYSTEM_nState != EVTSTATE_NONE)

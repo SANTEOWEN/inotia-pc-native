@@ -49,12 +49,46 @@ static int IsPersonAt(int x, int y)
 
 static int IsOpen(int n, const EVTCONDBASE_Record **ppTrigger);
 
-/* Where an event that happens again and again turns him back for now */
-static uint8_t s_abGate[NODE_COUNT];
+/* A map knows only the first MAP_EVENT_COUNT of its areas that are left */
+static int IsAreaKnown(int n, int nMap)
+{
+    int nCount = 0, a, b, c, d;
+
+    for (int i = 0; i < n; i++)
+        nCount += !EVTSYSTEM_GetEventState(i) && EVTSYSTEM_GetEventArea(i, nMap, &a, &b, &c, &d);
+    return nCount < MAP_EVENT_COUNT;
+}
+
+/* Where an event that happens again and again takes him somewhere else for now:
+ * the node it takes him to + 1 */
+static int s_anGate[NODE_COUNT];
+static int s_anVia[NODE_COUNT]; /* the cell in such an area that he stepped on */
+
+/* Where event n leaves the hero, who came to node nFrom */
+static int GetGateEnd(int n, int nFrom)
+{
+    int nMap = NODE_MAP(nFrom), nEnd = nFrom;
+
+    for (int k = 0; k < EVTINFOBASE_GET(n)->nCmdCount; k++) {
+        const EVTCMD *pCmd = &s_apScript[n][k];
+        const int x = (int)(pCmd->nV >> 8 & 0xff), y = (int)(pCmd->nV & 0xff);
+
+        if (pCmd->nOp == EVTCMD_MAP) {
+            nMap = pCmd->nQ;
+        } else if (pCmd->nOp == EVTCMD_PLACE_HERO ||
+                   (pCmd->nP == 0 && pCmd->nQ == 0 &&
+                    (pCmd->nOp == EVTCMD_PLACE || pCmd->nOp == EVTCMD_PLACE_NOW || pCmd->nOp == EVTCMD_WALK ||
+                     pCmd->nOp == EVTCMD_WALK_FOCUS))) {
+            if (x < MAP_MAX_W && y < MAP_MAX_H)
+                nEnd = NODE(nMap, x, y);
+        }
+    }
+    return nEnd;
+}
 
 static void FindGates(void)
 {
-    memset(s_abGate, 0, sizeof s_abGate);
+    memset(s_anGate, 0, sizeof s_anGate);
     for (int n = 0; n < s_nEvents; n++) {
         const EVTCONDBASE_Record *pCond;
         uint32_t v;
@@ -64,23 +98,33 @@ static void FindGates(void)
             continue;
         v = pCond->nValue;
         for (uint32_t y = v >> 16 & 0xff; y <= (v & 0xff); y++) {
-            for (uint32_t x = v >> 24; x <= (v >> 8 & 0xff); x++)
-                s_abGate[NODE(pCond->nParam, y < MAP_MAX_H ? x : 0, y < MAP_MAX_H ? y : 0)] = 1;
+            for (uint32_t x = v >> 24; x <= (v >> 8 & 0xff); x++) {
+                const int nNode = NODE(pCond->nParam, (int)x, (int)y), nEnd = GetGateEnd(n, nNode);
+
+                if (nEnd != nNode)
+                    s_anGate[nNode] = nEnd + 1;
+            }
         }
     }
 }
+
+/* Where people stood when he was there last; forgotten when an event runs */
+static uint8_t s_abPerson[MAP_COUNT][MAP_MAX_H][MAP_MAX_W];
 
 /* How far every cell of the world is from the hero */
 static void FindWays(void)
 {
     static const int8_t aStep[4][2] = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } };
-    static uint8_t abPerson[MAP_MAX_H][MAP_MAX_W];
     const int nStart = NODE(MAP_nID, PLAYER_pMainPlayer->nX >> 4, PLAYER_pMainPlayer->nY >> 4);
+    static int s_nEventsSeen;
     int nHead = 0, nTail = 0;
 
+    if (s_nEventsSeen != s_nEventsRunTotal)
+        memset(s_abPerson, 0, sizeof s_abPerson);
+    s_nEventsSeen = s_nEventsRunTotal;
     for (int y = 0; y < MAP_nH; y++) {
         for (int x = 0; x < MAP_nW; x++)
-            abPerson[y][x] = !s_aBlock[MAP_nID][y][x] && IsPersonAt(x, y);
+            s_abPerson[MAP_nID][y][x] = !s_aBlock[MAP_nID][y][x] && IsPersonAt(x, y);
     }
     FindGates();
     for (int i = 0; i < NODE_COUNT; i++)
@@ -92,15 +136,17 @@ static void FindWays(void)
         const int n = s_anQueue[nHead++], m = NODE_MAP(n), x = NODE_X(n), y = NODE_Y(n);
 
         for (int i = 0; i < 4 + MAP_MAX_LINKS; i++) {
-            int nNext;
+            int nNext, nVia = -1;
 
             if (i < 4) {
                 const int nX = x + aStep[i][0], nY = y + aStep[i][1];
 
                 if (nX < 0 || nY < 0 || nX >= MAP_MAX_W || nY >= MAP_MAX_H || s_aBlock[m][nY][nX] ||
-                    (m == MAP_nID && abPerson[nY][nX]))
+                    s_abPerson[m][nY][nX])
                     continue;
-                nNext = NODE(m, nX, nY);
+                nVia = nNext = NODE(m, nX, nY);
+                if (s_anGate[nNext] != 0)
+                    nNext = s_anGate[nNext] - 1;
             } else {
                 const MAPLINK *pLink = &s_aLink[m][i - 4];
 
@@ -108,7 +154,8 @@ static void FindWays(void)
                     continue;
                 nNext = NODE(MAPLINK_GetMapID(pLink), pLink->nTargetX, pLink->nTargetY);
             }
-            if (s_anDist[nNext] < 0 && !s_abGate[nNext]) {
+            if (s_anDist[nNext] < 0) {
+                s_anVia[nNext] = nVia;
                 s_anDist[nNext] = s_anDist[n] + 1;
                 s_anFrom[nNext] = n;
                 s_anQueue[nTail++] = nNext;
@@ -247,7 +294,7 @@ static int WalkTo(int nTo)
     for (int n = nTo; n >= 0 && nCount < 100000; n = s_anFrom[n])
         anPath[nCount++] = n;
     for (int i = nCount - 2; i >= 0; i--) {
-        const int n = anPath[i], x = NODE_X(n), y = NODE_Y(n);
+        const int n = s_anVia[anPath[i]] >= 0 ? s_anVia[anPath[i]] : anPath[i], x = NODE_X(n), y = NODE_Y(n);
         const int nCX = pHero->nX >> 4, nCY = pHero->nY >> 4;
         const int nOldMap = MAP_nID;
         int nMove;
@@ -492,7 +539,7 @@ static void AddQuestGoals(int q, int nClass)
                 for (int k = 0; k < QUESTOBJECTCHANGEBASE_nRecordCount; k++) { /* a monster turns into it */
                     const QUESTOBJECTCHANGEBASE_Record *pChange = QUESTOBJECTCHANGEBASE_GET(k);
 
-                    if (pChange->nQuestID == q && pChange->nEventParam == pWant->nItemID &&
+                    if (pChange->nQuestID == q && pChange->nEventParam == pWant->nItemID && pChange->nNpcID < CHAR_ID_MAX &&
                         s_aHome[CHAR_TYPE_MONSTER][pChange->nNpcID].nCount > 0)
                         AddCharGoals(GOAL_HIT, nClass, CHAR_TYPE_MONSTER, pChange->nNpcID, -1, szWhy);
                 }
@@ -536,6 +583,11 @@ static int IsOpen(int n, const EVTCONDBASE_Record **ppTrigger)
         case EVTCOND_CHOICE:
         case 5:
             return 0;
+        case EVTCOND_LOCATION:
+            if (!IsAreaKnown(n, pCond->nParam))
+                return 0;
+            *ppTrigger = pCond;
+            break;
         default:
             *ppTrigger = pCond;
             break;
