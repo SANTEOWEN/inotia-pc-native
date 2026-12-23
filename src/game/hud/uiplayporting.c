@@ -131,11 +131,11 @@ static void DrawPortrait(const ControlObject *pButton, int nIndex, int x, int y)
     nLife = pChar->nLife;
     nBarX = x - (bSmall ? 0x1b : 0x26);
     nBarY = y + (bSmall ? 0x13 : 0x1a);
-    UIPorting_DrawHP(nBarX, nBarY, nLife, CHAR_GetAttr(pChar, CHAR_ATTR_MAX_HP), bSmall);
+    UIPorting_DrawHP(nBarX, nBarY, nLife, CHAR_GetAttr(pChar, CHAR_ATTR_MAX_HP), !bSmall);
     UIPorting_DrawMP(nBarX, nBarY + (bSmall ? 6 : 8), pChar->nMana,
-                     CHAR_GetAttr(pChar, CHAR_ATTR_MAX_MP), bSmall);
+                     CHAR_GetAttr(pChar, CHAR_ATTR_MAX_MP), !bSmall);
     UIPorting_DrawExp(nBarX, nBarY + (bSmall ? 0xc : 0x10), CHAR_GetExperience(pChar),
-                      CHAR_GetNextExperience(pChar), bSmall);
+                      CHAR_GetNextExperience(pChar), !bSmall);
     GRPX_SetFontColorFromRGB(0xe2, 0xcb, 0x9e);
     UIPorting_DrawNumber(pChar->nLevel, x + (bSmall ? 0x15 : 0x1a), y + (bSmall ? 0xe : 0x12),
                          CENTER, bSmall ? 4 : 0);
