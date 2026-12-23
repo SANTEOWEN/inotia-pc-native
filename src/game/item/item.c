@@ -7,6 +7,7 @@
 #include "game/item/item.h"
 #include "game/event/npc.h"
 #include "game/item/item_extern.h"
+#include "game/shop/dealsystem.h"
 #include "game/sys/cal.h"
 #include "game/sys/memorytext.h"
 
@@ -112,7 +113,11 @@ int ITEM_IsRealBroken(const ITEM *pItem)
 int ITEM_GetAbilityLevel(const ITEM *pItem)
 {
     /* the original asks whether it is broken and does the same either way */
-    return pItem != NULL ? ITEM_GetData(pItem)->nLevel : 0;
+    if (pItem == NULL)
+        return 0;
+    if (ITEM_HasClass(pItem, ITEMCLASS_EQUIP) && ITEM_GetItemLevel(pItem) > 0) /* PORT: offline */
+        return ITEM_GetItemLevel(pItem);
+    return ITEM_GetData(pItem)->nLevel;
 }
 
 /* 0x1b7b90 size 244 */
@@ -122,7 +127,7 @@ int ITEM_GetEquipLevel(const ITEM *pItem)
 
     if (pItem == NULL)
         return 0;
-    nLevel = ITEM_GetData(pItem)->nLevel;
+    nLevel = ITEM_GetAbilityLevel(pItem); /* PORT: offline, that of ITEMDATABASE */
     if (ITEM_IsChaos(pItem)) {
         int nChaos = nLevel + ITEM_GetChaosLevel(pItem);
 
@@ -152,7 +157,7 @@ int ITEM_GetChaosValueRate(const ITEM *pItem)
 static int ITEM_CalculateAbility(const ITEM *pItem, int nExprText)
 {
     const ITEMGRADEBASE_Record *pGrade = ITEM_GetGradeData(pItem);
-    int nLevel = ITEM_GetData(pItem)->nLevel;
+    int nLevel = ITEM_GetAbilityLevel(pItem); /* PORT: offline, that of ITEMDATABASE */
     int nGradeLevel = nLevel + pGrade->nLevelBonus;
     int nValue;
 
@@ -359,7 +364,7 @@ int64_t ITEM_GetPrice(const ITEM *pItem)
         anParam[0] = ITEM_GetOptionCount(pItem);
     anParam[1] = ITEM_GetAbilityLevel(pItem);
     nPrice = CAL_CalculateExpress(nExpress, anParam, 2);
-    if (pData->nFlags & ITEMDATA_PRECIOUS)
+    if ((pData->nFlags & ITEMDATA_PRECIOUS) && ITEM_GetItemLevel(pItem) == 0) /* PORT: offline, second check */
         nPrice = nPrice * 8 + 30000;
     return nPrice;
 }
@@ -369,6 +374,8 @@ int64_t ITEM_GetBuyPrice(const ITEM *pItem)
 {
     int64_t nPrice = ITEM_GetPrice(pItem);
 
+    if (pItem != NULL && DEALSYSTEM_GetOfflinePrice(ITEM_GetID(pItem)) > 0) /* PORT: offline */
+        nPrice = DEALSYSTEM_GetOfflinePrice(ITEM_GetID(pItem));
     if (ITEM_IsRealBroken(pItem)) {
         /* what is inside is a surprise: the price goes by the hero's level */
         const ITEMCLASSBASE_Record *pClass = ITEM_GetClass(pItem);

@@ -59,6 +59,7 @@ int  DEALSYSTEM_MakeSale(int nNPCID, int nTask, int nRow, int bHasStatic, int nI
 int  DEALSYSTEM_AddStatic(ITEM *pItem, int nNPCID, int nSale);
 void DEALSYSTEM_MakeSaleList(int nNPCID, int nTask, int nItemClass);
 int  DEALSYSTEM_FindStaticByNPC(int nNPCID);
+int64_t DEALSYSTEM_GetOfflinePrice(int nItemID); /* PORT: offline; 0: as in ITEMDATABASE */
 void DEALSYSTEM_UnloadSale(void); /* frees all but the static items */
 DEALSTATIC *DEALSYSTEM_FindStatic(const ITEM *pItem);
 void DEALSYSTEM_UnloadStatic(void);

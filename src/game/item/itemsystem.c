@@ -462,7 +462,7 @@ int ITEMSYSTEM_MakeChaos(ITEM *pItem, int bHigh)
 
     if (pItem == NULL || !IsWeaponOrArmour(pItem))
         return 0;
-    nLevel = ITEM_GetData(pItem)->nLevel;
+    nLevel = ITEM_GetAbilityLevel(pItem); /* PORT: offline, that of ITEMDATABASE */
     for (i = 0; i < 4; i++) {
         anRate[i] = CONSTBASE_GET(nConst + i)->nValue;
         anLevel[i] = CAL_CalculateExpress(nExpress + i, &nLevel, 1);

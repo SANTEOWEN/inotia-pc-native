@@ -226,6 +226,16 @@ static inline int ITEM_GetBagSlotCount(const ITEM *pBag)
 {
     return ITEM_GetValueBits(pBag, 24, 0);
 }
+/* PORT: offline. The level of equipment made by ITEMSYSTEM_MakeShopGear, 0 for all
+ * other things: their level is in ITEMDATABASE. The chaos values are in bits 15..0. */
+static inline int ITEM_GetItemLevel(const ITEM *pItem)
+{
+    return ITEM_GetValueBits(pItem, 22, 16);
+}
+static inline void ITEM_SetItemLevel(ITEM *pItem, int nLevel)
+{
+    ITEM_SetValueBits(pItem, 22, 16, nLevel);
+}
 static inline int ITEM_GetSocketCount(const ITEM *pItem)
 {
     return UTIL_GetBitValue(pItem->nSocket, 7, 4);
@@ -451,6 +461,7 @@ struct CHAR *ITEMSYSTEM_MakeMonster(int nLevel);
 /* An ITEMGRADEBASE row. nKind picks the weights: 0, 4, 6 and 7 are rolled, any
  * other kind is always the normal grade */
 int  ITEMSYSTEM_GenerateGrade(int nKind);
+int  ITEMSYSTEM_GenerateGradeOfRarity(int nRarity); /* PORT: the second half of it, for kind 0 */
 void ITEMSYSTEM_ApplySocket(ITEM *pItem);
 int  ITEMSYSTEM_ApplySocketForMixure(ITEM *pItem);
 int  ITEMSYSTEM_MakeOption(ITEM *pItem); /* as many as the rarity gives */
@@ -459,6 +470,9 @@ ITEM *ITEMSYSTEM_MakeMisc(int nDropInfo, int nLevel);
 ITEM *ITEMSYSTEM_MakeUnique(int nLevel);
 int  ITEMSYSTEM_IsFixedRarityGrade(int nItemID, int nRarity);
 ITEM *ITEMSYSTEM_MakeEpic(int nLevel);
+/* PORT: offline, itemsystem_shopgear.c: equipment that was only for sale */
+ITEM *ITEMSYSTEM_MakeShopGear(int nLevel);
+int  ITEMSYSTEM_IsShopGear(int nItemID);
 ITEM *ITEMSYSTEM_MakeFixedItem(int nMonsterID); /* MONSTERDROPBASE */
 int  ITEMSYSTEM_MakeOptionEx(ITEM *pItem, int nCount, int nLevel); /* nLevel < 0: the item's */
 /* nMultiple: how often the option was rolled, each after the first costs 10% */

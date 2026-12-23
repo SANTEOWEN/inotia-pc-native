@@ -1,6 +1,8 @@
 /* uistore.c - UIStore_*: the store screen, scene STORE (uistore.h). On the left
  * the goods, on the right the inventory; a description box with a button to buy
- * or sell opens over the other side. */
+ * or sell opens over the other side.
+ * PORT: offline. The goods can have a second page of 16, with the button of the
+ * mercenaries' pages above them (Name invented: UIStore_*Page*). */
 #include "game/shop/uistore.h"
 
 #include <string.h>
@@ -16,6 +18,7 @@
 #include "game/state/state_extern.h"
 #include "game/sys/key.h"
 #include "game/sys/memorytext.h"
+#include "game/sys/soundsystem.h"
 #include "game/ui/popup.h"
 #include "game/ui/touch.h"
 #include "game/ui/uidesc.h"
@@ -25,6 +28,8 @@
 #define CATEGORY_HEIGHT 0x45
 #define BUY_ITEM_COUNT  16
 #define BUY_COUNT_MAX   99
+#define IMAGE_PAGE      IMGSYS_UI_004
+#define LOC_PAGE        0x1e /* "1", then "2" */
 
 enum { /* TEXTDATABASE rows */
     TEXTDATA_BUY      = 8,
@@ -49,6 +54,8 @@ static ControlObject  *s_pCategoryGroup;            /* 0x2e9ea0 */
 static UI_BUTTON_NODE  s_aCategoryNode[CATEGORY_MAX]; /* 0x2e9ea8 */
 static ControlObject  *s_pBuyItemGroup;             /* 0x2ea1c8 */
 static UI_BUTTON_NODE  s_aBuyNode[BUY_ITEM_COUNT];  /* 0x2ea1d0, in turns with the inventory's */
+static ControlObject  *s_pPageButton;               /* PORT: only for UISTORE_LIST */
+static int             s_nPage;
 static INVENPANEL      s_Inven;                     /* 0x2ea7c0 */
 static ControlObject  *s_pSellButton;               /* 0x2ea7d8 */
 static ControlObject  *s_pBuyButton;                /* 0x2ea808 */
@@ -125,13 +132,40 @@ static void UIStore_ResetBuyItemGroupControl(void)
 /* 0x17b704 size 188 */
 static void UIStore_UpdateBuyItemGroupControl(void)
 {
-    const int nSale = DEALSYSTEM_GetSaleCount();
+    const int nFirst = s_nPage * BUY_ITEM_COUNT; /* PORT: 0 */
+    const int nSale = DEALSYSTEM_GetSaleCount() - nFirst;
     int i;
 
     UIStore_ResetBuyItemGroupControl();
     for (i = 0; i < nSale && i < ControlObject_GetCount(s_pBuyItemGroup); i++)
         ControlItem_SetItem(ControlObject_GetChild(s_pBuyItemGroup, (unsigned)i),
-                            DEALSYSTEM_pSaleList[i].pItem);
+                            DEALSYSTEM_pSaleList[nFirst + i].pItem);
+}
+
+static int UIStore_HasPages(void)
+{
+    return UIStore_ui8BuyType == UISTORE_LIST && DEALSYSTEM_GetSaleCount() > BUY_ITEM_COUNT;
+}
+
+static int64_t UIStore_ButtonPageExe(ControlObject *pControl)
+{
+    (void)pControl;
+    if (!UIStore_HasPages())
+        return CONTROL_HANDLED;
+    SOUNDSYSTEM_Play(2);
+    s_nPage = (s_nPage + 1) * BUY_ITEM_COUNT < DEALSYSTEM_GetSaleCount() ? s_nPage + 1 : 0;
+    UIStore_UpdateBuyItemGroupControl();
+    UIDesc_SetOff();
+    if (KEY_usingInputCategory != 0) /* with the keys the cursor stays */
+        ControlObject_DeleteCursor(s_pBuyItemGroup);
+    return CONTROL_HANDLED;
+}
+
+static void UIStore_DrawPageButton(ControlObject *pControl)
+{
+    const UIRECT rect = ControlObject_GetAbsoluteRect(pControl);
+
+    MENU_DrawLoc(IMAGE_PAGE, LOC_PAGE + s_nPage, (int)rect.nX, (int)rect.nY, GRPX_ALIGN_LEFT, 1);
 }
 
 /* ---- buying and selling ------------------------------------------------------------ */
@@ -433,10 +467,16 @@ static void UIStore_CreateCategories(void) /* part of CreateMain, name invented 
 void UIStore_CreateMain(ControlObject *pMain)
 {
     s_pMain = pMain;
+    s_pPageButton = NULL;
     if (UIStore_ui8BuyType == UISTORE_LIST) {
         s_pBuyGroup = UI_CreateGroupBaseControl(pMain, 0x55, 0, 0x18b, 0x1af);
         s_pBuyItemGroup = UI_CreateGroupBaseControl(s_pBuyGroup, 0x24, 0x50, 0x143, 0x143);
         SHOPUI_CreateItemGrid(s_pBuyItemGroup, s_aBuyNode, UIStore_BuyItemControlEventProc);
+        s_pPageButton = ControlButton_Create(s_pBuyGroup, UIStore_ButtonPageExe);
+        ControlObject_SetControlEventCallType(s_pPageButton, CONTROL_CALL_ON_PRESS);
+        ControlObject_SetRect(s_pPageButton, 0x24 + 0x143 - 0x38, 0x12, 0x38, 0x38);
+        ControlButton_SetDrawType(s_pPageButton, 5);
+        ControlButton_SetDrawProc(s_pPageButton, UIStore_DrawPageButton);
     } else if (UIStore_ui8BuyType == UISTORE_CLASSES) {
         s_pBuyGroup = UI_CreateGroupBaseControl(pMain, 0x12, 0, 0x1ce, 0x1af);
         UIStore_CreateCategories();
@@ -511,6 +551,8 @@ void UIStore_PressButtonEvent(void)
     } else if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_DOWN)) {
         UI_BUTTON_GRAPH_MoveSkipInactive(&s_Graph, UI_BUTTON_GRAPH_MoveDown);
     } else {
+        if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_NEXT_TAB) || KEYSET_HasCodeImpl(KEY_nCode, KEYSET_PREV_TAB))
+            UIStore_ButtonPageExe(s_pPageButton); /* PORT: offline */
         if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_NEXT_TAB)) {
             UI_BUTTON_GRAPH_MoveDown(&s_CategoryGraph);
             SHOPUI_ClickSelected(&s_CategoryGraph);
@@ -555,6 +597,7 @@ void UIStore_ReleaseButtonEvent(void)
 /* 0x17beb4 size 232 */
 void UIStore_Enter(void)
 {
+    s_nPage = 0;
     UIStore_ResetBuyItemGroupControl();
     if (UIStore_ui8BuyType == UISTORE_LIST) {
         UIStore_MakeFirstSaleList();
@@ -645,6 +688,8 @@ void UIStore_Draw(void)
         nTitleX = x + 0x83;
     } else {
         nTitleX = x + (int)((rect.nW - 0x120) / 2);
+        if (UIStore_HasPages())
+            ControlButton_Draw(s_pPageButton);
     }
     MENU_DrawLoc(IMAGE_WINDOW, 7, nTitleX, y - 0x23, GRPX_ALIGN_LEFT, 1);
     SHOPUI_SetTextColor();

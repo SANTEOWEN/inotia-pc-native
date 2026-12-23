@@ -21,6 +21,7 @@
 #include "game/item/acttrans.h"
 #include "game/item/buff.h"
 #include "game/item/item.h"
+#include "game/shop/dealsystem.h"
 #include "game/item/item_extern.h"
 #include "game/item/mixsystem.h"
 #include "game/sgl/sgl.h"
@@ -215,6 +216,8 @@ static void check_price(const ITEM *pItem)
     else
         CHECK_ITEM(nPrice > 0);
     CHECK_ITEM(ITEM_GetSellPrice(pItem) <= nPrice);
+    if (DEALSYSTEM_GetOfflinePrice(s_nItem) > 0)
+        nPrice = DEALSYSTEM_GetOfflinePrice(s_nItem);
     CHECK_ITEM(ITEM_GetBuyPrice(pItem) == nPrice); /* no merchant near */
 }
 
@@ -394,6 +397,89 @@ static void test_random_items(void)
     }
     CHECK_POOLS_FULL();
     printf("random: %d equipment, %d drops\n", nMade, nDrops);
+}
+
+/* offline: ITEMSYSTEM_MakeShopGear. Its things must be better than the average drop
+ * of the same monster and worse than the same thing when it was bought. */
+static int item_power(const ITEM *pItem)
+{
+    return ITEM_GetDamage(pItem) + ITEM_GetDefense(pItem);
+}
+
+static void test_shop_gear(void)
+{
+    static const int aLevel[] = { 1, 5, 10, 25, 40, 60, 80, 100, 110, 120 };
+    int abMade[1018] = { 0 };
+    int nMade = 0;
+
+    for (size_t n = 0; n < sizeof aLevel / sizeof aLevel[0]; n++) {
+        const int nLevel = aLevel[n];
+        double fPower = 0, fBought = 0, fOption = 0, fBoughtOption = 0, fEnchant = 0, fPrice = 0;
+        double fPlain = 0;
+        int nPlain = 0, nOptions = 0, nBoughtOptions = 0;
+
+        for (int i = 0; i < 2000; i++) {
+            ITEM *pItem = ITEMSYSTEM_MakeShopGear(nLevel);
+            ITEM *pBought, *pPlain;
+            char szName[256];
+            int nItemLevel;
+
+            CHECK(pItem != NULL);
+            if (pItem == NULL)
+                return;
+            s_nItem = ITEM_GetID(pItem);
+            abMade[s_nItem] = 1;
+            nItemLevel = ITEM_GetItemLevel(pItem);
+            CHECK_ITEM(ITEMSYSTEM_IsShopGear(s_nItem));
+            CHECK_ITEM(nItemLevel >= 1 && nItemLevel <= nLevel + 5);
+            CHECK_ITEM(ITEM_GetEquipLevel(pItem) == (nItemLevel > 120 ? 120 : nItemLevel) || nItemLevel > 100);
+            CHECK_ITEM(ITEM_GetData(pItem)->nLevel <= nItemLevel);
+            CHECK_ITEM(ITEMSYSTEM_GetRarity(pItem) == 1 || ITEMSYSTEM_GetRarity(pItem) == 2); /* not unique, not epic */
+            CHECK_ITEM(ITEM_GetOptionCount(pItem) >= 1 && ITEM_GetOptionCount(pItem) <= 3);
+            CHECK_ITEM(ITEM_GetEnchantLeft(pItem) >= 3 && ITEM_GetEnchantLeft(pItem) <= 13);
+            CHECK_ITEM(ITEM_GetSellPrice(pItem) > 0);
+            CHECK_ITEM(ITEM_GetName(pItem, szName) == szName);
+            check_description(pItem);
+
+            pBought = ITEMSYSTEM_CreateItem(s_nItem);
+            ITEM_SetItemLevel(pBought, nItemLevel); /* the same level, for a fair comparison */
+            CHECK_ITEM(item_power(pItem) <= item_power(pBought));
+            fPower += item_power(pItem);
+            fBought += item_power(pBought);
+            for (const ITEMOPT *p = pItem->pOption; p != NULL; p = p->pNext, nOptions++)
+                fOption += p->nValue;
+            for (const ITEMOPT *p = pBought->pOption; p != NULL; p = p->pNext, nBoughtOptions++)
+                fBoughtOption += p->nValue;
+            fEnchant += ITEM_GetEnchantLeft(pItem);
+            fPrice += (double)ITEM_GetSellPrice(pItem);
+
+            /* saved with the item: in the value that is written as 32 bits */
+            CHECK_ITEM(((uint32_t)pItem->nValue >> 16 & 0x7f) == (uint32_t)nItemLevel);
+            ITEMSYSTEM_MakeChaos(pItem, 1);
+            CHECK_ITEM(ITEM_GetItemLevel(pItem) == nItemLevel && ITEM_GetCount(pItem) == ITEM_CONDITION_OK);
+            nMade++;
+
+            pPlain = ITEMSYSTEM_MakeEquip(nLevel, -1, 0);
+            if (pPlain != NULL && !ITEMDATA_IsAccessory(ITEM_GetData(pPlain))) {
+                fPlain += (double)item_power(pPlain) / item_power(pItem);
+                nPlain++;
+            }
+            if (pPlain != NULL)
+                ITEMPOOL_Free(pPlain);
+            ITEMPOOL_Free(pBought);
+            ITEMPOOL_Free(pItem);
+        }
+        CHECK(fPower < fBought);
+        CHECK(nPlain > 0);
+        printf("shop gear, monster %3d: power %.0f%% of a bought one, %.1f options (bought %.1f), %.1f enchants, sells for %.0f\n",
+               nLevel, 100 * fPower / fBought, nOptions / 2000.0, nBoughtOptions / 2000.0, fEnchant / 2000, fPrice / 2000);
+    }
+    for (int i = 0; i < 1018; i++) {
+        if (ITEMSYSTEM_IsShopGear(i) && !abMade[i])
+            printf("not made: %d\n", i);
+        CHECK(ITEMSYSTEM_IsShopGear(i) == abMade[i]);
+    }
+    CHECK_POOLS_FULL();
 }
 
 /* ---- changing equipment --------------------------------------------------------------------- */
@@ -999,6 +1085,7 @@ static int Test_Init(void *user)
     test_cal();
     test_all_items();
     test_random_items();
+    test_shop_gear();
     test_enchant();
     test_jewel_chaos();
     test_inventory();

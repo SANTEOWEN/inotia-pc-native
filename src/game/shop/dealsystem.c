@@ -269,6 +269,43 @@ static int DEALSYSTEM_MakeSaleBroken(const DEALINFOBASE_Record *pDeal, int nNPCI
     return 1;
 }
 
+/* PORT: offline. What merchandise dealers have besides the rows of DEALINFOBASE: the
+ * largest bag, and the scrolls and potions that were sold for gems. nPrice 0: that of
+ * ITEMDATABASE; two have none there, and the elixir, a skill point, would be cheap. */
+typedef struct OFFLINEGOODS {
+    uint16_t nItemID;
+    uint16_t nPrice;
+} OFFLINEGOODS;
+
+static const OFFLINEGOODS s_aOfflineGoods[] = {
+    { 4, 0 },       /* infinity bag, 16 places */
+    { 13, 0 },      /* life potion (XL) */
+    { 14, 0 },      /* elixir */
+    { 15, 20000 },  /* supreme elixir */
+    { 946, 0 },     /* sp. weapon enhance scroll */
+    { 947, 0 },     /* sp. armour enhance scroll */
+    { 20, 0 },      /* chaos weapon scroll */
+    { 25, 0 },      /* chaos armour scroll */
+    { 1010, 3000 }, /* potential boost scroll */
+    { 1011, 5000 }  /* EXP amplification scroll */
+};
+#define OFFLINEGOODS_COUNT ((int)(sizeof s_aOfflineGoods / sizeof s_aOfflineGoods[0]))
+
+static void DEALSYSTEM_AddOfflineGoods(void)
+{
+    for (int i = 0; i < OFFLINEGOODS_COUNT; i++)
+        DEALSYSTEM_AddSaleAsItemID(s_aOfflineGoods[i].nItemID);
+}
+
+int64_t DEALSYSTEM_GetOfflinePrice(int nItemID)
+{
+    for (int i = 0; i < OFFLINEGOODS_COUNT; i++) {
+        if (s_aOfflineGoods[i].nItemID == nItemID)
+            return s_aOfflineGoods[i].nPrice;
+    }
+    return 0;
+}
+
 /* 0x001a7fb8 size 2092 : 0 when the row is not for this NPC or an item could not
  * be made or had no room */
 int DEALSYSTEM_MakeSale(int nNPCID, int nTask, int nRow, int bHasStatic, int nItemClass)
@@ -323,6 +360,8 @@ void DEALSYSTEM_MakeSaleList(int nNPCID, int nTask, int nItemClass)
     bHasStatic = DEALSYSTEM_FindStaticByNPC(nNPCID);
     for (i = 0; i < DEALINFOBASE_nRecordCount; i++)
         DEALSYSTEM_MakeSale(nNPCID, nTask, i, bHasStatic, nItemClass);
+    if (nTask == NPCTASK_GOODS)
+        DEALSYSTEM_AddOfflineGoods(); /* PORT: offline */
 }
 
 /* 0x001a89ac size 60 */

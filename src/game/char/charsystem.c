@@ -676,11 +676,43 @@ enum {
     DROP_COUNT   = 12
 };
 
+/* PORT: offline. What was only sold for gems is now among what falls: some of the
+ * equipment, more of it from bosses, and one of the jewels. Unique, epic and fixed
+ * drops have their own chances in CHARSYSTEM_DropItem and are as they were. */
+#define SHOPGEAR_CHANCE      15 /* percent of the equipment */
+#define SHOPGEAR_CHANCE_BOSS 30
+#define CATHARSIS_CHANCE     5 /* percent of the jewels, */
+#define CATHARSIS_LEVEL      40 /* from this level on */
+
+static ITEM *charsystem_MakeEquip(const CHAR *pChar, int nLevel)
+{
+    const int bBoss = pChar->nType == CHAR_TYPE_MONSTER && MONDATABASE_GET(pChar->nID)->nFlags >= 1 &&
+                      MONDATABASE_GET(pChar->nID)->nFlags <= 3;
+    ITEM *pItem;
+
+    if (MATH_GetRandom(1, 100) <= (bBoss ? SHOPGEAR_CHANCE_BOSS : SHOPGEAR_CHANCE))
+        return ITEMSYSTEM_MakeShopGear(nLevel);
+    pItem = ITEMSYSTEM_MakeEquip(nLevel, -1, 0);
+    ITEMSYSTEM_ApplySocket(pItem);
+    return pItem;
+}
+
+static ITEM *charsystem_MakeJewel(int nDropInfo, int nLevel)
+{
+    ITEM *pItem = ITEMSYSTEM_MakeItem(nDropInfo, 3, nLevel);
+
+    if (pItem != NULL && ITEMSYSTEM_IsJewel(ITEM_GetID(pItem)) && nLevel >= CATHARSIS_LEVEL &&
+        MATH_GetRandom(1, 100) <= CATHARSIS_CHANCE) {
+        ITEMPOOL_Free(pItem);
+        pItem = ITEMSYSTEM_CreateItem(ITEMID_RESTORE_CHAOS);
+    }
+    return pItem;
+}
+
 /* (name invented) */
 static ITEM *charsystem_MakeDrop(CHAR *pChar, int nDropInfo, int nDrop, int nLevel)
 {
     CHAR *pMonster;
-    ITEM *pItem;
 
     switch (nDrop) {
     case DROP_MONEY:
@@ -688,13 +720,11 @@ static ITEM *charsystem_MakeDrop(CHAR *pChar, int nDropInfo, int nDrop, int nLev
     case DROP_USABLE:
         return ITEMSYSTEM_MakeItem(nDropInfo, 0, nLevel);
     case DROP_EQUIP:
-        pItem = ITEMSYSTEM_MakeEquip(nLevel, -1, 0);
-        ITEMSYSTEM_ApplySocket(pItem);
-        return pItem;
+        return charsystem_MakeEquip(pChar, nLevel);
     case DROP_KIND2:
         return ITEMSYSTEM_MakeItem(nDropInfo, 2, nLevel);
     case DROP_KIND3:
-        return ITEMSYSTEM_MakeItem(nDropInfo, 3, nLevel);
+        return charsystem_MakeJewel(nDropInfo, nLevel);
     case DROP_KIND4:
         return ITEMSYSTEM_MakeItem(nDropInfo, 4, nLevel);
     case DROP_KIND5:

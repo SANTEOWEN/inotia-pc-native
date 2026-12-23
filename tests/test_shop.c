@@ -184,6 +184,59 @@ static void TapBuy(void) { Tap(556, 393); }
 static void TapSell(void) { Tap(246, 393); }
 static void TapYes(void) { Tap(293, 285); }
 
+/* offline: the bag, scrolls and potions that were for sale outside of the game */
+static void TestOfflineGoods(void)
+{
+    static const int aGoods[] = { 4, 13, 14, 15, 946, 947, 20, 25, 1010, 1011 };
+    static const int aDealer[] = { 2, 357, 378, 589, 612 };
+    int64_t nMoney;
+    ITEM *pItem;
+
+    INVEN_AddMoney(1000000);
+    nMoney = INVEN_GetMoney();
+    for (size_t n = 0; n < sizeof aDealer / sizeof aDealer[0]; n++) {
+        OpenStore(aDealer[n], NPCTASK_GOODS);
+        for (size_t i = 0; i < sizeof aGoods / sizeof aGoods[0]; i++) {
+            pItem = DEALSYSTEM_pSaleList[11 + i].pItem;
+            CHECK(pItem != NULL && ITEM_GetID(pItem) == aGoods[i]);
+            CHECK(ITEM_GetBuyPrice(pItem) > 0 && ITEM_GetSellPrice(pItem) < ITEM_GetBuyPrice(pItem));
+        }
+        for (int i = 0; i < 3 && POPUPSTATE_Exist(); i++) /* the first may only change to the keys */
+            Key(AKEY_BACK);
+        CHECK(!POPUPSTATE_Exist());
+    }
+    OpenStore(2, NPCTASK_GOODS);
+    Tap(344, 312); /* the bag */
+    Shot("offline_bag");
+    CHECK_EQ(ITEM_GetBuyPrice(DEALSYSTEM_pSaleList[11].pItem), 4300);
+    TapBuy();
+    TapYes();
+    nMoney -= 4300;
+    CHECK_EQ(INVEN_GetMoney(), nMoney);
+    pItem = INVEN_FindItem(4);
+    CHECK(pItem != NULL && ITEM_GetBagSlotCount(pItem) == 16);
+    Key(AKEY_ENTER);
+    Tap(357, 135); /* the second page */
+    Shot("offline_page2");
+    Tap(158, 250); /* its fifth */
+    Shot("offline_scroll");
+    TapBuy();
+    CHECK(UIInputItemCount_IsOn());
+    CHECK_EQ(UIInputItemCount_i32Price, 5000);
+    Tap(479, 168);
+    Tap(311, 335);
+    TapYes();
+    nMoney -= 2 * 5000;
+    CHECK_EQ(INVEN_GetMoney(), nMoney);
+    CHECK_EQ(INVEN_GetItemCount(1011), 2);
+    Key(AKEY_ENTER);
+    Tap(357, 135); /* and back */
+    Tap(158, 188);
+    TapBuy();
+    CHECK_EQ(UIInputItemCount_i32Price, 15);
+    Shot("offline_page1");
+}
+
 static void TestStore(void)
 {
     int64_t nMoney;
@@ -194,7 +247,7 @@ static void TestStore(void)
     nMoney = INVEN_GetMoney();
     /* seven small potions of 15 (ITEMDATABASE row 5), with touches */
     OpenStore(2, NPCTASK_GOODS);
-    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 11); /* DEALINFOBASE rows 0-10 */
+    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 11 + 10); /* DEALINFOBASE rows 0-10, offline: ten more */
     Tap(158, 188);
     Shot("goods");
     TapBuy();
@@ -997,6 +1050,7 @@ static const struct {
     void (*fpRun)(void);
 } s_aPart[] = {
     { "store", TestStore },
+    { "goods", TestOfflineGoods },
     { "mercenary", TestMercenary },
     { "mix", TestMix },
     { "service", TestService },

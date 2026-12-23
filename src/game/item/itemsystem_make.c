@@ -335,13 +335,34 @@ static int GetGradeWeight(int nKind, int nGrade)
     }
 }
 
+/* A grade of the rarity (inlined, name invented) */
+static int RollGrade(int nKind, int nRarity)
+{
+    const int nRandom = MATH_GetRandom(0, 999);
+    int nSum = 0;
+    int i;
+
+    for (i = 0; i < ITEMGRADEBASE_nRecordCount; i++) {
+        if (ITEMGRADEBASE_GET(i)->nRarity != nRarity)
+            continue;
+        nSum += GetGradeWeight(nKind, i);
+        if (nRandom < nSum)
+            return i;
+    }
+    return ITEM_GRADE_NORMAL;
+}
+
+int ITEMSYSTEM_GenerateGradeOfRarity(int nRarity)
+{
+    return RollGrade(0, nRarity);
+}
+
 /* 0x1bbdac size 1212 */
 int ITEMSYSTEM_GenerateGrade(int nKind)
 {
     int nRandom = MATH_GetRandom(0, 999);
     int nRarity = 0;
     int nSum = 0;
-    int i;
 
     if (nKind != 0 && nKind != 4 && nKind != 6 && nKind != 7)
         return ITEM_GRADE_NORMAL;
@@ -359,17 +380,7 @@ int ITEMSYSTEM_GenerateGrade(int nKind)
             break;
         nRarity++;
     }
-
-    nRandom = MATH_GetRandom(0, 999);
-    nSum = 0;
-    for (i = 0; i < ITEMGRADEBASE_nRecordCount; i++) {
-        if (ITEMGRADEBASE_GET(i)->nRarity != nRarity)
-            continue;
-        nSum += GetGradeWeight(nKind, i);
-        if (nRandom < nSum)
-            return i;
-    }
-    return ITEM_GRADE_NORMAL;
+    return RollGrade(nKind, nRarity);
 }
 
 /* Chance in percent of 1, 2, 3 and 4 sockets (0xad7e0) */
