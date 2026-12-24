@@ -1,19 +1,20 @@
 {
- "versionCode": 11,
- "versionName": "1.10",
- "notes": "Green enemy HP bar only at the top. Auto-save setting. Gear comparison, Sort All and a boss drop counter. Fusion recipes you know are not given again.",
- "apkSha256": "fddf9b380e07a98f89970cefae4b03c7787f345ee8404ccb9db77cb27918a093",
+ "versionCode": 12,
+ "versionName": "1.11",
+ "notes": "Master Mode: enemies drop twice as many items. Shops: select several items, or all common gear, and sell them at once.",
+ "apkSha256": "78bb4c3bd21ea4bf0ee82d074519b88b51f38777adac8053106ca8e336969903",
  "patches": [
   {
    "from": [
     7,
     8,
     9,
-    10
+    10,
+    11
    ],
-   "file": "inotia4-7-to-11.patch",
-   "size": 3081682,
-   "sha256": "f774327875f4a7ff70233eb1152fc10d000dbf5d8e0b4243e2433968a5319d0e"
+   "file": "inotia4-7-to-12.patch",
+   "size": 3089874,
+   "sha256": "a383e79b65929ce8aa0d4fe23ea0ad3ef3817833a95c5df1cdbe2d84e25dc7ab"
   }
  ]
 }
