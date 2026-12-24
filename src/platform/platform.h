@@ -49,6 +49,11 @@ void plat_request_quit(void);
 /* Seconds since start (monotonic). */
 double plat_time(void);
 void plat_get_logical_size(int *w, int *h);
+/* The lines of the picture; the game's coordinates stay as they are. 0: as many
+ * as the screen has. window: on a PC the window changes too, to that size or to
+ * the whole screen. Takes effect before the next frame. */
+void plat_set_resolution(int lines, int window);
+int  plat_get_screen_lines(void); /* of the whole screen */
 
 #ifdef __cplusplus
 }

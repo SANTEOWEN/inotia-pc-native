@@ -188,6 +188,7 @@ static struct {
     GLuint      fbo, fbo_color, fbo_depth;
     int         fbo_tex_w, fbo_tex_h; /* powers of two with ES */
     int         logical_w, logical_h;
+    int         render_w, render_h;  /* size of the picture in the FBO */
     int         lb_x, lb_y, lb_w, lb_h; /* letterbox rect in window pixels */
     float       fallback_scale;          /* only when !use_fbo */
     int         viewport[4];             /* of the game */
@@ -272,9 +273,12 @@ void gles1_compat_shutdown(void)
 /* ------------------------------------------------------------------------ */
 /* Offscreen default framebuffer + letterbox present                        */
 /* ------------------------------------------------------------------------ */
-int gles1_backbuffer_setup(int w, int h)
+static void apply_viewport(void);
+
+int gles1_backbuffer_setup(int logical_w, int logical_h, int w, int h)
 {
-    S.logical_w = w; S.logical_h = h;
+    S.logical_w = logical_w; S.logical_h = logical_h;
+    S.render_w = w; S.render_h = h;
     if (!(r_glGenFramebuffers && r_glBindFramebuffer && r_glFramebufferTexture2D &&
           r_glFramebufferRenderbuffer && r_glCheckFramebufferStatus && r_glGenRenderbuffers &&
           r_glBindRenderbuffer && r_glRenderbufferStorage && (S.es || r_glBlitFramebuffer))) {
@@ -329,7 +333,11 @@ int gles1_backbuffer_setup(int w, int h)
         return 0;
     }
     S.use_fbo = 1;
-    r_glViewport(0, 0, w, h);
+    if (S.viewport[2] > 0) { /* the size changed while the game runs */
+        apply_viewport();
+    } else {
+        r_glViewport(0, 0, w, h);
+    }
     plat_log_info(TAG, "offscreen ES framebuffer %dx%d", w, h);
     return 1;
 }
@@ -339,12 +347,20 @@ void gles1_backbuffer_bind(void)
     if (S.use_fbo) r_glBindFramebuffer(GL_FRAMEBUFFER, S.fbo);
 }
 
+/* A length of the game in pixels of the framebuffer, which can have more or less of them */
+#define RENDER_X(x) ((x) * S.render_w / S.logical_w)
+#define RENDER_Y(y) ((y) * S.render_h / S.logical_h)
+
 static void apply_viewport(void)
 {
     const int *v = S.viewport;
     const float s = S.fallback_scale;
 
-    if (S.use_fbo || S.logical_w == 0) { r_glViewport(v[0], v[1], v[2], v[3]); return; }
+    if (S.logical_w == 0) { r_glViewport(v[0], v[1], v[2], v[3]); return; }
+    if (S.use_fbo) {
+        r_glViewport(RENDER_X(v[0]), RENDER_Y(v[1]), RENDER_X(v[2]), RENDER_Y(v[3]));
+        return;
+    }
     r_glViewport(S.lb_x + (GLint)((float)v[0] * s), S.lb_y + (GLint)((float)v[1] * s),
                  (GLsizei)((float)v[2] * s + 0.5f), (GLsizei)((float)v[3] * s + 0.5f));
 }
@@ -379,7 +395,7 @@ static void present_quad(int linear)
     static const GLenum caps[] = { GL_ALPHA_TEST, GL_BLEND, GL_COLOR_LOGIC_OP, GL_CULL_FACE, GL_DEPTH_TEST,
                                    GL_FOG, GL_LIGHTING, GL_STENCIL_TEST };
     static const GLfloat xy[] = { -1, -1, 1, -1, -1, 1, 1, 1 };
-    const GLfloat u = (GLfloat)S.logical_w / (GLfloat)S.fbo_tex_w, v = (GLfloat)S.logical_h / (GLfloat)S.fbo_tex_h;
+    const GLfloat u = (GLfloat)S.render_w / (GLfloat)S.fbo_tex_w, v = (GLfloat)S.render_h / (GLfloat)S.fbo_tex_h;
     const GLfloat uv[] = { 0, 0, u, 0, 0, v, u, v };
     GLboolean on[sizeof caps / sizeof caps[0]], unit_on[MAX_TEX_UNITS] = { 0 };
     GLfloat matrix[3][16], color[4];
@@ -479,7 +495,7 @@ int gles1_backbuffer_present(int ww, int wh, int linear)
         present_quad(linear);
     } else {
         r_glBindFramebuffer(GL_READ_FRAMEBUFFER, S.fbo);
-        r_glBlitFramebuffer(0, 0, S.logical_w, S.logical_h,
+        r_glBlitFramebuffer(0, 0, S.render_w, S.render_h,
                             S.lb_x, S.lb_y, S.lb_x + S.lb_w, S.lb_y + S.lb_h,
                             GL_COLOR_BUFFER_BIT, linear ? GL_LINEAR : GL_NEAREST);
         r_glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
@@ -964,7 +980,8 @@ void gles1_glViewport(GLint x, GLint y, GLsizei w, GLsizei h)
 }
 void gles1_glScissor(GLint x, GLint y, GLsizei w, GLsizei h)
 {
-    if (S.use_fbo || S.logical_w == 0) { r_glScissor(x, y, w, h); return; }
+    if (S.logical_w == 0) { r_glScissor(x, y, w, h); return; }
+    if (S.use_fbo) { r_glScissor(RENDER_X(x), RENDER_Y(y), RENDER_X(w), RENDER_Y(h)); return; }
     float s = S.fallback_scale;
     r_glScissor(S.lb_x + (GLint)(x * s), S.lb_y + (GLint)(y * s), (GLsizei)(w * s + 0.5f), (GLsizei)(h * s + 0.5f));
 }

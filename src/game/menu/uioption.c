@@ -1,5 +1,6 @@
 /* UIOption_* and the scene OPTION_MMENU: the settings opened from the main menu. */
 #include <stddef.h>
+#include <stdio.h>
 
 #include "game/core/appinfo.h"
 #include "game/core/util.h"
@@ -12,10 +13,11 @@
 #include "game/sys/language.h"
 #include "game/sys/soundsystem.h"
 
-#define ROW_HEIGHT 110
+#define ROW_HEIGHT 96 /* PORT: 110 in the original */
 
 /* The buttons, two in a row (names invented). PORT: offline, the rows "Data Backup"
- * and "HIVE Withdrawal" and the logout button are left out. */
+ * and "HIVE Withdrawal" and the logout button are left out; resolution and font are
+ * new. */
 enum {
     OPTION_SOUND_ON = 0,
     OPTION_SOUND_OFF = 1,
@@ -23,9 +25,13 @@ enum {
     OPTION_EFFECT_OFF = 3,
     OPTION_LANGUAGE_PREV = 4,
     OPTION_LANGUAGE_NEXT = 5,
-    OPTION_COUNT = 6
+    OPTION_RESOLUTION_PREV = 6,
+    OPTION_RESOLUTION_NEXT = 7,
+    OPTION_FONT_PREV = 8,
+    OPTION_FONT_NEXT = 9,
+    OPTION_COUNT = 10
 };
-#define OPTION_ROWS 3
+#define OPTION_ROWS 5
 
 /* Parts of the title button image (names invented) */
 enum {
@@ -85,6 +91,16 @@ static int64_t UIOption_ButtonListExe(ControlObject *pControl)
     case OPTION_LANGUAGE_NEXT:
         s_nLanguage = (s_nLanguage + 1) % LANGUAGE_COUNT;
         break;
+    case OPTION_RESOLUTION_PREV:
+    case OPTION_RESOLUTION_NEXT:
+        APPINFO_StepResolution(nButton == OPTION_RESOLUTION_NEXT ? 1 : -1);
+        APPINFO_ApplyDisplay();
+        break;
+    case OPTION_FONT_PREV: /* there are two */
+    case OPTION_FONT_NEXT:
+        APPINFO_SetGraphicValue(APPENV_GRAPHIC_DEFAULT_FONT, !APPINFO_IsDefaultFont());
+        APPINFO_ApplyDisplay();
+        break;
     default:
         break;
     }
@@ -116,10 +132,14 @@ static void UIOption_ButtonListDraw(ControlObject *pControl)
             MENU_DrawLoc(nTitle, TITLEBUT_PRESSED, nMidX, nMidY, GRPX_ALIGN_CENTER, 1);
         break;
     case OPTION_LANGUAGE_PREV:
+    case OPTION_RESOLUTION_PREV:
+    case OPTION_FONT_PREV:
         MENU_DrawLoc(IMGSYS_UI_TITLE_SETTINGS_01, bPressed ? SETTINGS_PREV_ON : SETTINGS_PREV,
                      (int)rect.nX, (int)rect.nY, GRPX_ALIGN_LEFT, 1);
         break;
     case OPTION_LANGUAGE_NEXT:
+    case OPTION_RESOLUTION_NEXT:
+    case OPTION_FONT_NEXT:
         MENU_DrawLoc(IMGSYS_UI_TITLE_SETTINGS_01, bPressed ? SETTINGS_NEXT_ON : SETTINGS_NEXT,
                      (int)(rect.nX + rect.nW), (int)rect.nY, GRPX_ALIGN_RIGHT, 1);
         break;
@@ -139,7 +159,7 @@ static int64_t UIOption_UIButtonListExe(ControlObject *pControl)
 static void UIOption_UIButtonListDraw(ControlObject *pControl)
 {
     static const char *const aName[OPTION_ROWS] = {
-        "Sound", "Light Effect", "Language"
+        "Sound", "Light Effect", "Language", "Resolution", "Font"
     };
     const UIRECT rect = ControlObject_GetAbsoluteRect(pControl);
     const int64_t nRow = UI_GetChildIndex(pControl, s_pLabelGroup);
@@ -174,14 +194,14 @@ void UIOption_CreateMainControl(ControlObject *pParent)
     for (i = 0; i < OPTION_COUNT; i++) {
         s_apButton[i] = ControlButton_Create(s_pButtonGroup, UIOption_ButtonListExe);
         ControlObject_SetControlEventCallType(s_apButton[i], CONTROL_CALL_ON_RELEASE);
-        ControlObject_SetRect(s_apButton[i], i & 1 ? 501 : 261, i / 2 * ROW_HEIGHT + 22, 226, 72);
+        ControlObject_SetRect(s_apButton[i], i & 1 ? 501 : 261, i / 2 * ROW_HEIGHT + (ROW_HEIGHT - 72) / 2, 226, 72);
         ControlButton_SetDrawProc(s_apButton[i], UIOption_ButtonListDraw);
     }
     s_pLabelGroup = UI_CreateGroupBaseControl(s_pOptionBase, 0, 0, UIOPTION_WIDTH, UIOPTION_HEIGHT);
     for (i = 0; i < OPTION_ROWS; i++) {
         s_apLabel[i] = ControlButton_Create(s_pLabelGroup, UIOption_UIButtonListExe);
         ControlObject_SetControlEventCallType(s_apLabel[i], CONTROL_CALL_ON_RELEASE);
-        ControlObject_SetRect(s_apLabel[i], 0, i * ROW_HEIGHT + 22, 226, 72);
+        ControlObject_SetRect(s_apLabel[i], 0, i * ROW_HEIGHT + (ROW_HEIGHT - 72) / 2, 226, 72);
         ControlButton_SetDrawProc(s_apLabel[i], UIOption_UIButtonListDraw);
     }
 
@@ -194,8 +214,8 @@ void UIOption_CreateMainControl(ControlObject *pParent)
     }
     for (i = 0; i + 2 < OPTION_COUNT; i++)
         UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[i], &s_aOptionNode[i + 2]);
-    UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[OPTION_LANGUAGE_PREV], &s_aOptionNode[OPTION_SOUND_ON]);
-    UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[OPTION_LANGUAGE_NEXT], &s_aOptionNode[OPTION_SOUND_OFF]);
+    UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[OPTION_FONT_PREV], &s_aOptionNode[OPTION_SOUND_ON]);
+    UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[OPTION_FONT_NEXT], &s_aOptionNode[OPTION_SOUND_OFF]);
     for (i = 0; i < OPTION_COUNT; i += 2) {
         UI_BUTTON_NODE_LinkNodeLeftRight(&s_aOptionNode[i], &s_aOptionNode[i + 1]);
         UI_BUTTON_NODE_LinkNodeLeftRight(&s_aOptionNode[i + 1], &s_aOptionNode[i]);
@@ -234,6 +254,28 @@ static void UIOption_DrawLanguage(void)
                  (int)((left.nY + right.nY) / 2 + right.nH / 2), GRPX_ALIGN_CENTER, 1);
 }
 
+/* PORT: what is chosen in a row with arrows, in words */
+static void UIOption_DrawValue(int nPrev, const char *szValue)
+{
+    const UIRECT left = ControlObject_GetAbsoluteRect(s_apButton[nPrev]);
+    const UIRECT right = ControlObject_GetAbsoluteRect(s_apButton[nPrev + 1]);
+
+    GRPX_SetFontColorFromRGB(0xe2, 0xcb, 0x9e);
+    GRPX_DrawStringWithFont(szValue, (int)((left.nX + left.nW + right.nX) / 2),
+                            (int)(left.nY + (left.nH - GRPX_GetFontHeight(1)) / 2), GRPX_ALIGN_CENTER, 1);
+}
+
+static void UIOption_DrawDisplay(void)
+{
+    const int nResolution = APPINFO_GetResolution();
+    char szLines[32];
+
+    snprintf(szLines, sizeof szLines, nResolution == APPENV_RESOLUTION_FULL ? "Full (%dp)" : "%dp",
+             APPINFO_GetResolutionLines(nResolution));
+    UIOption_DrawValue(OPTION_RESOLUTION_PREV, szLines);
+    UIOption_DrawValue(OPTION_FONT_PREV, APPINFO_IsDefaultFont() ? "Default" : "Silver");
+}
+
 /* 0x16ccb4 size 568 */
 void UIOption_Draw(void)
 {
@@ -245,6 +287,7 @@ void UIOption_Draw(void)
     for (i = 0; i < OPTION_ROWS; i++)
         ControlButton_Draw(s_apLabel[i]);
     UIOption_DrawLanguage();
+    UIOption_DrawDisplay();
     rect = ControlObject_GetAbsoluteRect(s_pButtonGroup);
     for (i = 0; i <= OPTION_ROWS; i++)
         MENU_DrawLoc(GetGroupTitleImgType(), TITLEBUT_SEPARATOR, (int)(rect.nX + rect.nW / 2),

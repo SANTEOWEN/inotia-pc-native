@@ -1,5 +1,5 @@
 /* itemsystem_shopgear.c - PORT: offline. The equipment that was only sold for gems
- * now falls from monsters, with values that are rolled. Nothing here is in the
+ * now falls from bosses (CHARSYSTEM_DropItem), with values that are rolled. Nothing here is in the
  * original.
  *
  * Bought, these things were epic from the first level on, with fixed options at

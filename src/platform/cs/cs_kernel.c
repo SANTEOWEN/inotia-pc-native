@@ -39,6 +39,7 @@ void startClet(void)
     UTIL_GetUDID();
     UTIL_LoadPhoneNumber(UTIL_pPhoneNumber);
     APPINFO_Initialize();
+    APPINFO_ApplyDisplay(); /* PORT: resolution and font */
     GRPX_ReSetClip();
     GMAELOADER_LanguageSetting();
     IMGSYS_LoadTitleImg();

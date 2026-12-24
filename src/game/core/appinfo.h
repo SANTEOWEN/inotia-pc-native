@@ -26,7 +26,19 @@ typedef struct APPENV {
 #define APPENV_GRAPHIC_CRITICAL_EFFECT 0x01
 #define APPENV_GRAPHIC_WEATHER         0x02
 #define APPENV_GRAPHIC_SHADOW          0x04
+#define APPENV_GRAPHIC_RESOLUTION      0x38 /* PORT: APPENV_RESOLUTION_*, 0 in older files */
+#define APPENV_GRAPHIC_DEFAULT_FONT    0x40 /* PORT: not Silver */
 #define APPENV_LANG_UNSET              100
+
+/* PORT: the lines of the picture */
+enum {
+    APPENV_RESOLUTION_UNSET = 0, /* not chosen yet: 720 */
+    APPENV_RESOLUTION_480   = 1,
+    APPENV_RESOLUTION_720   = 2,
+    APPENV_RESOLUTION_1080  = 3,
+    APPENV_RESOLUTION_FULL  = 4, /* as many as the screen has */
+    APPENV_RESOLUTION_COUNT = 5
+};
 
 extern uint8_t  APPINFO_nEtcInfo;
 extern uint8_t  APPINFO_nEtcInfo2;
@@ -67,6 +79,12 @@ int      APPINFO_SetGraphicValue(int nMask, int bOn);
 int      APPINFO_GetShadow(void);
 int      APPINFO_GetWeather(void);
 int      APPINFO_GetCriticalEffect(void);
+/* PORT: not in the original */
+int      APPINFO_GetResolution(void); /* one that the screen has, never APPENV_RESOLUTION_UNSET */
+int      APPINFO_GetResolutionLines(int nResolution);
+void     APPINFO_StepResolution(int nStep); /* 1 or -1: the next one that the screen has */
+int      APPINFO_IsDefaultFont(void);
+void     APPINFO_ApplyDisplay(void); /* resolution and font */
 char    *APPINFO_GetKey(void);
 char    *APPINFO_EnsureKey(void);
 char    *APPINFO_SetKey(void);

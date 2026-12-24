@@ -470,6 +470,44 @@ static void CheckMonsterSkills(void)
 
 /* Every monster of the table that is more than an ordinary one, steered by the
  * AI for a while and then killed by the hero. */
+/* offline: what was only for sale falls from bosses, and from nobody else */
+static void CheckPremiumDrops(void)
+{
+    enum { KILLS = 1500 };
+    int nPremium[4] = {0}, nKills[4] = {0};
+
+    for (int nRank = 0; nRank < 4; nRank++) {
+        for (int nID = 3; nID < MONDATABASE_nRecordCount && nKills[nRank] < KILLS; nID++) {
+            CHAR *p;
+
+            if (MONDATABASE_GET(nID)->nFlags != nRank || MONDATABASE_GET(nID)->nLevel < 40)
+                continue;
+            p = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, nID);
+            CHECK(p != NULL);
+            if (p == NULL)
+                return;
+            Place(p, s_nX, s_nY);
+            p->nLevel = MONDATABASE_GET(nID)->nLevel;
+            for (int i = 0; i < 100; i++, nKills[nRank]++) {
+                CHARSYSTEM_DropItem(p);
+                for (int k = 0; k < MAPITEMSYSTEM_POOL_SIZE; k++) {
+                    const ITEM *pItem = MAPITEMSYSTEM_pPool[k].pItem;
+
+                    if (pItem != NULL && (ITEMSYSTEM_IsShopGear(ITEM_GetID(pItem)) ||
+                                          ITEM_GetID(pItem) == ITEMID_RESTORE_CHAOS))
+                        nPremium[nRank]++;
+                }
+                MAPITEMSYSTEM_Unload();
+            }
+            RemoveMonsters();
+        }
+        printf("rank %d: %d premium things from %d kills\n", nRank, nPremium[nRank], nKills[nRank]);
+        CHECK(nKills[nRank] > 0);
+    }
+    CHECK_EQ(nPremium[0], 0);
+    CHECK(nPremium[1] > 0 && nPremium[1] < nPremium[2] && nPremium[2] < nPremium[3]);
+}
+
 static void CheckBosses(void)
 {
     int nBosses = 0, nDropped = 0, nAttacked = 0;
@@ -675,6 +713,7 @@ static int Scene_Init(void *user)
         RemoveMonsters();
     }
     CheckMonsterSkills();
+    CheckPremiumDrops();
     CheckBosses();
     CheckSmallSystems();
     return s_nFailed != 0 ? -1 : 0;

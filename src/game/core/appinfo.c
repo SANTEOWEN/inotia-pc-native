@@ -10,6 +10,9 @@
 #include "game/core/file.h"
 #include "game/core/mem.h"
 #include "game/core/util.h"
+#include "game/sgl/sgl.h"
+#include "platform/cs/jni.h"
+#include "platform/platform.h"
 
 _Static_assert(sizeof(APPENV) == APPENV_SIZE, "envinfo.dat record");
 
@@ -323,6 +326,67 @@ int APPINFO_GetWeather(void) { return g_sEnv.nGraphic >> 1 & 1; }
 
 /* 0x001839b4 size 20 */
 int APPINFO_GetCriticalEffect(void) { return g_sEnv.nGraphic & 1; }
+
+/* ---- PORT: resolution and font, not in the original ------------------------------ */
+
+#define RESOLUTION_SHIFT 3
+
+int APPINFO_GetResolutionLines(int nResolution)
+{
+    switch (nResolution) {
+    case APPENV_RESOLUTION_480:
+        return 480;
+    case APPENV_RESOLUTION_720:
+        return 720;
+    case APPENV_RESOLUTION_1080:
+        return 1080;
+    default:
+        return plat_get_screen_lines();
+    }
+}
+
+/* A screen has those with fewer lines than its own, and its own */
+static int appinfo_HasResolution(int nResolution)
+{
+    return nResolution == APPENV_RESOLUTION_FULL ||
+           (nResolution > APPENV_RESOLUTION_UNSET && nResolution < APPENV_RESOLUTION_FULL &&
+            APPINFO_GetResolutionLines(nResolution) < plat_get_screen_lines());
+}
+
+int APPINFO_GetResolution(void)
+{
+    int nResolution = (g_sEnv.nGraphic & APPENV_GRAPHIC_RESOLUTION) >> RESOLUTION_SHIFT;
+
+    if (nResolution == APPENV_RESOLUTION_UNSET)
+        nResolution = APPENV_RESOLUTION_720;
+    return appinfo_HasResolution(nResolution) ? nResolution : APPENV_RESOLUTION_FULL;
+}
+
+void APPINFO_StepResolution(int nStep)
+{
+    int nResolution = APPINFO_GetResolution();
+
+    do {
+        nResolution = (nResolution + nStep + APPENV_RESOLUTION_COUNT) % APPENV_RESOLUTION_COUNT;
+    } while (!appinfo_HasResolution(nResolution));
+    g_sEnv.nGraphic = (uint8_t)((g_sEnv.nGraphic & ~APPENV_GRAPHIC_RESOLUTION) | nResolution << RESOLUTION_SHIFT);
+}
+
+int APPINFO_IsDefaultFont(void)
+{
+    return APPINFO_GetGraphicValue(APPENV_GRAPHIC_DEFAULT_FONT) != 0;
+}
+
+void APPINFO_ApplyDisplay(void)
+{
+    const int nResolution = APPINFO_GetResolution();
+
+    /* until the player chooses one the window stays as it was opened */
+    plat_set_resolution(nResolution == APPENV_RESOLUTION_FULL ? 0 : APPINFO_GetResolutionLines(nResolution),
+                        (g_sEnv.nGraphic & APPENV_GRAPHIC_RESOLUTION) != 0);
+    cs_font_use_silver(!APPINFO_IsDefaultFont());
+    SGL_clearStringCache();
+}
 
 /* 0x001839c8 size 16 */
 char *APPINFO_GetKey(void) { return g_sEnv.szKey; }

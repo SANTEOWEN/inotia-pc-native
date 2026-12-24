@@ -135,6 +135,32 @@ int main(int argc, char **argv)
     CHECK(CS_hlpGetAppProperty("APPLICATIONID", tmp, sizeof tmp, NULL) == 0 && !strcmp(tmp, CS_PACKAGE_NAME));
     CHECK(CS_hlpSetAppProperty("APPLICATIONID", "x") == CS_E_INVALID);
 
+    /* texts in a rect that is as wide as a line of a phone, and in one that is wider than
+     * the bitmap: nothing of an earlier text may come up at its end */
+    {
+        char szText[400];
+        const int aWidth[] = { 2344, 5000 };
+
+        memset(szText, 'H', sizeof szText - 1);
+        szText[sizeof szText - 1] = '\0';
+        for (int n = 0; n < 2; n++) {
+            const int w = aWidth[n];
+            int nInk = 0, nWrong = 0, tw, th;
+
+            jDrawTextInRect(szText, (int)strlen(szText), 40, 0, 0, 1900, 0);
+            jGetStringWidthHeightInRect("H", 1, 40, 0, w, &tw, &th, 0);
+            jDrawTextInRect("H", 1, 40, 0, 2, w, 0); /* at the right end */
+            for (int y = 0; y < th; y++)
+                for (int x = 0; x < w; x++) {
+                    if (jGetPixelBufferPointer()[y * w + x] >> 24 == 0) continue;
+                    if (x < w - tw - 2) nWrong++;
+                    else nInk++;
+                }
+            CHECK(nWrong == 0);
+            CHECK(n == 1 || nInk > 0);
+        }
+    }
+
     /* gem ledger */
     {
         int64_t before = cs_gem_balance();

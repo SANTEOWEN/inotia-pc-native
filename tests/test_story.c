@@ -533,6 +533,9 @@ static void CheckControl(int nWay)
         BAD("the hero is not the active player");
         return;
     }
+    /* on the way through the story monsters may beat him just as the event ends */
+    if (s_bWay && pHero->nState == CHAR_STATE_DYING && pHero->nLife <= 0)
+        return;
     /* a skip may leave him fading in (sic); CheckActors sees to the end of it */
     if (pHero->nControl != CHAR_CONTROL_PLAYER ||
         (pHero->nState != CHAR_STATE_NORMAL && !(nWay == WAY_SKIP && pHero->nState == CHAR_STATE_FADE_IN)))
@@ -1223,7 +1226,7 @@ static void StartGame(void)
     for (i = 0; i < 6000 && STATE_nState != STATE_MAINMENU; i++)
         SlowFrame();
     CHECK(STATE_nState == STATE_MAINMENU);
-    MATH_SetRandom(1);
+    MATH_SetRandom(getenv("INOTIA_TEST_STORY_SEED") != NULL ? atoi(getenv("INOTIA_TEST_STORY_SEED")) : 1);
     GAMEINFO_nActiveSlot = 0;
     GAMESTATE_bNewGame = 1;
     GAME_ExitSaveSlotSelectCharacter();

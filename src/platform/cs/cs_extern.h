@@ -41,6 +41,7 @@ char *UTIL_GetUDID(void);
 int UTIL_LoadPhoneNumber(char *out);
 extern char UTIL_pPhoneNumber[16];
 int APPINFO_Initialize(void);
+void APPINFO_ApplyDisplay(void);
 void GRPX_ReSetClip(void);
 void GMAELOADER_LanguageSetting(void);
 void IMGSYS_LoadTitleImg(void);

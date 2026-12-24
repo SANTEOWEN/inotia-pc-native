@@ -17,6 +17,9 @@ static struct {
     SDL_GLContext gl;
     int quit;
     int lw, lh;
+    int lines;                 /* of the picture */
+    int new_lines, new_window; /* plat_set_resolution; new_lines -1: nothing to do */
+    int fixed;                 /* --frames: the picture and the window stay as they are */
     Uint64 t0;
 } P;
 
@@ -92,6 +95,61 @@ double plat_time(void)
 }
 void plat_get_logical_size(int *w, int *h) { if (w) *w = P.lw; if (h) *h = P.lh; }
 
+int plat_get_screen_lines(void)
+{
+    SDL_DisplayMode mode;
+    int i = P.win ? SDL_GetWindowDisplayIndex(P.win) : 0;
+
+    if (SDL_GetDesktopDisplayMode(i < 0 ? 0 : i, &mode) != 0 || mode.w <= 0 || mode.h <= 0) return P.lh;
+    return mode.w < mode.h ? mode.w : mode.h; /* Android: maybe not turned to landscape yet */
+}
+
+void plat_set_resolution(int lines, int window)
+{
+    P.new_lines = lines;
+    P.new_window = window;
+}
+
+static void setup_backbuffer(int lines)
+{
+    /* without a larger framebuffer the game's own size is still possible */
+    if (gles1_backbuffer_setup(P.lw, P.lh, (P.lw * lines / P.lh + 1) & ~1, lines) == 0 && lines != P.lh) {
+        gles1_backbuffer_setup(P.lw, P.lh, P.lw, P.lh);
+        lines = P.lh;
+    }
+    P.lines = lines;
+}
+
+static void apply_resolution(void)
+{
+    const int screen = plat_get_screen_lines();
+    const int whole = P.new_lines == 0;
+    int lines = P.new_lines;
+
+    P.new_lines = -1;
+    if (P.fixed) return;
+    if (whole || lines > screen) lines = screen;
+#ifndef __ANDROID__
+    if (P.new_window) {
+        SDL_SetWindowFullscreen(P.win, whole ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+        if (!whole) {
+            SDL_Rect r;
+            int w = P.lw * lines / P.lh, h = lines, top = 0;
+            SDL_GetWindowBordersSize(P.win, &top, NULL, NULL, NULL);
+            if (SDL_GetDisplayUsableBounds(SDL_GetWindowDisplayIndex(P.win), &r) == 0) {
+                r.h -= top;
+                if (h > r.h) { w = w * r.h / h; h = r.h; }
+                if (w > r.w) { h = h * r.w / w; w = r.w; }
+            }
+            SDL_RestoreWindow(P.win); /* a maximised window keeps its size */
+            SDL_SetWindowSize(P.win, w, h);
+            SDL_SetWindowPosition(P.win, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+        }
+    }
+#endif
+    if (lines != P.lines) setup_backbuffer(lines);
+}
+
 static void *getproc(const char *name) { return SDL_GL_GetProcAddress(name); }
 
 static void toggle_fullscreen(void)
@@ -166,7 +224,7 @@ static int create_window(const plat_app *app, const plat_config *cfg)
         plat_log_warn(TAG, "vsync unavailable: %s", SDL_GetError());
     if (gles1_compat_init(getproc) != 0) return -1;
     if (cfg->logical_w <= 0 || cfg->logical_h <= 0) logical_size_from_window();
-    gles1_backbuffer_setup(P.lw, P.lh);
+    setup_backbuffer(P.lh);
     return 0;
 }
 
@@ -183,6 +241,8 @@ int plat_run(const plat_app *app, const plat_config *cfg)
     }
     P.t0 = SDL_GetPerformanceCounter();
     P.lw = cfg->logical_w; P.lh = cfg->logical_h;
+    P.new_lines = -1;
+    P.fixed = cfg->max_frames > 0;
     int rc = 1;
 
     vfs_init(cfg->data_dir, cfg->save_dir);
@@ -224,6 +284,7 @@ int plat_run(const plat_app *app, const plat_config *cfg)
         if (P.quit) break;
         if (paused) { SDL_WaitEventTimeout(NULL, 100); continue; }
 
+        if (P.new_lines >= 0) apply_resolution();
         int dw, dh, ww, wh;
         SDL_GL_GetDrawableSize(P.win, &dw, &dh);
         SDL_GetWindowSize(P.win, &ww, &wh);

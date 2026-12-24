@@ -31,7 +31,7 @@ static inline int MENU_IsPressed(const ControlObject *pButton)
 
 /* pParent: a group of UIOPTION_WIDTH x UIOPTION_HEIGHT */
 #define UIOPTION_WIDTH  0x2d2
-#define UIOPTION_HEIGHT 0x1ad
+#define UIOPTION_HEIGHT 480 /* PORT: 0x1ad in the original, with fewer rows */
 void UIOption_CreateMainControl(ControlObject *pParent);
 void UIOption_Enter(void);
 void UIOption_Exit(void); /* loads the language when it was changed */

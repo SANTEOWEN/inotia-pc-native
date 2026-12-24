@@ -676,43 +676,46 @@ enum {
     DROP_COUNT   = 12
 };
 
-/* PORT: offline. What was only sold for gems is now among what falls: some of the
- * equipment, more of it from bosses, and one of the jewels. Unique, epic and fixed
- * drops have their own chances in CHARSYSTEM_DropItem and are as they were. */
-#define SHOPGEAR_CHANCE      15 /* percent of the equipment */
-#define SHOPGEAR_CHANCE_BOSS 30
-#define CATHARSIS_CHANCE     5 /* percent of the jewels, */
-#define CATHARSIS_LEVEL      40 /* from this level on */
+/* PORT: offline. What was only sold for gems falls from bosses and from nobody else:
+ * one piece of equipment, and from CATHARSIS_LEVEL on perhaps the jewel, besides
+ * everything that they drop anyway. The chances are percent, for the ranks 1..3 of a
+ * boss (nFlags of MONDATABASE): the strong ones of the fields, the bosses of the
+ * story, and the greatest. */
+#define CATHARSIS_LEVEL 40
 
-static ITEM *charsystem_MakeEquip(const CHAR *pChar, int nLevel)
+static void charsystem_DropPremium(CHAR *pChar)
 {
-    const int bBoss = pChar->nType == CHAR_TYPE_MONSTER && MONDATABASE_GET(pChar->nID)->nFlags >= 1 &&
-                      MONDATABASE_GET(pChar->nID)->nFlags <= 3;
+    static const uint8_t s_aGearChance[3] = {25, 40, 60};
+    static const uint8_t s_aCatharsisChance[3] = {5, 10, 15};
     ITEM *pItem;
+    int nRank;
 
-    if (MATH_GetRandom(1, 100) <= (bBoss ? SHOPGEAR_CHANCE_BOSS : SHOPGEAR_CHANCE))
-        return ITEMSYSTEM_MakeShopGear(nLevel);
-    pItem = ITEMSYSTEM_MakeEquip(nLevel, -1, 0);
-    ITEMSYSTEM_ApplySocket(pItem);
-    return pItem;
-}
-
-static ITEM *charsystem_MakeJewel(int nDropInfo, int nLevel)
-{
-    ITEM *pItem = ITEMSYSTEM_MakeItem(nDropInfo, 3, nLevel);
-
-    if (pItem != NULL && ITEMSYSTEM_IsJewel(ITEM_GetID(pItem)) && nLevel >= CATHARSIS_LEVEL &&
-        MATH_GetRandom(1, 100) <= CATHARSIS_CHANCE) {
-        ITEMPOOL_Free(pItem);
-        pItem = ITEMSYSTEM_CreateItem(ITEMID_RESTORE_CHAOS);
+    if (pChar->nType != CHAR_TYPE_MONSTER) {
+        return;
     }
-    return pItem;
+    nRank = MONDATABASE_GET(pChar->nID)->nFlags;
+    if (nRank < 1 || nRank > 3) {
+        return;
+    }
+    if (MATH_GetRandom(1, 100) <= s_aGearChance[nRank - 1]) {
+        pItem = ITEMSYSTEM_MakeShopGear(pChar->nLevel);
+        if (pItem != NULL) {
+            MAPITEMSYSTEM_Add(pItem, pChar->nX, pChar->nY);
+        }
+    }
+    if (pChar->nLevel >= CATHARSIS_LEVEL && MATH_GetRandom(1, 100) <= s_aCatharsisChance[nRank - 1]) {
+        pItem = ITEMSYSTEM_CreateItem(ITEMID_RESTORE_CHAOS);
+        if (pItem != NULL) {
+            MAPITEMSYSTEM_Add(pItem, pChar->nX, pChar->nY);
+        }
+    }
 }
 
 /* (name invented) */
 static ITEM *charsystem_MakeDrop(CHAR *pChar, int nDropInfo, int nDrop, int nLevel)
 {
     CHAR *pMonster;
+    ITEM *pItem;
 
     switch (nDrop) {
     case DROP_MONEY:
@@ -720,11 +723,13 @@ static ITEM *charsystem_MakeDrop(CHAR *pChar, int nDropInfo, int nDrop, int nLev
     case DROP_USABLE:
         return ITEMSYSTEM_MakeItem(nDropInfo, 0, nLevel);
     case DROP_EQUIP:
-        return charsystem_MakeEquip(pChar, nLevel);
+        pItem = ITEMSYSTEM_MakeEquip(nLevel, -1, 0);
+        ITEMSYSTEM_ApplySocket(pItem);
+        return pItem;
     case DROP_KIND2:
         return ITEMSYSTEM_MakeItem(nDropInfo, 2, nLevel);
     case DROP_KIND3:
-        return charsystem_MakeJewel(nDropInfo, nLevel);
+        return ITEMSYSTEM_MakeItem(nDropInfo, 3, nLevel);
     case DROP_KIND4:
         return ITEMSYSTEM_MakeItem(nDropInfo, 4, nLevel);
     case DROP_KIND5:
@@ -847,6 +852,7 @@ void CHARSYSTEM_DropItem(CHAR *pChar)
             }
         }
     }
+    charsystem_DropPremium(pChar); /* PORT: offline */
 }
 
 /* 0x001a7104 size 556 : a mana gem, more likely from slow weapons than from

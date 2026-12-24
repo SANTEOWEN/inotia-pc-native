@@ -409,8 +409,9 @@ void gles1_compat_shutdown(void);
 /* Create/resize the offscreen "ES default framebuffer" at the game's logical
  * resolution (RGBA8 + depth24/stencil8). Returns 1 if an FBO is in use,
  * 0 if FBOs are unavailable and the shim falls back to remapping
- * glViewport/glScissor onto the window. */
-int  gles1_backbuffer_setup(int logical_w, int logical_h);
+ * glViewport/glScissor onto the window. render_w x render_h: the pixels it
+ * really has; what the game draws is scaled to them. */
+int  gles1_backbuffer_setup(int logical_w, int logical_h, int render_w, int render_h);
 /* Bind the game's render target. Call before running game rendering. */
 void gles1_backbuffer_bind(void);
 /* Letterbox the logical image into the window (window FB stays bound so the

@@ -12,8 +12,10 @@
  * Fonts (see docs/platform-cs.md "Fonts"): the primary font is
  *   1. cs_config.font_path (--font), else
  *   2. $INOTIA_FONT, else
- *   3. the first existing file of <data>/fonts/{font.ttf,font.otf,font.ttc},
- *      <data>/fonts/Silver.ttf and <data>/../fonts/Silver.ttf (third_party/silver),
+ *   3. Silver, <data>/fonts/Silver.ttf or <data>/../fonts/Silver.ttf
+ *      (third_party/silver), unless the player chose the default font
+ *      (cs_font_use_silver), else
+ *   4. the first existing file of <data>/fonts/{font.ttf,font.otf,font.ttc},
  *      then a list of common CJK-capable system fonts (Noto CJK, Droid
  *      Fallback, Microsoft YaHei/Malgun/MS Gothic, ...).
  * Every other existing candidate is kept as a fallback for code points the
@@ -31,8 +33,10 @@
 #include "stb_truetype.h"
 
 #define TAG "cs_font"
-#define FONT_W 2048   /* CSGLFont(2048, 2048) */
-#define FONT_H 4096   /* PORT: 2048 in the original; texts are drawn in twice the size here */
+/* PORT: CSGLFont(2048, 2048) in the original; texts are drawn in twice the size here,
+ * and a line of a wide phone is then more than 2048 pixels long */
+#define FONT_W 4096
+#define FONT_H 4096
 #define MAX_FONTS 6
 
 typedef struct {
@@ -44,6 +48,8 @@ typedef struct {
 
 static cs_face g_faces[MAX_FONTS];
 static int g_nfaces;
+static int g_forced;              /* faces that --font and $INOTIA_FONT gave: they stay first */
+static int g_silver = 1;
 static uint32_t *g_pixels;        /* the pinned int[] (ARGB) */
 static unsigned char *g_canvas;   /* the Bitmap, alpha only */
 static int g_textW = FONT_W, g_textH = FONT_H, g_scale = 1;
@@ -126,11 +132,31 @@ static const char *const kSystemFonts[] = {
 #endif
 };
 
+/* Silver before or after the others */
+static void order_faces(void)
+{
+    for (int i = g_forced; i < g_nfaces; i++) {
+        if (g_faces[i].pixel <= 0) continue;
+        const cs_face f = g_faces[i];
+        const int to = g_silver ? g_forced : g_nfaces - 1;
+        for (; i > to; i--) g_faces[i] = g_faces[i - 1];
+        for (; i < to; i++) g_faces[i] = g_faces[i + 1];
+        g_faces[to] = f;
+        return;
+    }
+}
+
+void cs_font_use_silver(int on)
+{
+    g_silver = on != 0;
+    order_faces();
+}
+
 int cs_font_init(const char *font_path)
 {
     char path[CS_PATH_MAX];
-    static const char *const kDataFonts[] = { "fonts/font.ttf", "fonts/font.otf", "fonts/font.ttc",
-                                             "fonts/Silver.ttf", "../fonts/Silver.ttf" };
+    static const char *const kDataFonts[] = { "fonts/Silver.ttf", "../fonts/Silver.ttf",
+                                             "fonts/font.ttf", "fonts/font.otf", "fonts/font.ttc" };
 
     if (!g_pixels) {
         g_pixels = (uint32_t *)calloc((size_t)g_textW * g_textH, sizeof *g_pixels);
@@ -141,6 +167,7 @@ int cs_font_init(const char *font_path)
     if (font_path && *font_path) add_face(font_path);
     const char *env = getenv("INOTIA_FONT");
     if (env && *env) add_face(env);
+    g_forced = g_nfaces;
     for (size_t i = 0; i < sizeof kDataFonts / sizeof kDataFonts[0]; i++) {
         snprintf(path, sizeof path, "%s/%s", vfs_data_dir() ? vfs_data_dir() : ".", kDataFonts[i]);
         add_face(path);
@@ -151,6 +178,7 @@ int cs_font_init(const char *font_path)
         plat_log_error(TAG, "no font found: pass --font FILE or set INOTIA_FONT (a CJK-capable TTF/OTF/TTC)");
         return -1;
     }
+    order_faces();
     return 0;
 }
 
@@ -313,6 +341,9 @@ static void copy_out(int stride, int w, int h)
 {
     if (w > g_textW) w = g_textW;
     if (h > g_textH) h = g_textH;
+    /* PORT: what is right of the bitmap is empty, not what an earlier text left there */
+    if (stride > w && h > 0 && (int64_t)stride * h <= (int64_t)g_textW * g_textH)
+        memset(g_pixels, 0, (size_t)stride * (size_t)h * sizeof *g_pixels);
     if (stride > 0 && w > 0 && h > 0 && (int64_t)stride * h <= (int64_t)g_textW * g_textH) {
         for (int y = 0; y < h; y++)
             for (int x = 0; x < w; x++)
