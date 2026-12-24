@@ -184,6 +184,39 @@ static void TapBuy(void) { Tap(556, 393); }
 static void TapSell(void) { Tap(246, 393); }
 static void TapYes(void) { Tap(293, 275); } /* a text of one or two lines */
 
+static void TapMain(int x, int y)
+{
+    int w;
+
+    plat_get_logical_size(&w, NULL);
+    Tap((CalcResolutionWidth() + x) * w / SGL_GetScreenWidth(),
+        (CalcResolutionHeight() + 0x85 + y) * w / SGL_GetScreenWidth());
+}
+
+/* The goods of a list: 0x55 + 0x24, 0x1e + 8 when it scrolls; nScrolled: how far */
+#define GOODS_END (6 * 0x53 - 9 + 16 - 0x178)
+static void TapGoods(int i, int nScrolled)
+{
+    TapMain(0x55 + 0x24 + i % 4 * 0x53 + 0x25, 0x1e + 8 + i / 4 * 0x53 + 0x25 - nScrolled);
+}
+
+static void DragGoods(int nDistance)
+{
+    int w, h, i;
+
+    plat_get_logical_size(&w, &h);
+    for (i = 0; i <= 8; i++) {
+        const int x = 0x55 + 0x24 + 0x25;
+        const int y = 0x1e + (nDistance < 0 ? 0x130 : 0x50) + nDistance * i / 8;
+        const int nX = (CalcResolutionWidth() + x) * 480 / SGL_GetScreenWidth();
+        const int nY = (CalcResolutionHeight() + 0x85 + y) * w / SGL_GetScreenWidth() * 320 / h;
+
+        jEventQueuePush(i == 0 ? JEV_TOUCH_PRESS : i == 8 ? JEV_TOUCH_RELEASE : JEV_TOUCH_DRAG, nX, nY, 1, 1);
+        Frames(2);
+    }
+    Frames(40); /* rolls out */
+}
+
 /* offline: the bag, scrolls and potions that were for sale outside of the game */
 static void TestOfflineGoods(void)
 {
@@ -205,8 +238,20 @@ static void TestOfflineGoods(void)
             Key(AKEY_BACK);
         CHECK(!POPUPSTATE_Exist());
     }
+    OpenStore(2, NPCTASK_GOODS); /* 21 goods in 6 rows, 4.4 of them to be seen */
+    Shot("offline_top");
+    for (int i = 0; i < 5; i++) /* the last row, with the keys; one more is the first again */
+        Key(AKEY_DPAD_DOWN);
+    Shot("offline_keys");
+    Key(AKEY_ENTER);
+    CHECK(UIDesc_IsOn());
+    TapBuy();
+    CHECK_EQ(UIInputItemCount_i32Price, 5000);
+    for (int i = 0; i < 3 && POPUPSTATE_Exist(); i++)
+        Key(AKEY_BACK);
+    CHECK(!POPUPSTATE_Exist());
     OpenStore(2, NPCTASK_GOODS);
-    Tap(344, 312); /* the bag */
+    TapGoods(11, 0); /* the bag */
     Shot("offline_bag");
     CHECK_EQ(ITEM_GetBuyPrice(DEALSYSTEM_pSaleList[11].pItem), 4300);
     TapBuy();
@@ -216,9 +261,11 @@ static void TestOfflineGoods(void)
     pItem = INVEN_FindItem(4);
     CHECK(pItem != NULL && ITEM_GetBagSlotCount(pItem) == 16);
     Key(AKEY_ENTER);
-    Tap(357, 135); /* the second page */
-    Shot("offline_page2");
-    Tap(158, 250); /* its fifth */
+    DragGoods(-200); /* to the end */
+    CHECK(!UIDesc_IsOn());
+    Shot("offline_bottom");
+    TapGoods(20, GOODS_END);
+    CHECK(UIDesc_IsOn());
     Shot("offline_scroll");
     TapBuy();
     CHECK(UIInputItemCount_IsOn());
@@ -230,11 +277,10 @@ static void TestOfflineGoods(void)
     CHECK_EQ(INVEN_GetMoney(), nMoney);
     CHECK_EQ(INVEN_GetItemCount(1011), 2);
     Key(AKEY_ENTER);
-    Tap(357, 135); /* and back */
-    Tap(158, 188);
+    DragGoods(200); /* and back */
+    TapGoods(0, 0);
     TapBuy();
     CHECK_EQ(UIInputItemCount_i32Price, 15);
-    Shot("offline_page1");
 }
 
 static void TestStore(void)
@@ -248,7 +294,7 @@ static void TestStore(void)
     /* seven small potions of 15 (ITEMDATABASE row 5), with touches */
     OpenStore(2, NPCTASK_GOODS);
     CHECK_EQ(DEALSYSTEM_GetSaleCount(), 11 + 10); /* DEALINFOBASE rows 0-10, offline: ten more */
-    Tap(158, 188);
+    TapGoods(0, 0);
     Shot("goods");
     TapBuy();
     CHECK(UIInputItemCount_IsOn());
@@ -415,15 +461,6 @@ static void TestStore(void)
 /* ---- the mercenaries --------------------------------------------------------------- */
 
 /* A touch on a point of the main control of a menu screen */
-static void TapMain(int x, int y)
-{
-    int w;
-
-    plat_get_logical_size(&w, NULL);
-    Tap((CalcResolutionWidth() + x) * w / SGL_GetScreenWidth(),
-        (CalcResolutionHeight() + 0x85 + y) * w / SGL_GetScreenWidth());
-}
-
 static void TapPlace(int i) /* of the list */
 {
     TapMain(0x46 + i % 3 * 0x88 + 0x3f, 5 + i / 3 * 0x7b + 0x39);

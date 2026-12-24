@@ -14,6 +14,7 @@
 #include "game/core/save.h"
 #include "game/core/util.h"
 #include "game/data/tables.h"
+#include "game/hud/fightinfo.h"
 #include "game/sys/math.h"
 #include "game/sys/memorytext.h"
 #include "game/ui/popup.h"
@@ -356,6 +357,31 @@ static void MERCENARYSYSTEM_ShareExperience(int nLevel, int nExperience, int nLo
     }
 }
 
+/* PORT: what the hero gets is shown over the monster, or if nobody but others of the
+ * party get something, their share */
+static void MERCENARYSYSTEM_ShowExperience(CHAR *pDead, int nLevel, int nExperience, int nLowerExperience)
+{
+    int nShown = 0;
+
+    for (int i = 0; i < PARTY_MAX; i++) {
+        const CHAR *pMember = PARTY_GetMember(i);
+
+        if (pMember == NULL || pMember->nLife < 1 || pMember->nLevel > nLevel ||
+            pMember->nLevel >= CONSTBASE_GET(0)->nValue) { /* as in CHAR_AddExperience */
+            continue;
+        }
+        if (pMember == PLAYER_pMainPlayer) {
+            nShown = nExperience;
+            break;
+        }
+        nShown = pMember->nLevel < nLevel ? nLowerExperience : nExperience;
+    }
+    if (MERCENARYGROUPSKILLSYSTEM_CheckCondition(0x85, 0)) {
+        nShown += nShown / 50;
+    }
+    FIGHTINFO_AddExperience(pDead, nShown);
+}
+
 /* 0x001cd438 size 932 : for a killed monster */
 void MERCENARYSYSTEM_AddExperience(CHAR *pDead)
 {
@@ -395,6 +421,7 @@ void MERCENARYSYSTEM_AddExperience(CHAR *pDead)
         }
     }
     nExperience = MASTERMODE_GetExperience(pDead, nExperience); /* PORT */
+    MERCENARYSYSTEM_ShowExperience(pDead, nLevel, nExperience, nExperience * 110 / 100); /* PORT */
     MERCENARYSYSTEM_ShareExperience(nLevel, nExperience, nExperience * 110 / 100);
 }
 

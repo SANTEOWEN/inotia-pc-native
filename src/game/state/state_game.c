@@ -14,6 +14,7 @@
 #include "game/draw/effect.h"
 #include "game/draw/map_draw.h"
 #include "game/hud/hud.h"
+#include "game/hud/fightinfo.h"
 #include "game/menu/menu.h"
 #include "game/menu/menu_extern.h"
 #include "game/state/devoptions.h"
@@ -120,18 +121,25 @@ static void GAMESTATE_ProcessEvent(void)
 /* 0x13bed8 size 212 */
 static void GAMESTATE_DrawEvent(void)
 {
-    if (MAP_nBaseEffect == 1)
-        GRP_AddColorTone(2, 0);
-    MAP_FitDisplay(); /* PORT */
-    MAP_DrawBase();
-    EFFECTSYSTEM_DrawGround();
-    MAP_DrawLayer();
-    ACTTRANSSYSTEM_Draw();
-    EFFECTSYSTEM_DrawTop();
-    MAP_DrawTopLayer();
-    WEATHERSYSTEM_Draw();
-    if (MAP_nBaseEffect == 1)
-        GRP_RemoveColorTone();
+    /* PORT: a new game starts here before the first map is loaded. The original leaves
+     * what the screen of the classes drew; that would show once more, enlarged. */
+    if (MAP_nID == -1) {
+        GRP_nColor = 0;
+        GRP_FillRect(0, 0, GRP_nDisplayW, GRP_nDisplayH);
+    } else {
+        if (MAP_nBaseEffect == 1)
+            GRP_AddColorTone(2, 0);
+        MAP_FitDisplay(); /* PORT */
+        MAP_DrawBase();
+        EFFECTSYSTEM_DrawGround();
+        MAP_DrawLayer();
+        ACTTRANSSYSTEM_Draw();
+        EFFECTSYSTEM_DrawTop();
+        MAP_DrawTopLayer();
+        WEATHERSYSTEM_Draw();
+        if (MAP_nBaseEffect == 1)
+            GRP_RemoveColorTone();
+    }
     if (((const uint8_t *)EVTINFOBASE_GET(EVTSYSTEM_nID))[7] >> 1 & 1)
         UIPlay_Draw();
     GRPX_Start();
@@ -207,6 +215,7 @@ static void GAMESTATE_ProcessPlay(void)
     }
     MAPITEMSYSTEM_ProcessMsg();
     MAPITEMSYSTEM_ProcessPickupMsg();
+    FIGHTINFO_Process(); /* PORT */
     MAPITEMSYSTEM_ProcessDrop();
     ACTTRANSSYSTEM_Process();
     INSTANTMSGSYSTEM_Process();

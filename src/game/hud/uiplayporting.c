@@ -6,6 +6,7 @@
 #include "game/core/map.h"
 #include "game/data/tables.h"
 #include "game/draw/draw_extern.h"
+#include "game/hud/fightinfo.h"
 #include "game/hud/hud.h"
 #include "game/hud/hud_extern.h"
 #include "game/hud/instantmsg.h"
@@ -64,8 +65,8 @@ static void DrawTarget(const UIRECT *pRect, int x)
         return;
     nColor = UIPlay_GetMonNameColor(PLAYER_pMainPlayer, pTarget);
     MENU_DrawLoc(IMGSYS_UI_014, 0, x, (int)(pRect->nY + (pRect->nH >> 1)), CENTER, 1);
-    UIPorting_DrawMonHP((int)((pRect->nW - 0xe1) / 2 + pRect->nX), y + 0x28, pTarget->nLife,
-                        CHAR_GetAttr(pTarget, CHAR_ATTR_MAX_HP));
+    /* PORT: with numbers; the original has UIPorting_DrawMonHP, 225 wide, at the same place */
+    FIGHTINFO_DrawLifeBar(pTarget->nLife, CHAR_GetAttr(pTarget, CHAR_ATTR_MAX_HP), x, y + 0x26, 260);
     if (pTarget->nTownFlags & CHAR_TOWNFLAG_HARD)
         snprintf(szText, sizeof szText, "%s %s (Lv.%d)",
                  MEMORYTEXT_GetText(SYMBOLBASE_GET(SYMBOL_HARD_MONSTER)->nText),
@@ -288,6 +289,7 @@ static void DrawActivePlayerInfo(void)
 /* 0x16ea00 size 5000 */
 void UIPlayPorting_Draw(void)
 {
+    FIGHTINFO_Draw(); /* PORT */
     if (MAPITEMSYSTEM_nCount > 0)
         MAPITEMSYSTEM_DrawMsg();
     if (MAPITEMSYSTEM_IsPickupMsgOn())

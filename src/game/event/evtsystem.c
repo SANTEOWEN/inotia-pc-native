@@ -843,13 +843,11 @@ static int evtsystem_Tell(const EVTCMD *pCmd, int nBuf, int nFrame)
         return nFrame;
     EVTSYSTEM_pText = pCmd->szText;
     EVTSYSTEM_nTextDataBuf = (uint8_t)nBuf;
-    if (CHARSYSTEM_FindPortrait(pCmd->nP, pCmd->nQ) != -1)
-        nWidth = (int)GRPX_GetScreenWidth() - 412;
-    else if (GRPX_GetScreenWidth() < 1075)
-        nWidth = (int)GRPX_GetScreenWidth() - 50;
-    else
-        nWidth = 1024;
-    TEXTCTRL2_Set(&EVTSYSTEM_TextCtrl, EVTSYSTEM_pText, nWidth, (int)GRPX_GetFontHeight(1) * 3 + 24, 12, 0,
+    /* PORT: the original has the width of the screen less 412 with a portrait or less 50
+     * without, at most 1024 then, and 12 between the lines */
+    nWidth = EVTSYSTEMPorting_GetDialogTextWidth(EVTSYSTEM_pTeller);
+    EVTSYSTEMPorting_PlaceDialog();
+    TEXTCTRL2_Set(&EVTSYSTEM_TextCtrl, EVTSYSTEM_pText, nWidth, (int)GRPX_GetFontHeight(1) * 3 + 12, 6, 0,
                   TEXTCTRL2_PAGE, (int)GRP_procGetPixelFromRGB(0xff, 0xff, 0xff), 1);
     return 0;
 }

@@ -107,6 +107,24 @@ static int64_t s_anEventImage[2] = { -1, -1 }; /* 0x2d72a0 the images loaded las
 static int64_t s_nEventImage0 = -1;            /* 0x2d72b0 the same for image 0 */
 static int64_t s_nEventImageNext;              /* 0x2e0820 which one is replaced next */
 
+/* Part of UIPortrait_DrawPort1 (name invented) */
+static void UIPortrait_LoadEvent(int nImage)
+{
+    if (s_anEventImage[0] == nImage)
+        return;
+    if (nImage == IMGSYS_PORTRAIT_001) {
+        IMGSYS_UnitLoad(IMGSYS_PORTRAIT_001);
+        s_nEventImage0 = 0;
+        return;
+    }
+    /* the second one is not looked at (sic) */
+    if (s_anEventImage[s_nEventImageNext] >= 0)
+        IMGSYS_UnitUnload((unsigned)s_anEventImage[s_nEventImageNext]);
+    IMGSYS_UnitLoad((unsigned)nImage);
+    s_anEventImage[s_nEventImageNext] = nImage;
+    s_nEventImageNext = ~s_nEventImageNext & 1;
+}
+
 /* 0x14eb6c size 440: (x, y) is the lower edge. A PORTRAITBASE row; also called
  * with a PORTRAITCLASSBASE row by UIPortrait_DrawPortClass, which reads the wrong
  * table (sic, nobody asks for that mode). */
@@ -117,22 +135,11 @@ void UIPortrait_DrawPort1(int x, int y, int64_t nRow, int nAlign)
     int nLoc = -1; /* a second part above the portrait */
     const GRPX_PART *pLoc;
 
-    if (s_anEventImage[0] != nImage && nImage == IMGSYS_PORTRAIT_001) {
-        IMGSYS_UnitLoad(IMGSYS_PORTRAIT_001);
-        s_nEventImage0 = 0;
-    } else {
-        if (s_anEventImage[0] != nImage) { /* the second one is not looked at (sic) */
-            if (s_anEventImage[s_nEventImageNext] >= 0)
-                IMGSYS_UnitUnload((unsigned)s_anEventImage[s_nEventImageNext]);
-            IMGSYS_UnitLoad((unsigned)nImage);
-            s_anEventImage[s_nEventImageNext] = nImage;
-            s_nEventImageNext = ~s_nEventImageNext & 1;
-        }
-        if (nImage >= IMGSYS_PORTRAIT_004 && nImage < IMGSYS_PORTRAIT_004 + 7)
-            nLoc = aHat[nImage - IMGSYS_PORTRAIT_004];
-        if (nLoc >= 0)
-            IMGSYS_UnitLoad(IMGSYS_PORTRAIT_014);
-    }
+    UIPortrait_LoadEvent(nImage);
+    if (nImage >= IMGSYS_PORTRAIT_004 && nImage < IMGSYS_PORTRAIT_004 + 7)
+        nLoc = aHat[nImage - IMGSYS_PORTRAIT_004];
+    if (nLoc >= 0)
+        IMGSYS_UnitLoad(IMGSYS_PORTRAIT_014);
     pLoc = IMGSYS_GetLoc(nImage, 0);
     if (pLoc == NULL)
         return;
@@ -140,6 +147,34 @@ void UIPortrait_DrawPort1(int x, int y, int64_t nRow, int nAlign)
     if (nLoc >= 0)
         MENU_DrawLoc(IMGSYS_PORTRAIT_014, nLoc, x,
                      y - pLoc->nHeight - IMGSYS_GetLoc(IMGSYS_PORTRAIT_014, nLoc)->nHeight, nAlign, 1);
+}
+
+/* The middle of the face in portrait_001.png to portrait_013.png */
+static const int16_t s_aFace[13][2] = {
+    { 192, 190 }, { 318, 190 }, { 318, 130 }, { 370, 110 }, { 325, 205 }, { 300, 195 }, { 316, 95 },
+    { 347, 165 }, { 280, 175 }, { 318, 130 }, { 300, 165 }, { 190, 340 }, { 265, 265 }
+};
+#define FACE_COUNT ((int)(sizeof s_aFace / sizeof s_aFace[0]))
+
+int UIPortrait_HasFace(const struct CHAR *pChar)
+{
+    const int nImage = UIPortrait_GetPortChar(pChar, PORTRAIT_SMALL);
+
+    return nImage >= 0 && nImage < FACE_COUNT;
+}
+
+void UIPortrait_DrawFace(const struct CHAR *pChar, int x, int y, int w, int h)
+{
+    const int nImage = UIPortrait_GetPortChar(pChar, PORTRAIT_SMALL);
+    int nSrcX, nSrcY;
+
+    if (nImage < 0 || nImage >= FACE_COUNT)
+        return;
+    UIPortrait_LoadEvent(nImage);
+    nSrcX = s_aFace[nImage][0] - w / 2;
+    nSrcY = s_aFace[nImage][1] - h / 2;
+    GRPX_DrawPartEx(IMGSYS_GetGroup(nImage), x, y, nSrcX < 0 ? 0 : nSrcX, nSrcY < 0 ? 0 : nSrcY, w, h, 0, 0,
+                    GRPX_ALIGN_LEFT, 1, 0);
 }
 
 /* 0x14f2b8 size 116 */

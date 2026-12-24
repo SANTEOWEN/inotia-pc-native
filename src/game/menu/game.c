@@ -13,6 +13,7 @@
 #include "game/draw/mapfeature.h"
 #include "game/draw/mappalette.h"
 #include "game/item/item.h"
+#include "game/hud/fightinfo.h"
 #include "game/menu/menu.h"
 #include "game/shop/dealsystem.h"
 #include "game/menu/menu_extern.h"
@@ -80,6 +81,7 @@ void GAME_Initialize(void)
     SNASYS_UnloadAll();
     SOUNDSYSTEM_StopAll();
     INSTANTMSGSYSTEM_Unload();
+    FIGHTINFO_Reset(); /* PORT */
     GRP_InitializeFilter();
     GRP_InitializeColorTone();
     DEALSYSTEM_Initialize();
@@ -156,6 +158,7 @@ void GAME_Exit(void)
     MAPFEATURESYSTEM_Destroy();
     SOUNDSYSTEM_StopAll();
     INSTANTMSGSYSTEM_Unload();
+    FIGHTINFO_Reset(); /* PORT */
     GRP_InitializeFilter();
     GRP_InitializeColorTone();
     UI_SetPopupProcessInfo(UIPOPUPPROCESS_CLEAR, 0);
@@ -175,6 +178,7 @@ void GAME_ChangeMap(void)
     MAPITEMSYSTEM_Unload();
     WEATHERSYSTEM_Initialize();
     INSTANTMSGSYSTEM_Unload();
+    FIGHTINFO_Reset(); /* PORT */
     MAP_nTileCount = 0;
     MAP_bFocusMove = 0;
 }

@@ -72,6 +72,9 @@ void UIPortrait_DrawPort3(const struct CHAR *pChar, int x, int y, int nAlign);
 void UIPortrait_DrawPort4(int x, int y, int64_t nRow, int nAlign, int bChar);
 void UIPortrait_DrawPortPartyButton(const struct CHAR *pChar, int x, int y, int nAlpha);
 void UIPortrait_DrawPortPlayUI(const struct CHAR *pChar, int x, int y, int64_t nLook);
+/* PORT: the face out of a portrait of a dialogue; names invented */
+int  UIPortrait_HasFace(const struct CHAR *pChar);
+void UIPortrait_DrawFace(const struct CHAR *pChar, int x, int y, int w, int h);
 void UIPortrait_UnloadEvent(void); /* the images of DrawPort1 */
 
 /* ---- starting a game ------------------------------------------------------------ */

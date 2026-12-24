@@ -218,10 +218,9 @@ CHAR *EVTSYSTEM_FindScenarioMercenary(int nType, int nID);
 /* Drawing on the screen textures; these are used */
 void  EVTSYSTEMPorting_Draw(void);
 void  EVTSYSTEMPorting_DrawDialog(void);
-void  EVTSYSTEMPorting_DrawDialogName(CHAR *pChar, int y, int bRight);
-void  EVTSYSTEMPorting_DrawPortraitDialog_Left(CHAR *pChar, int y, int nUnused, int nUnused2, int nBoxY);
-void  EVTSYSTEMPorting_DrawPortraitDialog_Middle(int y);
-void  EVTSYSTEMPorting_DrawPortraitDialog_Right(CHAR *pChar, int y, int nUnused, int nUnused2, int nBoxY);
+/* PORT: names invented */
+int   EVTSYSTEMPorting_GetDialogTextWidth(const CHAR *pTeller);
+void  EVTSYSTEMPorting_PlaceDialog(void); /* above or below, for EVTSYSTEM_pTeller */
 void  EVTSYSTEMPorting_DrawTellCenter(void);
 
 /* The same on the old frame buffer; nothing calls EVTSYSTEM_Draw any more */

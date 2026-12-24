@@ -843,25 +843,6 @@ void CHAR_Draw(CHAR *pChar, int x, int y)
     for (const CHARSTATE *pState = pChar->pStateList; pState != NULL; pState = pState->pNext) {
         CHAR_DrawLoopEffect(CHARACTERSTATEBASE_GET(pState->nID)->nEffectID, pState->nFrame, x, y, nFaceY);
     }
-    if (GAMESTATE_nState != 1 && PLAYER_pActivePlayer != NULL && PLAYER_pActivePlayer->pTarget == pChar &&
-        pChar->nTeam != PLAYER_pActivePlayer->nTeam && pChar->nState == CHAR_STATE_NORMAL && pChar->nLife > 0) {
-        /* the player's target: the hit points, in the upper half of the party's frame */
-        int nHeadY = y - nFaceY;
-        int nTop = nHeadY - 17;
-        int nBottom = nHeadY - 14;
-
-        if (nBottom >= GRP_nClipBY && nTop <= GRP_nClipEY) {
-            int nClipBX = GRP_nClipBX;
-            int nClipBY = GRP_nClipBY;
-            int nClipEX = GRP_nClipEX;
-            int nClipEY = GRP_nClipEY;
-            int nCenterX = MAP_SCREEN_X(pChar->nX);
-
-            GRP_SetClip(nClipBX, nTop > nClipBY ? nTop : nClipBY, nClipEX, nBottom < nClipEY ? nBottom : nClipEY);
-            SPR_Draw(SNASYS_GetSprite(8, 0xb6), nCenterX - 9, nTop);
-            GRP_SetClip(nClipBX, nClipBY, nClipEX, nClipEY);
-            UI_DrawLeftGauge(nCenterX - 8, nHeadY - 16, 16, 2, pChar->nLife,
-                             CHAR_GetAttr(pChar, CHAR_ATTR_MAX_HP), COLOR_nValue[15]);
-        }
-    }
+    /* PORT: the original draws a bar of 16x2 with the life of the player's target here,
+     * see FIGHTINFO_Draw */
 }

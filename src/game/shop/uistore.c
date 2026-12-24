@@ -1,8 +1,8 @@
 /* uistore.c - UIStore_*: the store screen, scene STORE (uistore.h). On the left
  * the goods, on the right the inventory; a description box with a button to buy
  * or sell opens over the other side.
- * PORT: offline. The goods can have a second page of 16, with the button of the
- * mercenaries' pages above them (Name invented: UIStore_*Page*). */
+ * PORT: offline. A dealer can have more than 16 goods. The list without classes
+ * scrolls, with a finger or the arrow keys (names invented: UIStore_*Goods*). */
 #include "game/shop/uistore.h"
 
 #include <string.h>
@@ -27,9 +27,10 @@
 #define CATEGORY_WIDTH  0x58
 #define CATEGORY_HEIGHT 0x45
 #define BUY_ITEM_COUNT  16
+#define GOODS_MAX       DEALSYSTEM_SALE_MAX /* a multiple of 4 */
+#define GOODS_STEP      0x53
+#define GOODS_BORDER    8 /* room for the cursor around the goods */
 #define BUY_COUNT_MAX   99
-#define IMAGE_PAGE      IMGSYS_UI_004
-#define LOC_PAGE        0x1e /* "1", then "2" */
 
 enum { /* TEXTDATABASE rows */
     TEXTDATA_BUY      = 8,
@@ -53,9 +54,8 @@ static ControlObject  *s_pCategoryScroll;           /* 0x2e9e98 */
 static ControlObject  *s_pCategoryGroup;            /* 0x2e9ea0 */
 static UI_BUTTON_NODE  s_aCategoryNode[CATEGORY_MAX]; /* 0x2e9ea8 */
 static ControlObject  *s_pBuyItemGroup;             /* 0x2ea1c8 */
-static UI_BUTTON_NODE  s_aBuyNode[BUY_ITEM_COUNT];  /* 0x2ea1d0, in turns with the inventory's */
-static ControlObject  *s_pPageButton;               /* PORT: only for UISTORE_LIST */
-static int             s_nPage;
+static UI_BUTTON_NODE  s_aBuyNode[GOODS_MAX];       /* 0x2ea1d0, in turns with the inventory's; PORT: 16 */
+static ControlObject  *s_pGoodsScroll;              /* PORT: only for UISTORE_LIST */
 static INVENPANEL      s_Inven;                     /* 0x2ea7c0 */
 static ControlObject  *s_pSellButton;               /* 0x2ea7d8 */
 static ControlObject  *s_pBuyButton;                /* 0x2ea808 */
@@ -129,43 +129,48 @@ static void UIStore_ResetBuyItemGroupControl(void)
         ControlItem_SetItem(ControlObject_GetChild(s_pBuyItemGroup, (unsigned)i), NULL);
 }
 
+/* PORT: as many rows as there are goods, but at least four. Four are in the place
+ * that they have in the original; more of them get all the height there is. */
+static void UIStore_LayOutGoods(void)
+{
+    const int nCount = DEALSYSTEM_GetSaleCount();
+    const int nRows = nCount <= BUY_ITEM_COUNT ? BUY_ITEM_COUNT / 4 : (nCount + 3) / 4;
+    const int bScroll = nRows > BUY_ITEM_COUNT / 4;
+    const int64_t nContent = nRows * GOODS_STEP - 9 + 2 * GOODS_BORDER;
+    const int64_t nHeight = bScroll ? 0x178 : nContent;
+    CONTROLSCROLL *pScroll;
+    int i;
+
+    if (s_pGoodsScroll == NULL)
+        return;
+    for (i = 0; i < ControlObject_GetCount(s_pBuyItemGroup); i++)
+        ControlObject_SetActive(ControlObject_GetChild(s_pBuyItemGroup, (unsigned)i),
+                                i < nRows * 4 ? CONTROL_ACTIVE_ON : CONTROL_ACTIVE_OFF);
+    ControlObject_SetRect(s_pGoodsScroll, 0x24 - GOODS_BORDER, bScroll ? 0x1e : 0x50 - GOODS_BORDER,
+                          0x143 + 2 * GOODS_BORDER, nHeight);
+    ControlObject_SetRect(s_pBuyItemGroup, 0, ControlObject_GetRelativePoint(s_pBuyItemGroup).nY,
+                          0x143 + 2 * GOODS_BORDER, nContent);
+    ControlScroll_SetOption(s_pGoodsScroll, nContent, GOODS_STEP);
+    ControlScroll_SetMinVariation(s_pGoodsScroll, 12);
+    ControlScroll_SetBarData(s_pGoodsScroll, 0x143 + 2 * GOODS_BORDER + 6, 0, nHeight);
+    ControlScroll_SetBarDrawType(s_pGoodsScroll, 0, 0);
+    pScroll = ControlObject_GetData(s_pGoodsScroll);
+    if (!bScroll)
+        ControlScroll_ResetResultPoint(s_pGoodsScroll);
+    else /* a row may have gone */
+        SHOPUI_SetScrollPosition(s_pGoodsScroll, pScroll->nPos);
+}
+
 /* 0x17b704 size 188 */
 static void UIStore_UpdateBuyItemGroupControl(void)
 {
-    const int nFirst = s_nPage * BUY_ITEM_COUNT; /* PORT: 0 */
-    const int nSale = DEALSYSTEM_GetSaleCount() - nFirst;
+    const int nSale = DEALSYSTEM_GetSaleCount();
     int i;
 
     UIStore_ResetBuyItemGroupControl();
     for (i = 0; i < nSale && i < ControlObject_GetCount(s_pBuyItemGroup); i++)
-        ControlItem_SetItem(ControlObject_GetChild(s_pBuyItemGroup, (unsigned)i),
-                            DEALSYSTEM_pSaleList[nFirst + i].pItem);
-}
-
-static int UIStore_HasPages(void)
-{
-    return UIStore_ui8BuyType == UISTORE_LIST && DEALSYSTEM_GetSaleCount() > BUY_ITEM_COUNT;
-}
-
-static int64_t UIStore_ButtonPageExe(ControlObject *pControl)
-{
-    (void)pControl;
-    if (!UIStore_HasPages())
-        return CONTROL_HANDLED;
-    SOUNDSYSTEM_Play(2);
-    s_nPage = (s_nPage + 1) * BUY_ITEM_COUNT < DEALSYSTEM_GetSaleCount() ? s_nPage + 1 : 0;
-    UIStore_UpdateBuyItemGroupControl();
-    UIDesc_SetOff();
-    if (KEY_usingInputCategory != 0) /* with the keys the cursor stays */
-        ControlObject_DeleteCursor(s_pBuyItemGroup);
-    return CONTROL_HANDLED;
-}
-
-static void UIStore_DrawPageButton(ControlObject *pControl)
-{
-    const UIRECT rect = ControlObject_GetAbsoluteRect(pControl);
-
-    MENU_DrawLoc(IMAGE_PAGE, LOC_PAGE + s_nPage, (int)rect.nX, (int)rect.nY, GRPX_ALIGN_LEFT, 1);
+        ControlItem_SetItem(ControlObject_GetChild(s_pBuyItemGroup, (unsigned)i), DEALSYSTEM_pSaleList[i].pItem);
+    UIStore_LayOutGoods(); /* PORT */
 }
 
 /* ---- buying and selling ------------------------------------------------------------ */
@@ -344,12 +349,52 @@ static int64_t UIStore_ItemEvent(ControlObject *pControl, int64_t nEvent, int64_
     }
 }
 
+/* PORT: goods that scroll. A touch goes on to the scroll area, as that of a button does
+ * (ControlButton_ControlEventProc), and shows the description if nothing moved. */
+static int64_t UIStore_TouchGoods(ControlObject *pControl, int64_t nEvent, const TOUCHPOINT *pPoint)
+{
+    const UIRECT view = ControlObject_GetAbsoluteRect(s_pGoodsScroll);
+
+    switch (nEvent) {
+    case CONTROL_EVENT_PRESS:
+        if (!Rect_IncludePointRelative(&view, pPoint->nX, pPoint->nY))
+            return CONTROL_NOT_HANDLED;
+        ControlScroll_EventProcPressed(s_pGoodsScroll, pPoint->nX, pPoint->nY);
+        return CONTROL_HANDLED;
+    case CONTROL_EVENT_RELEASE:
+        if (!Rect_IncludePointRelative(&view, pPoint->nX, pPoint->nY))
+            return CONTROL_NOT_HANDLED;
+        ControlScroll_EventProcReleased(s_pGoodsScroll, pPoint->nX, pPoint->nY);
+        if (ControlScroll_GetState(s_pGoodsScroll) == CONTROLSCROLL_IDLE &&
+            ControlObject_GetCursor(s_pBuyItemGroup) == pControl)
+            UIStore_MakeDesc(pControl, 1);
+        return CONTROL_HANDLED;
+    case CONTROL_EVENT_MOVING:
+        ControlScroll_EventProcMovePointer(s_pGoodsScroll, pPoint->nX + TouchHandle_GetControlOffset()->nX,
+                                           pPoint->nY + TouchHandle_GetControlOffset()->nY);
+        return CONTROL_HANDLED;
+    case CONTROL_EVENT_MOVEEND:
+        ControlScroll_EventProcReleased(s_pGoodsScroll, pPoint->nX, pPoint->nY);
+        return CONTROL_HANDLED;
+    case CONTROL_EVENT_FOCUS:
+        if (!Rect_IncludePointRelative(&view, pPoint->nX, pPoint->nY))
+            return CONTROL_NOT_HANDLED;
+        UIDesc_SetOff();
+        return CONTROL_HANDLED;
+    case CONTROL_EVENT_UNFOCUS:
+        return CONTROL_HANDLED;
+    default:
+        return CONTROL_NOT_HANDLED;
+    }
+}
+
 /* 0x17b460 size 152 */
 static int64_t UIStore_BuyItemControlEventProc(ControlObject *pControl, int64_t nEvent, const TOUCHPOINT *pPoint,
                                                void *pParam)
 {
-    (void)pPoint;
     (void)pParam;
+    if (s_pGoodsScroll != NULL && KEY_usingInputCategory != 0 && pPoint != NULL) /* PORT */
+        return UIStore_TouchGoods(pControl, nEvent, pPoint);
     return UIStore_ItemEvent(pControl, nEvent, 1);
 }
 
@@ -436,6 +481,8 @@ static void UIStore_BuyCategoryScrollDraw(ControlObject *pControl, int64_t nPosi
         ControlButton_Draw(ControlObject_GetChild(s_pCategoryGroup, (unsigned)i));
 }
 
+static void UIStore_GoodsScrollDraw(ControlObject *pControl, int64_t nPosition);
+
 static void UIStore_CreateCategories(void) /* part of CreateMain, name invented */
 {
     const int64_t nHeight = (int64_t)UIStore_ui8ItemClassArrayCount * CATEGORY_HEIGHT;
@@ -463,20 +510,30 @@ static void UIStore_CreateCategories(void) /* part of CreateMain, name invented 
     }
 }
 
+/* PORT: the goods' items may move, which SHOPUI_CreateItemGrid does not allow */
+static void UIStore_CreateGoods(void)
+{
+    int i;
+
+    s_pGoodsScroll = ControlScroll_Create(s_pBuyGroup, CONTROLSCROLL_VERTICAL, UIStore_GoodsScrollDraw);
+    s_pBuyItemGroup = UI_CreateGroupBaseControl(s_pGoodsScroll, 0, 0, 0, 0); /* UIStore_LayOutGoods */
+    ControlScroll_SetTargetGroup(s_pGoodsScroll, s_pBuyItemGroup);
+    for (i = 0; i < GOODS_MAX; i++) {
+        s_aBuyNode[i].pControl =
+            ControlItem_Create(s_pBuyItemGroup, GOODS_BORDER + i % 4 * GOODS_STEP,
+                               GOODS_BORDER + i / 4 * GOODS_STEP, UIStore_BuyItemControlEventProc);
+        TouchHandle_UnuseControlEventOn(s_aBuyNode[i].pControl);
+    }
+}
+
 /* 0x17ac28 size 1628 */
 void UIStore_CreateMain(ControlObject *pMain)
 {
     s_pMain = pMain;
-    s_pPageButton = NULL;
+    s_pGoodsScroll = NULL;
     if (UIStore_ui8BuyType == UISTORE_LIST) {
         s_pBuyGroup = UI_CreateGroupBaseControl(pMain, 0x55, 0, 0x18b, 0x1af);
-        s_pBuyItemGroup = UI_CreateGroupBaseControl(s_pBuyGroup, 0x24, 0x50, 0x143, 0x143);
-        SHOPUI_CreateItemGrid(s_pBuyItemGroup, s_aBuyNode, UIStore_BuyItemControlEventProc);
-        s_pPageButton = ControlButton_Create(s_pBuyGroup, UIStore_ButtonPageExe);
-        ControlObject_SetControlEventCallType(s_pPageButton, CONTROL_CALL_ON_PRESS);
-        ControlObject_SetRect(s_pPageButton, 0x24 + 0x143 - 0x38, 0x12, 0x38, 0x38);
-        ControlButton_SetDrawType(s_pPageButton, 5);
-        ControlButton_SetDrawProc(s_pPageButton, UIStore_DrawPageButton);
+        UIStore_CreateGoods(); /* PORT: 16 items at 0x24, 0x50 */
     } else if (UIStore_ui8BuyType == UISTORE_CLASSES) {
         s_pBuyGroup = UI_CreateGroupBaseControl(pMain, 0x12, 0, 0x1ce, 0x1af);
         UIStore_CreateCategories();
@@ -497,13 +554,41 @@ static void UIStore_OnEnterCategoryNode(UI_BUTTON_NODE *pNode)
     SHOPUI_AdjustScrollPosition(s_pCategoryScroll, pNode->pControl);
 }
 
+/* PORT: the goods scroll along with the cursor */
+static void UIStore_OnEnterItemNode(UI_BUTTON_NODE *pNode)
+{
+    SHOPUI_OnEnterNode(pNode);
+    if (s_pGoodsScroll != NULL && pNode >= s_aBuyNode && pNode < s_aBuyNode + GOODS_MAX)
+        SHOPUI_AdjustScrollPosition(s_pGoodsScroll, pNode->pControl);
+}
+
+/* PORT: the rows below the fourth, beside the last ones of the inventory */
+static void UIStore_LinkMoreGoods(void)
+{
+    const int nRows = (DEALSYSTEM_GetSaleCount() + 3) / 4;
+    int i;
+
+    if (s_pGoodsScroll == NULL || nRows <= BUY_ITEM_COUNT / 4)
+        return;
+    for (i = BUY_ITEM_COUNT; i < nRows * 4; i++) {
+        if (i % 4 < 3)
+            UI_BUTTON_NODE_LinkNodeLeftRight(&s_aBuyNode[i], &s_aBuyNode[i + 1]);
+        else
+            UI_BUTTON_NODE_LinkNodeToRight(&s_aBuyNode[i], &s_Inven.aItem[12]);
+        if (i % 4 == 0)
+            UI_BUTTON_NODE_LinkNodeToLeft(&s_Inven.aBag[INVEN_BAG_COUNT - 1], &s_aBuyNode[i]);
+    }
+    for (i = BUY_ITEM_COUNT - 4; i < nRows * 4; i++)
+        UI_BUTTON_NODE_LinkNodeUpDown(&s_aBuyNode[i], &s_aBuyNode[(i + 4) % (nRows * 4)]);
+}
+
 /* 0x17d3b8 size 748 */
 static void UIStore_InitGraph(void)
 {
     int i;
 
     s_Graph.pCurrent = &s_aBuyNode[0];
-    s_Graph.fpOnSelect = SHOPUI_OnEnterNode;
+    s_Graph.fpOnSelect = UIStore_OnEnterItemNode; /* PORT: SHOPUI_OnEnterNode */
     s_Graph.fpOnDeselect = SHOPUI_OnExitNode;
     for (i = 0; i < BUY_ITEM_COUNT; i++) { /* two grids side by side */
         const int nRow = i / 4 * 4;
@@ -524,6 +609,7 @@ static void UIStore_InitGraph(void)
         else
             UI_BUTTON_NODE_LinkNodeToRight(&s_Inven.aBag[i], &s_aBuyNode[12]);
     }
+    UIStore_LinkMoreGoods(); /* PORT */
     SHOPUI_OnEnterNode(s_Graph.pCurrent);
 
     s_CategoryGraph.pCurrent = &s_aCategoryNode[0];
@@ -551,8 +637,6 @@ void UIStore_PressButtonEvent(void)
     } else if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_DOWN)) {
         UI_BUTTON_GRAPH_MoveSkipInactive(&s_Graph, UI_BUTTON_GRAPH_MoveDown);
     } else {
-        if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_NEXT_TAB) || KEYSET_HasCodeImpl(KEY_nCode, KEYSET_PREV_TAB))
-            UIStore_ButtonPageExe(s_pPageButton); /* PORT: offline */
         if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_NEXT_TAB)) {
             UI_BUTTON_GRAPH_MoveDown(&s_CategoryGraph);
             SHOPUI_ClickSelected(&s_CategoryGraph);
@@ -597,11 +681,11 @@ void UIStore_ReleaseButtonEvent(void)
 /* 0x17beb4 size 232 */
 void UIStore_Enter(void)
 {
-    s_nPage = 0;
     UIStore_ResetBuyItemGroupControl();
     if (UIStore_ui8BuyType == UISTORE_LIST) {
         UIStore_MakeFirstSaleList();
         UIStore_UpdateBuyItemGroupControl();
+        ControlScroll_ResetResultPoint(s_pGoodsScroll); /* PORT */
     } else if (UIStore_ui8BuyType == UISTORE_CLASSES) {
         UIStore_ui8SelectedItemClass = -1;
         ControlScroll_ResetResultPoint(s_pCategoryScroll);
@@ -621,6 +705,8 @@ void UIStore_Process(void)
 {
     if (UIStore_ui8BuyType == UISTORE_CLASSES)
         ControlScroll_Process(s_pCategoryScroll);
+    else if (s_pGoodsScroll != NULL) /* PORT */
+        ControlScroll_Process(s_pGoodsScroll);
 }
 
 /* 0x17ccec size 484 */
@@ -653,6 +739,8 @@ static void UIStore_DrawBuyItemGroup(void)
         ControlObject *pItem = ControlObject_GetChild(s_pBuyItemGroup, (unsigned)i);
         const UIRECT rect = ControlObject_GetAbsoluteRect(pItem);
 
+        if (ControlObject_GetActive(pItem) != CONTROL_ACTIVE_ON) /* PORT: a row without goods */
+            break;
         MENU_DrawLoc(IMAGE_FRAME, 0x29, (int)rect.nX, (int)rect.nY, GRPX_ALIGN_LEFT, 1);
         if (NPCTASKLIST_nSelectedID == NPCTASK_BROKEN)
             UIStore_DrawRarityShopItem(pItem);
@@ -661,6 +749,13 @@ static void UIStore_DrawBuyItemGroup(void)
     }
     if (ControlObject_GetCursor(s_pMain) == s_pBuyGroup && ControlObject_GetCursor(s_pBuyItemGroup) != NULL)
         SHOPUI_DrawItemCursor(ControlObject_GetCursor(s_pBuyItemGroup));
+}
+
+static void UIStore_GoodsScrollDraw(ControlObject *pControl, int64_t nPosition) /* PORT */
+{
+    (void)pControl;
+    (void)nPosition;
+    UIStore_DrawBuyItemGroup();
 }
 
 /* 0x17bfbc size 648 */
@@ -688,14 +783,15 @@ void UIStore_Draw(void)
         nTitleX = x + 0x83;
     } else {
         nTitleX = x + (int)((rect.nW - 0x120) / 2);
-        if (UIStore_HasPages())
-            ControlButton_Draw(s_pPageButton);
     }
     MENU_DrawLoc(IMAGE_WINDOW, 7, nTitleX, y - 0x23, GRPX_ALIGN_LEFT, 1);
     SHOPUI_SetTextColor();
     GRPX_DrawStringWithFont(CHAR_GetName(UINpc_pGameStateNpc), nTitleX + 0x90,
                             y - (int)(GRPX_GetFontHeight(1) / 2) + 6, GRPX_ALIGN_CENTER, 1);
-    UIStore_DrawBuyItemGroup();
+    if (s_pGoodsScroll != NULL) /* PORT */
+        ControlScroll_Draw(s_pGoodsScroll);
+    else
+        UIStore_DrawBuyItemGroup();
     INVENPANEL_DrawBackground(&s_Inven);
     INVENPANEL_DrawItems(&s_Inven, 1);
     INVENPANEL_DrawBags(&s_Inven);

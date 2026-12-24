@@ -7,9 +7,11 @@
 
 #include "game/char/charsystem.h"
 #include "game/char/player.h"
+#include "game/core/map.h"
 #include "game/core/mem.h"
 #include "game/data/tables.h"
 #include "game/draw/imgsys.h"
+#include "game/draw/map_draw.h"
 #include "game/draw/snasys_draw.h"
 #include "game/draw/spr_draw.h"
 #include "game/menu/menu.h"
@@ -24,16 +26,19 @@
 #define IMAGE_DIALOG 0xf
 
 enum { /* locs of IMAGE_EVENT (names invented) */
-    LOC_BORDER  = 0, /* the upper and lower edge of a dialog, 240 wide */
     LOC_SKIP_ON = 6,
     LOC_SKIP    = 10
 };
 #define LOC_NEXT 0x24 /* of IMAGE_DIALOG: the page is all there */
 
-#define DIALOG_COLOR  0xff000000u
-#define DIALOG_ALPHA  0x46
-#define DIALOG_HEIGHT 0xc6
-#define BORDER_WIDTH  0xf0
+/* PORT: the dialog, in pixels of the user interface */
+#define PANEL_WIDTH     920
+#define PANEL_HEIGHT    150 /* PANEL_TEXT_Y, three lines (evtsystem_Tell) and a border */
+#define PANEL_MARGIN    12
+#define PANEL_PADDING   22
+#define PANEL_FACE      170
+#define PANEL_TEXT_Y    46
+#define PANEL_FRAME_RGB 0x9a, 0x82, 0x58
 
 /* Frames of the sprite pack 8 for the old dialog */
 #define OLD_FRAME_CORNER 0xd5
@@ -52,72 +57,92 @@ int8_t       EVENTTIPBOX_nUsedInfo;
 
 /* ---- dialogs ----------------------------------------------------------------------- */
 
-/* 0x001ae798 size 108: beside the portrait, which is on the left for the hero */
-void EVTSYSTEMPorting_DrawDialogName(CHAR *pChar, int y, int bRight)
-{
-    const char *szName;
+/* PORT: a panel in the middle of the lower edge, with the face of who speaks. In the
+ * original the box has the whole width and 198 of the 640 rows, and the portraits
+ * stand 480 high in front of the map: EVTSYSTEMPorting_DrawDialogName 0x001ae798,
+ * EVTSYSTEMPorting_DrawPortraitDialog_Left 0x001aea18, _Right 0x001aed50 and _Middle
+ * 0x001aee6c. The names below are invented. */
+static int s_bDialogTop; /* at the upper edge, because somebody stands below */
 
-    if (pChar == NULL)
-        return;
-    szName = CHAR_GetName(pChar);
-    GRPX_SetFontColorFromRGB(0x10a, 0xcb, 0x9e); /* more than 255 (sic) */
-    GRPX_DrawStringWithFont(szName, bRight ? 0x178 : 0x19, y, GRPX_ALIGN_LEFT, 2);
+static int evtdraw_GetPanelWidth(void)
+{
+    const int nWidth = SGL_GetScreenWidth() - 2 * PANEL_MARGIN;
+
+    return nWidth < PANEL_WIDTH ? nWidth : PANEL_WIDTH;
 }
 
-/* The text and, when it is all there, the arrow (inlined, name invented) */
-static void evtdraw_DrawText(int x, int y, int nArrowX, int nArrowY)
+static int evtdraw_GetPanelY(int bTop)
 {
+    int nY = PANEL_MARGIN;
+
+    if (!bTop)
+        return SGL_GetScreenHeight() - PANEL_HEIGHT - PANEL_MARGIN;
+    if ((SGL_GetScreenWidth() + evtdraw_GetPanelWidth()) / 2 > SGL_GetScreenWidth() - 0x9c)
+        nY += 0x3c; /* below the skip button */
+    return nY;
+}
+
+int EVTSYSTEMPorting_GetDialogTextWidth(const CHAR *pTeller)
+{
+    const int nWidth = evtdraw_GetPanelWidth() - 2 * PANEL_PADDING;
+
+    return UIPortrait_HasFace(pTeller) ? nWidth - PANEL_FACE : nWidth;
+}
+
+/* Does the character stand behind the panel? */
+static int evtdraw_IsBehind(CHAR *pChar, int bTop)
+{
+    const int nPanelX = (SGL_GetScreenWidth() - evtdraw_GetPanelWidth()) / 2;
+    const int nPanelY = evtdraw_GetPanelY(bTop);
+    int nFaceX = 0, nFaceY = 0, x, y, nHeadX, nHeadY;
+
+    if (pChar == NULL || pChar->nState != CHAR_STATE_NORMAL)
+        return 0;
+    CHAR_GetFaceOffset(pChar, &nFaceX, &nFaceY);
+    x = nHeadX = MAP_SCREEN_X(pChar->nX);
+    y = MAP_SCREEN_Y(pChar->nY);
+    nHeadY = y - nFaceY - 10;
+    Point_ChangeGameBufferPosToUIBufferPos(&x, &y);
+    Point_ChangeGameBufferPosToUIBufferPos(&nHeadX, &nHeadY);
+    return x > nPanelX && x < nPanelX + evtdraw_GetPanelWidth() && y > nPanelY && nHeadY < nPanelY + PANEL_HEIGHT;
+}
+
+void EVTSYSTEMPorting_PlaceDialog(void)
+{
+    s_bDialogTop = (evtdraw_IsBehind(EVTSYSTEM_pTeller, 0) || evtdraw_IsBehind(PLAYER_pMainPlayer, 0)) &&
+                   !evtdraw_IsBehind(EVTSYSTEM_pTeller, 1) && !evtdraw_IsBehind(PLAYER_pMainPlayer, 1);
+}
+
+/* 0x001af264 size 772; PORT: the panel */
+void EVTSYSTEMPorting_DrawDialog(void)
+{
+    CHAR *pTeller = EVTSYSTEM_pTeller;
+    const int w = evtdraw_GetPanelWidth();
+    const int x = (SGL_GetScreenWidth() - w) / 2;
+    const int y = evtdraw_GetPanelY(s_bDialogTop);
+    const int bFace = UIPortrait_HasFace(pTeller);
+    const int bLeft = pTeller == PLAYER_pMainPlayer; /* the hero on the left, others on the right */
+    const int nTextX = x + PANEL_PADDING + (bFace && bLeft ? PANEL_FACE : 0);
+    const int nFaceX = bLeft ? x : x + w - PANEL_FACE;
+
+    GRPX_FillRectRGBAlpha(x, y, w, PANEL_HEIGHT, 0x0c, 0x0a, 0x0a, 78);
+    if (bFace) {
+        UIPortrait_DrawFace(pTeller, nFaceX, y, PANEL_FACE, PANEL_HEIGHT);
+        GRPX_FillRectRGBAlpha(bLeft ? nFaceX + PANEL_FACE : nFaceX - 2, y, 2, PANEL_HEIGHT, PANEL_FRAME_RGB, 100);
+    }
+    GRPX_FillRectRGBAlpha(x - 2, y - 2, w + 4, 2, PANEL_FRAME_RGB, 100);
+    GRPX_FillRectRGBAlpha(x - 2, y + PANEL_HEIGHT, w + 4, 2, PANEL_FRAME_RGB, 100);
+    GRPX_FillRectRGBAlpha(x - 2, y, 2, PANEL_HEIGHT, PANEL_FRAME_RGB, 100);
+    GRPX_FillRectRGBAlpha(x + w, y, 2, PANEL_HEIGHT, PANEL_FRAME_RGB, 100);
+    if (pTeller != NULL) {
+        GRPX_SetFontColorFromRGB(0xff, 0xcb, 0x7e);
+        GRPX_DrawStringWithFont(CHAR_GetName(pTeller), nTextX, y + 12, GRPX_ALIGN_LEFT, 1);
+    }
     GRPX_SetFontColorFromRGB(0xff, 0xff, 0xff);
-    TEXTCTRL2_Draw(&EVTSYSTEM_TextCtrl, x, y);
+    TEXTCTRL2_Draw(&EVTSYSTEM_TextCtrl, nTextX, y + PANEL_TEXT_Y);
     if (EVTSYSTEM_TextCtrl.bDone)
-        GRPX_DrawPartFlip(IMGSYS_GetGroup(IMAGE_DIALOG), nArrowX, nArrowY, IMGSYS_GetLoc(IMAGE_DIALOG, LOC_NEXT),
-                          GRPX_ALIGN_LEFT, 1, 0, 0);
-}
-
-static void evtdraw_DrawBox(int nBoxY)
-{
-    GRPX_FillRectAlpha(0, nBoxY + 1, SGL_GetScreenWidth(), DIALOG_HEIGHT, DIALOG_COLOR, DIALOG_ALPHA);
-}
-
-/* 0x001aea18 size 280 */
-void EVTSYSTEMPorting_DrawPortraitDialog_Left(CHAR *pChar, int y, int nUnused, int nUnused2, int nBoxY)
-{
-    const unsigned nPortrait = (unsigned)UIPortrait_GetPortChar(pChar, PORTRAIT_SMALL);
-    int nWidth = 0;
-
-    (void)nUnused;
-    (void)nUnused2;
-    evtdraw_DrawBox(nBoxY);
-    if (nPortrait < 0xff) {
-        UIPortrait_DrawPortChar(pChar, 0, y, PORTRAIT_SMALL, GRPX_ALIGN_LEFT); /* loads the image */
-        nWidth = UIPortrait_GetWidth((int)nPortrait, PORTRAIT_SMALL);
-    }
-    evtdraw_DrawText(nWidth - 0x87, y - 0x82, SGL_GetScreenWidth() - 6, y - 0x48);
-}
-
-/* 0x001aed50 size 284 */
-void EVTSYSTEMPorting_DrawPortraitDialog_Right(CHAR *pChar, int y, int nUnused, int nUnused2, int nBoxY)
-{
-    unsigned nPortrait;
-
-    (void)nUnused;
-    (void)nUnused2;
-    evtdraw_DrawBox(nBoxY);
-    nPortrait = (unsigned)UIPortrait_GetPortChar(pChar, PORTRAIT_SMALL);
-    if (nPortrait < 0xff) {
-        int nWidth = UIPortrait_GetWidth((int)nPortrait, PORTRAIT_SMALL);
-
-        if (nWidth > 0x1c8)
-            nWidth = 0x1c9;
-        UIPortrait_DrawPortChar(pChar, SGL_GetScreenWidth() - nWidth, y, PORTRAIT_SMALL, GRPX_ALIGN_LEFT);
-    }
-    evtdraw_DrawText(0x19, y - 0x82, CalcResolutionWidth() * 2 + 0x24d, y - 0x48);
-}
-
-/* 0x001aee6c size 168: without a portrait */
-void EVTSYSTEMPorting_DrawPortraitDialog_Middle(int y)
-{
-    evtdraw_DrawText(0x19, y - 0x78, SGL_GetScreenWidth() - 6, y - 0x48);
+        GRPX_DrawPartFlip(IMGSYS_GetGroup(IMAGE_DIALOG), x + w - 8 - (bFace && !bLeft ? PANEL_FACE : 0),
+                          y + PANEL_HEIGHT - 42, IMGSYS_GetLoc(IMAGE_DIALOG, LOC_NEXT), GRPX_ALIGN_LEFT, 1, 0, 0);
 }
 
 /* 0x001aefd8 size 208 */
@@ -135,34 +160,6 @@ void EVTSYSTEMPorting_DrawTellCenter(void)
     TEXTCTRL2_Draw(&EVTSYSTEM_TextCtrl, x, y);
     if (nAlpha < ALPHA_MAX)
         GRPX_SetFontAlpha(ALPHA_MAX);
-}
-
-/* 0x001af264 size 772 */
-void EVTSYSTEMPorting_DrawDialog(void)
-{
-    CHAR *pTeller = EVTSYSTEM_pTeller;
-    const int nBottom = SGL_GetScreenHeight();
-    const int nPortrait = pTeller == NULL ? -1 : CHARSYSTEM_FindPortrait(pTeller->nType, pTeller->nID);
-    const int bHero = pTeller == PLAYER_pMainPlayer;
-    SGL_Texture *pImage = IMGSYS_GetGroup(IMAGE_EVENT);
-    const GRPX_PART *pBorder = IMGSYS_GetLoc(IMAGE_EVENT, LOC_BORDER);
-    const int nBorders = (GetResolutionWidth() + BORDER_WIDTH - 1) / BORDER_WIDTH;
-    const int y = nBottom - 0x17;
-
-    if (nPortrait == -1)
-        evtdraw_DrawBox(nBottom - 0xdf);
-    for (int i = 0; i < nBorders; i++) {
-        GRPX_DrawPart(pImage, i * BORDER_WIDTH, nBottom - 0xe6, pBorder, GRPX_ALIGN_LEFT, 1, 0);
-        GRPX_DrawPart(pImage, i * BORDER_WIDTH, nBottom - 0x1c, pBorder, GRPX_ALIGN_LEFT, 1, 0);
-    }
-    if (nPortrait == -1)
-        EVTSYSTEMPorting_DrawPortraitDialog_Middle(y);
-    else if (bHero)
-        EVTSYSTEMPorting_DrawPortraitDialog_Left(pTeller, y, 0, 0, nBottom - 0xdf);
-    else
-        EVTSYSTEMPorting_DrawPortraitDialog_Right(pTeller, y, 0, 0, nBottom - 0xdf);
-    /* the hero without a portrait has the name at the left */
-    EVTSYSTEMPorting_DrawDialogName(pTeller, nBottom - 0xce, nPortrait != -1 && bHero);
 }
 
 /* 0x001af7b0 size 492 */
