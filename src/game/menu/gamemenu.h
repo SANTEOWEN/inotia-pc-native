@@ -265,6 +265,7 @@ void    UISkill_DrawAIButton(ControlObject *pButton);
 void    UISkill_DrawAutoButton(ControlObject *pButton);
 void    UISkill_DrawValueCompare(int x, int y, const char *szNow, const char *szNext,
                                  int64_t nDistance);
+int     UISkill_GetLabelBreak(const char *szLabel);
 int     UISkill_DrawAbility(int x, int y, int nLineHeight, const char *szLabel,
                             const char *szFormat, const char *szExpr, int bPermille,
                             struct CHAR *pChar, int nActID, int nLevel);

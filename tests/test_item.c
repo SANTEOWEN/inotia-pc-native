@@ -24,6 +24,7 @@
 #include "game/shop/dealsystem.h"
 #include "game/item/item_extern.h"
 #include "game/item/mixsystem.h"
+#include "game/menu/gamemenu.h"
 #include "game/sgl/sgl.h"
 #include "game/sgl/grp.h"
 #include "game/sgl/grpx.h"
@@ -252,6 +253,56 @@ static void check_description(ITEM *pItem)
         CHECK_ITEM(strstr(szDesc, text(ITEMOPTINFOBASE_GET(ITEMOPT_GetID(pItem->pOption))->nNameText)));
     UIDesc_MakeItemByID(s_nItem, NULL);
     CHECK_ITEM(balanced_text(UIDesc_GetText()));
+}
+
+/* Every skill at each level: both texts complete, and the next level's names it. */
+static void test_skill_descriptions(void)
+{
+    CHAR *pMain = PLAYER_pMainPlayer;
+    int   nNext = 0, nBroken = 0;
+
+    PLAYER_pMainPlayer = &s_sHero;
+    for (int i = 0; i < SKILLTRAINBASE_nRecordCount; i++) {
+        const SKILLTRAINBASE_Record *pTrain = SKILLTRAINBASE_GET(i);
+        const SKILLDESCBASE_Record  *pDesc =
+            SKILLDESCBASE_GET(ACTSYSTEM_FindDescID(pTrain->nActID));
+        const char *szName = text(ACTDATABASE_GET(pTrain->nActID)->nNameText);
+
+        for (int nLevel = 0; nLevel <= pTrain->nInitLevel; nLevel++) {
+            SKILLINFO info = { .nFlags = SKILLINFO_VALID, .nActID = pTrain->nActID,
+                               .nLevel = (uint8_t)nLevel };
+            char szLevel[16];
+
+            if (nLevel == pTrain->nInitLevel)
+                info.nFlags |= SKILLINFO_MAXED;
+            UIDesc_MakeSkill(&info, &s_sHero);
+            CHECK(strncmp(UIDesc_GetText(), szName, strlen(szName)) == 0);
+            CHECK(strlen(UIDesc_GetText()) < 511 && balanced_text(UIDesc_GetText()));
+            if (nLevel == pTrain->nInitLevel) {
+                CHECK(UIDesc_GetNextText()[0] == '\0');
+                continue;
+            }
+            snprintf(szLevel, sizeof szLevel, " %d)&N", nLevel + 1);
+            CHECK(strncmp(UIDesc_GetNextText(), szName, strlen(szName)) == 0);
+            CHECK(strstr(UIDesc_GetNextText(), szLevel) != NULL);
+            CHECK(strlen(UIDesc_GetNextText()) < 511 && balanced_text(UIDesc_GetNextText()));
+            nNext++;
+        }
+        for (int k = 0; k < 3; k++) {
+            const char *szLabel = text(pDesc->nAbilityText[k]);
+            int nBreak = UISkill_GetLabelBreak(szLabel);
+
+            if (nBreak == 0)
+                continue;
+            nBroken++;
+            CHECK(szLabel[nBreak - 1] == ' ');
+            CHECK(UISkill_GetLabelBreak(szLabel + nBreak) == 0); /* two lines are enough */
+        }
+    }
+    PLAYER_pMainPlayer = pMain;
+    UIDesc_SetOff();
+    printf("skills: %d next levels, %d labels in two lines\n", nNext, nBroken);
+    CHECK(nNext > 0);
 }
 
 static void test_all_items(void)
@@ -1084,6 +1135,7 @@ static int Test_Init(void *user)
 
     test_cal();
     test_all_items();
+    test_skill_descriptions();
     test_random_items();
     test_shop_gear();
     test_enchant();

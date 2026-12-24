@@ -21,6 +21,8 @@ enum { /* what the box is used for; decides its size and parts */
     UIDESC_ITEM_INAPP     = 5  /* with the sell and the gem price */
 };
 
+#define UIDESC_TEXT_WIDTH 358 /* of all but the UIDESC_ITEM_INAPP box */
+
 void UIDesc_Init(void);
 void UIDesc_CreateControl(ControlObject *pParent, uint64_t nType);
 ControlObject *UIDesc_GetControl(void); /* the parent */
@@ -32,6 +34,7 @@ int  UIDesc_IsOn(void);
 void *UIDesc_GetData(void); /* the struct ITEM or SKILLINFO shown; NULL = by item ID */
 int  UIDesc_GetType(void);
 const char *UIDesc_GetText(void); /* PORT: the marked-up text, for the tests */
+const char *UIDesc_GetNextText(void); /* PORT: the same of the skill's next level */
 
 /* Where the box stands; nSide 0 = left, 1 = right */
 void UIDesc_SetItemDescControlRect(int64_t nSide); /* 1 also: the buy price */

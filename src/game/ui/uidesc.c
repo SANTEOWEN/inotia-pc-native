@@ -19,7 +19,7 @@
 #define IMAGE_FRAME      15
 #define LOC_CLOSE        23
 #define LOC_CLOSE_GLOW   38
-#define TEXT_WIDTH       358
+#define TEXT_WIDTH       UIDESC_TEXT_WIDTH
 #define DESC_TEXT_SIZE   512
 enum { /* SYMBOLBASE rows */
     SYMBOL_LEVEL        = 0x10,
@@ -143,7 +143,9 @@ void UIDesc_DrawTextScroll(ControlObject *pControl, int64_t nPosition)
         return;
     if (g_sNextText.nHeight > 0) {
         y += g_sText.nHeight;
-        UI_DrawHDotLine(rect.nX + 5, (int)y + 10, rect.nW - 10, (int)0xff8caece);
+        /* PORT: the line ignores the clip area; keep it inside when scrolled */
+        if (y + 10 >= rect.nY && y + 10 < rect.nY + rect.nH)
+            UI_DrawHDotLine(rect.nX + 5, (int)y + 10, rect.nW - 10, (int)0xff8caece);
         y += 20;
         X_TEXTCTRL_DrawTextControl(&g_sNextText, (int)rect.nX, (int)y);
     }
@@ -291,11 +293,21 @@ static const ITEMCLASSBASE_Record *Desc_GetItemClass(int64_t nItemID)
     return ITEMCLASSBASE_GET(ITEMDATABASE_GET(nItemID)->nItemClass);
 }
 
+/* PORT: the bytes left at pOut, which is inside one of the two text buffers. */
+static size_t Desc_GetSpace(const char *pOut)
+{
+    uintptr_t nNext = (uintptr_t)pOut - (uintptr_t)g_szNextText;
+
+    if (nNext < sizeof(g_szNextText))
+        return sizeof(g_szNextText) - nNext;
+    return sizeof(g_szText) - (size_t)(pOut - g_szText);
+}
+
 /* Writes at *ppOut, which moves behind the text. PORT: the original writes on
- * without a limit (g_szText is all it is used for). */
+ * without a limit. */
 static void Desc_Print(char **ppOut, const char *szFormat, ...)
 {
-    size_t  nSpace = (size_t)(g_szText + sizeof(g_szText) - *ppOut);
+    size_t  nSpace = Desc_GetSpace(*ppOut);
     va_list args;
     int     nLength;
 
@@ -309,6 +321,11 @@ static void Desc_Print(char **ppOut, const char *szFormat, ...)
 const char *UIDesc_GetText(void)
 {
     return g_szText;
+}
+
+const char *UIDesc_GetNextText(void)
+{
+    return g_szNextText;
 }
 
 static const char *Desc_GetSymbol(int nSymbol)
@@ -572,7 +589,7 @@ int64_t UIDesc_MakeSkillAbility(char *szOut, const char *szLabel, const char *sz
                                 const char *szExpr, int bPermille, int bNewLine, struct CHAR *pChar,
                                 int nActID, int64_t nLevel)
 {
-    size_t nSpace = (size_t)(g_szText + sizeof(g_szText) - szOut);
+    size_t nSpace = Desc_GetSpace(szOut);
     int    anParam[4];
     char   szColored[64], szValue[100];
     int    nValue, nLength;
@@ -590,7 +607,8 @@ int64_t UIDesc_MakeSkillAbility(char *szOut, const char *szLabel, const char *sz
     return (size_t)nLength < nSpace ? nLength : (int64_t)nSpace - 1;
 }
 
-/* 0x1567fc size 368: two lines for mana and cooldown, two for each ability */
+/* 0x1567fc size 368: two lines for the mana, two for each ability.
+ * PORT: three when the label is broken. */
 int64_t UIDesc_GetSkillAbilityHeight(const SKILLINFO *pSkill)
 {
     /* the original tests the second label for the third ability */
@@ -605,7 +623,9 @@ int64_t UIDesc_GetSkillAbilityHeight(const SKILLINFO *pSkill)
 
         if (MEMORYTEXT_GetText(pDesc->nAbilityText[aLabel[i]]) != NULL && szExpr != NULL &&
             *szExpr != '\0')
-            nHeight += nEntry;
+            nHeight += nEntry + (UISkill_GetLabelBreak(MEMORYTEXT_GetText(pDesc->nAbilityText[i])) != 0
+                                     ? nEntry / 2
+                                     : 0);
     }
     return nHeight;
 }

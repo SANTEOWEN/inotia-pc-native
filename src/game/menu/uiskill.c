@@ -862,13 +862,43 @@ static void FormatValue(char *szOut, size_t nSize, const char *szFormat, int nVa
         snprintf(szOut, nSize, szFormat, nValue);
 }
 
+/* PORT: where the second line of a label starts that is wider than the description
+ * box, or 0. The original draws it in one line, and the box cuts off both ends. */
+int UISkill_GetLabelBreak(const char *szLabel)
+{
+    int nBreak = 0;
+
+    if (szLabel == NULL ||
+        GRPX_GetTextWidthWithFont(szLabel, strlen(szLabel), 0) <= UIDESC_TEXT_WIDTH)
+        return 0;
+    for (int i = 0; szLabel[i] != '\0'; i++)
+        if (szLabel[i] == ' ' && i > 0) {
+            if (GRPX_GetTextWidthWithFont(szLabel, (size_t)i, 0) > UIDESC_TEXT_WIDTH)
+                break;
+            nBreak = i + 1;
+        }
+    return nBreak;
+}
+
+/* Name invented: one line of a label */
+static void DrawLabelLine(const char *szText, size_t nLength, int x, int y)
+{
+    char szLine[128];
+
+    snprintf(szLine, sizeof szLine, "%.*s", (int)nLength, szText);
+    GRPX_DrawStringWithFont(szLine, x - GRPX_GetTextWidthWithFont(szLine, strlen(szLine), 0) / 2, y,
+                            LEFT, 0);
+}
+
 /* 0x179284 size 628: label, below it the value at nLevel and at the next. 0 when
- * there is nothing to show. PORT: values are cut to 32 characters (16). */
+ * there is nothing to show. PORT: values are cut to 32 characters (16); a wide label
+ * gets two lines, and the number of lines is returned instead of 1. */
 int UISkill_DrawAbility(int x, int y, int nLineHeight, const char *szLabel, const char *szFormat,
                         const char *szExpr, int bPermille, CHAR *pChar, int nActID, int nLevel)
 {
     int  anParam[4];
     int  nNow = 0;
+    int  nBreak;
     char szNow[32], szNext[32];
 
     if (szLabel == NULL || szFormat == NULL || szExpr == NULL || *szExpr == '\0')
@@ -883,11 +913,15 @@ int UISkill_DrawAbility(int x, int y, int nLineHeight, const char *szLabel, cons
     FormatValue(szNow, sizeof szNow, szFormat, nNow, bPermille);
     FormatValue(szNext, sizeof szNext, szFormat, CAL_Calculate(szExpr, anParam, 4), bPermille);
     GRPX_SetFontColorFromRGB(0xff, 0xff, 0xff);
-    GRPX_DrawStringWithFont(szLabel, x - GRPX_GetTextWidthWithFont(szLabel, strlen(szLabel), 0) / 2,
-                            y, LEFT, 0);
+    nBreak = UISkill_GetLabelBreak(szLabel);
+    if (nBreak != 0) {
+        DrawLabelLine(szLabel, (size_t)nBreak - 1, x, y);
+        y += nLineHeight;
+    }
+    DrawLabelLine(szLabel + nBreak, strlen(szLabel + nBreak), x, y);
     GRPX_SetFontColorFromRGB(0xff, 0, 0);
     UISkill_DrawValueCompare(x, y + nLineHeight, szNow, szNext, 24);
-    return 1;
+    return nBreak != 0 ? 3 : 2;
 }
 
 /* Name invented: the three abilities below each other */
@@ -896,11 +930,11 @@ static void DrawAbilities(const SKILLINFO *pInfo, int x, int y, int nLineHeight)
     const SKILLDESCBASE_Record *pDesc = SKILLDESCBASE_GET(ACTSYSTEM_FindDescID(pInfo->nActID));
 
     for (int i = 0; i < 3; i++)
-        if (UISkill_DrawAbility(x, y, nLineHeight, MEMORYTEXT_GetText(pDesc->nAbilityText[i]),
-                                MEMORYTEXT_GetText(pDesc->nAbilityText[3 + i]),
-                                MEMORYTEXT_GetText_E(pDesc->nValueExpr[i]), pDesc->nFlags4 >> i & 1,
-                                PARTY_GetMenuCharacter(), pInfo->nActID, pInfo->nLevel))
-            y += 2 * nLineHeight;
+        y += nLineHeight *
+             UISkill_DrawAbility(x, y, nLineHeight, MEMORYTEXT_GetText(pDesc->nAbilityText[i]),
+                                 MEMORYTEXT_GetText(pDesc->nAbilityText[3 + i]),
+                                 MEMORYTEXT_GetText_E(pDesc->nValueExpr[i]), pDesc->nFlags4 >> i & 1,
+                                 PARTY_GetMenuCharacter(), pInfo->nActID, pInfo->nLevel);
 }
 
 /* Name invented: "12 -> 14" for the mana */
