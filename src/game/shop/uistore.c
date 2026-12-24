@@ -5,17 +5,20 @@
  * scrolls, with a finger or the arrow keys (names invented: UIStore_*Goods*). */
 #include "game/shop/uistore.h"
 
+#include <stdio.h>
 #include <string.h>
 
 #include "game/char/player.h"
 #include "game/core/mem.h"
 #include "game/core/save.h"
+#include "game/core/util.h"
 #include "game/menu/menu.h"
 #include "game/shop/dealsystem.h"
 #include "game/shop/shop_extern.h"
 #include "game/shop/shopui.h"
 #include "game/shop/uiinputitemcount.h"
 #include "game/state/state_extern.h"
+#include "game/sys/app.h"
 #include "game/sys/key.h"
 #include "game/sys/memorytext.h"
 #include "game/sys/soundsystem.h"
@@ -144,8 +147,7 @@ static void UIStore_LayOutGoods(void)
     if (s_pGoodsScroll == NULL)
         return;
     for (i = 0; i < ControlObject_GetCount(s_pBuyItemGroup); i++)
-        ControlObject_SetActive(ControlObject_GetChild(s_pBuyItemGroup, (unsigned)i),
-                                i < nRows * 4 ? CONTROL_ACTIVE_ON : CONTROL_ACTIVE_OFF);
+        ControlObject_SetActive(ControlObject_GetChild(s_pBuyItemGroup, (unsigned)i), i < nRows * 4);
     ControlObject_SetRect(s_pGoodsScroll, 0x24 - GOODS_BORDER, bScroll ? 0x1e : 0x50 - GOODS_BORDER,
                           0x143 + 2 * GOODS_BORDER, nHeight);
     ControlObject_SetRect(s_pBuyItemGroup, 0, ControlObject_GetRelativePoint(s_pBuyItemGroup).nY,
@@ -325,6 +327,236 @@ static void UIStore_MakeDesc(const ControlObject *pControl, int64_t bBuy)
     UIStore_SetDescMenu(bBuy);
 }
 
+/* ---- PORT: selling several items at once, not in the original --------------------------- */
+
+/* "Select Items" below the inventory starts it: a touch then marks an item instead of
+ * showing it, in all bags, and "Sell" sells the marked ones, stacks as a whole. */
+#define SELECT_WIDTH  200
+#define SELECT_HEIGHT 44
+#define SELECT_GAP    12
+#define SELECT_KEY    46 /* Android's key codes of R, E and F; no other keys have them */
+#define COMMON_KEY    33
+#define SELL_KEY      34
+
+enum { SELECTBUTTON_START, SELECTBUTTON_CANCEL, SELECTBUTTON_COMMON, SELECTBUTTON_SELL, SELECTBUTTON_COUNT };
+
+static ControlObject *s_apSelectButton[SELECTBUTTON_COUNT];
+static int            s_bSelecting;
+/* What was marked in each place. A mark only counts while that item is still there */
+static const ITEM    *s_apMarked[INVEN_BAG_COUNT][INVEN_SLOT_COUNT];
+
+static int UIStore_IsMarked(int nBag, int nSlot)
+{
+    return s_apMarked[nBag][nSlot] != NULL && s_apMarked[nBag][nSlot] == INVEN_pItem[nBag][nSlot];
+}
+
+/* The number of marked places, and the price of what is in them */
+static int UIStore_CountMarked(int64_t *pnPrice)
+{
+    int64_t nPrice = 0;
+    int     nCount = 0;
+
+    for (int nBag = 0; nBag < INVEN_BAG_COUNT; nBag++) {
+        for (int nSlot = 0; nSlot < INVEN_GetBagSize(nBag); nSlot++) {
+            const ITEM *pItem = INVEN_pItem[nBag][nSlot];
+
+            if (!UIStore_IsMarked(nBag, nSlot))
+                continue;
+            nCount++;
+            nPrice += ITEM_GetSellPrice(pItem) * ITEM_GetCumulateCount(pItem);
+        }
+    }
+    if (pnPrice != NULL)
+        *pnPrice = nPrice;
+    return nCount;
+}
+
+static void UIStore_SetSelecting(int bOn)
+{
+    s_bSelecting = bOn;
+    memset(s_apMarked, 0, sizeof s_apMarked);
+    for (int i = 0; i < SELECTBUTTON_COUNT; i++) {
+        const int bShow = (i != SELECTBUTTON_START) == bOn;
+
+        ControlObject_SetActive(s_apSelectButton[i], bShow);
+        ControlObject_SetShow(s_apSelectButton[i], bShow);
+    }
+    UIDesc_SetOff();
+}
+
+static void UIStore_ToggleMark(const ControlObject *pControl)
+{
+    const int   nSlot = (int)INVENPANEL_GetItemIndex(&s_Inven, pControl);
+    const ITEM *pItem = ControlItem_GetItem(pControl);
+
+    if (pItem == NULL || nSlot >= INVEN_SLOT_COUNT)
+        return;
+    if (ITEMDATABASE_IsNoSell(ITEM_GetID(pItem))) {
+        UIPopupMsg_CreateOKFromTextData(TEXTDATA_NO_SELL, UIPOPUPMSG_BANNER, NULL, 0);
+        return;
+    }
+    s_apMarked[INVEN_nBagSlotSelected][nSlot] = UIStore_IsMarked(INVEN_nBagSlotSelected, nSlot) ? NULL : pItem;
+    SOUNDSYSTEM_Play(2);
+}
+
+/* Equipment without a rarity that nobody has put anything into */
+static int UIStore_IsCommonGear(const ITEM *pItem)
+{
+    return (ITEM_GetClass(pItem)->nFlags & ITEMCLASS_EQUIP) != 0 && !ITEMDATABASE_IsNoSell(ITEM_GetID(pItem)) &&
+           (ITEM_GetData(pItem)->nFlags & ITEMDATA_PRECIOUS) == 0 && ITEMSYSTEM_GetRarity(pItem) <= 0 &&
+           ITEM_GetEnchantLevel(pItem) == 0 && ITEM_GetJewelCount(pItem) == 0 && !ITEM_IsChaos(pItem) &&
+           ITEM_GetItemLevel(pItem) == 0;
+}
+
+/* Marks or unmarks all of it; returns how many marks changed */
+static int UIStore_MarkCommon(int bMark)
+{
+    int nChanged = 0;
+
+    for (int nBag = 0; nBag < INVEN_BAG_COUNT; nBag++) {
+        for (int nSlot = 0; nSlot < INVEN_GetBagSize(nBag); nSlot++) {
+            const ITEM *pItem = INVEN_pItem[nBag][nSlot];
+
+            if (pItem == NULL || !UIStore_IsCommonGear(pItem) || UIStore_IsMarked(nBag, nSlot) == bMark)
+                continue;
+            s_apMarked[nBag][nSlot] = bMark ? pItem : NULL;
+            nChanged++;
+        }
+    }
+    return nChanged;
+}
+
+/* The money comes first: when there is no room for it, everything stays */
+static void UIStore_SellMarked(intptr_t nPrice)
+{
+    char szText[64];
+    int  nSold = 0;
+
+    if (!INVEN_AddMoney(nPrice)) {
+        UIPopupMsg_CreateOK("You cannot carry that much money. Nothing was sold.", UTIL_TEXT_COPY, UIPOPUPMSG_BANNER,
+                            NULL, 0);
+        return;
+    }
+    for (int nBag = 0; nBag < INVEN_BAG_COUNT; nBag++) {
+        for (int nSlot = 0; nSlot < INVEN_GetBagSize(nBag); nSlot++) {
+            if (UIStore_IsMarked(nBag, nSlot)) {
+                INVEN_RemoveItemDirect(nBag, nSlot);
+                nSold++;
+            }
+        }
+    }
+    UIStore_SetSelecting(0);
+    INVENPANEL_RefreshItems(&s_Inven);
+    snprintf(szText, sizeof szText, nSold == 1 ? "%d item was sold." : "%d items were sold.", nSold);
+    UIPopupMsg_CreateOK(szText, UTIL_TEXT_COPY, UIPOPUPMSG_BANNER, NULL, 0);
+}
+
+static void UIStore_AskSellMarked(void)
+{
+    char    szText[64];
+    int64_t nPrice;
+    int     nCount = UIStore_CountMarked(&nPrice);
+
+    if (nCount == 0)
+        return;
+    snprintf(szText, sizeof szText, nCount == 1 ? "Sell %d selected item?" : "Sell %d selected items?", nCount);
+    UIPopupMsg_CreateYesNo(szText, UTIL_TEXT_COPY, 0, UIPOPUPMSG_BANNER_MONEY, UIStore_SellMarked, NULL,
+                           (intptr_t)nPrice);
+}
+
+static int64_t UIStore_ButtonSelectExe(ControlObject *pButton)
+{
+    if (pButton == s_apSelectButton[SELECTBUTTON_SELL]) {
+        UIDesc_SetOff();
+        UIStore_AskSellMarked();
+        return CONTROL_HANDLED;
+    }
+    SOUNDSYSTEM_Play(2);
+    if (pButton != s_apSelectButton[SELECTBUTTON_COMMON])
+        UIStore_SetSelecting(pButton == s_apSelectButton[SELECTBUTTON_START]);
+    else if (UIStore_MarkCommon(1) == 0)
+        UIStore_MarkCommon(0);
+    return CONTROL_HANDLED;
+}
+
+/* 1: the released key was one of these */
+static int UIStore_SelectKey(void)
+{
+    if (UIPopupMsg_bOn)
+        return 0;
+    if (KEY_nCode == SELECT_KEY)
+        UIStore_ButtonSelectExe(s_apSelectButton[s_bSelecting ? SELECTBUTTON_CANCEL : SELECTBUTTON_START]);
+    else if (!s_bSelecting)
+        return 0;
+    else if (KEY_nCode == COMMON_KEY)
+        UIStore_ButtonSelectExe(s_apSelectButton[SELECTBUTTON_COMMON]);
+    else if (KEY_nCode == SELL_KEY)
+        UIStore_ButtonSelectExe(s_apSelectButton[SELECTBUTTON_SELL]);
+    else if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_BACK) && !UIDesc_IsOn())
+        UIStore_SetSelecting(0);
+    else
+        return 0;
+    return 1;
+}
+
+static void UIStore_DrawSelectButton(ControlObject *pButton)
+{
+    static const char *const s_aszText[SELECTBUTTON_COUNT] = {"Select Items", "Cancel", "All Common", "Sell"};
+    static const char s_aKey[SELECTBUTTON_COUNT] = {'R', 'R', 'E', 'F'};
+    const int nMarked = UIStore_CountMarked(NULL);
+    char szText[48], szCount[16] = "", szKey[8] = "";
+    int i = 0;
+
+    while (i < SELECTBUTTON_COUNT - 1 && s_apSelectButton[i] != pButton)
+        i++;
+    if (i == SELECTBUTTON_SELL)
+        snprintf(szCount, sizeof szCount, " %d", nMarked);
+    if (APP_IsGooglePlayGamesPC())
+        snprintf(szKey, sizeof szKey, " (%c)", s_aKey[i]);
+    snprintf(szText, sizeof szText, "%s%s%s", s_aszText[i], szCount, szKey);
+    GAMEMENU_DrawTextButton(pButton, szText, i != SELECTBUTTON_SELL || nMarked > 0);
+}
+
+static void UIStore_CreateSelectControl(ControlObject *pBase, const ControlObject *pMain)
+{
+    const UIRECT  main = ControlObject_GetRelativeRect(pMain);
+    const int64_t nRight = 0x1e4 + 0x22 + 0x143; /* of the items */
+
+    for (int i = 0; i < SELECTBUTTON_COUNT; i++) {
+        const int nFromRight = i == SELECTBUTTON_START ? 0 : SELECTBUTTON_SELL - i;
+
+        s_apSelectButton[i] = GAMEMENU_CreateButton(
+            pBase, UIStore_ButtonSelectExe, UIStore_DrawSelectButton, CONTROL_CALL_ON_RELEASE,
+            main.nX + nRight - SELECT_WIDTH - nFromRight * (SELECT_WIDTH + SELECT_GAP), main.nY + 0x1af + 12,
+            SELECT_WIDTH, SELECT_HEIGHT);
+        ControlObject_SetFocusType(s_apSelectButton[i], 0);
+    }
+    UIStore_SetSelecting(0);
+}
+
+/* A tick in a corner and a green frame on what is marked; what cannot be sold is dark */
+static void UIStore_DrawMarks(void)
+{
+    for (int i = 0; s_bSelecting && i < INVEN_GetBagSize(INVEN_nBagSlotSelected); i++) {
+        const ITEM  *pItem = INVEN_pItem[INVEN_nBagSlotSelected][i];
+        const UIRECT rect = ControlObject_GetAbsoluteRect(s_Inven.aItem[i].pControl);
+        const int    x = (int)rect.nX, y = (int)rect.nY, w = (int)rect.nW, h = (int)rect.nH;
+
+        if (pItem != NULL && ITEMDATABASE_IsNoSell(ITEM_GetID(pItem)))
+            GRPX_FillRectRGBAlpha(x, y, w, h, 0, 0, 0, 60);
+        if (!UIStore_IsMarked(INVEN_nBagSlotSelected, i))
+            continue;
+        GRPX_FillRectRGBAlpha(x, y, w, h, 0x60, 0xe0, 0x30, 25);
+        GRPX_FillRectRGBAlpha(x, y, w, 3, 0x8c, 0xf0, 0x40, 100);
+        GRPX_FillRectRGBAlpha(x, y + h - 3, w, 3, 0x8c, 0xf0, 0x40, 100);
+        GRPX_FillRectRGBAlpha(x, y + 3, 3, h - 6, 0x8c, 0xf0, 0x40, 100);
+        GRPX_FillRectRGBAlpha(x + w - 3, y + 3, 3, h - 6, 0x8c, 0xf0, 0x40, 100);
+        GRPX_FillRectRGBAlpha(x + w - 30, y + 3, 27, 27, 0x18, 0x50, 0x10, 100);
+        for (int k = 0; k < 18; k++) /* down for six columns, then up */
+            GRPX_FillRectRGBAlpha(x + w - 26 + k, y + (k < 6 ? 14 + k : 25 - k), 2, 5, 0xff, 0xff, 0xff, 100);
+    }
+}
+
 /* ---- controls ------------------------------------------------------------------------ */
 
 /* What both kinds of items do (the two functions are the same but for bBuy) */
@@ -404,6 +636,16 @@ static int64_t UIStore_InvenItemControlEventProc(ControlObject *pControl, int64_
 {
     (void)pPoint;
     (void)pParam;
+    if (s_bSelecting) { /* PORT: with a touch only when it ends, as it may come without a FOCUS */
+        if (nEvent == CONTROL_EVENT_FOCUS)
+            UIDesc_SetOff(); /* of the goods */
+        if (nEvent == (KEY_usingInputCategory == 0 ? CONTROL_EVENT_PRESS : CONTROL_EVENT_RELEASE))
+            UIStore_ToggleMark(pControl);
+        return nEvent == CONTROL_EVENT_PRESS || nEvent == CONTROL_EVENT_FOCUS || nEvent == CONTROL_EVENT_RELEASE ||
+                       nEvent == CONTROL_EVENT_UNFOCUS
+                   ? CONTROL_HANDLED
+                   : CONTROL_NOT_HANDLED;
+    }
     return UIStore_ItemEvent(pControl, nEvent, 0);
 }
 
@@ -794,7 +1036,12 @@ void UIStore_Draw(void)
         UIStore_DrawBuyItemGroup();
     INVENPANEL_DrawBackground(&s_Inven);
     INVENPANEL_DrawItems(&s_Inven, 1);
+    UIStore_DrawMarks(); /* PORT */
     INVENPANEL_DrawBags(&s_Inven);
+    for (int i = 0; i < SELECTBUTTON_COUNT; i++) { /* PORT */
+        if (ControlObject_GetActive(s_apSelectButton[i]) == CONTROL_ACTIVE_ON)
+            ControlButton_Draw(s_apSelectButton[i]);
+    }
 }
 
 /* ---- the scene ------------------------------------------------------------------------------- */
@@ -828,6 +1075,7 @@ void Scene_Init_POPUP_SC_STORE(void)
     ControlObject_SetAnchor(pMain, CONTROL_ANCHOR(CONTROL_ANCHOR_FIXED, CONTROL_ANCHOR_FIXED));
     UIStore_SetBuyType();
     UIStore_CreateMain(pMain);
+    UIStore_CreateSelectControl(s_pSceneBase, pMain); /* PORT */
     UIStore_Enter();
     IMGSYS_UnitLoad(IMGSYS_UI_SHOPICON_001);
     IMGSYS_UnitLoad(IMGSYS_UI_SHOPICON_002);
@@ -859,6 +1107,8 @@ void Scene_Process_POPUP_SC_STORE(void)
 void Scene_Terminate_POPUP_SC_STORE(void)
 {
     UIStore_Terminate();
+    s_bSelecting = 0; /* PORT */
+    memset(s_apMarked, 0, sizeof s_apMarked);
     UIInputItemCount_Terminate();
     UIStore_FreeItemClassArray();
     DEALSYSTEM_UnloadSale();
@@ -887,6 +1137,10 @@ static void Scene_Event_KeyRelease_POPUP_SC_STORE(void)
 {
     if (!KEY_bReleased)
         return;
+    if (!UIInputItemCount_IsOn() && UIStore_SelectKey()) { /* PORT */
+        KEY_ResetReleased();
+        return;
+    }
     if (!UIInputItemCount_IsOn() && !UIDesc_IsOn() && KEYSET_HasCodeImpl(KEY_nCode, KEYSET_BACK))
         UI_SetPopupProcessInfo(UIPOPUPPROCESS_POP, 0);
     if (KEY_usingInputCategory == 0) {

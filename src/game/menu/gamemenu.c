@@ -129,6 +129,22 @@ ControlObject *GAMEMENU_CreateButton(ControlObject *pParent, CONTROL_EXECUTEPROC
     return pButton;
 }
 
+void GAMEMENU_DrawTextButton(ControlObject *pButton, const char *szText, int bEnabled)
+{
+    const UIRECT rect = ControlObject_GetAbsoluteRect(pButton);
+    const int    x = (int)rect.nX, y = (int)rect.nY, w = (int)rect.nW, h = (int)rect.nH;
+    const int    bPressed = bEnabled && MENU_IsPressed(pButton);
+
+    GRPX_FillRectRGBAlpha(x, y, w, h, 0x7d, 0x6a, 0x46, bEnabled ? 100 : 50);
+    GRPX_FillRectRGBAlpha(x + 2, y + 2, w - 4, h - 4, bPressed ? 0x69 : 0x2c, bPressed ? 0x50 : 0x23,
+                          bPressed ? 0x31 : 0x18, 100);
+    if (bEnabled)
+        GRPX_SetFontColorFromRGB(0xe2, 0xcb, 0x9e);
+    else
+        GRPX_SetFontColorFromRGB(0x75, 0x6a, 0x55);
+    GRPX_DrawStringWithFont(szText, x + w / 2, y + (h - (int)GRPX_GetFontHeight(1)) / 2, GRPX_ALIGN_CENTER, 1);
+}
+
 void GAMEMENU_PressTabKeys(void)
 {
     if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_NEXT_TAB))

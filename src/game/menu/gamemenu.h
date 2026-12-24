@@ -84,6 +84,9 @@ void GAMEMENU_SetPartyButton(ControlObject *pGroup, ControlObject *const apButto
 ControlObject *GAMEMENU_CreateButton(ControlObject *pParent, CONTROL_EXECUTEPROC fpExecute,
                                      CONTROL_DRAWPROC fpDraw, int nCallType, int64_t x, int64_t y,
                                      int64_t w, int64_t h);
+/* PORT: a plain button with a text, for what the original has no picture of.
+ * bEnabled 0: greyed out */
+void GAMEMENU_DrawTextButton(ControlObject *pButton, const char *szText, int bEnabled);
 /* The rows of KEYSET that change the tab; pressed keys */
 void GAMEMENU_PressTabKeys(void);
 /* KEYSET_DESC_CLOSE, the B button. PORT: also KEYSET_BACK: that button is in both

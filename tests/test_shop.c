@@ -458,6 +458,164 @@ static void TestStore(void)
     CHECK(!POPUPSTATE_Exist());
 }
 
+/* offline: selling several items at once */
+static void TapSlot(int i) { TapMain(0x1e4 + 0x22 + i % 4 * 0x53 + 0x25, 0x1b + i / 4 * 0x53 + 0x25); }
+static void TapBag(int i) { TapMain(0x1e4 + 0x185 + 0x1c, 0xc + i * 0x45 + 0x1c); }
+static void TapSelectButton(int nFromRight) /* 0 Select Items or Sell, 1 All Common, 2 Cancel */
+{
+    TapMain(0x1e4 + 0x22 + 0x143 - 100 - nFromRight * 212, 0x1af + 12 + 22);
+}
+
+static ITEM *PutGear(int nBag, int nSlot, int nGrade)
+{
+    ITEM *pItem = ITEMSYSTEM_CreateItem(65); /* the first dagger */
+
+    ITEM_SetGrade(pItem, nGrade);
+    INVEN_pItem[nBag][nSlot] = pItem;
+    return pItem;
+}
+
+static void OpenStoreAgain(void)
+{
+    for (int i = 0; i < 4 && POPUPSTATE_Exist(); i++)
+        Key(AKEY_BACK);
+    CHECK(!POPUPSTATE_Exist());
+    OpenStore(2, NPCTASK_GOODS);
+}
+
+static void TestSelect(void)
+{
+    int nRare = 0, nNoSell = 0, nCount = 0;
+    int64_t nPrice;
+    ITEM *pItem;
+
+    while (ITEMGRADEBASE_GET(nRare)->nRarity < 1)
+        nRare++;
+    while (!ITEMDATABASE_IsNoSell(nNoSell))
+        nNoSell++;
+    CHECK(ITEMGRADEBASE_GET(ITEM_GRADE_NORMAL)->nRarity == 0);
+    for (int i = 0; i < INVEN_SLOT_COUNT; i++)
+        INVEN_RemoveItemDirect(0, i);
+    INVEN_SetMoney(1000);
+    if (INVEN_pBagSlot[1] == NULL)
+        INVEN_pBagSlot[1] = ITEMSYSTEM_CreateItem(ITEM_GetID(INVEN_pBagSlot[0]));
+    pItem = ITEMSYSTEM_CreateItem(5); /* small potions */
+    ITEM_SetCount(pItem, 12);
+    INVEN_pItem[0][0] = pItem;
+    PutGear(0, 1, ITEM_GRADE_NORMAL);
+    PutGear(0, 2, nRare);
+    pItem = PutGear(0, 3, ITEM_GRADE_NORMAL);
+    pItem->nEnchant = (uint16_t)UTIL_SetBitValue(pItem->nEnchant, 10, 6, 1);
+    pItem = PutGear(0, 4, ITEM_GRADE_NORMAL);
+    pItem->nSocket = (uint8_t)UTIL_SetBitValue(pItem->nSocket, 3, 0, 1);
+    ITEM_SetItemLevel(PutGear(0, 5, ITEM_GRADE_NORMAL), 30);
+    INVEN_pItem[0][6] = ITEMSYSTEM_CreateItem(nNoSell);
+    PutGear(1, 2, ITEM_GRADE_NORMAL);
+
+    OpenStore(2, NPCTASK_GOODS);
+    Shot("select_off");
+    TapSlot(0); /* as ever */
+    CHECK(UIDesc_IsOn());
+    TapSelectButton(0);
+    CHECK(!UIDesc_IsOn());
+    TapSelectButton(0); /* nothing is marked */
+    CHECK(!UIPopupMsg_bOn);
+    TapSlot(6);
+    CHECK(UIPopupMsg_bOn);
+    Shot("select_no_sell");
+    Key(AKEY_ENTER);
+    CHECK(!UIPopupMsg_bOn);
+    TapSelectButton(1); /* two of the seven, in two bags */
+    Shot("select_common");
+    nPrice = 2 * ITEM_GetSellPrice(INVEN_pItem[0][1]);
+    TapSelectButton(0);
+    Shot("select_ask");
+    CHECK(UIPopupMsg_bOn);
+    CHECK_EQ(UIPopupMsg_i32Param, nPrice);
+    Tap(507, 275); /* NO; the marks stay */
+    CHECK(!UIPopupMsg_bOn && POPUPSTATE_Exist());
+    CHECK_EQ(INVEN_GetMoney(), 1000);
+    TapSlot(0); /* the stack too, and the rare one there and back */
+    CHECK(!UIDesc_IsOn());
+    TapSlot(2);
+    TapSlot(2);
+    TapSelectButton(0);
+    nPrice += 12 * ITEM_GetSellPrice(INVEN_pItem[0][0]);
+    CHECK_EQ(UIPopupMsg_i32Param, nPrice);
+    INVEN_SetMoney(INT64_C(0xffffffff) - nPrice + 1); /* no room for the money */
+    TapYes();
+    Shot("select_limit");
+    CHECK_EQ(INVEN_GetMoney(), INT64_C(0xffffffff) - nPrice + 1);
+    CHECK(INVEN_pItem[0][0] != NULL && INVEN_pItem[0][1] != NULL && INVEN_pItem[1][2] != NULL);
+    Key(AKEY_ENTER);
+    INVEN_SetMoney(1000);
+    TapSelectButton(0);
+    TapYes();
+    Shot("select_sold");
+    CHECK(UIPopupMsg_bOn);
+    Key(AKEY_ENTER);
+    CHECK_EQ(INVEN_GetMoney(), 1000 + nPrice);
+    CHECK(INVEN_pItem[0][0] == NULL && INVEN_pItem[0][1] == NULL && INVEN_pItem[1][2] == NULL);
+    for (int i = 2; i <= 6; i++)
+        nCount += INVEN_pItem[0][i] != NULL;
+    CHECK_EQ(nCount, 5);
+
+    /* the mode is over; All Common twice marks nothing; Cancel forgets the marks */
+    PutGear(1, 0, ITEM_GRADE_NORMAL);
+    TapSlot(2);
+    CHECK(UIDesc_IsOn());
+    TapSelectButton(0);
+    TapSelectButton(1);
+    TapSelectButton(1);
+    TapSelectButton(0);
+    CHECK(!UIPopupMsg_bOn);
+    TapBag(1);
+    CHECK_EQ(INVEN_nBagSlotSelected, 1);
+    TapSlot(0);
+    Shot("select_bag");
+    TapSelectButton(2);
+    TapSelectButton(0);
+    TapSelectButton(0);
+    CHECK(!UIPopupMsg_bOn);
+
+    /* the keys: R, E and F; the back key leaves the mode first */
+    Key(AKEY_A + 'e' - 'a');
+    Key(AKEY_A + 'f' - 'a');
+    CHECK(UIPopupMsg_bOn);
+    Key(AKEY_BACK);
+    CHECK(!UIPopupMsg_bOn && POPUPSTATE_Exist() && INVEN_pItem[1][0] != NULL);
+    Key(AKEY_BACK);
+    CHECK(POPUPSTATE_Exist());
+    Key(AKEY_A + 'f' - 'a');
+    CHECK(!UIPopupMsg_bOn);
+    Key(AKEY_A + 'r' - 'a');
+    Key(AKEY_A + 'e' - 'a');
+    Key(AKEY_A + 'f' - 'a');
+    CHECK(UIPopupMsg_bOn);
+    Key(AKEY_ENTER);
+    CHECK(INVEN_pItem[1][0] == NULL);
+    Key(AKEY_ENTER);
+    CHECK(!UIPopupMsg_bOn);
+
+    /* with the keys OK marks, once for each time; the mode is over the next time */
+    OpenStoreAgain();
+    Keys(AKEY_DPAD_LEFT, 5); /* past the bag to the first item, then on to the third */
+    Keys(AKEY_DPAD_RIGHT, 2);
+    Key(AKEY_A + 'f' - 'a');
+    CHECK(!UIPopupMsg_bOn);
+    Key(AKEY_A + 'r' - 'a');
+    Key(AKEY_ENTER);
+    CHECK(!UIDesc_IsOn());
+    Shot("select_keys");
+    Key(AKEY_A + 'f' - 'a');
+    CHECK(UIPopupMsg_bOn);
+    CHECK_EQ(UIPopupMsg_i32Param, ITEM_GetSellPrice(INVEN_pItem[0][2]));
+    Key(AKEY_BACK);
+    OpenStoreAgain();
+    Key(AKEY_A + 'f' - 'a');
+    CHECK(!UIPopupMsg_bOn);
+}
+
 /* ---- the mercenaries --------------------------------------------------------------- */
 
 /* A touch on a point of the main control of a menu screen */
@@ -1093,6 +1251,7 @@ static const struct {
     { "service", TestService },
     { "help", TestHelp },
     { "wipeout", TestWipeout },
+    { "select", TestSelect },
 };
 
 static int AppInit(void *pUser)

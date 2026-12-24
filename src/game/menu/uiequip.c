@@ -230,16 +230,7 @@ static int64_t UIEquip_ButtonSortExe(ControlObject *pButton)
 
 static void UIEquip_DrawSortButton(ControlObject *pButton)
 {
-    const UIRECT rect = ControlObject_GetAbsoluteRect(pButton);
-    const int    x = (int)rect.nX, y = (int)rect.nY, w = (int)rect.nW, h = (int)rect.nH;
-    const int    bPressed = MENU_IsPressed(pButton);
-
-    GRPX_FillRectRGBAlpha(x, y, w, h, 0x7d, 0x6a, 0x46, 100);
-    GRPX_FillRectRGBAlpha(x + 2, y + 2, w - 4, h - 4, bPressed ? 0x69 : 0x2c, bPressed ? 0x50 : 0x23,
-                          bPressed ? 0x31 : 0x18, 100);
-    GRPX_SetFontColorFromRGB(0xe2, 0xcb, 0x9e);
-    GRPX_DrawStringWithFont(APP_IsGooglePlayGamesPC() ? "Sort All (" SORT_KEY_NAME ")" : "Sort All", x + w / 2,
-                            y + (h - (int)GRPX_GetFontHeight(1)) / 2, GRPX_ALIGN_CENTER, 1);
+    GAMEMENU_DrawTextButton(pButton, APP_IsGooglePlayGamesPC() ? "Sort All (" SORT_KEY_NAME ")" : "Sort All", 1);
 }
 
 static void UIEquip_CreateSortControl(ControlObject *pBase, ControlObject *pMain)
