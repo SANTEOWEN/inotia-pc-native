@@ -1,7 +1,16 @@
 {
- "versionCode": 7,
- "versionName": "1.6",
- "notes": "The first version with the update button.",
- "apkSha256": "b1734f283b542ec00e1681416aedf2f651702538e83418c48a15a1a9a32a3736",
- "patches": []
+ "versionCode": 8,
+ "versionName": "1.7",
+ "notes": "New: Master Mode, a choice when you start a new game. Bosses now drop one of their epic pieces at the 10th kill at the latest.",
+ "apkSha256": "39fe12becc210f8d225bad22be75f1eb0fa443cec5d8a45170d003348cfa761d",
+ "patches": [
+  {
+   "from": [
+    7
+   ],
+   "file": "inotia4-7-to-8.patch",
+   "size": 3061202,
+   "sha256": "6fb475cca4858b6efdc9995be73212bb13cdaff7d3fc7c38fbdfb19fba319c83"
+  }
+ ]
 }
