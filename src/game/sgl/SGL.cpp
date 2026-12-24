@@ -60,6 +60,10 @@ static int s_nWorldAllocHeight;  /* 0x2d9534 */
 static int s_nWorldUsedWidth;    /* 0x2d9538: part of it the game draws to */
 static int s_nWorldUsedHeight;   /* 0x2d953c */
 
+/* PORT: texts are drawn in twice the size and shown at half of it, which is sharper
+ * on a screen with more than 640 lines; 1 in the original */
+#define TEXT_SCALE 2
+
 /* PORT: the world fills the whole screen, whatever its shape; the original kept
  * it at 480x320 with black bars. Two UI units are one world pixel, as before. */
 #define WORLD_MAX_WIDTH  864
@@ -1240,12 +1244,12 @@ void SGL_grpInitialize(void *a0, void *a1, void *nativeWindow)
     glViewport(0, 0, g_pSGLDevice->m_nWidth, g_pSGLDevice->m_nHeight);
     SGL_InitState();
 
-    g_pSGLFont = g_pSGLDevice->CreateFont(std::string(""), 12);
+    g_pSGLDevice->m_nScaleFactor = TEXT_SCALE;
+    g_pSGLFont = g_pSGLDevice->CreateFont(std::string(""), 12 * TEXT_SCALE);
     g_pSGLFontText = g_pSGLFont->CreateTextTexture(g_pSGLDevice);
 
     s_nDeviceWidth = g_pSGLDevice->m_nWidth;
     s_nDeviceHeight = g_pSGLDevice->m_nHeight;
-    g_pSGLDevice->m_nScaleFactor = 1;
     SGL_FitScreenSize(s_nDeviceWidth, s_nDeviceHeight);
     s_nLayoutWidth = SGL_GetScreenWidth();
     s_nLayoutHeight = SGL_GetScreenHeight();
@@ -1597,12 +1601,12 @@ void SGL_grpResume(void)
 }
 
 /* 0x001377ec size 376
- * QUIRK: the width is multiplied by the scale factor twice (it was already
- * scaled when recorded); the scale factor is 1 on this platform. */
+ * PORT: the width was already scaled when it was recorded; the original scales it
+ * again, with a factor of 1. */
 void SGL_grpCreateStringImageInRectWithCacheReCreate(int width, const char *text, intptr_t len,
                                                      SGL_Texture_Text *texture, int align)
 {
-    int scaledWidth = g_pSGLDevice->m_nScaleFactor * width * g_pSGLDevice->m_nScaleFactor;
+    int scaledWidth = width;
 
     if (len == -1) {
         SGL_LineBreakMode mode = (g_pSGLLang < 7 && ((1 << (g_pSGLLang & 0x1f)) & 0x61) != 0)
@@ -1855,6 +1859,7 @@ SGL_Texture_Text *SGL_grpCreateStringImageInRect(int width, const char *text, in
     }
 
     SGL_Texture_Text *texture = font->CreateTextTexture(g_pSGLDevice);
+    width *= g_pSGLDevice->m_nScaleFactor; /* PORT: not in the original, where it is 1 */
     if (len == -1) {
         SGL_LineBreakMode mode = (g_pSGLLang < 7 && ((1 << (g_pSGLLang & 0x1f)) & 0x61) != 0)
                                      ? SGL_LINEBREAK_CHAR : SGL_LINEBREAK_WORD;
@@ -1896,7 +1901,7 @@ int SGL_grpGetStringWidth(intptr_t *font, const char *text, intptr_t len)
     char *copy = (char *)malloc((size_t)len + 1);
     memset(copy, 0, (size_t)len + 1);
     strncpy(copy, text, (size_t)len);
-    int width = ((SGL_Font *)font)->GetStringWidth(copy, SGL_FONT_ENCODING_UTF8);
+    int width = ((SGL_Font *)font)->GetStringWidth(copy, SGL_FONT_ENCODING_UTF8) / g_pSGLDevice->m_nScaleFactor;
     free(copy);
     return width + 1;
 }
@@ -1907,7 +1912,7 @@ int SGL_grpGetStringHeight(intptr_t *font, const char *text, intptr_t len)
     char *copy = (char *)malloc((size_t)len + 1);
     memset(copy, 0, (size_t)len + 1);
     strncpy(copy, text, (size_t)len);
-    int height = ((SGL_Font *)font)->GetStringHeight(copy, SGL_FONT_ENCODING_UTF8);
+    int height = ((SGL_Font *)font)->GetStringHeight(copy, SGL_FONT_ENCODING_UTF8) / g_pSGLDevice->m_nScaleFactor;
     free(copy);
     return height;
 }
@@ -1946,13 +1951,17 @@ void SGL_grpDestroyStringImageInRect(SGL_Texture_Text *texture)
 void SGL_grpDrawStringImage(void *fb, int x, int y, SGL_Texture *texture, int align)
 {
     (void)fb;
+    /* PORT: the image's own size is that on the screen times the scale factor, which is
+     * 1 in the original */
+    const int scale = g_pSGLDevice->m_nScaleFactor;
     int width = texture->m_nWidth;
     unsigned int glHeight = (unsigned int)texture->m_nGLHeight;
+    const int shownWidth = width / scale;
 
     if (align == 2)
-        s_aVertex[0] = x * 0x10000 + width * -0x8000;
+        s_aVertex[0] = x * 0x10000 + shownWidth * -0x8000;
     else if (align == 1)
-        s_aVertex[0] = (x - width) * 0x10000;
+        s_aVertex[0] = (x - shownWidth) * 0x10000;
     else if (align == 0)
         s_aVertex[0] = x << 16;
     else
@@ -1962,8 +1971,8 @@ void SGL_grpDrawStringImage(void *fb, int x, int y, SGL_Texture *texture, int al
     s_aVertex[1] = y << 16;
     GLfixed u0 = SGL_TexCoord(0x10000, glWidth);
     GLfixed u1 = SGL_TexCoord((unsigned int)(width * 0x10000), glWidth);
-    s_aVertex[4] = s_aVertex[0] + width * 0x10000;
-    s_aVertex[3] = (int)(glHeight + (unsigned int)y) * 0x10000;
+    s_aVertex[4] = s_aVertex[0] + width * (0x10000 / scale);
+    s_aVertex[3] = y * 0x10000 + (int)glHeight * (0x10000 / scale);
     GLfixed v0 = SGL_TexCoord(0x10000, glHeight);
     GLfixed v1 = SGL_TexCoord(glHeight << 16, glHeight);
     s_aTexCoord[0] = u0;
@@ -2072,10 +2081,11 @@ void SGL_grpDrawStringImageEx(void *fb, intptr_t x, intptr_t y, intptr_t sx, int
     int64_t glWidth = (unsigned int)texture->m_nGLWidth;
     int64_t glHeight = (unsigned int)texture->m_nGLHeight;
     s_aVertex[4] = s_aVertex[0] + width * 0x10000;
-    GLfixed u0 = glWidth != 0 ? (GLfixed)(((int64_t)sx << 16) / glWidth) : 0;
-    GLfixed u1 = glWidth != 0 ? (GLfixed)(((int64_t)(w + sx) * 0x10000) / glWidth) : 0;
-    GLfixed v0 = glHeight != 0 ? (GLfixed)(((int64_t)sy << 16) / glHeight) : 0;
-    GLfixed v1 = glHeight != 0 ? (GLfixed)(((int64_t)(h + sy) * 0x10000) / glHeight) : 0;
+    /* PORT: times the scale factor, which is 1 in the original */
+    GLfixed u0 = glWidth != 0 ? (GLfixed)(((int64_t)sx * scale << 16) / glWidth) : 0;
+    GLfixed u1 = glWidth != 0 ? (GLfixed)(((int64_t)(w + sx) * scale * 0x10000) / glWidth) : 0;
+    GLfixed v0 = glHeight != 0 ? (GLfixed)(((int64_t)sy * scale << 16) / glHeight) : 0;
+    GLfixed v1 = glHeight != 0 ? (GLfixed)(((int64_t)(h + sy) * scale * 0x10000) / glHeight) : 0;
     s_aVertex[1] = (int)y << 16;
     s_aVertex[3] = ((int)h + (int)y) * 0x10000;
     s_aTexCoord[0] = u0;

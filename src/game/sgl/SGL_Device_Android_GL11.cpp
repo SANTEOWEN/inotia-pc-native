@@ -459,7 +459,8 @@ void SGL_RenderFontToAlphaImageInRect(unsigned char *dst, int width, int height,
 void SGL_GetTextSize(int *font, const char *text, int encoding, int *outWidth, int *outHeight)
 {
     (void)encoding;
-    jGetStringWidthHeightInRect(text, (int)strlen(text), *font, 0, 0x400, outWidth, outHeight, 0);
+    /* PORT: 0x400 in the original; texts are measured in twice the size here */
+    jGetStringWidthHeightInRect(text, (int)strlen(text), *font, 0, 0x800, outWidth, outHeight, 0);
 }
 
 /* 0x0026e438 size 136 */

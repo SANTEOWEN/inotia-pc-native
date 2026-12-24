@@ -207,10 +207,16 @@ void MAP_DrawPartial(int x, int y, int nBTX, int nBTY, int nETX, int nETY)
     GRP_FillRect(0, GRP_nDisplayH - MAP_BOTTOM_BAR_H, GRP_nDisplayW, MAP_BOTTOM_BAR_H);
 
     for (ty = nBTY; ty <= nETY; ty++) {
-        for (tx = nBTX; tx <= nETX; tx++)
-            map_DrawTile(MAP_nBaseTile[ty][tx] & MAP_TILE_INDEX,
-                         MAP_nBaseInfo[ty][tx] & MAP_INFO_MIRROR, x + (tx - nBTX) * MAP_CELL_PX,
-                         y + (ty - nBTY) * MAP_CELL_PX);
+        for (tx = nBTX; tx <= nETX; tx++) {
+            /* PORT: black for a cell without a tile; in the original the last picture stays there */
+            if ((int16_t)MAP_nBaseTile[ty][tx] == MAP_NO_TILE)
+                GRP_FillRect(x + (tx - nBTX) * MAP_CELL_PX, y + (ty - nBTY) * MAP_CELL_PX,
+                             MAP_CELL_PX, MAP_CELL_PX);
+            else
+                map_DrawTile(MAP_nBaseTile[ty][tx] & MAP_TILE_INDEX,
+                             MAP_nBaseInfo[ty][tx] & MAP_INFO_MIRROR,
+                             x + (tx - nBTX) * MAP_CELL_PX, y + (ty - nBTY) * MAP_CELL_PX);
+        }
     }
 
     if (bShadow && MAP_bShadowTile1) {

@@ -398,7 +398,7 @@ static void InitMap(void)
     CHECK(MAP_pTileSprite != NULL);
 }
 
-/* A map narrower than the screen is shown larger, without anything beside it. */
+/* Maps are shown a fifth larger than in menus; a small one lies in the middle. */
 static void CheckScroll(void);
 static void CheckFit(void)
 {
@@ -411,14 +411,16 @@ static void CheckFit(void)
     STATE_nState = STATE_GAME;
     for (i = 0; i < sizeof aMap / sizeof aMap[0]; i++) {
         MAP_Load(aMap[i], 1);
-        CHECK(GRP_nDisplayW == (MAP_nW * 16 < nFullW ? MAP_nW * 16 : nFullW));
+        CHECK(GRP_nDisplayW == nFullW * 5 / 6);
         CHECK(abs(GRP_nDisplayW * nFullH - GRP_nDisplayH * nFullW) < nFullW);
-        CHECK(MAP_nDisplayBX <= 0 && MAP_nDisplayH == GRP_nDisplayH);
+        CHECK(MAP_nW * 16 >= GRP_nDisplayW ||
+              MAP_nDisplayBX == (GRP_nDisplayW - MAP_nW * 16) / 2);
+        CHECK(MAP_nDisplayH == GRP_nDisplayH);
         CheckScroll();
         GRP_SetScreenSizeFull(); /* a menu */
         CHECK(GRP_nDisplayW == nFullW && GRP_nDisplayH == nFullH);
         MAP_FitDisplay();
-        CHECK(GRP_nDisplayW == (MAP_nW * 16 < nFullW ? MAP_nW * 16 : nFullW));
+        CHECK(GRP_nDisplayW == nFullW * 5 / 6);
     }
     STATE_nState = nOldState;
     MAP_Load(s_nMapScene, 1);

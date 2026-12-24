@@ -182,7 +182,7 @@ static void OpenStore(int nNpc, int nTask)
 /* The button of the store's description boxes and the popup's YES */
 static void TapBuy(void) { Tap(556, 393); }
 static void TapSell(void) { Tap(246, 393); }
-static void TapYes(void) { Tap(293, 285); }
+static void TapYes(void) { Tap(293, 275); } /* a text of one or two lines */
 
 /* offline: the bag, scrolls and potions that were for sale outside of the game */
 static void TestOfflineGoods(void)

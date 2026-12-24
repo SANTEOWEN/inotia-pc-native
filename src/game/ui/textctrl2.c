@@ -209,6 +209,8 @@ int TEXTCTRL2_LineProcess(TEXTCTRL2 *pCtrl, int *pnPos, int64_t *pnColor)
         if (nLineWidth + nWidth > pCtrl->nWidth) {
             nEnd = TEXTCTRL2_END_LINE;
             TEXTCTRL2_AddDisplayUnit(pCtrl, nStart, nPos - nStart, nColor, nEnd);
+            if (bWholeWords && *p == ' ' && p[1] != '\0') /* PORT: not at the start of the next line */
+                nPos += nBytes;
             break;
         }
         nPos += nBytes;

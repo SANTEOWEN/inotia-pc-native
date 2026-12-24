@@ -13,6 +13,7 @@
  *   1. cs_config.font_path (--font), else
  *   2. $INOTIA_FONT, else
  *   3. the first existing file of <data>/fonts/{font.ttf,font.otf,font.ttc},
+ *      <data>/fonts/Silver.ttf and <data>/../fonts/Silver.ttf (third_party/silver),
  *      then a list of common CJK-capable system fonts (Noto CJK, Droid
  *      Fallback, Microsoft YaHei/Malgun/MS Gothic, ...).
  * Every other existing candidate is kept as a fallback for code points the
@@ -31,13 +32,14 @@
 
 #define TAG "cs_font"
 #define FONT_W 2048   /* CSGLFont(2048, 2048) */
-#define FONT_H 2048
+#define FONT_H 4096   /* PORT: 2048 in the original; texts are drawn in twice the size here */
 #define MAX_FONTS 6
 
 typedef struct {
     unsigned char *data;
     stbtt_fontinfo info;
     char path[256];
+    float pixel;  /* a pixel font: its pixel in font units, else 0 */
 } cs_face;
 
 static cs_face g_faces[MAX_FONTS];
@@ -61,6 +63,20 @@ static unsigned char *read_file(const char *path)
     return d;
 }
 
+/* Font units of one pixel of a pixel font, else 0: 'H' and 'x' then consist of whole
+ * squares. Only Silver is known, by its measures (19 pixels to the em, 9 of them the
+ * height of 'H'). */
+static float find_pixel(const stbtt_fontinfo *info)
+{
+    int x0, y0, x1, y1, xx1, xy1;
+    float em = 1.0f / stbtt_ScaleForMappingEmToPixels(info, 1.0f);
+
+    if (!stbtt_GetCodepointBox(info, 'H', &x0, &y0, &x1, &y1) ||
+        !stbtt_GetCodepointBox(info, 'x', &x0, &y0, &xx1, &xy1)) return 0;
+    float px = em / 19;
+    return fabsf(y1 - 9 * px) < 0.5f && fabsf(xy1 - 6 * px) < 0.5f && fabsf(x1 - 5 * px) < 0.5f ? px : 0;
+}
+
 static int add_face(const char *path)
 {
     if (g_nfaces >= MAX_FONTS) return -1;
@@ -76,6 +92,7 @@ static int add_face(const char *path)
         return -1;
     }
     f->data = d;
+    f->pixel = find_pixel(&f->info);
     snprintf(f->path, sizeof f->path, "%s", path);
     g_nfaces++;
     plat_log_info(TAG, "%s font: %s", g_nfaces == 1 ? "primary" : "fallback", path);
@@ -112,7 +129,8 @@ static const char *const kSystemFonts[] = {
 int cs_font_init(const char *font_path)
 {
     char path[CS_PATH_MAX];
-    static const char *const kDataFonts[] = { "fonts/font.ttf", "fonts/font.otf", "fonts/font.ttc" };
+    static const char *const kDataFonts[] = { "fonts/font.ttf", "fonts/font.otf", "fonts/font.ttc",
+                                             "fonts/Silver.ttf", "../fonts/Silver.ttf" };
 
     if (!g_pixels) {
         g_pixels = (uint32_t *)calloc((size_t)g_textW * g_textH, sizeof *g_pixels);
@@ -196,8 +214,13 @@ static void text_init(cs_text *t, const char *s, int len, int size, int style)
     t->n = utf8_decode(s, len, t->cp, (int)(sizeof t->cp / sizeof t->cp[0]));
     t->size = size;
     t->style = style;
-    for (int i = 0; i < g_nfaces; i++)
+    for (int i = 0; i < g_nfaces; i++) {
         t->scale[i] = stbtt_ScaleForMappingEmToPixels(&g_faces[i].info, (float)size);
+        if (g_faces[i].pixel > 0) { /* whole pixels, letters about as high as Roboto's */
+            int n = (int)floorf(size * 0.715f / 9 + 0.5f);
+            t->scale[i] = (n < 1 ? 1 : n) / g_faces[i].pixel;
+        }
+    }
     int asc, desc, gap, x0, y0, x1, y1;
     stbtt_GetFontVMetrics(&g_faces[0].info, &asc, &desc, &gap);
     stbtt_GetFontBoundingBox(&g_faces[0].info, &x0, &y0, &x1, &y1);
@@ -205,11 +228,15 @@ static void text_init(cs_text *t, const char *s, int len, int size, int style)
     t->descent = (int)ceilf(-desc * t->scale[0]);
     t->top = -(int)ceilf(y1 * t->scale[0]);
     if (t->top > t->ascent) t->top = t->ascent;
+    if (g_faces[0].pixel > 0) { /* its lines are made for higher scripts: 3 pixels below, not 9 */
+        t->descent = (int)(3 * g_faces[0].pixel * t->scale[0] + 0.5f);
+        t->top = -(int)(size * 1.03f); /* the letters' middle where Roboto has it */
+    }
 }
 
 static float advance(const cs_text *t, int i)
 {
-    if (t->cp[i] == '\n' || t->cp[i] == '\r') return 0.0f;
+    if (t->cp[i] < ' ' && t->cp[i] != '\t') return 0.0f;
     int f = face_for(t->cp[i]), adv, lsb;
     stbtt_GetCodepointHMetrics(&g_faces[f].info, (int)t->cp[i], &adv, &lsb);
     return adv * t->scale[f]; /* fake bold keeps the advance, as on Android */
@@ -238,6 +265,7 @@ static void draw_run(const cs_text *t, int from, int to, float x, int y, int ali
     float w = measure(t, from, to);
     if (align == 1) x -= w / 2;
     else if (align == 2) x -= w;
+    if (g_faces[0].pixel > 0) x = floorf(x); /* stays sharp */
     float x0 = x;
     for (int i = from; i < to; i++) {
         uint32_t c = t->cp[i];
@@ -247,7 +275,7 @@ static void draw_run(const cs_text *t, int from, int to, float x, int y, int ali
         float shift = x - floorf(x);
         stbtt_GetCodepointBitmapBoxSubpixel(&g_faces[f].info, (int)c, sc, sc, shift, 0, &ix0, &iy0, &ix1, &iy1);
         int gw = ix1 - ix0, gh = iy1 - iy0;
-        if (gw > 0 && gh > 0 && gw <= 512 && gh <= 512 && c != '\n') {
+        if (gw > 0 && gh > 0 && gw <= 512 && gh <= 512 && c >= ' ') /* Silver has signs for control codes */ {
             static unsigned char glyph[512 * 512];
             stbtt_MakeCodepointBitmapSubpixel(&g_faces[f].info, glyph, gw, gh, gw, sc, sc, shift, 0, (int)c);
             int bx = (int)floorf(x) + ix0, by = y + iy0;
@@ -290,7 +318,9 @@ static void copy_out(int stride, int w, int h)
             for (int x = 0; x < w; x++)
                 g_pixels[y * stride + x] = ((uint32_t)g_canvas[y * g_textW + x] << 24) | 0x00ffffffu;
     }
-    memset(g_canvas, 0, (size_t)g_textW * g_textH);
+    /* only what was drawn: the letters of the last line may reach a little below h */
+    h = h < 0 ? 0 : h;
+    memset(g_canvas, 0, (size_t)g_textW * (size_t)(h + 256 < g_textH ? h + 256 : g_textH));
 }
 
 /* CSGLFont.isLatin */

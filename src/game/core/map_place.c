@@ -355,27 +355,18 @@ void MAP_SetDisplayInformation(void)
 }
 
 /* PORT, name invented: the part of the map that is seen at once. It has the shape
- * of the screen, and it is no wider than the map, so that a small map fills the
- * screen too instead of lying between black bars. */
-#define VIEW_MIN_HEIGHT 128
+ * of the screen; everything is VIEW_ZOOM percent of the original's size. A map that
+ * is smaller lies in the middle, black beside it, as in the original. */
+#define VIEW_ZOOM 120
 static int s_nViewW, s_nViewH; /* what the map's information was made for */
 
 static void map_GetViewSize(int *pnW, int *pnH)
 {
-    const int nPixelW = MAP_nW * 16;
-    int       nFullW, nFullH;
-
-    SGL_GetWorldFullSize(&nFullW, &nFullH);
-    *pnW = nFullW;
-    *pnH = nFullH;
-    if (STATE_nState != STATE_GAME || nPixelW <= 0 || nPixelW >= nFullW)
+    SGL_GetWorldFullSize(pnW, pnH);
+    if (STATE_nState != STATE_GAME)
         return;
-    *pnW = nPixelW;
-    *pnH = nPixelW * nFullH / nFullW;
-    if (*pnH < VIEW_MIN_HEIGHT) {
-        *pnW = nFullW * VIEW_MIN_HEIGHT / nFullH;
-        *pnH = VIEW_MIN_HEIGHT;
-    }
+    *pnW = *pnW * 100 / VIEW_ZOOM;
+    *pnH = *pnH * 100 / VIEW_ZOOM;
 }
 
 /* PORT, name invented: before the map is drawn; does nothing while the size stays */

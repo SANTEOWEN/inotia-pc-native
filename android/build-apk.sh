@@ -48,6 +48,8 @@ if [ ! -x "$BUILD/assetx/assetx" ]; then
 fi
 rm -rf "$BUILD/data"
 "$BUILD/assetx/assetx" --raw "$GAME_APK" "$BUILD/data"
+mkdir -p "$BUILD/data/fonts"
+cp "$SRC/third_party/silver/Silver.ttf" "$BUILD/data/fonts/"
 (cd "$BUILD/data" && find . -type f | LC_ALL=C sort | zip -q -X -@ "$STAGE/assets/data.zip")
 (cd "$BUILD/data" && find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -c1-32) > "$STAGE/assets/data.version"
 
