@@ -12,6 +12,7 @@
 #include "game/sys/key.h"
 #include "game/sys/language.h"
 #include "game/sys/soundsystem.h"
+#include "platform/platform.h"
 
 #define ROW_HEIGHT 96 /* PORT: 110 in the original */
 
@@ -29,9 +30,14 @@ enum {
     OPTION_RESOLUTION_NEXT = 7,
     OPTION_FONT_PREV = 8,
     OPTION_FONT_NEXT = 9,
+#ifdef __ANDROID__
+    OPTION_UPDATE = 10, /* alone in its row */
+    OPTION_COUNT = 11
+#else
     OPTION_COUNT = 10
+#endif
 };
-#define OPTION_ROWS 5
+#define OPTION_ROWS ((OPTION_COUNT + 1) / 2)
 
 /* Parts of the title button image (names invented) */
 enum {
@@ -101,6 +107,12 @@ static int64_t UIOption_ButtonListExe(ControlObject *pControl)
         APPINFO_SetGraphicValue(APPENV_GRAPHIC_DEFAULT_FONT, !APPINFO_IsDefaultFont());
         APPINFO_ApplyDisplay();
         break;
+#ifdef __ANDROID__
+    case OPTION_UPDATE:
+        APPINFO_SaveEnv(); /* the installer ends the game */
+        plat_android_check_update();
+        break;
+#endif
     default:
         break;
     }
@@ -140,6 +152,9 @@ static void UIOption_ButtonListDraw(ControlObject *pControl)
     case OPTION_LANGUAGE_NEXT:
     case OPTION_RESOLUTION_NEXT:
     case OPTION_FONT_NEXT:
+#ifdef __ANDROID__
+    case OPTION_UPDATE:
+#endif
         MENU_DrawLoc(IMGSYS_UI_TITLE_SETTINGS_01, bPressed ? SETTINGS_NEXT_ON : SETTINGS_NEXT,
                      (int)(rect.nX + rect.nW), (int)rect.nY, GRPX_ALIGN_RIGHT, 1);
         break;
@@ -159,7 +174,10 @@ static int64_t UIOption_UIButtonListExe(ControlObject *pControl)
 static void UIOption_UIButtonListDraw(ControlObject *pControl)
 {
     static const char *const aName[OPTION_ROWS] = {
-        "Sound", "Light Effect", "Language", "Resolution", "Font"
+        "Sound", "Light Effect", "Language", "Resolution", "Font",
+#ifdef __ANDROID__
+        "Update"
+#endif
     };
     const UIRECT rect = ControlObject_GetAbsoluteRect(pControl);
     const int64_t nRow = UI_GetChildIndex(pControl, s_pLabelGroup);
@@ -197,6 +215,9 @@ void UIOption_CreateMainControl(ControlObject *pParent)
         ControlObject_SetRect(s_apButton[i], i & 1 ? 501 : 261, i / 2 * ROW_HEIGHT + (ROW_HEIGHT - 72) / 2, 226, 72);
         ControlButton_SetDrawProc(s_apButton[i], UIOption_ButtonListDraw);
     }
+#ifdef __ANDROID__
+    ControlObject_SetRect(s_apButton[OPTION_UPDATE], 261, OPTION_UPDATE / 2 * ROW_HEIGHT + (ROW_HEIGHT - 72) / 2, 466, 72);
+#endif
     s_pLabelGroup = UI_CreateGroupBaseControl(s_pOptionBase, 0, 0, UIOPTION_WIDTH, UIOPTION_HEIGHT);
     for (i = 0; i < OPTION_ROWS; i++) {
         s_apLabel[i] = ControlButton_Create(s_pLabelGroup, UIOption_UIButtonListExe);
@@ -216,7 +237,11 @@ void UIOption_CreateMainControl(ControlObject *pParent)
         UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[i], &s_aOptionNode[i + 2]);
     UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[OPTION_FONT_PREV], &s_aOptionNode[OPTION_SOUND_ON]);
     UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[OPTION_FONT_NEXT], &s_aOptionNode[OPTION_SOUND_OFF]);
-    for (i = 0; i < OPTION_COUNT; i += 2) {
+#ifdef __ANDROID__
+    UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[OPTION_FONT_NEXT], &s_aOptionNode[OPTION_UPDATE]);
+    UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[OPTION_FONT_PREV], &s_aOptionNode[OPTION_UPDATE]);
+#endif
+    for (i = 0; i + 1 < OPTION_COUNT; i += 2) {
         UI_BUTTON_NODE_LinkNodeLeftRight(&s_aOptionNode[i], &s_aOptionNode[i + 1]);
         UI_BUTTON_NODE_LinkNodeLeftRight(&s_aOptionNode[i + 1], &s_aOptionNode[i]);
     }
@@ -274,6 +299,16 @@ static void UIOption_DrawDisplay(void)
              APPINFO_GetResolutionLines(nResolution));
     UIOption_DrawValue(OPTION_RESOLUTION_PREV, szLines);
     UIOption_DrawValue(OPTION_FONT_PREV, APPINFO_IsDefaultFont() ? "Default" : "Silver");
+#ifdef __ANDROID__
+    {
+        const UIRECT rect = ControlObject_GetAbsoluteRect(s_apButton[OPTION_UPDATE]);
+        char szCheck[64];
+
+        snprintf(szCheck, sizeof szCheck, "Check for update (now %s)", plat_android_version());
+        GRPX_DrawStringWithFont(szCheck, (int)(rect.nX + rect.nW / 2),
+                                (int)(rect.nY + (rect.nH - GRPX_GetFontHeight(1)) / 2), GRPX_ALIGN_CENTER, 1);
+    }
+#endif
 }
 
 /* 0x16ccb4 size 568 */

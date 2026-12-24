@@ -1,0 +1,37 @@
+# Updates of the Android app
+
+Settings has a row "Update" (`uioption.c`, only on Android). It opens the dialogs of
+`android/java/com/inotia4/offline/Updater.java`, which
+
+1. asks the player to turn on the internet when there is none,
+2. reads `latest.json` from the branch `updates` of this repository
+   (`update_url` in `android/res/values/strings.xml`),
+3. downloads the patch for the installed version and builds the new APK from it and the
+   installed APK; both have a SHA-256 in `latest.json`,
+4. checks the package name, the version and the signing key,
+5. loads the new `libmain.so` in a process of its own and lets it read the game's data
+   (`UpdateTest.java`, `inotia_engine_test` in `src/main.c`),
+6. copies the folder `save` to `save-backup`,
+7. gives the APK to Android, which asks the player to confirm.
+
+If a step fails, nothing is installed.
+
+## Publishing a version
+
+    VERSION_CODE=8 VERSION_NAME=1.7 android/build-apk.sh game.apk inotia4-offline-1.7.apk
+    android/make-update.py inotia4-offline-1.7.apk FOLDER --notes "What is new" \
+        --from inotia4-offline-1.6.apk
+
+Commit what is in FOLDER to the branch `updates` and push it.
+
+- Every APK that was handed out has to be kept: a patch is made from exactly that file.
+  Give all of them after `--from`, so that players who skipped a version can update too.
+- 1.6 (code 7) is the first version with the button. Older ones need a new APK by hand.
+- Always sign with the same keystore. Android refuses an update with another key.
+- A patch holds our code and the files that changed. `make-update.py` refuses one that
+  would hold data of the game, because the branch is public. The APK itself is never
+  published.
+- The test uses the new library with the Java classes of the installed version. A new
+  version of SDL can change those, so try such an update from every older version.
+- For a trial, build both APKs with `UPDATE_URL=http://127.0.0.1:8099/`, serve FOLDER with
+  `python3 -m http.server 8099` and run `adb reverse tcp:8099 tcp:8099`.

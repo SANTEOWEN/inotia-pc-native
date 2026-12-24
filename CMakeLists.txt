@@ -173,7 +173,11 @@ endif()
 
 if(ANDROID)
   # libmain.so, started by android/java/com/inotia4/offline/GameActivity.java
-  add_library(main SHARED src/main.c)
+  add_library(inotia_android OBJECT src/platform/android/update.c)
+  target_include_directories(inotia_android PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+  target_link_libraries(inotia_android PRIVATE ${INOTIA_SDL2_LIB})
+  inotia_target_flags(inotia_android)
+  add_library(main SHARED src/main.c $<TARGET_OBJECTS:inotia_android>)
   target_link_libraries(main PRIVATE inotia_game inotia_cs inotia_platform)
   target_include_directories(main PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/cs
     ${CMAKE_CURRENT_SOURCE_DIR}/third_party)

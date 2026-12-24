@@ -1,6 +1,7 @@
 package com.inotia4.offline;
 
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.res.AssetManager;
 import android.os.Build;
@@ -30,8 +31,8 @@ import java.util.zip.ZipInputStream;
  */
 public class GameActivity extends SDLActivity {
     private static final String TAG = "inotia4";
-    private static final String DATA_ZIP = "data.zip";
-    private static final String DATA_VERSION = "data.version"; /* changes with data.zip */
+    static final String DATA_ZIP = "data.zip";
+    static final String DATA_VERSION = "data.version"; /* changes with data.zip */
 
     private static final String CRASH_REPORT = "crash.txt";
 
@@ -57,6 +58,27 @@ public class GameActivity extends SDLActivity {
         sCreated = true;
         catchJavaCrashes();
         showCrashReport();
+        Updater.finishUpdate(this);
+    }
+
+    /** Called by the game (src/platform/android/update.c) on its own thread. */
+    @SuppressWarnings("unused")
+    public void checkForUpdate() {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                Updater.start(GameActivity.this);
+            }
+        });
+    }
+
+    @SuppressWarnings("unused")
+    public String versionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (PackageManager.NameNotFoundException e) {
+            return "?";
+        }
     }
 
     /** Where the player can also find it with a USB cable. */
@@ -118,31 +140,30 @@ public class GameActivity extends SDLActivity {
     }
 
     private String versionText() {
-        String version = "?";
-
-        try {
-            version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-        } catch (PackageManager.NameNotFoundException e) {
-            Log.w(TAG, e);
-        }
-        return "version " + version + ", " + Build.MANUFACTURER + " " + Build.MODEL + ", Android "
+        return "version " + versionName() + ", " + Build.MANUFACTURER + " " + Build.MODEL + ", Android "
             + Build.VERSION.RELEASE + ", " + Build.SUPPORTED_ABIS[0];
     }
 
-    /** Runs on the game's thread just before main(), so that unpacking does not block the screen. */
-    @Override
-    protected String[] getArguments() {
-        File data = new File(getFilesDir(), "data");
-        File save = new File(getFilesDir(), "save");
-        File external = getExternalFilesDir(null);
+    /** Android/data/com.inotia4.offline/files/save can be reached with a USB cable. */
+    static File saveFolder(Context context) {
+        File save = new File(context.getFilesDir(), "save");
+        File external = context.getExternalFilesDir(null);
 
-        /* Android/data/com.inotia4.offline/files/save can be reached with a USB cable */
         if (external != null) {
             File dir = new File(external, "save");
             if (dir.isDirectory() || dir.mkdirs())
                 save = dir;
         }
         save.mkdirs();
+        return save;
+    }
+
+    /** Runs on the game's thread just before main(), so that unpacking does not block the screen. */
+    @Override
+    protected String[] getArguments() {
+        File data = new File(getFilesDir(), "data");
+        File save = saveFolder(this);
+
         try {
             unpackData(data);
         } catch (IOException e) {
@@ -175,14 +196,22 @@ public class GameActivity extends SDLActivity {
         AssetManager assets = getAssets();
         File stamp = new File(getFilesDir(), DATA_VERSION);
         String version = readLine(assets.open(DATA_VERSION));
-        byte[] buffer = new byte[64 * 1024];
 
         if (stamp.isFile() && version.equals(readLine(new FileInputStream(stamp))))
             return;
         say("Preparing the game data...");
         stamp.delete();
         delete(data);
-        try (ZipInputStream zip = new ZipInputStream(new BufferedInputStream(assets.open(DATA_ZIP)))) {
+        unzip(assets.open(DATA_ZIP), data);
+        try (OutputStream out = new FileOutputStream(stamp)) {
+            out.write(version.getBytes("UTF-8"));
+        }
+    }
+
+    static void unzip(InputStream in, File data) throws IOException {
+        byte[] buffer = new byte[64 * 1024];
+
+        try (ZipInputStream zip = new ZipInputStream(new BufferedInputStream(in))) {
             String root = data.getCanonicalPath() + File.separator;
             ZipEntry entry;
 
@@ -204,12 +233,9 @@ public class GameActivity extends SDLActivity {
                 }
             }
         }
-        try (OutputStream out = new FileOutputStream(stamp)) {
-            out.write(version.getBytes("UTF-8"));
-        }
     }
 
-    private static String readLine(InputStream in) throws IOException {
+    static String readLine(InputStream in) throws IOException {
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(in, "UTF-8"))) {
             String line = reader.readLine();
 
@@ -217,7 +243,7 @@ public class GameActivity extends SDLActivity {
         }
     }
 
-    private static void delete(File file) {
+    static void delete(File file) {
         File[] files = file.listFiles();
 
         if (files != null) {

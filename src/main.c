@@ -25,6 +25,13 @@
 #ifdef INOTIA_HAVE_GAME
 #include "cs_internal.h"
 #endif
+#if defined(__ANDROID__) && defined(INOTIA_HAVE_GAME)
+#include "game/core/exceldata.h"
+#include "game/core/filepack.h"
+#include "game/core/mem.h"
+#include "game/sys/memorytext.h"
+#include "platform/vfs.h"
+#endif
 
 #include <SDL.h>
 #include <stdlib.h>
@@ -262,6 +269,33 @@ static void game_shutdown(void *user)
     Java_com_com2us_wrapper_kernel_CWrapperKernel_nativeDestroyClet();
     Java_com_com2us_wrapper_kernel_CWrapperKernel_nativeDestroy();
     cs_platform_shutdown();
+}
+#endif
+
+#if defined(__ANDROID__) && defined(INOTIA_HAVE_GAME)
+/* The trial of an update before it is installed (src/platform/android/update.c): this library,
+ * out of the new APK, reads the game's data in a process without a window. 0: all is well,
+ * else the step that failed. */
+int inotia_engine_test(const char *data_dir, const char *save_dir)
+{
+    cs_config c;
+
+    vfs_init(data_dir, save_dir);
+    cs_config_defaults(&c);
+    c.no_dialogs = 1;
+    if (cs_platform_init(&c) != 0) return 1;
+    MEM_Create();
+    if (!EXCELDATA_Create()) return 2;
+    MEMORYTEXT_Create_E("memorytext_e.dat");
+    MEMORYTEXT_Create("memorytext_en.dat");
+    if (MEMORYTEXT_GetText(1)[0] == '\0' && MEMORYTEXT_GetText(2)[0] == '\0') return 3;
+    if (!FILEPACK_Create()) return 4;
+    for (int i = 0; i < FILEPACK_nCount; i++)
+        if (!FILEPACK_Install(i)) return 5;
+    FILEPACK_CreateComplete();
+    if (!FILEPACK_Load()) return 6;
+    if (cs_font_init(NULL) != 0) return 7;
+    return 0;
 }
 #endif
 

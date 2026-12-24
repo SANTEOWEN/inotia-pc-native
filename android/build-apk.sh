@@ -7,6 +7,7 @@
 #   KEYSTORE     signing key, made on the first run (default $BUILD/offline.keystore). Keep it:
 #                Android installs an update only when it is signed with the same key.
 #   VERSION_CODE, VERSION_NAME
+#   UPDATE_URL   where the update button looks, instead of android/res/values/strings.xml
 #
 # 64-bit only: the structures of the decompiled code have 64-bit pointers.
 #
@@ -50,12 +51,20 @@ rm -rf "$BUILD/data"
 "$BUILD/assetx/assetx" --raw "$GAME_APK" "$BUILD/data"
 mkdir -p "$BUILD/data/fonts"
 cp "$SRC/third_party/silver/Silver.ttf" "$BUILD/data/fonts/"
-(cd "$BUILD/data" && find . -type f | LC_ALL=C sort | zip -q -X -@ "$STAGE/assets/data.zip")
+# always the same bytes for the same data, so that an update need not contain it
+find "$BUILD/data" -type f -exec touch -d '2020-01-01 00:00:00 UTC' {} +
+(cd "$BUILD/data" && find . -type f | LC_ALL=C sort | TZ=UTC zip -q -X -@ "$STAGE/assets/data.zip")
 (cd "$BUILD/data" && find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -c1-32) > "$STAGE/assets/data.version"
 
 # --- icon of the game, for the versions that know adaptive icons and for the older ones
 unzip -q -o "$GAME_APK" 'res/mipmap-*dpi-v4/ic_launcher*.png' -d "$BUILD/icon"
 cp -r "$SRC/android/res/." "$STAGE/res/"
+MANIFEST=$SRC/android/AndroidManifest.xml
+if [ -n "${UPDATE_URL:-}" ]; then # for tests: updates from another place, http as well
+    sed -i "s|\(name=\"update_url\"[^>]*>\)[^<]*|\1$UPDATE_URL|" "$STAGE/res/values/strings.xml"
+    sed 's|<application|<application android:usesCleartextTraffic="true"|' "$MANIFEST" > "$STAGE/AndroidManifest.xml"
+    MANIFEST=$STAGE/AndroidManifest.xml
+fi
 for D in "$BUILD"/icon/res/mipmap-*dpi-v4; do
     T=$STAGE/res/$(basename "$D" -v4)
     mkdir -p "$T"
@@ -72,12 +81,12 @@ EOF
 
 # --- resources, Java, package
 "$TOOLS/aapt2" compile --dir "$STAGE/res" -o "$STAGE/res.zip"
-"$TOOLS/aapt2" link -I "$PLATFORM" --manifest "$SRC/android/AndroidManifest.xml" \
+"$TOOLS/aapt2" link -I "$PLATFORM" --manifest "$MANIFEST" \
     --min-sdk-version 21 --target-sdk-version 34 \
     --version-code "${VERSION_CODE:-1}" --version-name "${VERSION_NAME:-1.0}" \
-    -A "$STAGE/assets" -0 zip -o "$STAGE/app.apk" "$STAGE/res.zip"
+    --java "$STAGE/gen" -A "$STAGE/assets" -0 zip -o "$STAGE/app.apk" "$STAGE/res.zip"
 javac -nowarn -source 8 -target 8 -classpath "$PLATFORM" -d "$STAGE/classes" \
-    $(find "$SDL_JAVA" "$SRC/android/java" -name '*.java')
+    $(find "$SDL_JAVA" "$SRC/android/java" "$STAGE/gen" -name '*.java')
 "$TOOLS/d8" --release --min-api 21 --lib "$PLATFORM" --output "$STAGE" $(find "$STAGE/classes" -name '*.class')
 (cd "$STAGE" && zip -q app.apk classes.dex && zip -q -r app.apk lib)
 rm -f "$OUT"

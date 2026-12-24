@@ -105,7 +105,7 @@ src/platform/              SDL2 platform layer
 src/compat_include/        <GLES/gl.h>, <android/log.h> drop-ins for game code
 src/game/                  decompiled game code (auto-globbed by CMake)
 tools/assetx/              APK/XAPK asset extractor/converter
-docs/                      format and platform-layer notes
+docs/                      format and platform-layer notes, updates of the Android app
 ```
 
 ## How the GLES1 shim works

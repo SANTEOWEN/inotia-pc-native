@@ -36,7 +36,8 @@ Read this first. It overrides the skills in `.claude/skills/`.
   `JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64`.
 - Disassembly: `/tmp/work/dis.txt`. Java side (jadx): `/tmp/work/jadx/sources`.
 - Decoded assets for testing: `/tmp/work/assets_out` (from `tools/assetx`).
-- Docs: `docs/formats.md`, `docs/platform-layer.md`, `docs/jni-calls.tsv`.
+- Docs: `docs/formats.md`, `docs/platform-layer.md`, `docs/jni-calls.tsv`,
+  `docs/updates.md` (the update button of the Android app).
 
 ## Commands
 

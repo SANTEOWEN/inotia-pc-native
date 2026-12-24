@@ -53,6 +53,11 @@ void plat_get_logical_size(int *w, int *h);
  * as the screen has. window: on a PC the window changes too, to that size or to
  * the whole screen. Takes effect before the next frame. */
 void plat_set_resolution(int lines, int window);
+#ifdef __ANDROID__
+const char *plat_android_version(void);   /* of the app */
+void plat_android_check_update(void);     /* opens the dialogs of Updater.java */
+int inotia_engine_test(const char *data_dir, const char *save_dir);   /* main.c */
+#endif
 int  plat_get_screen_lines(void); /* of the whole screen */
 int  plat_has_resolutions(void);  /* 0: the driver can only draw as many lines as the screen has */
 

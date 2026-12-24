@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Inotia 4 Offline</string>
+    <!-- The folder with latest.json and the patches (android/make-update.py), with a slash at the end -->
+    <string name="update_url" translatable="false">https://raw.githubusercontent.com/SANTEOWEN/inotia-pc-native/updates/</string>
 </resources>
