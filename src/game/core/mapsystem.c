@@ -6,6 +6,7 @@
 #include "game/char/char.h"
 #include "game/char/charsystem.h"
 #include "game/char/player.h"
+#include "game/core/autosave.h"
 #include "game/core/map.h"
 #include "game/core/mem.h"
 #include "game/core/snasys.h"
@@ -184,6 +185,7 @@ void MAPSYSTEM_ChangeMap(int nMapID, int nX, int nY, int nDirection)
     } else {
         GAME_ChangeMap();
         MAP_Load(nMapID, 1);
+        AUTOSAVE_Request(); /* PORT */
     }
     HATESYSTEM_Initialize();
     if (pPlayer != NULL) /* PORT: check */

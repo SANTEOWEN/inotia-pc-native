@@ -6,6 +6,7 @@
 #include "game/char/charsystem.h"
 #include "game/char/mastermode.h"
 #include "game/char/player.h"
+#include "game/core/autosave.h"
 #include "game/core/map.h"
 #include "game/core/save.h"
 #include "game/core/snasys.h"
@@ -82,6 +83,7 @@ void GAME_Initialize(void)
     SOUNDSYSTEM_StopAll();
     INSTANTMSGSYSTEM_Unload();
     FIGHTINFO_Reset(); /* PORT */
+    AUTOSAVE_Cancel(); /* PORT */
     GRP_InitializeFilter();
     GRP_InitializeColorTone();
     DEALSYSTEM_Initialize();
@@ -179,6 +181,7 @@ void GAME_ChangeMap(void)
     WEATHERSYSTEM_Initialize();
     INSTANTMSGSYSTEM_Unload();
     FIGHTINFO_Reset(); /* PORT */
+    AUTOSAVE_Cancel(); /* PORT */
     MAP_nTileCount = 0;
     MAP_bFocusMove = 0;
 }

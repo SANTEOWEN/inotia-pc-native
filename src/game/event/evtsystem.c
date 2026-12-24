@@ -10,6 +10,7 @@
 #include "game/char/charsystem.h"
 #include "game/char/mercenary.h"
 #include "game/char/player.h"
+#include "game/core/autosave.h"
 #include "game/core/exceldata.h"
 #include "game/core/file.h"
 #include "game/core/map.h"
@@ -1022,6 +1023,7 @@ static void evtsystem_ChangeMap(const EVTCMD *pCmd)
         GAME_ChangeMap();
     }
     MAP_Load(pCmd->nQ, 0);
+    AUTOSAVE_Request(); /* PORT */
     HATESYSTEM_Initialize();
     if (EVTSYSTEM_nInfo & 1)
         EVTSYSTEM_SetState(EVTSTATE_SKIP_MAP);

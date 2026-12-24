@@ -4,6 +4,7 @@
 #ifndef INOTIA_GAME_EVENT_QUEST_H
 #define INOTIA_GAME_EVENT_QUEST_H
 
+#include "game/data/tables.h"
 #include <stdint.h>
 
 #include "game/ui/textctrl.h"
@@ -87,6 +88,7 @@ int  QUESTSYSTEM_CheckPrepare(int nQuestID); /* 0: no room in the bags */
 void QUESTSYSTEM_MakeGen(int nQuestID);      /* its monsters and items on this map */
 int  QUESTSYSTEM_CheckReward(int nQuestID);
 void QUESTSYSTEM_ApplyReward(int nQuestID);
+int  QUESTSYSTEM_IsRewardFor(const QUESTREWARDBASE_Record *pReward, const struct CHAR *pChar); /* PORT: was static */
 int  QUESTSYTEM_GetRewardCount(int nQuestID); /* (sic) */
 /* 0 done, 1 no room in the bags, 2 no such quest, 3 too many quests */
 int  QUESTSYSTEM_ChangeQuestState(int nQuestID, int nState);

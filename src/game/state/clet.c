@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "game/core/appinfo.h"
+#include "game/core/autosave.h"
 #include "game/core/filepack.h"
 #include "game/core/mem.h"
 #include "game/sgl/csfb.h"
@@ -437,6 +438,7 @@ void ProcessPause(int *pnPauseResumeFlag)
 {
     if (*pnPauseResumeFlag != 0)
         return;
+    AUTOSAVE_SaveNow(); /* PORT */
     if (STATE_nState == STATE_GAME && GAMESTATE_nState == 0 && !POPUPSTATE_Exist()) {
         UIPlayPorting_bDrawFlag = 0;
         UIGameMenu_SetGamePlayShortcutIndex(PLAYER_nShortcutIndex);

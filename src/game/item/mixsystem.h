@@ -66,6 +66,7 @@ int  MIXSYSTEM_GetRecipeBookSize(void); /* bytes */
 void MIXSYSTEM_Initialize(void);
 void MIXSYSTEM_Create(void);
 void MIXSYSTEM_Destroy(void);
+int  MIXSYSTEM_IsInRecipeBook(int nRecipe); /* PORT */
 int  MIXSYSTEM_AddRecipeBook(int nRecipe); /* 0: not one for the book, or known */
 
 #ifdef __cplusplus

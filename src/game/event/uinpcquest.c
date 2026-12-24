@@ -319,7 +319,7 @@ static int uinpcquest_PrintReward(const QUESTINFOBASE_Record *pInfo, char *szOut
     for (int i = 0; i < pInfo->nRewardCount; i++) {
         const QUESTREWARDBASE_Record *pReward = QUESTREWARDBASE_GET(pInfo->nRewardStart + i);
 
-        if (!(pReward->nClassMask >> (PLAYER_pMainPlayer->nClass & 0x1f) & 1))
+        if (!QUESTSYSTEM_IsRewardFor(pReward, PLAYER_pMainPlayer))
             continue;
         if (pReward->nItemID == ITEM_MONEY) {
             nMoney = pReward->nCount;

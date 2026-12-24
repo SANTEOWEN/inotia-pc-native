@@ -7,6 +7,7 @@
 #include "game/char/char.h"
 #include "game/char/charsystem.h"
 #include "game/char/player.h"
+#include "game/core/autosave.h"
 #include "game/core/map.h"
 #include "game/core/save.h"
 #include "game/data/tables.h"
@@ -222,6 +223,7 @@ static void GAMESTATE_ProcessPlay(void)
     if (MAP_nShakeType != 0)
         MAP_ProcessShake();
     WEATHERSYSTEM_Process();
+    AUTOSAVE_Process(); /* PORT */
     NOTIFIER_Process(1);
     g_nGlobalCoolTimeCount++;
 }
@@ -242,6 +244,7 @@ static void GAMESTATE_ProcessMapChange(void)
                     return;
                 }
                 nMapID = MAP_nID;
+                AUTOSAVE_Cancel(); /* PORT */
             } else {
                 MAPSYSTEM_ChangeMap(nMapID, MAPCHANGE_Info.nX, MAPCHANGE_Info.nY,
                                     MAPCHANGE_Info.nDirection);
@@ -459,6 +462,8 @@ static void GAMESTATE_ReleaseKeyPlay(void)
         UIGameMenu_SetGamePlayShortcutIndex(PLAYER_nShortcutIndex);
         UI_SetPopupProcessInfo(UIPOPUPPROCESS_PUSH, POPUP_SC_SYSTEMMENU);
     } else if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_SAVE)) {
+        if (AUTOSAVE_IsOn()) /* PORT */
+            return;
         SOUNDSYSTEM_Play(0);
         if (tutorialstate == 1)
             tutorialdraw = 0;

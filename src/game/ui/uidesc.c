@@ -20,7 +20,7 @@
 #define LOC_CLOSE        23
 #define LOC_CLOSE_GLOW   38
 #define TEXT_WIDTH       UIDESC_TEXT_WIDTH
-#define DESC_TEXT_SIZE   512
+#define DESC_TEXT_SIZE   1024 /* PORT: 512; the comparison needs more */
 enum { /* SYMBOLBASE rows */
     SYMBOL_LEVEL        = 0x10,
     SYMBOL_DEFENSE      = 0x14,
@@ -341,6 +341,144 @@ static void Desc_ShowText(int64_t nWidth)
     UIDesc_SetOn();
 }
 
+/* ---- PORT: the comparison with what is worn, not in the original ------------------- */
+
+enum { /* COMPAREVALUES.aValue: options by their ITEMOPTINFOBASE row, then */
+    COMPARE_OPTION_MAX = 64,
+    COMPARE_CLASS_34   = COMPARE_OPTION_MAX, /* ITEMCLASSBASE.nAttr34 */
+    COMPARE_CLASS_09,
+    COMPARE_DAMAGE,
+    COMPARE_MAGIC_DAMAGE,
+    COMPARE_DEFENSE,
+    COMPARE_COUNT
+};
+
+typedef struct COMPAREVALUES {
+    int aValue[COMPARE_COUNT];
+} COMPAREVALUES;
+
+/* What putting pItem on would take off: for a two-handed weapon both hands. Returns how
+ * many, or -1 when there is nothing to compare: it is worn, or not for this class. */
+static int Desc_GetReplaced(ITEM *pItem, CHAR *pChar, const ITEM *apWorn[2])
+{
+    const ITEMCLASSBASE_Record *pClass = ITEM_GetClass(pItem);
+    const ITEM *pWeapon;
+    int nSlot, nCount = 0;
+
+    if (pChar == NULL || !(pClass->nFlags & ITEMCLASS_EQUIP) || !(pClass->nClassMask >> (pChar->nClass & 0x1f) & 1) ||
+        CHAR_FindSlotInEquip(pChar, pItem) >= 0)
+        return -1;
+    nSlot = CHAR_FindEquipSlot(pChar, pItem);
+    if (nSlot < 0) /* its level is too high as yet */
+        nSlot = pClass->nEquipSlot;
+    if (nSlot < 0 || nSlot >= CHAR_EQUIP_COUNT)
+        return -1;
+    pWeapon = CHAR_GetEquipItem(pChar, CHAR_EQUIP_WEAPON);
+    if (pClass->nFlags & ITEMCLASS_TWOHANDED) {
+        const ITEM *pOffhand = CHAR_GetEquipItem(pChar, CHAR_EQUIP_OFFHAND);
+
+        if (pWeapon != NULL)
+            apWorn[nCount++] = pWeapon;
+        if (pOffhand != NULL)
+            apWorn[nCount++] = pOffhand;
+        return nCount;
+    }
+    if (nSlot == CHAR_EQUIP_OFFHAND && pWeapon != NULL && (ITEM_GetClass(pWeapon)->nFlags & ITEMCLASS_TWOHANDED))
+        nSlot = CHAR_EQUIP_WEAPON;
+    apWorn[0] = CHAR_GetEquipItem(pChar, nSlot);
+    return apWorn[0] != NULL;
+}
+
+/* Adds nSign times what pItem gives */
+static void Desc_AddValues(COMPAREVALUES *pValues, const ITEM *pItem, int nSign)
+{
+    const ITEMCLASSBASE_Record *pClass = ITEM_GetClass(pItem);
+    int *aValue = pValues->aValue;
+
+    if (ITEM_IsRealBroken(pItem))
+        return;
+    if (pClass->nFlags & ITEMCLASS_WEAPON) {
+        aValue[COMPARE_DAMAGE] += nSign * ITEM_GetDamage(pItem);
+        aValue[COMPARE_MAGIC_DAMAGE] += nSign * ITEM_GetMagicDamage(pItem);
+    } else if (pClass->nFlags & ITEMCLASS_ARMOUR) {
+        aValue[COMPARE_DEFENSE] += nSign * ITEM_GetDefense(pItem);
+    }
+    if (UIDesc_IsItemClassOption(pItem)) {
+        aValue[ITEMOPT_ID_CRITICAL] += nSign * pClass->nCriticalRate;
+        aValue[ITEMOPT_ID_MPREGEN] += nSign * pClass->nMPRegen;
+        aValue[COMPARE_CLASS_34] += nSign * pClass->nAttr34;
+        aValue[COMPARE_CLASS_09] += nSign * pClass->nAttr09;
+    }
+    for (const ITEMOPT *pOption = pItem->pOption; pOption != NULL; pOption = pOption->pNext) {
+        const int nID = ITEMOPT_GetID(pOption);
+
+        if (nID < COMPARE_OPTION_MAX && ITEMOPTINFOBASE_GET(nID)->nKind != ITEMOPTINFO_SKILL)
+            aValue[nID] += nSign * ITEM_GetOptionValue(pItem, pOption);
+    }
+}
+
+static COMPAREVALUES s_Difference; /* what pChar would win or lose; what was shown is 0 again */
+
+/* How nID changes: " (+5)" in green or " (-5)" in red; nothing for 0 */
+static void Desc_PrintDifference(char **ppOut, int nID, int bPermille)
+{
+    const int nValue = s_Difference.aValue[nID];
+    const int nAbs = nValue < 0 ? -nValue : nValue;
+
+    if (nValue == 0)
+        return;
+    Desc_Print(ppOut, " $%c(%c", nValue > 0 ? 'M' : 'R', nValue > 0 ? '+' : '-');
+    if (bPermille)
+        Desc_Print(ppOut, "%d.%d%%)$B", nAbs / 10, nAbs % 10);
+    else
+        Desc_Print(ppOut, "%d)$B", nAbs);
+    s_Difference.aValue[nID] = 0;
+}
+
+/* The end of the comparison: with what, and what the new item does not have at all */
+static void Desc_PrintLosses(char **ppOut, const ITEM *const apWorn[2], int nWorn)
+{
+    static const struct {
+        uint8_t nID, nSymbol, bPermille;
+    } s_aOther[] = { { COMPARE_DAMAGE, SYMBOL_DAMAGE, 0 },
+                     { COMPARE_MAGIC_DAMAGE, SYMBOL_MAGIC_DAMAGE, 0 },
+                     { COMPARE_DEFENSE, SYMBOL_DEFENSE, 0 },
+                     { COMPARE_CLASS_34, SYMBOL_CLASS_34, 1 },
+                     { COMPARE_CLASS_09, SYMBOL_CLASS_09, 1 } };
+
+    if (nWorn < 1) /* the brackets say it all */
+        return;
+    Desc_Print(ppOut, "&N&NCompared with %s%s%s", ITEMSYSTEM_GetSimpleName(ITEM_GetID(apWorn[0])),
+               nWorn > 1 ? " and " : "", nWorn > 1 ? ITEMSYSTEM_GetSimpleName(ITEM_GetID(apWorn[1])) : "");
+    for (size_t i = 0; i < sizeof s_aOther / sizeof s_aOther[0]; i++) {
+        if (s_Difference.aValue[s_aOther[i].nID] != 0) {
+            Desc_Print(ppOut, "&N%s", Desc_GetSymbol(s_aOther[i].nSymbol));
+            Desc_PrintDifference(ppOut, s_aOther[i].nID, s_aOther[i].bPermille);
+        }
+    }
+    for (int i = 0; i < ITEMOPTINFOBASE_nRecordCount && i < COMPARE_OPTION_MAX; i++) {
+        const ITEMOPTINFOBASE_Record *pInfo = ITEMOPTINFOBASE_GET(i);
+
+        if (s_Difference.aValue[i] != 0) {
+            Desc_Print(ppOut, "&N%s", MEMORYTEXT_GetText(pInfo->nNameText));
+            Desc_PrintDifference(ppOut, i, pInfo->nFlags & ITEMOPTINFO_PERMILLE);
+        }
+    }
+}
+
+/* What changes when pChar puts pItem on; as Desc_GetReplaced */
+static int Desc_Compare(ITEM *pItem, CHAR *pChar, const ITEM *apWorn[2])
+{
+    const int nWorn = Desc_GetReplaced(pItem, pChar, apWorn);
+
+    memset(&s_Difference, 0, sizeof s_Difference);
+    if (nWorn >= 0)
+        Desc_AddValues(&s_Difference, pItem, 1);
+    for (int i = 0; i < nWorn; i++)
+        Desc_AddValues(&s_Difference, apWorn[i], -1);
+    return nWorn;
+}
+
 /* Class, level, enchants left, sockets, speed, damage or defense (inline in the original) */
 static void Desc_PrintEquip(char **ppOut, const ITEM *pItem, const CHAR *pChar)
 {
@@ -357,30 +495,42 @@ static void Desc_PrintEquip(char **ppOut, const ITEM *pItem, const CHAR *pChar)
     if (pClass->nFlags & ITEMCLASS_WEAPON) {
         Desc_Print(ppOut, "&N%s", ITEM_GetAttackFrameDesc(pItem));
         Desc_Print(ppOut, "&N&N%s %d", Desc_GetSymbol(SYMBOL_DAMAGE), ITEM_GetDamage(pItem));
+        Desc_PrintDifference(ppOut, COMPARE_DAMAGE, 0); /* PORT, and those below */
         Desc_Print(ppOut, "&N%s %d", Desc_GetSymbol(SYMBOL_MAGIC_DAMAGE), ITEM_GetMagicDamage(pItem));
+        Desc_PrintDifference(ppOut, COMPARE_MAGIC_DAMAGE, 0);
     } else if (pClass->nFlags & ITEMCLASS_ARMOUR) {
         Desc_Print(ppOut, "&N&N%s %d", Desc_GetSymbol(SYMBOL_DEFENSE), ITEM_GetDefense(pItem));
+        Desc_PrintDifference(ppOut, COMPARE_DEFENSE, 0);
     }
 }
 
 /* What every item of the class gives (inline in the original) */
 static void Desc_PrintClassOption(char **ppOut, const ITEMCLASSBASE_Record *pClass)
 {
-    Desc_Print(ppOut, "&N$C");
-    if (pClass->nCriticalRate > 0)
-        Desc_Print(ppOut, "&N%s: %d.%d%%",
+    Desc_Print(ppOut, "&N");
+    /* PORT: the original has one $C for all lines; the differences end it */
+    if (pClass->nCriticalRate > 0) {
+        Desc_Print(ppOut, "&N$C%s: %d.%d%%",
                    MEMORYTEXT_GetText(ITEMOPTINFOBASE_GET(ITEMOPT_ID_CRITICAL)->nNameText),
                    pClass->nCriticalRate / 10, pClass->nCriticalRate % 10);
-    if (pClass->nAttr34 > 0)
-        Desc_Print(ppOut, "&N%s: %d.%d%%", Desc_GetSymbol(SYMBOL_CLASS_34), pClass->nAttr34 / 10,
+        Desc_PrintDifference(ppOut, ITEMOPT_ID_CRITICAL, 1);
+    }
+    if (pClass->nAttr34 > 0) {
+        Desc_Print(ppOut, "&N$C%s: %d.%d%%", Desc_GetSymbol(SYMBOL_CLASS_34), pClass->nAttr34 / 10,
                    pClass->nAttr34 % 10);
-    if (pClass->nAttr09 > 0)
-        Desc_Print(ppOut, "&N%s: %d.%d%%", Desc_GetSymbol(SYMBOL_CLASS_09), pClass->nAttr09 / 10,
+        Desc_PrintDifference(ppOut, COMPARE_CLASS_34, 1);
+    }
+    if (pClass->nAttr09 > 0) {
+        Desc_Print(ppOut, "&N$C%s: %d.%d%%", Desc_GetSymbol(SYMBOL_CLASS_09), pClass->nAttr09 / 10,
                    pClass->nAttr09 % 10);
-    if (pClass->nMPRegen != 0)
-        Desc_Print(ppOut, "&N%s %d",
+        Desc_PrintDifference(ppOut, COMPARE_CLASS_09, 1);
+    }
+    if (pClass->nMPRegen != 0) {
+        Desc_Print(ppOut, "&N$C%s %d",
                    MEMORYTEXT_GetText(ITEMOPTINFOBASE_GET(ITEMOPT_ID_MPREGEN)->nNameText),
                    pClass->nMPRegen);
+        Desc_PrintDifference(ppOut, ITEMOPT_ID_MPREGEN, 0);
+    }
     Desc_Print(ppOut, "$B");
 }
 
@@ -393,6 +543,8 @@ void UIDesc_MakeItem(struct ITEM *pItem, struct CHAR *pChar)
     g_pData = pItem;
     g_pChar = pChar;
     if (!ITEM_IsRealBroken(pItem)) {
+        const ITEM    *apWorn[2] = { NULL, NULL };
+        const int      nWorn = Desc_Compare(pItem, pChar, apWorn); /* PORT */
         const ITEMOPT *pOption;
         int            nDesc;
 
@@ -408,9 +560,13 @@ void UIDesc_MakeItem(struct ITEM *pItem, struct CHAR *pChar)
         for (pOption = pItem->pOption; pOption != NULL; pOption = pOption->pNext) {
             UIDesc_AddOption(&pOut, ITEMOPT_GetKind(pOption), ITEMOPT_GetID(pOption),
                              ITEM_GetOptionValue(pItem, pOption));
+            if (ITEMOPT_GetID(pOption) < COMPARE_OPTION_MAX) /* PORT */
+                Desc_PrintDifference(&pOut, ITEMOPT_GetID(pOption),
+                                     ITEMOPTINFOBASE_GET(ITEMOPT_GetID(pOption))->nFlags & ITEMOPTINFO_PERMILLE);
             if (pOption->pNext != NULL)
                 Desc_Print(&pOut, "&N");
         }
+        Desc_PrintLosses(&pOut, apWorn, nWorn); /* PORT */
         nDesc = ITEMSYSTEM_FindDescID(ITEM_GetID(pItem));
         if (nDesc >= 0)
             Desc_Print(&pOut, g_szText[0] != '\0' ? "&N&N$S%s$B" : "$S%s$B",

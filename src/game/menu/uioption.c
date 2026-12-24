@@ -3,6 +3,7 @@
 #include <stdio.h>
 
 #include "game/core/appinfo.h"
+#include "game/core/autosave.h"
 #include "game/core/util.h"
 #include "game/menu/menu.h"
 #include "game/sgl/sgl.h"
@@ -14,27 +15,29 @@
 #include "game/sys/soundsystem.h"
 #include "platform/platform.h"
 
-#define ROW_HEIGHT 96 /* PORT: 110 in the original */
+#define ROW_HEIGHT 84 /* PORT: 110 in the original */
 
 /* The buttons, two in a row (names invented). PORT: offline, the rows "Data Backup"
- * and "HIVE Withdrawal" and the logout button are left out; resolution and font are
- * new. */
+ * and "HIVE Withdrawal" and the logout button are left out; auto-save,
+ * resolution and font are new. */
 enum {
     OPTION_SOUND_ON = 0,
     OPTION_SOUND_OFF = 1,
     OPTION_EFFECT_ON = 2,
     OPTION_EFFECT_OFF = 3,
-    OPTION_LANGUAGE_PREV = 4,
-    OPTION_LANGUAGE_NEXT = 5,
-    OPTION_RESOLUTION_PREV = 6,
-    OPTION_RESOLUTION_NEXT = 7,
-    OPTION_FONT_PREV = 8,
-    OPTION_FONT_NEXT = 9,
+    OPTION_AUTO_SAVE_ON = 4,
+    OPTION_AUTO_SAVE_OFF = 5,
+    OPTION_LANGUAGE_PREV = 6,
+    OPTION_LANGUAGE_NEXT = 7,
+    OPTION_RESOLUTION_PREV = 8,
+    OPTION_RESOLUTION_NEXT = 9,
+    OPTION_FONT_PREV = 10,
+    OPTION_FONT_NEXT = 11,
 #ifdef __ANDROID__
-    OPTION_UPDATE = 10, /* alone in its row */
-    OPTION_COUNT = 11
+    OPTION_UPDATE = 12, /* alone in its row */
+    OPTION_COUNT = 13
 #else
-    OPTION_COUNT = 10
+    OPTION_COUNT = 12
 #endif
 };
 #define OPTION_ROWS ((OPTION_COUNT + 1) / 2)
@@ -91,6 +94,10 @@ static int64_t UIOption_ButtonListExe(ControlObject *pControl)
     case OPTION_EFFECT_OFF:
         APPINFO_SetGraphicValue(APPENV_GRAPHIC_WEATHER, nButton == OPTION_EFFECT_ON);
         break;
+    case OPTION_AUTO_SAVE_ON:
+    case OPTION_AUTO_SAVE_OFF:
+        AUTOSAVE_Set(nButton == OPTION_AUTO_SAVE_ON);
+        break;
     case OPTION_LANGUAGE_PREV:
         s_nLanguage = (s_nLanguage + LANGUAGE_COUNT - 1) % LANGUAGE_COUNT;
         break;
@@ -135,7 +142,11 @@ static void UIOption_ButtonListDraw(ControlObject *pControl)
     case OPTION_SOUND_OFF:
     case OPTION_EFFECT_ON:
     case OPTION_EFFECT_OFF:
-        bOn = nButton <= OPTION_SOUND_OFF ? APPINFO_GetVolume() == 6 : APPINFO_GetWeather() != 0;
+    case OPTION_AUTO_SAVE_ON:
+    case OPTION_AUTO_SAVE_OFF:
+        bOn = nButton <= OPTION_SOUND_OFF    ? APPINFO_GetVolume() == 6
+              : nButton <= OPTION_EFFECT_OFF ? APPINFO_GetWeather() != 0
+                                             : AUTOSAVE_IsOn();
         MENU_DrawLoc(nTitle, nButton & 1 ? TITLEBUT_OFF : TITLEBUT_ON, nMidX, nMidY,
                      GRPX_ALIGN_CENTER, 1);
         if (bOn == (int)(nButton & 1)) /* the choice that is not in force */
@@ -174,7 +185,7 @@ static int64_t UIOption_UIButtonListExe(ControlObject *pControl)
 static void UIOption_UIButtonListDraw(ControlObject *pControl)
 {
     static const char *const aName[OPTION_ROWS] = {
-        "Sound", "Light Effect", "Language", "Resolution", "Font",
+        "Sound", "Light Effect", "Auto Save", "Language", "Resolution", "Font",
 #ifdef __ANDROID__
         "Update"
 #endif

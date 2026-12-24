@@ -446,7 +446,8 @@ int  ITEMSYSTEM_MakeSkillBook(ITEM *pItem);
 ITEM *ITEMSYSTEM_CreatePerfectItem(int nItemID); /* jewels get their option */
 int  ITEMSYSTEM_IsJewel(int nItemID);
 int  ITEMSYSTEM_MakeJewel(ITEM *pItem);
-int  ITEMSYSTEM_DecideRecipeID(int nItemID); /* one of ITEMMIXLINKBASE, or -1 */
+int  ITEMSYSTEM_DecideRecipeID(int nItemID); /* one of ITEMMIXLINKBASE that is not known, or -1 */
+int  ITEMSYSTEM_IsSpentRecipe(int nItemID); /* PORT: teaches recipes, all of them known */
 ITEM *ITEMSYSTEM_Divide(ITEM *pItem, int nCount); /* takes nCount off a larger stack */
 ITEM *ITEMSYSTEM_CopyAsNewUID(const ITEM *pItem);
 ITEM *ITEMSYSTEM_Copy(const ITEM *pItem);
@@ -542,6 +543,7 @@ void INVEN_ConsumeItem(ITEM *pItem); /* one of the stack */
 int  INVEN_HaveItem(int nItemID);
 /* To an empty slot or a stack of the same item; no exchange */
 int  INVEN_MoveItem(ITEM *pItem, int nCount, int nBag, int nSlot);
+void INVEN_SortAll(void); /* PORT: joins the stacks and puts all bags in order */
 int  INVEN_SaveItemOnEmpty(ITEM *pItem, int nBag);
 int  INVEN_MakeItemList(int nItemID, ITEM **ppList, int nStart, int nMax);
 int  INVEN_ProcessDeadMercenary(void);

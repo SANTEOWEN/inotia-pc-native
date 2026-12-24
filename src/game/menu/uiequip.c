@@ -26,6 +26,7 @@
 #include "game/sgl/grp.h"
 #include "game/sgl/sgl.h"
 #include "game/state/clet.h"
+#include "game/sys/app.h"
 #include "game/sys/flurry.h"
 #include "game/sys/key.h"
 #include "game/sys/language.h"
@@ -107,6 +108,7 @@ static ControlObject *s_pBack;      /* 0x3041f8 */
 static ControlObject *s_pMenuGroup; /* 0x304200 */
 static ControlObject *s_pRollDice;  /* 0x304208 */
 static ControlObject *s_pSub;       /* 0x304210 */
+static ControlObject *s_pSort;      /* PORT: "Sort All", below the bags */
 
 /* Name invented: the sound of an item put somewhere */
 static void PlayItemSound(const ITEM *pItem)
@@ -203,6 +205,50 @@ void UIEquip_SetBaseControl(ControlObject *pBase)
 void UIEquip_SetRollDiceControl(ControlObject *pControl)
 {
     (void)pControl;
+}
+
+/* PORT: the button that puts all bags in order, not in the original */
+#define SORT_KEY      46 /* Android's key code of R; no other key has it */
+#define SORT_KEY_NAME "R"
+#define SORT_WIDTH    180
+#define SORT_HEIGHT   44
+
+static int64_t UIEquip_ButtonSortExe(ControlObject *pButton)
+{
+    (void)pButton;
+    if (UIRollDice_IsOn())
+        return CONTROL_HANDLED;
+    SOUNDSYSTEM_Play(2);
+    UIEquip_ResetSettingWhenUsingKey(); /* what was described or held is elsewhere now */
+    TouchHandle_ResetMovingControl();
+    INVEN_SortAll();
+    UIEquip_RefreshItemArea();
+    if (KEY_usingInputCategory != 0)
+        ControlObject_DeleteCursor(s_pItemGroup);
+    return CONTROL_HANDLED;
+}
+
+static void UIEquip_DrawSortButton(ControlObject *pButton)
+{
+    const UIRECT rect = ControlObject_GetAbsoluteRect(pButton);
+    const int    x = (int)rect.nX, y = (int)rect.nY, w = (int)rect.nW, h = (int)rect.nH;
+    const int    bPressed = MENU_IsPressed(pButton);
+
+    GRPX_FillRectRGBAlpha(x, y, w, h, 0x7d, 0x6a, 0x46, 100);
+    GRPX_FillRectRGBAlpha(x + 2, y + 2, w - 4, h - 4, bPressed ? 0x69 : 0x2c, bPressed ? 0x50 : 0x23,
+                          bPressed ? 0x31 : 0x18, 100);
+    GRPX_SetFontColorFromRGB(0xe2, 0xcb, 0x9e);
+    GRPX_DrawStringWithFont(APP_IsGooglePlayGamesPC() ? "Sort All (" SORT_KEY_NAME ")" : "Sort All", x + w / 2,
+                            y + (h - (int)GRPX_GetFontHeight(1)) / 2, GRPX_ALIGN_CENTER, 1);
+}
+
+static void UIEquip_CreateSortControl(ControlObject *pBase, ControlObject *pMain)
+{
+    const UIRECT main = ControlObject_GetRelativeRect(pMain);
+
+    s_pSort = GAMEMENU_CreateButton(pBase, UIEquip_ButtonSortExe, UIEquip_DrawSortButton, CONTROL_CALL_ON_RELEASE,
+                                    0x1f0 + 0x22 + 0x143 - SORT_WIDTH, main.nY + 0x1af + 12, SORT_WIDTH, SORT_HEIGHT);
+    ControlObject_SetFocusType(s_pSort, 0);
 }
 
 /* ---- filling the slots ------------------------------------------------------------------ */
@@ -1578,6 +1624,7 @@ static void Scene_Draw_POPUP_SC_EQUIP(void)
     GRPX_Start();
     GAMEMENU_DrawTabs(s_pBack, s_pMenuGroup);
     UIEquip_Draw();
+    ControlButton_Draw(s_pSort); /* PORT */
     UIDesc_Draw();
     UIRollDice_Draw();
     if (UIPopupMsg_bOn)
@@ -1624,6 +1671,7 @@ void Scene_Init_POPUP_SC_EQUIP(void)
     UIEquip_CreatePartyControl(pMain);
     UIEquip_CreateEquipControl(pMain);
     UIEquip_CreateInvenControl(pMain);
+    UIEquip_CreateSortControl(s_pBase, pMain); /* PORT */
     UIEquip_SetBaseControl(s_pBase);
     UIEquip_SetRollDiceControl(s_pRollDice);
     UIEquip_Enter();
@@ -1676,6 +1724,8 @@ static void Scene_Event_KeyRelease_POPUP_SC_EQUIP(void)
         return;
     if (!UIRollDice_IsOn() && !UIDesc_IsOn() && KEYSET_HasCodeImpl(KEY_nCode, KEYSET_BACK))
         Equip_ButtonBackExe(NULL);
+    if (KEY_nCode == SORT_KEY && s_pMoving == NULL) /* PORT */
+        UIEquip_ButtonSortExe(NULL);
     UIEquip_ReleaseButtonEvent();
     KEY_bPressed = 0;
 }

@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "game/char/char_extern.h"
+#include "game/core/autosave.h"
 #include "game/core/save.h"
 #include "game/hud/hud_extern.h"
 #include "game/menu/gamemenu.h"
@@ -22,6 +23,9 @@ enum { /* the list (names invented) */
     LIST_EXIT  = 2,
     LIST_COUNT = 3
 };
+
+/* PORT: with auto-save the button for saving is not there: this one is the first */
+#define LIST_FIRST (AUTOSAVE_IsOn() ? LIST_HELP : LIST_SAVE)
 
 #define TEXTDATA_REALLY_EXIT 0x14
 
@@ -98,6 +102,7 @@ int64_t SystemMenu_ButtonExitExe(ControlObject *pButton)
 void SystemMenu_ConfirmExitOK(intptr_t nParam)
 {
     (void)nParam;
+    AUTOSAVE_SaveNow(); /* PORT */
     UI_SetPopupProcessInfo(UIPOPUPPROCESS_CLEAR, 0);
     GAMESTATE_SetState(GAMESTATE_EXIT);
 }
@@ -154,11 +159,14 @@ void UISystemMenu_OnExitNode(UI_BUTTON_NODE *pNode)
 /* 0x208678 size 184 */
 void UISystemMenu_InitGraph(void)
 {
-    s_Graph.pCurrent = &s_aNode[0];
+    const int nFirst = LIST_FIRST;
+    const int nCount = LIST_COUNT - nFirst;
+
+    s_Graph.pCurrent = &s_aNode[nFirst];
     s_Graph.fpOnSelect = UISystemMenu_OnEnterNode;
     s_Graph.fpOnDeselect = UISystemMenu_OnExitNode;
-    for (int i = 0; i < LIST_COUNT; i++)
-        UI_BUTTON_NODE_LinkNodeUpDown(&s_aNode[i], &s_aNode[(i + 1) % LIST_COUNT]);
+    for (int i = 0; i < nCount; i++)
+        UI_BUTTON_NODE_LinkNodeUpDown(&s_aNode[nFirst + i], &s_aNode[nFirst + (i + 1) % nCount]);
     UISystemMenu_OnEnterNode(s_Graph.pCurrent);
 }
 
@@ -206,9 +214,9 @@ void Scene_Init_POPUP_SC_SYSTEMMENU(void)
     pMain = UIGameMenu_CreateMainControl(s_pBase);
     s_pListGroup = UI_CreateGroupBaseControl(
         pMain, (SGL_GetScreenWidth() - 400) / 2 - CalcResolutionWidth(), 0x3c, 400, 0);
-    for (int i = 0; i < LIST_COUNT; i++) {
+    for (int i = LIST_FIRST; i < LIST_COUNT; i++) {
         s_apList[i] = GAMEMENU_CreateButton(s_pListGroup, s_apExe[i], SystemMenu_ButtonListDraw,
-                                            CONTROL_CALL_ON_RELEASE, 0, i * 0x71, 400, 0x49);
+                                            CONTROL_CALL_ON_RELEASE, 0, (i - LIST_FIRST) * 0x71, 400, 0x49);
         ControlButton_SetDrawID(s_apList[i], i + 1);
         s_aNode[i].pControl = s_apList[i];
     }
@@ -230,7 +238,7 @@ static void Scene_Draw_POPUP_SC_SYSTEMMENU(void)
     if (s_bHelp) {
         UIHelp_Draw();
     } else {
-        for (int i = 0; i < LIST_COUNT; i++)
+        for (int i = LIST_FIRST; i < LIST_COUNT; i++)
             ControlButton_Draw(s_apList[i]);
         pCursor = ControlObject_GetCursor(s_pListGroup);
         if (KEY_usingInputCategory == 0 && pCursor != NULL) {

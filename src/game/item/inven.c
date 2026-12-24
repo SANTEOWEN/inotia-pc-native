@@ -530,6 +530,100 @@ int INVEN_MoveItem(ITEM *pItem, int nCount, int nBag, int nSlot)
     return 0;
 }
 
+/* ---- PORT: sorting, not in the original ---------------------------------------------------- */
+
+/* The place of a kind of item: what is used, what makes other things better, what is
+ * worn, the rest; by ITEMCLASSBASE row */
+static int inven_GetKindOrder(const ITEM *pItem)
+{
+    static const uint8_t s_aFirst[] = {22, 23, 35, 24, 30, 28, 29, 32, 33, 31, 25, 27, 26};
+    const int nClass = ITEM_GetData(pItem)->nItemClass;
+
+    for (int i = 0; i < (int)sizeof s_aFirst; i++) {
+        if (s_aFirst[i] == nClass)
+            return i;
+    }
+    return (int)sizeof s_aFirst + nClass; /* equipment: weapons, then armour */
+}
+
+/* Below 0: pA comes before pB */
+static int inven_Compare(const ITEM *pA, const ITEM *pB)
+{
+    int nDiff = inven_GetKindOrder(pA) - inven_GetKindOrder(pB);
+
+    if (nDiff == 0 && (ITEM_GetClass(pA)->nFlags & ITEMCLASS_EQUIP)) { /* the best first */
+        nDiff = ITEMSYSTEM_GetRarity(pB) - ITEMSYSTEM_GetRarity(pA);
+        if (nDiff == 0)
+            nDiff = ITEM_GetEquipLevel(pB) - ITEM_GetEquipLevel(pA);
+    }
+    if (nDiff == 0)
+        nDiff = ITEM_GetID(pA) - ITEM_GetID(pB);
+    if (nDiff == 0)
+        nDiff = ITEM_GetCumulateCount(pB) - ITEM_GetCumulateCount(pA);
+    return nDiff;
+}
+
+/* Moves as much as fits from pFrom to pTo; 1 when nothing is left */
+static int inven_JoinStacks(ITEM *pTo, ITEM *pFrom)
+{
+    const int nTo = ITEM_GetCumulateCount(pTo);
+    const int nFrom = ITEM_GetCumulateCount(pFrom);
+    const int nMove = nFrom < ITEM_STACK_MAX - nTo ? nFrom : ITEM_STACK_MAX - nTo;
+
+    if (nMove <= 0)
+        return 0;
+    ITEM_SetCount(pTo, nTo + nMove);
+    if (nMove == nFrom)
+        return 1;
+    ITEM_SetCount(pFrom, nFrom - nMove);
+    return 0;
+}
+
+/* All bags of one kind as if they were one */
+static void inven_SortBags(int bQuest)
+{
+    ITEM *apItem[INVEN_BAG_COUNT * INVEN_SLOT_COUNT];
+    int   nCount = 0, nNext = 0;
+
+    for (int nBag = FirstBag(bQuest); nBag < EndBag(bQuest); nBag++) {
+        for (int nSlot = 0; nSlot < INVEN_GetBagSize(nBag); nSlot++) {
+            ITEM *pItem = INVEN_pItem[nBag][nSlot];
+            int   i;
+
+            if (pItem == NULL)
+                continue;
+            INVEN_pItem[nBag][nSlot] = NULL;
+            for (i = 0; IsStack(ITEM_GetID(pItem)) && i < nCount; i++) {
+                if (IsItem(apItem[i], ITEM_GetID(pItem)) && inven_JoinStacks(apItem[i], pItem))
+                    break;
+            }
+            if (IsStack(ITEM_GetID(pItem)) && i < nCount) {
+                ITEMPOOL_Free(pItem);
+                continue;
+            }
+            apItem[nCount++] = pItem;
+        }
+    }
+    for (int i = 1; i < nCount; i++) { /* those that are alike stay in their order */
+        ITEM *pItem = apItem[i];
+        int   k = i;
+
+        for (; k > 0 && inven_Compare(pItem, apItem[k - 1]) < 0; k--)
+            apItem[k] = apItem[k - 1];
+        apItem[k] = pItem;
+    }
+    for (int nBag = FirstBag(bQuest); nBag < EndBag(bQuest); nBag++) {
+        for (int nSlot = 0; nSlot < INVEN_GetBagSize(nBag) && nNext < nCount; nSlot++)
+            INVEN_pItem[nBag][nSlot] = apItem[nNext++];
+    }
+}
+
+void INVEN_SortAll(void)
+{
+    inven_SortBags(0);
+    inven_SortBags(1);
+}
+
 /* ---- dead mercenaries were items once --------------------------------------------------- */
 /* 0x1b6e80 size 8 */
 int INVEN_ProcessDeadMercenary(void)

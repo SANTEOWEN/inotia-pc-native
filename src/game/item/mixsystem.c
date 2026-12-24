@@ -287,6 +287,15 @@ void MIXSYSTEM_Destroy(void)
     }
 }
 
+/* PORT */
+int MIXSYSTEM_IsInRecipeBook(int nRecipe)
+{
+    const int nBit = nRecipe - (RECIPEBASE_nRecordCount - CountTab(MIXSYSTEM_TAB_BOOK));
+
+    return MIXSYSTEM_pRecipeBook != NULL && nBit >= 0 && nBit >> 3 < MIXSYSTEM_GetRecipeBookSize() &&
+           (MIXSYSTEM_pRecipeBook[nBit >> 3] >> (nBit & 7) & 1);
+}
+
 /* 0x1cf2ec size 316 */
 int MIXSYSTEM_AddRecipeBook(int nRecipe)
 {

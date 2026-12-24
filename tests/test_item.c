@@ -240,7 +240,7 @@ static void check_description(ITEM *pItem)
 
     UIDesc_MakeItem(pItem, &s_sHero);
     szDesc = UIDesc_GetText();
-    CHECK_ITEM(strlen(szDesc) < 500 && balanced_text(szDesc));
+    CHECK_ITEM(strlen(szDesc) < 1000 && balanced_text(szDesc));
     if (ITEM_GetClass(pItem)->nFlags & ITEMCLASS_EQUIP) {
         int bFits = ITEM_GetClass(pItem)->nClassMask >> s_sHero.nClass & 1;
 
@@ -781,6 +781,96 @@ static void test_inventory(void)
     CHECK_POOLS_FULL();
 }
 
+/* PORT: "Sort All": nothing is lost, stacks are joined, no gaps, twice is as once */
+static void test_sort(void)
+{
+    ITEM *apBefore[INVEN_BAG_COUNT][INVEN_SLOT_COUNT];
+    int nBag = find_bag(), nStack = find_stack_item(0);
+    int nSword = 0, nSize, nGaps = 0, nQuest = find_stack_item(1);
+
+    while (!(ITEMDATA_GetClass(ITEMDATABASE_GET(nSword))->nFlags & ITEMCLASS_WEAPON))
+        nSword++;
+    INVEN_Initialize();
+    INVEN_SortAll(); /* no bags */
+    INVEN_pBagSlot[0] = ITEMSYSTEM_CreateItem(nBag);
+    INVEN_pBagSlot[2] = ITEMSYSTEM_CreateItem(nBag);
+    INVEN_pBagSlot[INVEN_BAG_QUEST] = ITEMSYSTEM_CreateItem(nBag);
+    nSize = INVEN_GetBagSize(0);
+    INVEN_pItem[0][1] = ITEMSYSTEM_CreateItem(nSword);
+    INVEN_pItem[0][3] = ITEMSYSTEM_CreateItem(nStack);
+    INVEN_pItem[2][0] = ITEMSYSTEM_CreateItem(nStack);
+    INVEN_pItem[2][nSize - 1] = ITEMSYSTEM_CreateItem(nStack);
+    ITEM_SetCount(INVEN_pItem[0][3], 60);
+    ITEM_SetCount(INVEN_pItem[2][0], 70);
+    ITEM_SetCount(INVEN_pItem[2][nSize - 1], 5);
+    if (nQuest >= 0)
+        INVEN_pItem[INVEN_BAG_QUEST][2] = ITEMSYSTEM_CreateItem(nQuest);
+    INVEN_SortAll();
+    CHECK(INVEN_GetItemCount(nStack) == 135 && INVEN_GetItemCount(nSword) == 1);
+    CHECK(INVEN_pItem[0][0] != NULL && INVEN_pItem[0][1] != NULL && INVEN_pItem[0][2] != NULL);
+    for (int i = 3; i < nSize; i++)
+        nGaps += INVEN_pItem[0][i] == NULL;
+    CHECK(nGaps == nSize - 3 && INVEN_IsEmptyBag(2));
+    if (nQuest >= 0)
+        CHECK(INVEN_pItem[INVEN_BAG_QUEST][0] != NULL && INVEN_GetItemCount(nQuest) == 1);
+    memcpy(apBefore, INVEN_pItem, sizeof apBefore);
+    INVEN_SortAll();
+    CHECK(memcmp(apBefore, INVEN_pItem, sizeof apBefore) == 0);
+    clear_inventory();
+    CHECK_POOLS_FULL();
+}
+
+/* PORT: the differences to what is worn */
+static void test_comparison(void)
+{
+    ITEM *pWorn, *pNew;
+    int nWeapon = 0;
+
+    while (!(ITEMDATA_GetClass(ITEMDATABASE_GET(nWeapon))->nFlags & ITEMCLASS_WEAPON) ||
+           !(ITEMDATA_GetClass(ITEMDATABASE_GET(nWeapon))->nClassMask >> s_sHero.nClass & 1))
+        nWeapon++;
+    pWorn = ITEMSYSTEM_CreateItem(nWeapon);
+    pNew = ITEMSYSTEM_CreateItem(nWeapon);
+    ITEM_SetItemLevel(pWorn, 1);
+    ITEM_SetItemLevel(pNew, 60);
+    UIDesc_MakeItem(pNew, &s_sHero); /* bare hands */
+    CHECK(strstr(UIDesc_GetText(), "$M(+") != NULL && strstr(UIDesc_GetText(), "$R(-") == NULL);
+    s_sHero.pEquip[CHAR_EQUIP_WEAPON] = pWorn;
+    UIDesc_MakeItem(pNew, &s_sHero);
+    CHECK(strstr(UIDesc_GetText(), "$M(+") != NULL && strstr(UIDesc_GetText(), "Compared with ") != NULL);
+    UIDesc_MakeItem(pWorn, &s_sHero); /* worn: with nothing */
+    CHECK(strstr(UIDesc_GetText(), "(+") == NULL && strstr(UIDesc_GetText(), "Compared with ") == NULL);
+    s_sHero.pEquip[CHAR_EQUIP_WEAPON] = pNew;
+    UIDesc_MakeItem(pWorn, &s_sHero);
+    CHECK(strstr(UIDesc_GetText(), "$R(-") != NULL && balanced_text(UIDesc_GetText()));
+    s_sHero.pEquip[CHAR_EQUIP_WEAPON] = NULL;
+    ITEMPOOL_Free(pWorn);
+    ITEMPOOL_Free(pNew);
+    CHECK_POOLS_FULL();
+}
+
+/* PORT: a scroll teaches a new recipe each time, then none */
+static void test_recipe_scrolls(void)
+{
+    MIXSYSTEM_Initialize();
+    CHECK(!ITEMSYSTEM_IsSpentRecipe(ITEM_MONEY));
+    for (int i = 0; i < ITEMMIXLINKBASE_nRecordCount; i++) {
+        const int nItemID = ITEMMIXLINKBASE_GET(i)->nItemID;
+        int nLearned = 0, nRecipe;
+
+        if (i > 0 && ITEMMIXLINKBASE_GET(i - 1)->nItemID == nItemID)
+            continue;
+        CHECK(!ITEMSYSTEM_IsSpentRecipe(nItemID));
+        while ((nRecipe = ITEMSYSTEM_DecideRecipeID(nItemID)) >= 0 && nLearned < 100) {
+            CHECK(MIXSYSTEM_AddRecipeBook(nRecipe));
+            nLearned++;
+        }
+        CHECK(nLearned >= 3 && nLearned < 100 && ITEMSYSTEM_IsSpentRecipe(nItemID));
+    }
+    CHECK(MIXSYSTEM_CalcRecipeListCount(MIXSYSTEM_TAB_BOOK) == ITEMMIXLINKBASE_nRecordCount);
+    MIXSYSTEM_Initialize();
+}
+
 static void test_packs(void)
 {
     int i, j;
@@ -1141,6 +1231,9 @@ static int Test_Init(void *user)
     test_enchant();
     test_jewel_chaos();
     test_inventory();
+    test_sort();
+    test_comparison();
+    test_recipe_scrolls();
     test_packs();
     test_map_items();
     CHECK_POOLS_FULL();

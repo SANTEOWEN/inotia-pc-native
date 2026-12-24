@@ -358,10 +358,11 @@ void QUESTSYSTEM_MakeGen(int nQuestID)
     }
 }
 
-/* The hero's class gets this reward */
-static int quest_IsRewardFor(const QUESTREWARDBASE_Record *pReward, const CHAR *pChar)
+/* The hero's class gets this reward. PORT: a quest that can be done again no longer
+ * gives a scroll whose recipes are all known. */
+int QUESTSYSTEM_IsRewardFor(const QUESTREWARDBASE_Record *pReward, const CHAR *pChar)
 {
-    return pReward->nClassMask >> (pChar->nClass & 0x1f) & 1;
+    return (pReward->nClassMask >> (pChar->nClass & 0x1f) & 1) && !ITEMSYSTEM_IsSpentRecipe(pReward->nItemID);
 }
 
 /* 0x001d8104 size 456 */
@@ -373,7 +374,7 @@ int QUESTSYSTEM_CheckReward(int nQuestID)
     for (int i = 0; i < pInfo->nRewardCount; i++) {
         const QUESTREWARDBASE_Record *pReward = QUESTREWARDBASE_GET(pInfo->nRewardStart + i);
 
-        if (quest_IsRewardFor(pReward, PLAYER_pMainPlayer))
+        if (QUESTSYSTEM_IsRewardFor(pReward, PLAYER_pMainPlayer))
             quest_AddSlots(pReward->nItemID, pReward->nCount, anSlot);
     }
     return quest_HasSlots(anSlot);
@@ -425,7 +426,7 @@ void QUESTSYSTEM_ApplyReward(int nQuestID)
     for (int i = 0; i < pInfo->nRewardCount; i++) {
         const QUESTREWARDBASE_Record *pReward = QUESTREWARDBASE_GET(pInfo->nRewardStart + i);
 
-        if (quest_IsRewardFor(pReward, pHero))
+        if (QUESTSYSTEM_IsRewardFor(pReward, pHero))
             quest_GiveItem(pReward->nItemID, pReward->nCount, pHero);
     }
 }
@@ -437,7 +438,7 @@ int QUESTSYTEM_GetRewardCount(int nQuestID)
     int nCount = 0;
 
     for (int i = 0; i < pInfo->nRewardCount; i++)
-        nCount += quest_IsRewardFor(QUESTREWARDBASE_GET(pInfo->nRewardStart + i), PLAYER_pMainPlayer);
+        nCount += QUESTSYSTEM_IsRewardFor(QUESTREWARDBASE_GET(pInfo->nRewardStart + i), PLAYER_pMainPlayer);
     return nCount;
 }
 

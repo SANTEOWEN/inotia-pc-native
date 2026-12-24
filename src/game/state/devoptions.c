@@ -6,9 +6,11 @@
 #include <stdlib.h>
 
 #include "game/char/char.h"
+#include "game/char/charsystem.h"
 #include "game/char/player.h"
 #include "game/core/map.h"
 #include "game/data/tables.h"
+#include "game/item/item.h"
 #include "game/ui/ui.h"
 
 /* INOTIA_LOG_HERO: one line whenever the numbers of the hero change */
@@ -25,6 +27,35 @@ static void DEVOPTIONS_LogHero(const CHAR *pHero)
     s_nLife = pHero->nLife;
     s_nExperience = nExperience;
     fprintf(stderr, "[hero] level %d life %d experience %d\n", s_nLevel, s_nLife, s_nExperience);
+}
+
+/* INOTIA_START_ITEMS: "id,id,...": into the bags */
+static void DEVOPTIONS_AddItems(const char *szItems)
+{
+    while (szItems != NULL && *szItems != '\0') {
+        char *pEnd;
+        const int nID = (int)strtol(szItems, &pEnd, 10);
+
+        if (pEnd == szItems)
+            return;
+        if (nID > 0 && nID < ITEMDATABASE_nRecordCount)
+            INVEN_SaveItem(ITEMSYSTEM_CreatePerfectItem((int)nID));
+        szItems = *pEnd == ',' ? pEnd + 1 : pEnd;
+    }
+}
+
+/* INOTIA_START_MONSTER: one of MONDATABASE beside the hero */
+static void DEVOPTIONS_AddMonster(const char *szMonster)
+{
+    CHAR *pMonster;
+
+    if (szMonster == NULL || atoi(szMonster) <= 0 || atoi(szMonster) >= MONDATABASE_nRecordCount ||
+        (pMonster = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, atoi(szMonster))) == NULL)
+        return;
+    pMonster->nX = (int16_t)(PLAYER_pActivePlayer->nX + 32);
+    pMonster->nY = PLAYER_pActivePlayer->nY;
+    CHAR_SetSituation(pMonster, CHAR_STATE_NORMAL);
+    PLAYER_pActivePlayer->pTarget = pMonster;
 }
 
 void DEVOPTIONS_Process(void)
@@ -46,6 +77,8 @@ void DEVOPTIONS_Process(void)
         return;
     }
     s_bDone = 1;
+    DEVOPTIONS_AddMonster(getenv("INOTIA_START_MONSTER"));
+    DEVOPTIONS_AddItems(getenv("INOTIA_START_ITEMS"));
     if (szLevel != NULL && atoi(szLevel) > 0) {
         CHAR_SetLevel(PLAYER_pActivePlayer, atoi(szLevel));
         PLAYER_pActivePlayer->nLife = CHAR_GetAttr(PLAYER_pActivePlayer, CHAR_ATTR_MAX_HP);

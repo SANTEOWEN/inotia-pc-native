@@ -482,6 +482,9 @@ int CHAR_ProcessRecipe(int nItemID)
     char *szText;
 
     if (nRecipe < 0) {
+        if (ITEMSYSTEM_IsSpentRecipe(nItemID)) { /* PORT */
+            UIPopupMsg_CreateOK("You already know every recipe in this.", UTIL_TEXT_COPY, 0, 0, 0);
+        }
         return 0;
     }
     MIXSYSTEM_AddRecipeBook(nRecipe);

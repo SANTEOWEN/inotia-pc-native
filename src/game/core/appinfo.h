@@ -28,6 +28,7 @@ typedef struct APPENV {
 #define APPENV_GRAPHIC_SHADOW          0x04
 #define APPENV_GRAPHIC_RESOLUTION      0x38 /* PORT: APPENV_RESOLUTION_*, 0 in older files */
 #define APPENV_GRAPHIC_DEFAULT_FONT    0x40 /* PORT: not Silver */
+#define APPENV_GRAPHIC_AUTO_SAVE       0x80 /* PORT: bAutoSave is 1 in every older file */
 #define APPENV_LANG_UNSET              100
 
 /* PORT: the lines of the picture */

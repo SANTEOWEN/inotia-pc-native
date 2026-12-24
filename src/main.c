@@ -24,6 +24,7 @@
 #endif
 #ifdef INOTIA_HAVE_GAME
 #include "cs_internal.h"
+#include "game/core/autosave.h"
 #endif
 #if defined(__ANDROID__) && defined(INOTIA_HAVE_GAME)
 #include "game/core/exceldata.h"
@@ -266,6 +267,7 @@ static void game_shutdown(void *user)
 {
     Game *g = (Game *)user;
     if (!g->started) return;
+    AUTOSAVE_SaveNow();
     Java_com_com2us_wrapper_kernel_CWrapperKernel_nativeDestroyClet();
     Java_com_com2us_wrapper_kernel_CWrapperKernel_nativeDestroy();
     cs_platform_shutdown();

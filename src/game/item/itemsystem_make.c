@@ -5,6 +5,7 @@
 #include "game/core/appinfo.h"
 #include "game/item/item.h"
 #include "game/item/item_extern.h"
+#include "game/item/mixsystem.h"
 #include "game/sys/cal.h"
 #include "game/sys/math.h"
 
@@ -231,20 +232,42 @@ ITEM *ITEMSYSTEM_MakeMoney(int64_t nMoney)
     return pItem;
 }
 
-/* 0x1baffc size 272 */
+/* PORT: does the item teach the recipe of this ITEMMIXLINKBASE row, and is it new? */
+static int IsNewRecipe(int nRow, int nItemID)
+{
+    const ITEMMIXLINKBASE_Record *pLink = ITEMMIXLINKBASE_GET(nRow);
+
+    return pLink->nItemID == nItemID && !MIXSYSTEM_IsInRecipeBook(pLink->nRecipeID);
+}
+
+/* PORT: a scroll that has nothing left to teach */
+int ITEMSYSTEM_IsSpentRecipe(int nItemID)
+{
+    int bRecipe = 0;
+
+    for (int i = 0; i < ITEMMIXLINKBASE_nRecordCount; i++) {
+        if (IsNewRecipe(i, nItemID))
+            return 0;
+        bRecipe |= ITEMMIXLINKBASE_GET(i)->nItemID == nItemID;
+    }
+    return bRecipe;
+}
+
+/* 0x1baffc size 272. PORT: one that the player does not know yet, -1 when there is none;
+ * the original picks among all, so that a scroll often taught nothing. */
 int ITEMSYSTEM_DecideRecipeID(int nItemID)
 {
     int nCount = 0, nPick, i;
 
     for (i = 0; i < ITEMMIXLINKBASE_nRecordCount; i++) {
-        if (ITEMMIXLINKBASE_GET(i)->nItemID == nItemID)
+        if (IsNewRecipe(i, nItemID))
             nCount++;
     }
     if (nCount == 0)
         return -1;
     nPick = MATH_GetRandom(0, nCount - 1);
     for (i = 0; i < ITEMMIXLINKBASE_nRecordCount; i++) {
-        if (ITEMMIXLINKBASE_GET(i)->nItemID == nItemID && nPick-- == 0)
+        if (IsNewRecipe(i, nItemID) && nPick-- == 0)
             return ITEMMIXLINKBASE_GET(i)->nRecipeID;
     }
     return -1;

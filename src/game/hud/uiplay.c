@@ -5,6 +5,7 @@
 
 #include "game/char/char_extern.h"
 #include "game/char/charsystem.h"
+#include "game/core/autosave.h"
 #include "game/core/map.h"
 #include "game/core/mem.h"
 #include "game/core/save.h"
@@ -113,9 +114,11 @@ void UIPlay_Create(int bVirtualKey)
     int64_t        nH = SGL_GetScreenHeight();
 
     if (ControlObject_GetCount(pUI) == 0) {
-        pControl = CreateButton(pUI, UIPlay_CallSave, UIPLAY_ID_SAVE);
-        ControlObject_SetRect(pControl, 1, 0x9b, 0x4b, 0x4b);
-        ControlObject_SetAnchor(pControl, CONTROL_ANCHOR(CONTROL_ANCHOR_NEAR, CONTROL_ANCHOR_NEAR));
+        if (!AUTOSAVE_IsOn()) { /* PORT: always */
+            pControl = CreateButton(pUI, UIPlay_CallSave, UIPLAY_ID_SAVE);
+            ControlObject_SetRect(pControl, 1, 0x9b, 0x4b, 0x4b);
+            ControlObject_SetAnchor(pControl, CONTROL_ANCHOR(CONTROL_ANCHOR_NEAR, CONTROL_ANCHOR_NEAR));
+        }
         /* PORT: offline, the button of the shop (UIPLAY_ID_SHOP) was here and the
          * one of the menu below it, at 0x135 */
         pControl = CreateButton(pUI, UIPlay_CallMenu, UIPLAY_ID_MENU);

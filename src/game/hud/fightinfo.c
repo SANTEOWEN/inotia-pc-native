@@ -7,19 +7,13 @@
 #include <string.h>
 
 #include "game/char/char_extern.h"
-#include "game/char/charsystem.h"
-#include "game/char/player.h"
 #include "game/core/map.h"
 #include "game/draw/map_draw.h"
 #include "game/sgl/grpx.h"
 #include "game/sgl/sgl.h"
 #include "game/ui/ui.h"
 
-#define TARGET_WIDTH  104 /* wider if the numbers need it */
-#define TARGET_HEIGHT 24
-#define OTHER_WIDTH   64
-#define OTHER_HEIGHT  8
-#define HEAD_SPACE    15 /* pixels of the map between the face and the bar */
+#define BAR_HEIGHT 24
 
 #define GAIN_COUNT  8
 #define GAIN_FRAMES 26
@@ -50,7 +44,19 @@ static void FIGHTINFO_DrawOutlined(const char *szText, int x, int y, int nFont, 
     GRPX_DrawStringWithFont(szText, x, y, GRPX_ALIGN_CENTER, nFont);
 }
 
-/* ---- life bars --------------------------------------------------------------------- */
+/* ---- the life bar --------------------------------------------------------------------- */
+
+/* The colours of the original bar (IMGSYS_UI_015), from its upper to its lower edge */
+static void FIGHTINFO_FillGreen(int x, int y, int w, int h)
+{
+    static const uint8_t aColor[4][3] = { { 211, 255, 61 }, { 193, 255, 31 }, { 150, 249, 2 }, { 112, 213, 0 } };
+
+    for (int i = 0; i < 4; i++) {
+        const int nTop = h * i / 4;
+
+        GRPX_FillRectRGBAlpha(x, y + nTop, w, h * (i + 1) / 4 - nTop, aColor[i][0], aColor[i][1], aColor[i][2], 100);
+    }
+}
 
 /* x, y: the upper left corner */
 static void FIGHTINFO_DrawBar(int64_t nLife, int64_t nMax, int x, int y, int w, int h)
@@ -64,16 +70,11 @@ static void FIGHTINFO_DrawBar(int64_t nLife, int64_t nMax, int x, int y, int w, 
     nFill = (int)(nInner * nLife / nMax);
     if (nFill < 1 && nLife > 0)
         nFill = 1;
+    GRPX_FillRectRGBAlpha(x - 1, y - 1, w + 2, h + 2, 0x7d, 0x6a, 0x46, 100); /* a thin frame like the panels' */
     GRPX_FillRectRGBAlpha(x, y, w, h, 0, 0, 0, 100);
-    if (h >= TARGET_HEIGHT) { /* a thin frame in the colour of the other panels */
-        GRPX_FillRectRGBAlpha(x - 1, y - 1, w + 2, h + 2, 0x7d, 0x6a, 0x46, 100);
-        GRPX_FillRectRGBAlpha(x, y, w, h, 0, 0, 0, 100);
-    }
-    GRPX_FillRectRGBAlpha(x + 2, y + 2, nInner, h - 4, 0x45, 0x14, 0x12, 100);
-    if (nFill <= 0)
-        return;
-    GRPX_FillRectRGBAlpha(x + 2, y + 2, nFill, h - 4, 0xb4, 0x1f, 0x18, 100);
-    GRPX_FillRectRGBAlpha(x + 2, y + 2, nFill, (h - 4) / 2, 0xdc, 0x40, 0x30, 100); /* light from above */
+    GRPX_FillRectRGBAlpha(x + 2, y + 2, nInner, h - 4, 0x20, 0x28, 0x18, 100);
+    if (nFill > 0)
+        FIGHTINFO_FillGreen(x + 2, y + 2, nFill, h - 4);
 }
 
 void FIGHTINFO_DrawLifeBar(int64_t nLife, int64_t nMax, int nCenterX, int y, int nMinWidth)
@@ -84,48 +85,14 @@ void FIGHTINFO_DrawLifeBar(int64_t nLife, int64_t nMax, int nCenterX, int y, int
     snprintf(szText, sizeof szText, "%" PRId64 "/%" PRId64, nLife < 0 ? 0 : nLife, nMax);
     nWidth = GRPX_GetTextWidthWithFont(szText, (int)strlen(szText), 0) + 16;
     nWidth = nWidth < nMinWidth ? nMinWidth : nWidth;
-    FIGHTINFO_DrawBar(nLife, nMax, nCenterX - nWidth / 2, y, nWidth, TARGET_HEIGHT);
-    FIGHTINFO_DrawOutlined(szText, nCenterX, y + (TARGET_HEIGHT - (int)GRPX_GetFontHeight(0)) / 2, 0, 0xff, 0xff,
+    FIGHTINFO_DrawBar(nLife, nMax, nCenterX - nWidth / 2, y, nWidth, BAR_HEIGHT);
+    FIGHTINFO_DrawOutlined(szText, nCenterX, y + (BAR_HEIGHT - (int)GRPX_GetFontHeight(0)) / 2, 0, 0xff, 0xff,
                            0xff);
 }
 
-static void FIGHTINFO_DrawLife(CHAR *pChar, int bTarget)
+void FIGHTINFO_DrawNote(const char *szText, int nCenterX, int y)
 {
-    const int nMax = CHAR_GetAttr(pChar, CHAR_ATTR_MAX_HP);
-    int nFaceX = 0, nFaceY = 0;
-    int x, y;
-
-    if (nMax <= 0)
-        return;
-    CHAR_GetFaceOffset(pChar, &nFaceX, &nFaceY);
-    x = MAP_SCREEN_X(pChar->nX);
-    y = MAP_SCREEN_Y(pChar->nY) - nFaceY - HEAD_SPACE;
-    Point_ChangeGameBufferPosToUIBufferPos(&x, &y);
-    if (x < -OTHER_WIDTH || x > SGL_GetScreenWidth() + OTHER_WIDTH || y < 0 ||
-        y > SGL_GetScreenHeight() + TARGET_HEIGHT)
-        return;
-    if (bTarget)
-        FIGHTINFO_DrawLifeBar(pChar->nLife, nMax, x, y - TARGET_HEIGHT, TARGET_WIDTH);
-    else
-        FIGHTINFO_DrawBar(pChar->nLife, nMax, x - OTHER_WIDTH / 2, y - OTHER_HEIGHT, OTHER_WIDTH, OTHER_HEIGHT);
-}
-
-/* The target has the large bar, other enemies that are hurt a small one */
-static void FIGHTINFO_DrawLives(void)
-{
-    const CHAR *pPlayer = PLAYER_pActivePlayer;
-
-    if (pPlayer == NULL)
-        return;
-    for (int nPass = 0; nPass < 2; nPass++) { /* the target last, over the others */
-        for (CHAR *pChar = CHARSYSTEM_pPool; pChar < CHARSYSTEM_pPool + CHARSYSTEM_POOL_SIZE; pChar++) {
-            if (pChar->nState != CHAR_STATE_NORMAL || pChar->nLife <= 0 || pChar->nTeam == pPlayer->nTeam ||
-                (pChar == pPlayer->pTarget) != nPass)
-                continue;
-            if (nPass || (pChar->nType == CHAR_TYPE_MONSTER && pChar->nLife < CHAR_GetAttr(pChar, CHAR_ATTR_MAX_HP)))
-                FIGHTINFO_DrawLife(pChar, nPass);
-        }
-    }
+    FIGHTINFO_DrawOutlined(szText, nCenterX, y, 0, 0xff, 0xd0, 0x60);
 }
 
 /* ---- experience ----------------------------------------------------------------------- */
@@ -186,7 +153,6 @@ static void FIGHTINFO_DrawGain(const EXPGAIN *pGain)
 
 void FIGHTINFO_Draw(void)
 {
-    FIGHTINFO_DrawLives();
     for (int i = 0; i < GAIN_COUNT; i++) {
         if (s_aGain[i].nExperience != 0)
             FIGHTINFO_DrawGain(&s_aGain[i]);

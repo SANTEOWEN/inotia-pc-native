@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "game/core/appinfo.h"
+#include "game/core/autosave.h"
 #include "game/core/base64.h"
 #include "game/core/core_extern.h"
 #include "game/core/encrypt.h"
@@ -77,10 +78,13 @@ static void test_appinfo(void)
     APPINFO_SetVolume(3);
     APPINFO_SetLang(2);
     CHECK(APPINFO_SetShadow(0) == APPENV_GRAPHIC_SHADOW);
+    CHECK(!AUTOSAVE_IsOn()); /* PORT: off unless the player turns it on */
+    AUTOSAVE_Set(1);
     CHECK(APPINFO_SaveEnv());
     memset(&g_sEnv, 0, sizeof g_sEnv);
     CHECK(APPINFO_LoadEnv());
     CHECK(APPINFO_GetVolume() == 3 && APPINFO_GetLang() == 2 && !APPINFO_GetShadow());
+    CHECK(AUTOSAVE_IsOn());
     CHECK(strcmp(APPINFO_GetKey(), szKey) == 0);
 
     APPINFO_nEtcInfo = 0xa5;
