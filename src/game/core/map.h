@@ -164,6 +164,7 @@ int  MAP_GetValidFocusX(int nX);
 int  MAP_GetValidFocusY(int nY);
 void MAP_SetInformation(void);        /* from the sizes of map and screen */
 void MAP_SetDisplayInformation(void); /* from the focus */
+void MAP_FitDisplay(void);            /* PORT */
 void MAP_ReapplyDisplaySize(void);    /* the screen has another size */
 
 /* mapsystem.c */

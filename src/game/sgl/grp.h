@@ -125,6 +125,8 @@ void GRP_SetDisplayArea(int x, int y, int w, int h);
 int  GRP_Initialize(void);
 void *GRP_GetScreenBufferPtr(void);
 int  GRP_ReapplyScreenSize(void);
+int  GRP_SetScreenSize(int nWidth, int nHeight);        /* PORT */
+void GRP_SetScreenSizeFull(void);                       /* PORT */
 void *GRP_GetFrameBufferPtr(void);
 void *GRP_GetFrameBackBufferPtr(void);
 void GRP_Destroy(void);

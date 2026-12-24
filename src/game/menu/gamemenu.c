@@ -59,6 +59,7 @@ void GAMEMENU_DrawBackground(void)
 {
     if (UI_GetRefreshLCDFlag()) {
         STATE_fpResume();
+        GRP_SetScreenSizeFull(); /* PORT */
         GRP_AddAlpha(65);
         GRP_nColor = 0;
         GRP_FillRect(0, 0, GRP_nDisplayW, GRP_nDisplayH);
@@ -66,6 +67,7 @@ void GAMEMENU_DrawBackground(void)
         GRP_SaveLCD();
         UI_SetRefreshLCDFlag(0);
     } else {
+        GRP_SetScreenSizeFull(); /* PORT */
         GRP_RestoreLCD();
     }
 }

@@ -21,16 +21,14 @@
 
 #define MERCURY_NOTICE (-14) /* CS_MercuryShowEx type (name invented) */
 
-/* Parts of the title button image (names invented) */
+/* Parts of IMGSYS_UI_015, the buttons of the playing screen (names invented) */
 enum {
-    TITLEBUT_START = 0,
-    TITLEBUT_SETTINGS = 1,
-    TITLEBUT_MORE = 2,
-    TITLEBUT_SETTINGS_ON = 3,
-    TITLEBUT_MORE_ON = 4,
-    TITLEBUT_START_ON = 5,
-    TITLEBUT_START_GLOW = 8
+    HUD_GEAR = 0,
+    HUD_GLOW = 4
 };
+
+#define START_FONT      2 /* the largest */
+#define START_FADE_STEP 4
 
 /* Parts of IMGSYS_UI_TITLEMAIN_01 (names invented) */
 enum {
@@ -144,7 +142,7 @@ static ControlObject *MainMenu_CreateButton(CONTROL_EXECUTEPROC fpExe, int64_t x
 void STATE_EnterMainMenu(void)
 {
     const int nAnchor = 0x302; /* bottom centre, by the way it is used */
-    int nScreenW, nMargin;
+    int nScreenW;
     int64_t y;
 
     s_nFrame = 0;
@@ -158,10 +156,10 @@ void STATE_EnterMainMenu(void)
     ControlObject_SetAnchor(s_pStart, nAnchor);
     gameStartButtonNode.pControl = s_pStart;
 
-    y = (int64_t)((float)GetResolutionHeight() / 640.0f * 470.0f);
-    nMargin = CalcResolutionWidth() + 23;
-    s_pSettings = MainMenu_CreateButton(MainMenu_SettingsExe, nMargin, y, 300, 92);
-    ControlObject_SetAnchor(s_pSettings, nAnchor);
+    /* PORT: an icon in the top left corner; the original had a large button left of
+     * the start button */
+    s_pSettings = MainMenu_CreateButton(MainMenu_SettingsExe, 8, 6, 88, 88);
+    ControlObject_SetAnchor(s_pSettings, CONTROL_ANCHOR(CONTROL_ANCHOR_NEAR, CONTROL_ANCHOR_NEAR));
     settingButtonNode.pControl = s_pSettings;
 
     IMGSYS_UnLoadTitleImg();
@@ -300,7 +298,7 @@ static void MainMenu_DrawImagePart(int nImage, int nPart, int x, int y, int nAli
 }
 
 /* Six turning lights whose brightness swings up and down. */
-static void MainMenu_DrawLights(int xBase, int yBase)
+static void MainMenu_DrawLights(void)
 {
     static const struct {
         int x, y;
@@ -324,6 +322,9 @@ static void MainMenu_DrawLights(int xBase, int yBase)
     int i;
 
     for (i = 0; i < 6; i++) {
+        int x = aLight[i].x;
+        int y = aLight[i].y;
+
         if (s_nFrame == 0) {
             s_aLight[i].nAngle = aLight[i].nAngle;
             s_aLight[i].nDim = aLight[i].nDim;
@@ -336,8 +337,9 @@ static void MainMenu_DrawLights(int xBase, int yBase)
         else if (s_aLight[i].nDim > 100)
             s_aLight[i].bRising = 0;
         GRPX_Rotate = s_aLight[i].nAngle;
-        MainMenu_DrawImagePart(IMGSYS_UI_TITLEMAIN_02, aLight[i].nPart, xBase + aLight[i].x,
-                               yBase + aLight[i].y, GRPX_ALIGN_LEFT, 2, 100 - s_aLight[i].nDim);
+        GAMELOADER_PlaceOnTitle(&x, &y);
+        MainMenu_DrawImagePart(IMGSYS_UI_TITLEMAIN_02, aLight[i].nPart, x, y, GRPX_ALIGN_LEFT, 2,
+                               100 - s_aLight[i].nDim);
     }
     GRPX_Rotate = 0;
 }
@@ -360,32 +362,60 @@ static void MainMenu_DrawFooter(void)
                                GRPX_ALIGN_LEFT, 1, 0);
 }
 
-static void MainMenu_DrawButton(ControlObject *pButton, int nPart, int nPartOn)
+/* PORT: only the word, which fades in and out; the original drew a button with
+ * a glow on it. Bright as long as it is held. */
+static void MainMenu_DrawStart(void)
 {
-    UIRECT rect = ControlObject_GetAbsoluteRect(pButton);
-    int bOn = ControlButton_GetData(pButton)->nState == CONTROLBUTTON_PRESSED;
-
-    MainMenu_DrawImagePart(GetGroupTitleImgType(), bOn ? nPartOn : nPart, (int)rect.nX,
-                           (int)rect.nY, GRPX_ALIGN_LEFT, 1, 0);
-}
-
-static void MainMenu_DrawStartGlow(void)
-{
-    static int s_nGlow;     /* 0x306198 */
-    static int s_bRising;   /* 0x3061a0 */
+    static const char *const aText[LANGUAGE_COUNT] = {
+        [LANGUAGE_ENGLISH] = "Start",
+        [LANGUAGE_KOREAN] = "시작",
+        [LANGUAGE_CHINESE_SIMPLIFIED] = "开始",
+        [LANGUAGE_CHINESE_TRADITIONAL] = "開始",
+        [LANGUAGE_JAPANESE] = "スタート",
+        [LANGUAGE_FRENCH] = "Commencer",
+        [LANGUAGE_GERMAN] = "Start"
+    };
+    static int s_nAlpha;  /* 0x306198 */
+    static int s_bRising; /* 0x3061a0 */
+    const char *szText = aText[GetConfigLanguage()];
     UIRECT rect = ControlObject_GetAbsoluteRect(s_pStart);
+    int x = (int)(rect.nX + rect.nW / 2);
+    int y = (int)(rect.nY + rect.nH / 2) - (int)GRPX_FontHeight[START_FONT] / 2;
+    int nAlpha;
+    int i;
 
     if (s_nFrame == 0) {
-        s_nGlow = 100;
-        s_bRising = 0;
-    }
-    s_nGlow += s_bRising ? 5 : -5;
-    if (s_nGlow < 0)
+        s_nAlpha = 0;
         s_bRising = 1;
-    else if (s_nGlow > 100)
+    }
+    s_nAlpha += s_bRising ? START_FADE_STEP : -START_FADE_STEP;
+    if (s_nAlpha <= 0)
+        s_bRising = 1;
+    else if (s_nAlpha >= 100)
         s_bRising = 0;
-    MainMenu_DrawImagePart(GetGroupTitleImgType(), TITLEBUT_START_GLOW, (int)rect.nX + 9,
-                           (int)rect.nY - 12, GRPX_ALIGN_LEFT, 1, s_nGlow);
+    nAlpha = s_nAlpha < 0 ? 0 : s_nAlpha > 100 ? 100 : s_nAlpha;
+    GRPX_SetFontAlpha(nAlpha * nAlpha / 250); /* nine times over each other */
+    GRPX_SetFontColorFromRGB(18, 14, 34);     /* the picture is pale there */
+    for (i = 0; i < 9; i++)
+        GRPX_DrawStringWithFont(szText, x + (i % 3 - 1) * 3, y + (i / 3 - 1) * 3, GRPX_ALIGN_CENTER,
+                                START_FONT);
+    GRPX_SetFontAlpha(nAlpha);
+    GRPX_SetFontColorFromRGB(255, 255, 255);
+    for (i = 0; i < 2; i++) /* a little bolder */
+        GRPX_DrawStringWithFont(szText, x + i, y, GRPX_ALIGN_CENTER, START_FONT);
+    GRPX_SetFontAlpha(100);
+}
+
+/* PORT: the gear of the playing screen; the original had a button with a text */
+static void MainMenu_DrawSettings(void)
+{
+    UIRECT rect = ControlObject_GetAbsoluteRect(s_pSettings);
+    int x = (int)(rect.nX + rect.nW / 2);
+    int y = (int)(rect.nY + rect.nH / 2);
+
+    MainMenu_DrawImagePart(IMGSYS_UI_015, HUD_GEAR, x, y, GRPX_ALIGN_CENTER, 1, 0);
+    if (ControlButton_GetData(s_pSettings)->nState == CONTROLBUTTON_PRESSED)
+        MainMenu_DrawImagePart(IMGSYS_UI_015, HUD_GLOW, x, y, GRPX_ALIGN_CENTER, 2, 0);
 }
 
 /* 0x20b73c size 3008 */
@@ -393,15 +423,8 @@ void STATE_DrawMainMenu(void)
 {
     int x, y;
 
-    /* the picture, as in GAMELOADER_DrawBackGround */
-    x = GetResolutionWidth() / 2 - GetScalePlusW() - 300;
-    y = GetResolutionHeight() / 2 - GetScalePlusH();
-    GRPX_Scale = (intptr_t)(GetScalevalue() * 100.0f);
-    MainMenu_DrawImagePart(IMGSYS_UI_TITLEMAIN_01, TITLEMAIN1_LEFT, x, y, GRPX_ALIGN_CENTER, 1, 0);
-    MainMenu_DrawImagePart(IMGSYS_UI_TITLEMAIN_02, TITLEMAIN2_RIGHT,
-                           x + (int)(GetScalevalue() * 100.0f) * 6, y, GRPX_ALIGN_CENTER, 1, 0);
-    GRPX_Scale = 100;
-    MainMenu_DrawLights(CalcResolutionWidth(), CalcResolutionHeight());
+    GAMELOADER_DrawTitlePicture();
+    MainMenu_DrawLights();
     if (!UIMainMenu_bDrawFull)
         return;
 
@@ -416,7 +439,6 @@ void STATE_DrawMainMenu(void)
                            GRPX_ALIGN_LEFT, 1, 0);
     MainMenu_DrawFooter();
 
-    MainMenu_DrawButton(s_pStart, TITLEBUT_START, TITLEBUT_START_ON);
-    MainMenu_DrawStartGlow();
-    MainMenu_DrawButton(s_pSettings, TITLEBUT_SETTINGS, TITLEBUT_SETTINGS_ON);
+    MainMenu_DrawStart();
+    MainMenu_DrawSettings();
 }

@@ -15,6 +15,7 @@
 #include "game/monster/gensystem.h"
 #include "game/monster/monster_extern.h"
 #include "game/sgl/grp.h"
+#include "game/sgl/sgl.h"
 #include "game/state/state.h"
 #include "game/sys/math.h"
 
@@ -351,6 +352,44 @@ void MAP_SetDisplayInformation(void)
         MAP_nDisplayETY = MATH_Min((nTop + MAP_nDisplayH - 1) >> 4, MAP_nH - 1);
         MAP_nDisplayBY = -(nTop & 15);
     }
+}
+
+/* PORT, name invented: the part of the map that is seen at once. It has the shape
+ * of the screen, and it is no wider than the map, so that a small map fills the
+ * screen too instead of lying between black bars. */
+#define VIEW_MIN_HEIGHT 128
+static int s_nViewW, s_nViewH; /* what the map's information was made for */
+
+static void map_GetViewSize(int *pnW, int *pnH)
+{
+    const int nPixelW = MAP_nW * 16;
+    int       nFullW, nFullH;
+
+    SGL_GetWorldFullSize(&nFullW, &nFullH);
+    *pnW = nFullW;
+    *pnH = nFullH;
+    if (STATE_nState != STATE_GAME || nPixelW <= 0 || nPixelW >= nFullW)
+        return;
+    *pnW = nPixelW;
+    *pnH = nPixelW * nFullH / nFullW;
+    if (*pnH < VIEW_MIN_HEIGHT) {
+        *pnW = nFullW * VIEW_MIN_HEIGHT / nFullH;
+        *pnH = VIEW_MIN_HEIGHT;
+    }
+}
+
+/* PORT, name invented: before the map is drawn; does nothing while the size stays */
+void MAP_FitDisplay(void)
+{
+    int nW, nH;
+
+    map_GetViewSize(&nW, &nH);
+    if (GRP_nDisplayW == nW && GRP_nDisplayH == nH && s_nViewW == nW && s_nViewH == nH)
+        return;
+    GRP_SetScreenSize(nW, nH);
+    s_nViewW = GRP_nDisplayW;
+    s_nViewH = GRP_nDisplayH;
+    MAP_ReapplyDisplaySize();
 }
 
 /* 0x001c41f0 size 728 */

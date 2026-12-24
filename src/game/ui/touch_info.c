@@ -81,7 +81,7 @@ int TouchInfo_GetFirstRepeatMS(void)
 /* 0x144864 size 28: 1 = large screen, 2 = small */
 int TouchInfo_GetType(void)
 {
-    return GRP_nDisplayW < 400 ? 2 : 1;
+    return SGL_GetScreenWidth() < 800 ? 2 : 1; /* PORT: not the part of the map shown */
 }
 
 /* 0x144880 size 136 */

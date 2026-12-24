@@ -225,6 +225,7 @@ static void Scene_Draw_POPUP_SC_SELECT_CHARACTER(void)
     int i, x, y;
 
     MAP_nPaintType = 0;
+    MAP_FitDisplay(); /* PORT */
     MAP_DrawBase();
     MAP_DrawLayer();
     MAP_DrawTopLayer();

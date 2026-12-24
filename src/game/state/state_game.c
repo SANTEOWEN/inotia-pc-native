@@ -122,6 +122,7 @@ static void GAMESTATE_DrawEvent(void)
 {
     if (MAP_nBaseEffect == 1)
         GRP_AddColorTone(2, 0);
+    MAP_FitDisplay(); /* PORT */
     MAP_DrawBase();
     EFFECTSYSTEM_DrawGround();
     MAP_DrawLayer();
@@ -302,6 +303,7 @@ void GAMESTATE_DrawPlay(void)
 {
     if (MAP_nBaseEffect == 1)
         GRP_AddColorTone(2, 0);
+    MAP_FitDisplay(); /* PORT */
     MAP_DrawBase();
     MAP_ApplySkillEffect();
     EFFECTSYSTEM_DrawGround();

@@ -28,6 +28,7 @@
 #include "game/sgl/grp.h"
 #include "game/sgl/grpx.h"
 #include "game/sgl/sgl.h"
+#include "game/state/state.h"
 #include "platform/core_os.h"
 #include "platform/platform.h"
 #include "game/sys/color.h"
@@ -397,6 +398,33 @@ static void InitMap(void)
     CHECK(MAP_pTileSprite != NULL);
 }
 
+/* A map narrower than the screen is shown larger, without anything beside it. */
+static void CheckScroll(void);
+static void CheckFit(void)
+{
+    static const int16_t aMap[] = { 21, 24, 0, 48 };
+    const int16_t nOldState = STATE_nState;
+    int nFullW, nFullH;
+    unsigned i;
+
+    SGL_GetWorldFullSize(&nFullW, &nFullH);
+    STATE_nState = STATE_GAME;
+    for (i = 0; i < sizeof aMap / sizeof aMap[0]; i++) {
+        MAP_Load(aMap[i], 1);
+        CHECK(GRP_nDisplayW == (MAP_nW * 16 < nFullW ? MAP_nW * 16 : nFullW));
+        CHECK(abs(GRP_nDisplayW * nFullH - GRP_nDisplayH * nFullW) < nFullW);
+        CHECK(MAP_nDisplayBX <= 0 && MAP_nDisplayH == GRP_nDisplayH);
+        CheckScroll();
+        GRP_SetScreenSizeFull(); /* a menu */
+        CHECK(GRP_nDisplayW == nFullW && GRP_nDisplayH == nFullH);
+        MAP_FitDisplay();
+        CHECK(GRP_nDisplayW == (MAP_nW * 16 < nFullW ? MAP_nW * 16 : nFullW));
+    }
+    STATE_nState = nOldState;
+    MAP_Load(s_nMapScene, 1);
+    CHECK(GRP_nDisplayW == nFullW);
+}
+
 /* Scrolling must give the same picture as painting everything. */
 static void CheckScroll(void)
 {
@@ -440,6 +468,7 @@ static void DrawMap(void)
 
     if (nTick == 0) {
         CheckScroll();
+        CheckFit();
         CHECK(CountEffects(EFFECTPOOL_pListPool) == EFFECTPOOL_SIZE);
     }
     MAP_SetFocus(MAP_nW * 8, MAP_nH * 8);

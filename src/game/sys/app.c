@@ -191,24 +191,15 @@ void OriginalDisplay_ConfigInfo(int nWhich, CS_DisplayInfo *pInfo)
     pInfo->unk_c = 0;
 }
 
-/* 0x17f394 size 256: after the frame buffer was made again */
+/* 0x17f394 size 256: the screen has another size. PORT: the world gets its shape;
+ * the original kept it at 3:2, as OriginalDisplay_Info says, by which touches are
+ * still counted. The map takes the size it needs when it is drawn next. */
 void Ino3_ReapplyWorldSize(void)
 {
-    CS_DisplayInfo info = { 0 };
+    int nWidth, nHeight;
 
-    OriginalDisplay_ConfigInfo(-1, &info);
-    if (SGL_GetWorldAllocWidth() > 0) {
-        info.nWidth = (short)SGL_GetWorldAllocWidth();
-        info.nHeight = (short)(SGL_GetWorldAllocWidth() * 640 / 960);
-    }
-    if (info.nWidth <= 0 || info.nHeight <= 0)
-        return;
-    if (SGL_GetWorldUsedWidth() == info.nWidth && SGL_GetWorldUsedHeight() == info.nHeight)
-        return;
-    if (!SGL_SetWorldUsedSize(info.nWidth, info.nHeight))
-        return;
-    OriginalDisplay_Info = info;
-    if (GRP_ReapplyScreenSize())
+    SGL_GetWorldFullSize(&nWidth, &nHeight);
+    if (GRP_SetScreenSize(nWidth, nHeight))
         MAP_ReapplyDisplaySize();
 }
 

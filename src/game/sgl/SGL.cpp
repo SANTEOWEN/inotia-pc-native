@@ -60,6 +60,11 @@ static int s_nWorldAllocHeight;  /* 0x2d9534 */
 static int s_nWorldUsedWidth;    /* 0x2d9538: part of it the game draws to */
 static int s_nWorldUsedHeight;   /* 0x2d953c */
 
+/* PORT: the world fills the whole screen, whatever its shape; the original kept
+ * it at 480x320 with black bars. Two UI units are one world pixel, as before. */
+#define WORLD_MAX_WIDTH  864
+#define WORLD_MAX_HEIGHT 480
+
 static int s_nDeviceWidth;       /* 0x2de1a8 */
 static int s_nDeviceHeight;      /* 0x2de1ac */
 static int s_nScreenWidth;       /* 0x2de1b0: device size fitted to 960x640 */
@@ -88,7 +93,6 @@ static int s_nPendingHeight;        /* 0x2de480 */
 static int64_t s_nPendingTimeMs;    /* 0x2de488 */
 static int s_aSafeInset[4];         /* 0x2de490: left, top, right, bottom (device pixels) */
 
-static int s_aViewport[4] = { -1, -1, -1, -1 };          /* 0x2d5cac: last letterbox viewport */
 static int s_aLoggedSafeInset[4] = { -1, -1, -1, -1 };   /* 0x2d5cbc */
 
 /* Linebreak mode per language (0xb28e0): CJK languages break anywhere. */
@@ -408,12 +412,30 @@ static bool SGL_ClipPart(int *x, int *y, int *sx, int *sy, int *sw, int *sh, int
 /* World size                                                               */
 /* ======================================================================== */
 
+/* PORT, name invented: the world size at which it covers the screen with two UI
+ * units a pixel */
+void SGL_GetWorldFullSize(int *pnWidth, int *pnHeight)
+{
+    int width = s_nScreenWidth / 2;
+    int height = s_nScreenHeight / 2;
+
+    if (width > WORLD_MAX_WIDTH) {
+        height = height * WORLD_MAX_WIDTH / width;
+        width = WORLD_MAX_WIDTH;
+    }
+    if (height > WORLD_MAX_HEIGHT) {
+        width = width * WORLD_MAX_HEIGHT / height;
+        height = WORLD_MAX_HEIGHT;
+    }
+    *pnWidth = width;
+    *pnHeight = height;
+}
+
 /* 0x00133df4 size 80
- * The used size may shrink the height only; the width must stay the allocated
- * width. */
+ * PORT: the width may shrink too; the original kept the allocated width. */
 int SGL_SetWorldUsedSize(int width, int height)
 {
-    if (width > 0 && height > 0 && s_nWorldAllocWidth == width && height <= s_nWorldAllocHeight) {
+    if (width > 0 && height > 0 && width <= s_nWorldAllocWidth && height <= s_nWorldAllocHeight) {
         s_nWorldUsedWidth = width;
         s_nWorldUsedHeight = height;
         return 1;
@@ -952,8 +974,8 @@ int SGL_WorldToUiPosX(int x)
 {
     if (s_nWorldUsedWidth <= 0)
         return x;
-    int ui = (int)(((int64_t)x * 960) / (int64_t)(unsigned int)s_nWorldUsedWidth);
-    return ui + (s_nScreenWidth - 960) / 2;
+    int ui = (int)(((int64_t)x * s_nScreenWidth) / (int64_t)(unsigned int)s_nWorldUsedWidth);
+    return ui;
 }
 
 /* 0x00135e48 size 56 */
@@ -961,92 +983,43 @@ int SGL_WorldToUiPosY(int y)
 {
     if (s_nWorldUsedHeight <= 0)
         return y;
-    int ui = (int)(((int64_t)y * 640) / (int64_t)(unsigned int)s_nWorldUsedHeight);
-    return ui + (s_nScreenHeight - 640) / 2;
+    int ui = (int)(((int64_t)y * s_nScreenHeight) / (int64_t)(unsigned int)s_nWorldUsedHeight);
+    return ui;
 }
 
 /* 0x00135e80 size 68 */
 int SGL_UiToWorldPosX(int x)
 {
-    x -= (s_nScreenWidth - 960) / 2;
-    return (int)(((int64_t)s_nWorldUsedWidth * x) / 960);
+    return (int)(((int64_t)s_nWorldUsedWidth * x) / s_nScreenWidth);
 }
 
 /* 0x00135ec4 size 44 */
 int SGL_UiToWorldSizeX(int w)
 {
-    return (int)(((int64_t)s_nWorldUsedWidth * w) / 960);
+    return (int)(((int64_t)s_nWorldUsedWidth * w) / s_nScreenWidth);
 }
 
 /* 0x00135ef0 size 64 */
 int SGL_UiToWorldPosY(int y)
 {
-    y -= (s_nScreenHeight - 640) / 2;
-    return (int)(((int64_t)s_nWorldUsedHeight * y) / 640);
+    return (int)(((int64_t)s_nWorldUsedHeight * y) / s_nScreenHeight);
 }
 
 /* 0x00135f30 size 40 */
 int SGL_UiToWorldSizeY(int h)
 {
-    return (int)(((int64_t)s_nWorldUsedHeight * h) / 640);
+    return (int)(((int64_t)s_nWorldUsedHeight * h) / s_nScreenHeight);
 }
 
 /* 0x00135f58 size 888
  * Presents the frame: uploads the RGB565 frame buffer (its used part) into
- * the frame-buffer image's texture and draws it into the largest 3:2
- * viewport, clearing the letterbox bars black (or white). */
+ * the frame-buffer image's texture and draws it over the screen. PORT: the
+ * original drew it into the largest 3:2 viewport, with bars beside it. */
 void SGL_FrameBufferToScreen(void)
 {
     SGL_LoadProjectionView_FrameBuffer();
-    if (g_pSGLDevice != NULL) {
-        int deviceWidth = g_pSGLDevice->m_nWidth;
-        int deviceHeight = g_pSGLDevice->m_nHeight;
-        int viewWidth = deviceWidth;
-        int viewHeight = deviceHeight;
-        int offsetX = 0;
-        int offsetY = 0;
-
-        if (deviceWidth > 0 && deviceHeight > 0) {
-            if ((uint64_t)(unsigned int)deviceHeight * 960 < (uint64_t)(unsigned int)deviceWidth * 640) {
-                viewWidth = (int)(((uint64_t)(unsigned int)deviceHeight * 960) / 640);
-            } else {
-                viewHeight = (int)(((uint64_t)(unsigned int)deviceWidth * 640) / 960);
-            }
-            offsetX = (deviceWidth - viewWidth) / 2;
-            offsetY = (deviceHeight - viewHeight) / 2;
-        }
-        if (viewWidth > 0 && viewHeight > 0) {
-            if (offsetX > 0 || offsetY > 0 || viewWidth < deviceWidth || viewHeight < deviceHeight) {
-                glViewport(0, 0, deviceWidth, deviceHeight);
-                glEnable(GL_SCISSOR_TEST);
-                GLfixed bar = s_bLetterboxWhite != 0 ? 0x10000 : 0;
-                glClearColorx(bar, bar, bar, 0x10000);
-                if (offsetX > 0) {
-                    glScissor(0, 0, offsetX, deviceHeight);
-                    glClear(GL_COLOR_BUFFER_BIT);
-                    glScissor(viewWidth + offsetX, 0, deviceWidth - (viewWidth + offsetX),
-                              deviceHeight);
-                    glClear(GL_COLOR_BUFFER_BIT);
-                }
-                if (offsetY > 0) {
-                    glScissor(0, 0, deviceWidth, offsetY);
-                    glClear(GL_COLOR_BUFFER_BIT);
-                    glScissor(0, viewHeight + offsetY, deviceWidth,
-                              deviceHeight - (viewHeight + offsetY));
-                    glClear(GL_COLOR_BUFFER_BIT);
-                }
-                glDisable(GL_SCISSOR_TEST);
-            }
-            glViewport(offsetX, offsetY, viewWidth, viewHeight);
-            if (offsetX != s_aViewport[0] || offsetY != s_aViewport[1]
-                || viewWidth != s_aViewport[2] || viewHeight != s_aViewport[3]) {
-                s_aViewport[0] = offsetX;
-                s_aViewport[1] = offsetY;
-                s_aViewport[2] = viewWidth;
-                s_aViewport[3] = viewHeight;
-            }
-        }
-    }
+    if (g_pSGLDevice != NULL)
+        glViewport(0, 0, g_pSGLDevice->m_nWidth, g_pSGLDevice->m_nHeight);
 
     SGL_Texture *texture = g_pSGLFrameBufferImage->m_pTexture;
     int width = s_nWorldUsedWidth;
@@ -1058,14 +1031,16 @@ void SGL_FrameBufferToScreen(void)
     if (height < 1)
         height = textureHeight;
     glBindTexture(GL_TEXTURE_2D, texture->m_aName[0]);
-    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, texture->m_eFormat, texture->m_eType,
+    /* PORT: whole lines, the used width may be smaller than they are */
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, textureWidth, height, texture->m_eFormat, texture->m_eType,
                     g_pSGLFrameBuffer->m_pBuffer);
 
     if (textureWidth < 2)
         textureWidth = 1;
     if (textureHeight < 2)
         textureHeight = 1;
-    GLfixed u1 = (GLfixed)(((int64_t)texture->m_fxMaxU * width) / (int64_t)(unsigned int)textureWidth);
+    GLfixed u1 = (GLfixed)(((int64_t)texture->m_fxMaxU * (width * 2 - 1))
+                           / (int64_t)(unsigned int)(textureWidth << 1));
     GLfixed v1 = (GLfixed)(((int64_t)texture->m_fxMaxV * (height * 2 - 1))
                            / (int64_t)(unsigned int)(textureHeight << 1));
     s_aVertex[0] = 0;
@@ -1229,9 +1204,8 @@ void SGL_ChangeOrientation(intptr_t orientation)
 /* ======================================================================== */
 
 /* 0x0013678c size 952
- * Creates the device, the RGB565 frame-buffer image (world width x the larger
- * world dimension, so it also fits a rotated layout), the system font, and
- * installs the frame-buffer functions in the CS dispatch table. */
+ * Creates the device, the RGB565 frame-buffer image (PORT: large enough for the
+ * world on a screen of any shape), the system font, and installs the frame-buffer functions in the CS dispatch table. */
 void SGL_grpInitialize(void *a0, void *a1, void *nativeWindow)
 {
     (void)a0;
@@ -1254,12 +1228,10 @@ void SGL_grpInitialize(void *a0, void *a1, void *nativeWindow)
     g_pSGLScreen = g_pSGLDevice->GetScreenSurface();
     SGL_Device *device = g_pSGLDevice;
 
-    s_nWorldUsedHeight = OriginalDisplay_Info.nHeight;
-    s_nWorldAllocWidth = OriginalDisplay_Info.nWidth;
-    s_nWorldAllocHeight = s_nWorldAllocWidth;
-    if (OriginalDisplay_Info.nWidth <= OriginalDisplay_Info.nHeight)
-        s_nWorldAllocHeight = s_nWorldUsedHeight;
-    s_nWorldUsedWidth = s_nWorldAllocWidth;
+    SGL_FitScreenSize(g_pSGLDevice->m_nWidth, g_pSGLDevice->m_nHeight);
+    s_nWorldAllocWidth = WORLD_MAX_WIDTH;
+    s_nWorldAllocHeight = WORLD_MAX_HEIGHT;
+    SGL_GetWorldFullSize(&s_nWorldUsedWidth, &s_nWorldUsedHeight);
     g_pSGLFrameBufferImage = device->CreateImage(SGL::GetPixelFormat_R5G6B5(), s_nWorldAllocWidth,
                                                  s_nWorldAllocHeight);
     g_pSGLFrameBuffer = g_pSGLFrameBufferImage->m_pImageBuffer;

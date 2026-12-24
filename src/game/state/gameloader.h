@@ -39,6 +39,9 @@ int  GAMELOADER_CheckFile(const char *szFile); /* 0 good, 1 missing, 2 too short
 int  GAMELOADER_GetInstallSize(void);
 int  GAMELOADER_CheckInstallAll(void);
 void GAMELOADER_RemoveInstallFileAll(void);
+int  GAMELOADER_GetTitleScale(void);                 /* PORT */
+void GAMELOADER_DrawTitlePicture(void);              /* PORT */
+void GAMELOADER_PlaceOnTitle(int *pnX, int *pnY);    /* PORT */
 void GAMELOADER_DrawBackGround(int bLights, int bLogo);
 void GAMELOADER_DrawBackGroundMore(void);
 void GAMELOADER_DrawProgress(int x, int y, int nProgress, int nMax);

@@ -80,14 +80,21 @@ int EVTUI_nFrameUnitSize;
 
 /* ---- EVTUI ------------------------------------------------------------------------- */
 
-/* 0x001aaa8c size 116 */
-void EVTUI_Initialize(void)
+/* PORT, name invented: part of the next function in the original; the display's
+ * size differs from map to map here */
+static void evtui_SetSizes(void)
 {
-    EVTUI_nFrameSize = 0;
     EVTUI_nFrameUnitSize = GRP_nDisplayH * 6 / 320;
     if (EVTUI_nFrameUnitSize < 2)
         EVTUI_nFrameUnitSize = 1;
     EVTUI_nFrameSizeLimit = GRP_nDisplayH * 36 / 320;
+}
+
+/* 0x001aaa8c size 116 */
+void EVTUI_Initialize(void)
+{
+    EVTUI_nFrameSize = 0;
+    evtui_SetSizes();
 }
 
 /* 0x001aab00 size 92 */
@@ -95,6 +102,7 @@ int EVTUI_ProcessFrame(int bOpen)
 {
     int nSize;
 
+    evtui_SetSizes(); /* PORT */
     if (!bOpen) {
         nSize = EVTUI_nFrameSize - EVTUI_nFrameUnitSize;
         EVTUI_nFrameSize = nSize < 0 ? 0 : nSize;

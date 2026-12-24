@@ -161,11 +161,13 @@ void GRP_SetDisplayArea(int x, int y, int w, int h)
 
 /* 0x001455dc size 776
  * The back buffer and the rotation buffer are square (width x width) so a
- * frame can be turned by 90 degrees in place (GRP_CopyFrameBuffer90). */
+ * frame can be turned by 90 degrees in place (GRP_CopyFrameBuffer90). PORT: the
+ * back buffer has the lines of the main one, of which the game uses a part; the
+ * rotation buffer, which nothing uses, stays at the original's size. */
 int GRP_Initialize(void)
 {
     CS_grpDisplayInfo info;
-    int bits;
+    int bits, nLine;
 
     CS_grpGetDisplayInfo(0, &info);
     GRP_MainFrameBuffer = CS_grpGetScreenFrameBuffer(0);
@@ -176,12 +178,12 @@ int GRP_Initialize(void)
     GRP_nBPP = bits / 8;
     GRP_nBPL = MATH_Min((int)CS_GRP_GET_FRAME_BUFFER_BPL(GRP_MainFrameBuffer),
                         info.nBytesPerLine);
+    nLine = GRP_nBPL / GRP_nBPP;
     GRP_nScreenWidth = (int)CS_GRP_GET_FRAME_BUFFER_WIDTH(GRP_MainFrameBuffer);
     GRP_nScreenHeight = (int)CS_GRP_GET_FRAME_BUFFER_HEIGHT(GRP_MainFrameBuffer);
-    GRP_BackFrameBuffer = CS_grpCreateOffScreenFrameBuffer(GRP_nScreenWidth, GRP_nScreenWidth);
+    GRP_BackFrameBuffer = CS_grpCreateOffScreenFrameBuffer(nLine, nLine);
     if (GRP_BackFrameBuffer != 0) {
-        GRP_nBPL = GRP_nBPP * GRP_nScreenWidth;
-        GRP_pScreenBufferForRotation = MEM_Malloc((size_t)(GRP_nBPL * GRP_nScreenWidth));
+        GRP_pScreenBufferForRotation = MEM_Malloc((size_t)(GRP_nBPP * 480 * 480));
         if (GRP_pScreenBufferForRotation != NULL) {
             CS_grpInitContext(GRP_MainContext);
             GRP_nRedMask = (int)CS_grpGetPixelFromRGB(0xff, 0, 0);
@@ -780,6 +782,39 @@ void GRP_PutAsciiChar(int x, int y, char c)
 void GRP_DrawString(const char *text, int x, int y, int align)
 {
     GRP_DrawSubString(text, 0, (intptr_t)strlen(text), x, y, align);
+}
+
+/* PORT, name invented: the game draws nWidth x nHeight pixels from now on; they
+ * always cover the whole screen */
+int GRP_SetScreenSize(int nWidth, int nHeight)
+{
+    if (nWidth == GRP_nScreenWidth && nHeight == GRP_nScreenHeight)
+        return 0;
+    return SGL_SetWorldUsedSize(nWidth, nHeight) && GRP_ReapplyScreenSize();
+}
+
+/* PORT, name invented: for menus, which put things of the world between those of
+ * the UI and need its usual scale. What is on the screen stays there. */
+void GRP_SetScreenSizeFull(void)
+{
+    const int nOldW = GRP_nScreenWidth;
+    const int nOldH = GRP_nScreenHeight;
+    uint16_t *pPixels = (uint16_t *)GRP_FRAME_PIXELS(GRP_MainFrameBuffer);
+    const int nPitch = GRP_nBPL / 2;
+    int nWidth, nHeight;
+    int x, y;
+
+    SGL_GetWorldFullSize(&nWidth, &nHeight);
+    if (!GRP_SetScreenSize(nWidth, nHeight) || GRP_nBPP != 2 || nOldW > nWidth || nOldH > nHeight)
+        return;
+    /* enlarged in place, from the end so that nothing is read after it was written */
+    for (y = nHeight - 1; y >= 0; y--) {
+        const uint16_t *pSrc = pPixels + (intptr_t)(y * nOldH / nHeight) * nPitch;
+        uint16_t *pDst = pPixels + (intptr_t)y * nPitch;
+
+        for (x = nWidth - 1; x >= 0; x--)
+            pDst[x] = pSrc[x * nOldW / nWidth];
+    }
 }
 
 /* 0x001477b0 size 96 */

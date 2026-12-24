@@ -95,10 +95,12 @@ void SHOPUI_ClickSelected(const UI_BUTTON_GRAPH *pGraph) /* inlined everywhere *
 void SHOPUI_DrawBackground(void)
 {
     if (!UI_GetRefreshLCDFlag()) {
+        GRP_SetScreenSizeFull(); /* PORT */
         GRP_RestoreLCD();
         return;
     }
     STATE_fpResume();
+    GRP_SetScreenSizeFull(); /* PORT */
     GRP_AddAlpha(0x41);
     GRP_nColor = 0;
     GRP_FillRect(0, 0, GRP_nDisplayW, GRP_nDisplayH);

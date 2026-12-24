@@ -390,6 +390,7 @@ static const struct {
 
 static void map_LayOutDisplay(void)
 {
+    MAP_FitDisplay();     /* PORT */
     MAP_SetInformation(); /* inlined in the original */
     MAP_nPaintType = 0;
     MAP_nScrollDX = 0;

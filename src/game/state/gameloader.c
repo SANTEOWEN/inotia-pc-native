@@ -28,6 +28,9 @@
 #include "game/sys/soundsystem.h"
 #include "platform/cs/cs.h"
 
+#define TITLE_WIDTH  1200 /* the title picture */
+#define TITLE_HEIGHT 640
+
 #define INSTALL_MIN_SIZE 8 /* the trailer GAMELOADER_Install appends */
 
 /* SYMBOLBASE rows (names invented) */
@@ -156,24 +159,57 @@ void GAMELOADER_RemoveInstallFileAll(void)
     FILEPACK_Remove();
 }
 
-/* 0x1b1130 size 640: the two halves of the title picture, the lights over it
- * and the game's name */
+/* PORT, name invented: size of the title picture in percent. It covers the whole
+ * screen, cut off at the top and the bottom of a wide one; in the original it was
+ * as high as the screen, with black beside it. */
+int GAMELOADER_GetTitleScale(void)
+{
+    const int nByWidth = ((GetResolutionWidth() + 4) * 100 + TITLE_WIDTH - 1) / TITLE_WIDTH;
+    const int nByHeight = (GetResolutionHeight() * 100 + TITLE_HEIGHT - 1) / TITLE_HEIGHT;
+
+    return nByWidth > nByHeight ? nByWidth : nByHeight;
+}
+
+/* PORT, name invented: the two halves of the title picture (inlined twice in the
+ * original) */
+void GAMELOADER_DrawTitlePicture(void)
+{
+    static const struct {
+        int nImage, nPart;
+    } aHalf[2] = {
+        { IMGSYS_UI_TITLEMAIN_01, TITLEMAIN1_LEFT }, { IMGSYS_UI_TITLEMAIN_02, TITLEMAIN2_RIGHT }
+    };
+    const int nScale = GAMELOADER_GetTitleScale();
+    const int nOverlap = nScale == 100 ? 0 : 2; /* scaled edges are not quite opaque */
+    int i;
+
+    GRPX_Scale = nScale;
+    for (i = 0; i < 2; i++)
+        GRPX_DrawPart(IMGSYS_GetGroup(aHalf[i].nImage),
+                      GetResolutionWidth() / 2 + (i - 1) * (TITLE_WIDTH / 2 * nScale / 100 - nOverlap),
+                      GetResolutionHeight() / 2 - TITLE_HEIGHT / 2 * nScale / 100,
+                      IMGSYS_GetLoc(aHalf[i].nImage, aHalf[i].nPart), GRPX_ALIGN_LEFT, 1, 0);
+    GRPX_Scale = 100;
+}
+
+/* PORT, name invented: where a point of the title picture's middle 960x640 lies on
+ * the screen */
+void GAMELOADER_PlaceOnTitle(int *pnX, int *pnY)
+{
+    const int nScale = GAMELOADER_GetTitleScale();
+
+    *pnX = GetResolutionWidth() / 2 + (*pnX - 480) * nScale / 100;
+    *pnY = GetResolutionHeight() / 2 + (*pnY - 320) * nScale / 100;
+}
+
+/* 0x1b1130 size 640: the title picture, the lights over it and the game's name */
 void GAMELOADER_DrawBackGround(int bLights, int bLogo)
 {
     int nCenterX = SGL_GetScreenWidth() / 2;
     int nCenterY = SGL_GetScreenHeight() / 2;
-    int x, y;
+    int y;
 
-    x = GetResolutionWidth() / 2 - GetScalePlusW() - 300;
-    y = GetResolutionHeight() / 2 - GetScalePlusH();
-    GRPX_Scale = (intptr_t)(GetScalevalue() * 100.0f);
-    GRPX_DrawPart(IMGSYS_GetGroup(IMGSYS_UI_TITLEMAIN_01), x, y,
-                  IMGSYS_GetLoc(IMGSYS_UI_TITLEMAIN_01, TITLEMAIN1_LEFT), GRPX_ALIGN_CENTER, 1, 0);
-    GRPX_DrawPart(IMGSYS_GetGroup(IMGSYS_UI_TITLEMAIN_02),
-                  x + (int)(GetScalevalue() * 100.0f) * 6, y,
-                  IMGSYS_GetLoc(IMGSYS_UI_TITLEMAIN_02, TITLEMAIN2_RIGHT), GRPX_ALIGN_CENTER, 1, 0);
-    GRPX_Scale = 100;
-
+    GAMELOADER_DrawTitlePicture();
     if (bLogo)
         GRPX_DrawPart(IMGSYS_GetGroup(IMGSYS_UI_TITLEMAIN_01), nCenterX - 1, nCenterY - 100,
                       IMGSYS_GetLoc(IMGSYS_UI_TITLEMAIN_01, TITLEMAIN1_LOGO), GRPX_ALIGN_CENTER, 1,
@@ -211,10 +247,15 @@ void GAMELOADER_DrawBackGroundMore(void)
     int i;
 
     GRPX_Rotate = (intptr_t)(nTime % 360);
-    for (i = 0; i < 6; i++)
-        GRPX_DrawPart(IMGSYS_GetGroup(IMGSYS_UI_TITLEMAIN_02), aLight[i].x, aLight[i].y,
+    for (i = 0; i < 6; i++) {
+        int x = aLight[i].x;
+        int y = aLight[i].y;
+
+        GAMELOADER_PlaceOnTitle(&x, &y); /* PORT: always at 960x640 in the original */
+        GRPX_DrawPart(IMGSYS_GetGroup(IMGSYS_UI_TITLEMAIN_02), x, y,
                       IMGSYS_GetLoc(IMGSYS_UI_TITLEMAIN_02, aLight[i].nPart), GRPX_ALIGN_LEFT, 2,
                       aAlpha[(nTime / 2 + (unsigned)aLight[i].nPhase) % 20]);
+    }
     GRPX_Rotate = 0;
 }
 

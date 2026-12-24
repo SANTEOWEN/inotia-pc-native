@@ -442,6 +442,7 @@ extern int              g_pSGLLang;
 extern int              UTF8_STRING_CACHED;
 
 int  SGL_SetWorldUsedSize(int width, int height);
+void SGL_GetWorldFullSize(int *pnWidth, int *pnHeight); /* PORT */
 int  SGL_GetWorldUsedWidth(void);
 int  SGL_GetWorldUsedHeight(void);
 int  SGL_GetWorldAllocWidth(void);
