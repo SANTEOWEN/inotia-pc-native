@@ -231,7 +231,8 @@ static void test_util(void)
     CHECK(r.nX == 0 && r.nY == 3 && r.nW == 3 && r.nH == 3);
     CHECK(UTIL_GetBitValue(0xe0, 7, 5) == 7);
     CHECK(UTIL_SetBitValue(0x1f, 7, 5, 2) == 0x5f);
-    CHECK(UTIL_Calculate(9, 3, 4) == 81 && UTIL_Calculate(6, 200, 500) == 300);
+    CHECK(UTIL_Calculate(9, 3, 4) == 81 && UTIL_Calculate(6, 200, 500) == 100);
+    CHECK(UTIL_Calculate(7, 200, 500) == 300 && UTIL_Calculate(8, 200, 500) == 100);
     CHECK(UTIL_GetDirection(0, 0, 10, 2) == DIR_RIGHT && UTIL_GetDirection(0, 0, 1, -9) == DIR_UP);
     CHECK(UTIL_GetPreviousNumber(0, 4) == 3 && UTIL_GetNextNumber(3, 4) == 0);
 }

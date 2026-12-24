@@ -73,7 +73,7 @@ int UTIL_GetTargetScore(int nX, int nY, int nTX, int nTY, int nDirection, int nR
 
 /* 0x001f61ec size 324
  * Applies an operator from the data tables: 1 set, 2 add, 3 subtract,
- * 4 multiply, 5 divide, 6/7 add per mille, 8 subtract per mille, 9 power. */
+ * 4 multiply, 5 divide, 6 per mille of it, 7 add per mille, 8 subtract per mille, 9 power. */
 int UTIL_Calculate(int nOp, int nValue, int nOperand)
 {
     unsigned nResult;
@@ -85,7 +85,7 @@ int UTIL_Calculate(int nOp, int nValue, int nOperand)
     case 3: return (int)((unsigned)nValue - (unsigned)nOperand);
     case 4: return (int)((unsigned)nOperand * (unsigned)nValue);
     case 5: return nOperand != 0 ? nValue / nOperand : 0;
-    case 6:
+    case 6: return (int)((unsigned)nOperand * (unsigned)nValue) / 1000;
     case 7: return (int)((unsigned)(nOperand + 1000) * (unsigned)nValue) / 1000;
     case 8: return (int)((unsigned)(1000 - nOperand) * (unsigned)nValue) / 1000;
     case 9:

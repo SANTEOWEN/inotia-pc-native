@@ -179,14 +179,18 @@ void CHAR_ProcessShadowAttack(CHAR *pChar)
     }
 }
 
-/* Somewhere on the screen around pChar (name invented) */
+/* Somewhere on the screen around pChar (name invented). The original throws for a place twice
+ * and takes the second. */
 static void char_AddRandomEffect(CHAR *pChar, int nEffectID)
 {
     int nHalfW = (GRP_nScreenWidth >> 1) - 16;
     int nHalfH = (GRP_nScreenHeight >> 1) - 16;
-    int nX = pChar->nX + MATH_GetRandom(-nHalfW, nHalfW);
-    int nY = pChar->nY + MATH_GetRandom(-nHalfH, nHalfH);
+    int nX, nY;
 
+    MATH_GetRandom(-nHalfW, nHalfW);
+    MATH_GetRandom(-nHalfH, nHalfH);
+    nX = pChar->nX + MATH_GetRandom(-nHalfW, nHalfW);
+    nY = pChar->nY + MATH_GetRandom(-nHalfH, nHalfH);
     EFFECTSYSTEM_AddEffectEx(nEffectID, (int16_t)nX, (int16_t)nY, 0, 0);
 }
 
