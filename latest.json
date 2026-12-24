@@ -1,17 +1,18 @@
 {
- "versionCode": 9,
- "versionName": "1.8",
- "notes": "Fixed: many skills, such as the Assassin's Continuous Slash, hit much harder than in the original game.",
- "apkSha256": "48e7af34e4f9fb6707b4c0f295eacea7514620caa630640a3e04b443c2c19943",
+ "versionCode": 10,
+ "versionName": "1.9",
+ "notes": "New: bigger enemy HP bars with numbers, floating XP, a scrolling merchandise store and a small dialogue box. Fixed: the glimpse of another room when a new game starts.",
+ "apkSha256": "476447d05ec4ddf5b9c9045c90b5bda098347096d8cca086332d2ad60ec31090",
  "patches": [
   {
    "from": [
     7,
-    8
+    8,
+    9
    ],
-   "file": "inotia4-7-to-9.patch",
-   "size": 3061202,
-   "sha256": "f7c449e1d18b3f1c72ddd1d508c623ceb5ae6aa8d7b152e7e4a3aa713721942e"
+   "file": "inotia4-7-to-10.patch",
+   "size": 3065298,
+   "sha256": "249a2ed8db1a1454b846d08cbe12d7afea61249f514a7f99ad604c1538a2d67f"
   }
  ]
 }
