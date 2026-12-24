@@ -8,6 +8,7 @@
 #include "game/char/char_extern.h"
 #include "game/char/char_util.h"
 #include "game/char/charsystem.h"
+#include "game/char/mastermode.h"
 #include "game/char/mercenary.h"
 #include "game/char/player.h"
 #include "game/core/appinfo.h"
@@ -202,8 +203,10 @@ static void char_AddHitEffect(CHAR *pChar, CHAR *pTarget, int nHit, int bSkill)
 /* 0x00190c20 size 1124 : takes nDamage off pTarget, which hates pChar for it */
 int CHAR_AddDamage(CHAR *pChar, CHAR *pTarget, int nDamage, int nHit, int bSkill)
 {
-    int nHate = nDamage;
+    int nHate;
 
+    nDamage = MASTERMODE_GetDamage(pChar, pTarget, nDamage); /* PORT */
+    nHate = nDamage;
     if (nDamage < 1 || (pTarget->nStateMask & CHARSTATE_BIT(CHARSTATE_IMMUNE)) != 0) {
         return 0;
     }
@@ -716,6 +719,7 @@ static void char_EndBlow(CHAR *pChar, CHAR *pTarget, int nDamage, int nHit, int 
     CHAR_AddDefaultAttackSound(pChar, pTarget, nHit);
     if (nDamage > 0) {
         CHARSYSTEM_DropManaGem(pChar, pTarget, nActID);
+        MASTERMODE_StrikeByBoss(pChar, pTarget); /* PORT */
     }
 }
 

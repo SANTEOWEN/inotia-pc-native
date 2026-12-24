@@ -472,6 +472,9 @@ int  ITEMSYSTEM_IsFixedRarityGrade(int nItemID, int nRarity);
 ITEM *ITEMSYSTEM_MakeEpic(int nLevel);
 /* PORT: offline, itemsystem_shopgear.c: equipment that was only for sale */
 ITEM *ITEMSYSTEM_MakeShopGear(int nLevel);
+/* PORT: the equipment among what ITEMSYSTEM_MakeFixedItem makes */
+ITEM *ITEMSYSTEM_MakeFixedEquip(int nMonsterID); /* NULL when there is none */
+int  ITEMSYSTEM_HasFixedEquip(int nMonsterID);
 int  ITEMSYSTEM_IsShopGear(int nItemID);
 ITEM *ITEMSYSTEM_MakeFixedItem(int nMonsterID); /* MONSTERDROPBASE */
 int  ITEMSYSTEM_MakeOptionEx(ITEM *pItem, int nCount, int nLevel); /* nLevel < 0: the item's */

@@ -4,6 +4,7 @@
 
 #include "game/char/char.h"
 #include "game/char/charsystem.h"
+#include "game/char/mastermode.h"
 #include "game/char/player.h"
 #include "game/core/map.h"
 #include "game/core/save.h"
@@ -15,6 +16,7 @@
 #include "game/menu/menu.h"
 #include "game/shop/dealsystem.h"
 #include "game/menu/menu_extern.h"
+#include "game/menu/selectmode.h"
 #include "game/sgl/grp.h"
 #include "game/state/clet.h"
 #include "game/state/state.h"
@@ -60,6 +62,7 @@ void GAME_Initialize(void)
     GENSYSTEM_Initialize();
     GOBJPOOL_Initialize();
     HATESYSTEM_Initialize();
+    MASTERMODE_Initialize(); /* PORT */
     INVEN_Initialize();
     ITEMSYSTEM_Initialize();
     MAP_Initialize();
@@ -109,6 +112,7 @@ void GAME_StartNewGame(int nSlot, int nClass, const char *szName)
     ITEM *pItem;
 
     GAME_Initialize();
+    MASTERMODE_Set(MAINMENU_bMasterMode); /* PORT */
     GAMEINFO_Create();
     GAMEINFO_nActiveSlot = (uint8_t)nSlot;
     pHero = CHARSYSTEM_Produce(CHAR_TYPE_PLAYER, nClass);

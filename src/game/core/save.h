@@ -69,6 +69,7 @@ typedef struct SAVESLOT {
     uint8_t      nError;   /* +3 bits 0-2: SAVESLOT_ERROR_*, bits 3-5: slot */
     struct CHAR *pChar[3]; /* +4 the party, from CHARSYSTEM; NULL = none */
     uint8_t      nHero;    /* +0x1c index of the hero in pChar */
+    uint8_t      bMaster;  /* PORT: Master Mode */
 } SAVESLOT;
 
 extern uint32_t SAVE_nVersion;
@@ -160,7 +161,8 @@ int  SAVE_LoadPlayer(const uint8_t *p);
 int  SAVE_LoadInventory(const uint8_t *p);
 int  SAVE_LoadQuest(const uint8_t *p);
 int  SAVE_LoadEvent(const uint8_t *p);
-int  SAVE_LoadETC(const uint8_t *p);
+int  SAVE_LoadETC(const uint8_t *p, int nBlockSize); /* PORT: the size */
+int  SAVE_GetBlockSize(const uint8_t *pData, int nBlock); /* PORT */
 void SAVE_ReviseCharacterLocation(struct CHAR *pChar);
 int  SAVE_Load(void); /* the active slot, with its map */
 

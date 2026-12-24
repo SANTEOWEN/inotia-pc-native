@@ -1,6 +1,7 @@
 /* hatesystem.c - HATE: which character is how angry with whom. Monsters go
  * for the target they hate most. The entries in use come first. */
 #include "game/char/charsystem.h"
+#include "game/char/mastermode.h"
 
 #include <string.h>
 
@@ -200,7 +201,7 @@ void HATESYSTEM_Process(void)
         HATE *pHate = &HATESYSTEM_pPool[i];
 
         if (CHAR_GetDistance(pHate->pWho, pHate->pTarget) > CHAR_GetSight(pHate->pWho)) {
-            pHate->nHate = (pHate->nHate >> 1) - 10;
+            pHate->nHate = MASTERMODE_FadeHate(pHate->pWho, pHate->nHate); /* PORT: (nHate >> 1) - 10 */
         }
         if (pHate->nHate < 1) {
             HATESYSTEM_RemoveSlot(i);

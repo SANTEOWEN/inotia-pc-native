@@ -1,5 +1,6 @@
 /* monsystem.c - see monsystem.h. */
 #include "game/monster/monsystem.h"
+#include "game/char/mastermode.h"
 
 #include "game/data/tables.h"
 #include "game/sys/cal.h"
@@ -26,7 +27,7 @@ int MONSYSTEM_GetMoney(CHAR *pChar)
     aParam[0] = pChar->nLevel;
     aParam[1] = MATH_GetRandom(50, 100);
     nMoney = CAL_CalculateExpress(EXPRESS_MONEY, aParam, 2);
-    return nMoney > 1 ? nMoney : 1;
+    return MASTERMODE_GetMoney(pChar, nMoney > 1 ? nMoney : 1); /* PORT: Master Mode */
 }
 
 /* 0x001d031c size 200 */

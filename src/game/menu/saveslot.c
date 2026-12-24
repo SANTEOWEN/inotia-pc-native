@@ -238,6 +238,12 @@ static void SAVESLOT_DrawSlotText(int nSlot, int x, int y, unsigned nColor, int 
     } else {
         x += 0x87;
         y -= nFont * 2;
+        if (pSlot->bMaster) { /* PORT */
+            y += 14;
+            GRPX_SetFontColorFromRGB(0xff, 0xb3, 0x47);
+            GRPX_DrawStringWithFont("MASTER MODE", x, y - nFont - 4, GRPX_ALIGN_CENTER, 1);
+            GRPX_SetFontColor(nColor);
+        }
         snprintf(szText, sizeof szText, "LV.%d", pHero->nLevel);
         GRPX_DrawStringWithFont(szText, x, y, GRPX_ALIGN_CENTER, 1);
         y += nFont + 4;

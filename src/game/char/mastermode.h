@@ -1,0 +1,57 @@
+/* mastermode.h - PORT: Master Mode and what counts the kills of bosses. Nothing here is
+ * in the original.
+ *
+ * The mode is chosen with the class of the hero and kept in the save file. In it,
+ * monsters have twice the life and do twice the damage, see twice as far, chase longer
+ * and stick to a target; they give more experience and money. Bosses are a little
+ * faster, and their blows may stun, burn or poison.
+ *
+ * In both modes, a boss that has not dropped its best kind of thing (one of its own
+ * epic pieces if it has any, else a piece of the premium equipment) for
+ * BOSSPITY_KILLS - 1 kills drops one at the next. */
+#ifndef INOTIA_GAME_CHAR_MASTERMODE_H
+#define INOTIA_GAME_CHAR_MASTERMODE_H
+
+#include <stdint.h>
+
+#include "game/char/char.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define BOSSPITY_KILLS 10
+
+/* BUFF.nLevel of the burns and poisonings by bosses in Master Mode */
+#define MASTERMODE_BUFF_LEVEL 9999
+
+void MASTERMODE_Initialize(void); /* Normal Mode, no kills */
+void MASTERMODE_Set(int bOn);
+int  MASTERMODE_IsOn(void);
+int  MASTERMODE_IsFoe(const CHAR *pChar);  /* the mode is on and it is one of the monsters against the party */
+int  MASTERMODE_IsBoss(const CHAR *pChar); /* in either mode */
+
+int  MASTERMODE_GetLife(int nLife);
+int  MASTERMODE_GetDamage(const CHAR *pChar, const CHAR *pTarget, int nDamage);
+int  MASTERMODE_GetExperience(const CHAR *pDead, int nExperience);
+int  MASTERMODE_GetMoney(const CHAR *pDead, int nMoney);
+int  MASTERMODE_HasExtraStep(const CHAR *pChar); /* bosses: twice as far in this frame */
+int  MASTERMODE_FadeHate(const CHAR *pChar, int nHate);  /* the target is out of sight */
+int  MASTERMODE_GetHateMargin(const CHAR *pChar);         /* percent: so much more must another be hated */
+void MASTERMODE_StrikeByBoss(CHAR *pChar, CHAR *pTarget); /* after a blow that hurt */
+void MASTERMODE_EndStrikes(const CHAR *pChar); /* it is gone: so are its burns and poison */
+int  MASTERMODE_GetTickDamage(const CHAR *pChar, const BUFF *pBuff, int nDamage);
+
+/* One more kill of a monster. 1: this one has to drop something; bDropped: it did by itself. */
+int  BOSSPITY_Count(int nMonsterID, int bDropped);
+int  BOSSPITY_GetCount(int nMonsterID); /* kills without it so far */
+
+/* The end of the last block of a save file. Load gets what lies behind the original's data. */
+int  MASTERMODE_Save(uint8_t *p); /* returns the size */
+void MASTERMODE_Load(const uint8_t *p, int nSize);
+int  MASTERMODE_IsOnInSave(const uint8_t *p, int nSize);
+
+#ifdef __cplusplus
+}
+#endif
+#endif

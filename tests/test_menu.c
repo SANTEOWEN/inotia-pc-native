@@ -9,6 +9,7 @@
 
 #include "game/char/char.h"
 #include "game/char/charsystem.h"
+#include "game/char/mastermode.h"
 #include "game/char/player.h"
 #include "game/core/appinfo.h"
 #include "game/core/map.h"
@@ -196,12 +197,29 @@ static void test_slots(void)
     SAVE_bSaveFlag = 1; /* as GAME_Initialize */
     MAP_nID = 7;
     CHECK(SAVE_Save());
+    SAVE_CreateSaveSlot();
+    CHECK(SAVE_GetSaveSlot(2)->nState == SAVESLOT_USED && !SAVE_GetSaveSlot(2)->bMaster);
+    SAVE_DestroySaveSlot();
+    MASTERMODE_Set(1); /* offline: the end of the last block */
+    CHECK(!BOSSPITY_Count(273, 0) && !BOSSPITY_Count(273, 0));
+    CHECK(SAVE_Save());
+    MASTERMODE_Initialize();
+    CHECK(SAVE_LoadFile());
+    CHECK(MASTERMODE_IsOn() && BOSSPITY_GetCount(273) == 2);
+    {
+        const int nSize = SAVE_SaveETC(s_aBuffer);
+
+        CHECK(SAVE_LoadETC(s_aBuffer, nSize) && MASTERMODE_IsOn());
+        CHECK(SAVE_LoadETC(s_aBuffer, nSize - 8) && !MASTERMODE_IsOn()); /* of an older version */
+        CHECK(BOSSPITY_GetCount(273) == 0);
+        CHECK(SAVE_LoadETC(s_aBuffer, nSize) && MASTERMODE_IsOn());
+    }
     CHECK(SAVE_IsExist());
 
     SAVE_CreateSaveSlot();
     pSlot = SAVE_GetSaveSlot(2);
     CHECK(SAVE_GetSaveSlot(1)->nState == SAVESLOT_EMPTY);
-    CHECK(pSlot->nState == SAVESLOT_USED && pSlot->nMapID == 7 && pSlot->nHero == 0);
+    CHECK(pSlot->nState == SAVESLOT_USED && pSlot->nMapID == 7 && pSlot->nHero == 0 && pSlot->bMaster);
     CHECK(pSlot->pChar[0] != NULL && pSlot->pChar[1] == NULL && pSlot->pChar[0] != pHero);
     if (pSlot->pChar[0] != NULL)
         check_hero(pSlot->pChar[0]);

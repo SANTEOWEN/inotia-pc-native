@@ -22,6 +22,7 @@
 #include "game/event/quest.h"
 #include "game/item/item.h"
 #include "game/menu/menu.h"
+#include "game/menu/selectmode.h"
 #include "game/hud/instantmsg.h"
 #include "game/monster/gensystem.h"
 #include "game/state/clet.h"
@@ -626,6 +627,7 @@ static CHAR *Hire(int nSeal)
 static void NewGame(int nClass)
 {
     GAME_Exit();
+    MAINMENU_bMasterMode = getenv("INOTIA_TEST_MASTER") != NULL;
     GAME_StartNewGame(0, nClass, "Hero");
     EVTSYSTEM_Initialize();
     SURFACE_nType = SURFACE_NONE;

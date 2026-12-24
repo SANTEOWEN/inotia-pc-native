@@ -2,6 +2,7 @@
  * Source: /tmp/work/decomp_raw/src/SAVE.c (+ the unnamed helpers
  * FUN_001df14c, FUN_001df2f4, FUN_001db9ac). Format: save.h. */
 #include "game/core/save.h"
+#include "game/char/mastermode.h"
 
 #include <string.h>
 
@@ -257,6 +258,12 @@ static const uint8_t *save_Block(const uint8_t *pData, int nBlock)
     return pTable + MEM_ReadUint16(pTable + nBlock * 4);
 }
 
+/* PORT: not in the original, which takes every block to be complete */
+int SAVE_GetBlockSize(const uint8_t *pData, int nBlock)
+{
+    return MEM_ReadUint16(pData + SAVE_TABLE_OFFSET + nBlock * 4 + 2);
+}
+
 /* 0x001dbb6c size 316: loads the active slot into the game. */
 int SAVE_LoadFile(void)
 {
@@ -273,7 +280,7 @@ int SAVE_LoadFile(void)
               SAVE_LoadQuest(save_Block(pData, SAVE_BLOCK_QUEST)) &&
               SAVE_LoadEvent(save_Block(pData, SAVE_BLOCK_EVENT));
         if (bOk)
-            SAVE_LoadETC(save_Block(pData, SAVE_BLOCK_ETC));
+            SAVE_LoadETC(save_Block(pData, SAVE_BLOCK_ETC), SAVE_GetBlockSize(pData, SAVE_BLOCK_ETC));
     }
     if (pData != NULL)
         MEM_Free(pData);

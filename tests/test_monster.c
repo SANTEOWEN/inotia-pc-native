@@ -11,6 +11,7 @@
 #include "game/char/char.h"
 #include "game/char/char_util.h"
 #include "game/char/charsystem.h"
+#include "game/char/mastermode.h"
 #include "game/char/mercenary.h"
 #include "game/char/monsterai.h"
 #include "game/char/player.h"
@@ -40,6 +41,7 @@
 #include "game/sgl/grpx.h"
 #include "game/sgl/sgl.h"
 #include "game/state/clet.h"
+#include "game/sys/checktime.h"
 #include "game/sys/color.h"
 #include "game/sys/key.h"
 #include "game/sys/math.h"
@@ -508,6 +510,316 @@ static void CheckPremiumDrops(void)
     CHECK(nPremium[1] > 0 && nPremium[1] < nPremium[2] && nPremium[2] < nPremium[3]);
 }
 
+/* ---- offline: Master Mode and what counts the kills of bosses (mastermode.c) ---------------- */
+
+/* The first enemy of this rank from this level on */
+static CHAR *ProduceRank(int nRank, int nLevel)
+{
+    for (int nID = 3; nID < MONDATABASE_nRecordCount; nID++) {
+        const MONDATABASE_Record *pData = MONDATABASE_GET(nID);
+        CHAR *p;
+
+        if (pData->nFlags != nRank || pData->nLevel < nLevel || pData->nAttr5B == 0 || pData->nAttr1E < 1000 || pData->nAttr1E > 99999)
+            continue;
+        p = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, nID);
+        if (p != NULL && p->nTeam == CHAR_TEAM_ENEMY && !CHAR_IsNoMove(p) &&
+            !(pData->nDrawFlags & MONSTER_DRAWFLAG_PEACEFUL))
+            return p;
+        if (p != NULL)
+            CHARSYSTEM_Remove(p);
+    }
+    return NULL;
+}
+
+/* Frames until a monster that saw the hero gives up, with the hero nDistance pixels away and
+ * walking on, so that it is never caught */
+static int GetChaseTime(int bMaster, int nDistance)
+{
+    CHAR *p;
+    int f;
+
+    MASTERMODE_Set(bMaster);
+    p = ProduceRank(0, 20);
+    CHECK(p != NULL);
+    if (p == NULL)
+        return 0;
+    s_pHero->nLevel = p->nLevel;
+    ProtectHero();
+    Place(p, s_nX, s_nY);
+    Place(s_pHero, s_nX + 32, s_nY);
+    s_pHero->nControl = CHAR_CONTROL_EVENT;
+    HATESYSTEM_Add(p, s_pHero, p->nLevel + 10); /* as CHAR_ProcessAI when it sees somebody */
+    CHECK(HATESYSTEM_Find(p, s_pHero) >= 0);
+    for (f = 0; f < 2000 && HATESYSTEM_Find(p, s_pHero) >= 0; f++) {
+        s_pHero->nX = (int16_t)(p->nX + nDistance);
+        s_pHero->nY = p->nY;
+        g_nGlobalCoolTimeCount++;
+        if (CHECKTIME_nLifeTick < g_nGlobalCoolTimeCount) {
+            CHECKTIME_nLifeTick = g_nGlobalCoolTimeCount + 30;
+            HATESYSTEM_Process();
+        }
+    }
+    RemoveMonsters();
+    return f;
+}
+
+/* How far a boss gets on a free way in nFrames */
+static int GetWay(int bMaster, int nID, int nFrames)
+{
+    CHAR *p;
+    int nWay = 0;
+
+    MASTERMODE_Set(bMaster);
+    p = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, nID);
+    if (p == NULL)
+        return 0;
+    s_pHero->nLevel = p->nLevel;
+    CHAR_ResetAttrUpdatedAll(p);
+    Place(p, s_nX, s_nY);
+    for (int f = 0; f < nFrames; f++) {
+        const int nX = p->nX, nY = p->nY;
+
+        if (p->pPath == NULL) { /* back and forth */
+            CHAR_SearchPathAsLocationEx(p, nX > s_nX ? s_nX - 48 : s_nX + 48, s_nY, 0, 1);
+            CHAR_SetActionID(p, ACT_WALK, NULL);
+        }
+        CHAR_Process(p);
+        nWay += MATH_Abs(p->nX - nX) + MATH_Abs(p->nY - nY);
+        g_nGlobalCoolTimeCount++;
+    }
+    RemoveMonsters();
+    return nWay;
+}
+
+static void CheckMasterMode(void)
+{
+    CHAR *p, *pBoss;
+    CHAR *pFriend;
+    int anLife[2], anSight[2], anHurt[2], anMoney[2] = {0}, anExperience[2];
+    int nID, nKinds = 0, nStrikes = 0, nBlows;
+    uint64_t nLast = 0;
+
+    s_pHero->nControl = CHAR_CONTROL_EVENT;
+    for (int bMaster = 0; bMaster < 2; bMaster++) {
+        MASTERMODE_Set(bMaster);
+        p = ProduceRank(0, 30);
+        s_pHero->nLevel = p->nLevel;
+        Place(p, s_nX + 48, s_nY);
+        Place(s_pHero, s_nX, s_nY);
+        CHAR_ResetAttrUpdatedAll(p);
+        CHECK_EQ(MASTERMODE_IsFoe(p), bMaster);
+        CHECK(!MASTERMODE_IsFoe(s_pHero));
+        CHECK_EQ(p->nLife, CHAR_GetAttr(p, CHAR_ATTR_MAX_HP)); /* it comes with all of it */
+        anLife[bMaster] = CHAR_GetAttr(p, CHAR_ATTR_MAX_HP);
+        anSight[bMaster] = CHAR_GetAttr(p, CHAR_ATTR_SIGHT);
+        s_pHero->nLife = CHAR_GetAttr(s_pHero, CHAR_ATTR_MAX_HP);
+        CHAR_AddDamage(p, s_pHero, 100, CHAR_HIT_NORMAL, 0);
+        anHurt[bMaster] = CHAR_GetAttr(s_pHero, CHAR_ATTR_MAX_HP) - s_pHero->nLife;
+        for (int i = 0; i < 2000; i++)
+            anMoney[bMaster] += MONSYSTEM_GetMoney(p);
+        p->nLife = 1000;
+        CHAR_AddDamage(s_pHero, p, 100, CHAR_HIT_NORMAL, 0);
+        CHECK_EQ(p->nLife, 900); /* the party is as strong as before */
+        s_pHero->nExperience = 0;
+        MERCENARYSYSTEM_AddExperience(p);
+        anExperience[bMaster] = s_pHero->nExperience;
+        RemoveMonsters();
+    }
+    printf("life %d %d, sight %d %d, hurt %d %d, money %d %d, experience %d %d\n", anLife[0], anLife[1], anSight[0],
+           anSight[1], anHurt[0], anHurt[1], anMoney[0], anMoney[1], anExperience[0], anExperience[1]);
+    CHECK_EQ(anLife[1], anLife[0] * 2);
+    CHECK_EQ(anSight[1], anSight[0] * 2);
+    CHECK_EQ(anHurt[0], 100);
+    CHECK_EQ(anHurt[1], 200);
+    CHECK(anMoney[1] > anMoney[0] * 29 / 10 && anMoney[1] < anMoney[0] * 31 / 10);
+    CHECK(anExperience[0] > 0 && MATH_Abs(anExperience[1] - anExperience[0] * 5 / 2) <= 3);
+
+    /* the chase */
+    {
+        const int nNormal = GetChaseTime(0, 1000), nMaster = GetChaseTime(1, 1000);
+
+        printf("out of sight, it gives up after %d frames, in Master Mode %d\n", nNormal, nMaster);
+        CHECK(nMaster >= nNormal * 3 && nMaster < 1000);
+    }
+
+    /* the speed of all bosses */
+    {
+        int nLow = 1000, nHigh = 0, nSum = 0, nBosses = 0;
+
+        for (nID = 3; nID < MONDATABASE_nRecordCount; nID++) {
+            const MONDATABASE_Record *pData = MONDATABASE_GET(nID);
+            int nNormal, nMaster;
+
+            if (pData->nFlags < 1 || pData->nFlags > 3)
+                continue;
+            nNormal = GetWay(0, nID, 400);
+            nMaster = GetWay(1, nID, 400);
+            if (nNormal == 0)
+                continue;
+            nBosses++;
+            nMaster = nMaster * 1000 / nNormal - 1000;
+            if (getenv("INOTIA_TEST_LIST"))
+                printf("speed of %d: %d + %d per mille\n", nID, nNormal / 400, nMaster);
+            nSum += nMaster;
+            nLow = MATH_Min(nLow, nMaster);
+            nHigh = MATH_Max(nHigh, nMaster);
+        }
+        printf("%d bosses are %d to %d per mille faster, on average %d\n", nBosses, nLow, nHigh, nSum / nBosses);
+        CHECK(nBosses > 50 && nLow >= 50 && nHigh <= 125);
+        p = ProduceRank(0, 30);
+        for (int i = 0; i < 100; i++, g_nGlobalCoolTimeCount++)
+            CHECK(!MASTERMODE_HasExtraStep(p)); /* only bosses */
+        RemoveMonsters();
+    }
+
+    /* whom it goes for */
+    pFriend = CHARSYSTEM_Produce(CHAR_TYPE_NPC, 3);
+    CHECK(pFriend != NULL);
+    pFriend->nTeam = CHAR_TEAM_PARTY;
+    for (int bMaster = 0; bMaster < 2; bMaster++) {
+        MASTERMODE_Set(bMaster);
+        p = ProduceRank(0, 30);
+        Place(p, s_nX, s_nY);
+        Place(s_pHero, s_nX + 32, s_nY);
+        Place(pFriend, s_nX - 32, s_nY);
+        HATESYSTEM_Add(p, s_pHero, 1000);
+        CHAR_SetTarget(p, s_pHero);
+        HATESYSTEM_Add(p, pFriend, 1500);
+        CHECK(CHAR_FindTargetAsAI(p) == (bMaster ? s_pHero : pFriend));
+        HATESYSTEM_Add(p, pFriend, 1000);
+        CHECK(CHAR_FindTargetAsAI(p) == pFriend);
+        HATESYSTEM_Initialize();
+        HATESYSTEM_Add(p, s_pHero, 1000000);
+        HATESYSTEM_Add(p, pFriend, 1000);
+        CHAR_Taunt(pFriend, p);
+        CHECK(CHAR_FindTargetAsAI(p) == pFriend); /* also from the most hated */
+        RemoveMonsters();
+    }
+    CHARSYSTEM_Remove(pFriend);
+
+    /* the blows of a boss */
+    MASTERMODE_Set(1);
+    pBoss = ProduceRank(1, 40);
+    s_pHero->nLevel = pBoss->nLevel;
+    Place(pBoss, s_nX + 32, s_nY);
+    for (nBlows = 0; nBlows < 3000; nBlows++) {
+        int nKind;
+
+        g_nGlobalCoolTimeCount += 15;
+        s_pHero->nLife = CHAR_GetAttr(s_pHero, CHAR_ATTR_MAX_HP);
+        MASTERMODE_StrikeByBoss(pBoss, s_pHero);
+        nKind = (s_pHero->nStateMask & CHARSTATE_BIT(CHARSTATE_STUN)) != 0 ? 1
+                : CHAR_FindBuff(s_pHero, 0x08) != NULL                     ? 2
+                : CHAR_FindBuff(s_pHero, 0x3c) != NULL                     ? 4
+                                                                          : 0;
+        if (nKind == 0)
+            continue;
+        nKinds |= nKind;
+        nStrikes++;
+        CHECK(nLast == 0 || (uint64_t)g_nGlobalCoolTimeCount - nLast >= 60);
+        nLast = (uint64_t)g_nGlobalCoolTimeCount;
+        if (nKind != 1 && nStrikes < 60) { /* what it costs, and that it ends */
+            const int nMax = CHAR_GetAttr(s_pHero, CHAR_ATTR_MAX_HP);
+            int f, nLost = 0;
+
+            s_pHero->nControl = CHAR_CONTROL_EVENT;
+            for (f = 0; f < 400 && s_pHero->pBuffList != NULL; f++) {
+                s_pHero->nLife = nMax;
+                CHAR_Process(s_pHero);
+                nLost += nMax - s_pHero->nLife;
+            }
+            CHECK(f < 200 && nLost > nMax / 20 && nLost < nMax / 4);
+            if (nStrikes < 8)
+                printf("%s: %d of %d life in %d frames\n", nKind == 2 ? "burn" : "poison", nLost, nMax, f);
+        }
+        CHAR_RemoveBuffAll(s_pHero);
+        CHAR_RemoveStateAll(s_pHero);
+    }
+    printf("%d of %d blows, one a second, did more than hurt\n", nStrikes, nBlows);
+    CHECK_EQ(nKinds, 7);
+    CHECK(nStrikes > nBlows / 20 && nStrikes < nBlows / 4);
+    /* a dead boss does not burn anybody */
+    for (nBlows = 0; nBlows < 3000 && CHAR_FindBuff(s_pHero, 0x08) == NULL; nBlows++) {
+        g_nGlobalCoolTimeCount += 100;
+        MASTERMODE_StrikeByBoss(pBoss, s_pHero);
+    }
+    CHECK(CHAR_FindBuff(s_pHero, 0x08) != NULL);
+    CHARSYSTEM_Remove(pBoss);
+    CHECK(CHAR_FindBuff(s_pHero, 0x08) == NULL && CHAR_FindBuff(s_pHero, 0x3c) == NULL);
+    RemoveMonsters();
+    MASTERMODE_Initialize();
+    ProtectHero();
+}
+
+static void CheckBossPity(void)
+{
+    int nBosses = 0, nByCount = 0, nByLuck = 0;
+    uint8_t aSave[1024];
+    int nSize;
+
+    MASTERMODE_Initialize();
+    for (int nID = 3; nID < MONDATABASE_nRecordCount; nID++) {
+        CHAR *p;
+        int nSince = 0;
+
+        if (MONDATABASE_GET(nID)->nFlags < 1 || MONDATABASE_GET(nID)->nFlags > 3)
+            continue;
+        p = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, nID);
+        Place(p, s_nX, s_nY);
+        if (!ITEMSYSTEM_HasFixedEquip(nID)) {
+            CHECK(ITEMSYSTEM_MakeFixedEquip(nID) == NULL);
+            CHARSYSTEM_Remove(p);
+            continue;
+        }
+        nBosses++;
+        for (int i = 0; i < 60; i++) {
+            int bOwn = 0;
+
+            CHARSYSTEM_DropItem(p);
+            nSince++;
+            for (int k = 0; k < MAPITEMSYSTEM_POOL_SIZE; k++) {
+                const ITEM *pItem = MAPITEMSYSTEM_pPool[k].pItem;
+
+                if (pItem == NULL || !(ITEM_GetClass(pItem)->nFlags & ITEMCLASS_EQUIP))
+                    continue;
+                for (int d = 0; d < MONSTERDROPBASE_nRecordCount; d++)
+                    bOwn |= MONSTERDROPBASE_GET(d)->nMonsterID == nID &&
+                            MONSTERDROPBASE_GET(d)->nItemID == ITEM_GetID(pItem);
+            }
+            MAPITEMSYSTEM_Unload();
+            CHECK(nSince <= BOSSPITY_KILLS && (nSince < BOSSPITY_KILLS || bOwn));
+            CHECK_EQ(BOSSPITY_GetCount(nID), bOwn ? 0 : nSince);
+            if (bOwn) {
+                nSince == BOSSPITY_KILLS ? nByCount++ : nByLuck++;
+                nSince = 0;
+            }
+        }
+        CHARSYSTEM_Remove(p);
+    }
+    printf("%d bosses have epic things: %d by luck, %d by count\n", nBosses, nByLuck, nByCount);
+    CHECK_EQ(nBosses, 35);
+    CHECK(nByCount > 0 && nByLuck > 0);
+
+    /* in the save file */
+    MASTERMODE_Initialize();
+    nSize = MASTERMODE_Save(aSave);
+    CHECK(!MASTERMODE_IsOnInSave(aSave, nSize));
+    MASTERMODE_Set(1);
+    for (int i = 0; i < 4; i++)
+        CHECK(!BOSSPITY_Count(273, 0));
+    CHECK(!BOSSPITY_Count(305, 0));
+    nSize = MASTERMODE_Save(aSave);
+    CHECK(MASTERMODE_IsOnInSave(aSave, nSize) && !MASTERMODE_IsOnInSave(aSave, 0));
+    MASTERMODE_Load(aSave, 0); /* a file of an older version */
+    CHECK(!MASTERMODE_IsOn() && BOSSPITY_GetCount(273) == 0);
+    MASTERMODE_Load(aSave, nSize);
+    CHECK(MASTERMODE_IsOn() && BOSSPITY_GetCount(273) == 4 && BOSSPITY_GetCount(305) == 1);
+    CHECK(!BOSSPITY_Count(273, 1) && BOSSPITY_GetCount(273) == 0);
+    MASTERMODE_Load(aSave, nSize - 1); /* cut */
+    CHECK(BOSSPITY_GetCount(273) == 4 && BOSSPITY_GetCount(305) == 0);
+    MASTERMODE_Initialize();
+}
+
 static void CheckBosses(void)
 {
     int nBosses = 0, nDropped = 0, nAttacked = 0;
@@ -714,7 +1026,12 @@ static int Scene_Init(void *user)
     }
     CheckMonsterSkills();
     CheckPremiumDrops();
+    CheckMasterMode();
+    CheckBossPity();
     CheckBosses();
+    MASTERMODE_Set(1);
+    CheckBosses();
+    MASTERMODE_Set(0);
     CheckSmallSystems();
     return s_nFailed != 0 ? -1 : 0;
 }

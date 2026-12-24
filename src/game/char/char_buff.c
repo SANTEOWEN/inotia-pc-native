@@ -7,6 +7,7 @@
 #include "game/char/char_extern.h"
 #include "game/char/char_util.h"
 #include "game/char/charsystem.h"
+#include "game/char/mastermode.h"
 #include "game/char/player.h"
 #include "game/core/util.h"
 #include "game/data/tables.h"
@@ -379,6 +380,12 @@ static void char_ApplyDrain(CHAR *pChar, const BUFF *pBuff, const BUFFUNITBASE_R
     CHAR_AddDamage(pCaster, pChar, nValue, 8, 0);
 }
 
+/* PORT: some burns of Master Mode are different; else as in the original */
+static void char_AddTickDamage(CHAR *pChar, const BUFF *pBuff, int nDamage)
+{
+    CHAR_AddDamage(pBuff->pCaster, pChar, MASTERMODE_GetTickDamage(pChar, pBuff, nDamage), 8, 0);
+}
+
 /* 0x0019669c size 1920 : a tick of a buff that works again and again */
 void CHAR_ApplyDot(CHAR *pChar, BUFF *pBuff)
 {
@@ -437,18 +444,18 @@ void CHAR_ApplyDot(CHAR *pChar, BUFF *pBuff)
             break;
         case BUFFUNIT_ATTR_DAMAGE:
             nBase = CHAR_GetAttr(pCaster, pUnit->nAttr);
-            CHAR_AddDamage(pCaster, pChar, UTIL_Calculate(pUnit->nCalcOp, nBase, nValue), 8, 0);
+            char_AddTickDamage(pChar, pBuff, UTIL_Calculate(pUnit->nCalcOp, nBase, nValue));
             break;
         case BUFFUNIT_CLASS_DAMAGE:
             nBase = pCaster == NULL ? 0
                     : CHAR_IsMagicClass(pCaster) ? CHAR_GetNormalMagicDamage(pCaster)
                                                  : CHAR_GetNormalDamage(pCaster);
-            CHAR_AddDamage(pCaster, pChar, UTIL_Calculate(pUnit->nCalcOp, nBase, nValue), 8, 0);
+            char_AddTickDamage(pChar, pBuff, UTIL_Calculate(pUnit->nCalcOp, nBase, nValue));
             break;
         case BUFFUNIT_DAMAGE:
             nBase = pUnit->nAttr == CHAR_ATTR_DAMAGE ? CHAR_GetNormalDamage(pCaster)
                                                      : CHAR_GetNormalMagicDamage(pCaster);
-            CHAR_AddDamage(pCaster, pChar, UTIL_Calculate(pUnit->nCalcOp, nBase, nValue), 8, 0);
+            char_AddTickDamage(pChar, pBuff, UTIL_Calculate(pUnit->nCalcOp, nBase, nValue));
             break;
         default:
             break;

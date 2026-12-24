@@ -8,6 +8,7 @@
 #include "game/char/act.h"
 #include "game/char/char.h"
 #include "game/char/charsystem.h"
+#include "game/char/mastermode.h"
 #include "game/char/player.h"
 #include "game/core/appinfo.h"
 #include "game/core/file.h"
@@ -605,6 +606,7 @@ int SAVE_SaveETC(uint8_t *p)
     MEM_Write_S(&q, MAPTRASHSYSTEM_pTrash, MAPTRASHSYSTEM_COUNT * 8);
     MEM_WriteUint16_S(&q, (uint16_t)nNotice);
     MEM_Write_S(&q, MAPSYSTEM_pSaveNotice, nNotice);
+    q += MASTERMODE_Save(q); /* PORT: older versions do not look at it */
     return (int)(q - p);
 }
 
@@ -618,8 +620,9 @@ static void save_ReadLimited(void *pDst, const uint8_t **pp, int nSize, int nMax
 }
 
 /* 0x1dc398 size 340 */
-int SAVE_LoadETC(const uint8_t *p)
+int SAVE_LoadETC(const uint8_t *p, int nBlockSize)
 {
+    const uint8_t *const pBegin = p;
     int nSize;
 
     nSize = MEM_ReadUint16_S(&p);
@@ -628,10 +631,26 @@ int SAVE_LoadETC(const uint8_t *p)
     save_ReadLimited(MAPTRASHSYSTEM_pTrash, &p, nSize, MAPTRASHSYSTEM_COUNT * 8);
     nSize = MEM_ReadUint16_S(&p);
     save_ReadLimited(MAPSYSTEM_pSaveNotice, &p, nSize, MAPSYSTEM_GetSaveNoticeSize());
+    MASTERMODE_Load(p, nBlockSize - (int)(p - pBegin)); /* PORT */
     return 1;
 }
 
 /* ---- the slot list ---------------------------------------------------------------------- */
+
+/* PORT: the mode of a game, for the list of the slots */
+static int save_IsMasterMode(const uint8_t *pData)
+{
+    const int nBlockSize = SAVE_GetBlockSize(pData, SAVE_BLOCK_ETC);
+    const uint8_t *pBegin;
+    const uint8_t *p;
+
+    SAVE_LoadBlock(pData, SAVE_BLOCK_ETC, &pBegin);
+    p = pBegin;
+    MEM_Skip_S(&p, MEM_ReadUint16_S(&p));
+    MEM_Skip_S(&p, MEM_ReadUint16_S(&p) * 8);
+    MEM_Skip_S(&p, MEM_ReadUint16_S(&p));
+    return MASTERMODE_IsOnInSave(p, nBlockSize - (int)(p - pBegin));
+}
 
 /* 0x1ddb44 size 28 */
 void SAVESLOT_Initialize(SAVESLOT *pSlot)
@@ -641,6 +660,7 @@ void SAVESLOT_Initialize(SAVESLOT *pSlot)
     for (i = 0; i < PARTY_MAX; i++)
         pSlot->pChar[i] = NULL;
     pSlot->nHero = 0;
+    pSlot->bMaster = 0;
     pSlot->nState = SAVESLOT_ERROR;
 }
 
@@ -744,6 +764,7 @@ int SAVE_LoadSaveSlot(unsigned nSlot, SAVESLOT *pSlot)
     }
     pSlot->nState = SAVESLOT_USED;
     pSlot->nMapID = SAVE_nMapID;
+    pSlot->bMaster = (uint8_t)save_IsMasterMode(pData); /* PORT */
     MEM_Free(pData);
     return 1;
 

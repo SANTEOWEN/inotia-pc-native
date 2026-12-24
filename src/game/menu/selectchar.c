@@ -11,6 +11,7 @@
 #include "game/draw/map_draw.h"
 #include "game/menu/menu.h"
 #include "game/menu/menu_extern.h"
+#include "game/menu/selectmode.h"
 #include "game/sgl/grp.h"
 #include "game/sgl/sgl.h"
 #include "game/state/clet.h"
@@ -112,9 +113,15 @@ static int64_t SelectCharacter_ButtonStartExe(ControlObject *pControl)
 {
     (void)pControl;
     SOUNDSYSTEM_Play(0);
+    SELECTMODE_Open(); /* PORT: the original starts the game here */
+    return CONTROL_HANDLED;
+}
+
+/* PORT: after the choice of the mode, what SelectCharacter_ButtonStartExe did */
+static void SelectCharacter_OnModeChosen(void)
+{
     SelectCharacter_StartGame();
     TutorialStart();
-    return CONTROL_HANDLED;
 }
 
 /* 0x2065cc size 8 */
@@ -192,6 +199,8 @@ void Scene_Init_POPUP_SC_SELECT_CHARACTER(void)
     if (!SAVE_IsExist())
         UIPopupMsg_CreateOKFromTextData(TEXTDATA_SELECT_INFO, UIPOPUPMSG_BANNER, NULL, 0);
 
+    SELECTMODE_Create(SelectCharacter_OnModeChosen); /* PORT */
+
     for (i = 0; i < CHAR_CLASS_COUNT; i++)
         UI_BUTTON_NODE_LinkNodeLeftRight(&s_aClassNode[i], &s_aClassNode[(i + 1) % CHAR_CLASS_COUNT]);
     s_Graph.pCurrent = &s_aClassNode[0];
@@ -213,27 +222,16 @@ static void SelectCharacter_DrawPreview(struct CHAR *pChar)
                 pAct->nFrameCount == 0 ? 0 : (int)(g_nGlobalFrame % pAct->nFrameCount));
 }
 
-/* 0x2068c4 size 872 */
-static void Scene_Draw_POPUP_SC_SELECT_CHARACTER(void)
+/* The buttons and the texts (part of the next function, name invented) */
+static void SelectCharacter_DrawControls(struct CHAR *pChar)
 {
     static const int aGlow[22] = { /* 0xb4130: transparency by frame */
         10, 20, 30, 40, 50, 60, 70, 80, 90, 80, 70, 60, 50, 40, 30, 20, 10, 0, 0, 0, 0, 0
     };
-    struct CHAR *pChar = MAINMENU_GetCharSelectList(s_nClass);
     const int nTitle = GetGroupTitleImgType();
     UIRECT rect;
     int i, x, y;
 
-    MAP_nPaintType = 0;
-    MAP_FitDisplay(); /* PORT */
-    MAP_DrawBase();
-    MAP_DrawLayer();
-    MAP_DrawTopLayer();
-    WEATHERSYSTEM_Draw();
-    if (pChar != NULL)
-        SelectCharacter_DrawPreview(pChar);
-
-    GRPX_Start();
     ControlButton_Draw(s_pBack);
     ControlButton_Draw(s_pCharClass);
     for (i = 0; i < CHAR_CLASS_COUNT; i++) {
@@ -259,6 +257,27 @@ static void Scene_Draw_POPUP_SC_SELECT_CHARACTER(void)
     MENU_DrawLoc(nTitle, TITLEBUT_START, x, y, GRPX_ALIGN_CENTER, 1);
     if (MENU_IsPressed(s_pStart))
         MENU_DrawLoc(nTitle, TITLEBUT_START_ON, x, y, GRPX_ALIGN_CENTER, 2);
+}
+
+/* 0x2068c4 size 872 */
+static void Scene_Draw_POPUP_SC_SELECT_CHARACTER(void)
+{
+    struct CHAR *pChar = MAINMENU_GetCharSelectList(s_nClass);
+
+    MAP_nPaintType = 0;
+    MAP_FitDisplay(); /* PORT */
+    MAP_DrawBase();
+    MAP_DrawLayer();
+    MAP_DrawTopLayer();
+    WEATHERSYSTEM_Draw();
+    if (pChar != NULL && !SELECTMODE_IsOpen()) /* PORT: not between its cards */
+        SelectCharacter_DrawPreview(pChar);
+
+    GRPX_Start();
+    if (SELECTMODE_IsOpen()) /* PORT */
+        SELECTMODE_Draw();
+    else
+        SelectCharacter_DrawControls(pChar);
     if (UIPopupMsg_bOn)
         UIPopupMsg_Draw();
     GRPX_End();
@@ -275,6 +294,7 @@ void Scene_Terminate_POPUP_SC_SELECT_CHARACTER(void)
 {
     UIMainMenu_FreeClassDesc();
     GAME_ExitSelectCharacter();
+    SELECTMODE_Destroy(); /* PORT */
     TouchHandle_DeleteControl(s_pRoot);
     SOUNDSYSTEM_StopAll();
     SOUNDPLAY_MainMenu();
@@ -305,6 +325,10 @@ static void SelectCharacter_PressKey(int64_t nCode)
 int64_t Scene_Event_POPUP_SC_SELECT_CHARACTER(int64_t nType, intptr_t nParam, int64_t nParam2)
 {
     (void)nParam2;
+    if (SELECTMODE_IsOpen()) { /* PORT */
+        SELECTMODE_Event(nType, nParam);
+        return 1;
+    }
     if (nType >= CONTROL_INPUT_PRESS && nType <= CONTROL_INPUT_MOVE) {
         TouchHandle_Event(s_pRoot, nType, (const void *)nParam, NULL);
     } else if (nType == CONTROL_INPUT_KEYRELEASE) {

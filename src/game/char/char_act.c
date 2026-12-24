@@ -6,6 +6,7 @@
 #include "game/char/char_extern.h"
 #include "game/char/char_util.h"
 #include "game/char/charsystem.h"
+#include "game/char/mastermode.h"
 #include "game/char/monsterai.h"
 #include "game/char/player.h"
 #include "game/core/map.h"
@@ -487,6 +488,9 @@ static void char_ProcessWalk(CHAR *pChar)
     }
     if (pChar->pPath != NULL) {
         if (CHAR_MoveAsPath(pChar)) {
+            if (MASTERMODE_HasExtraStep(pChar) && !pChar->bWaitCoord) { /* PORT */
+                CHAR_MoveAsPath(pChar);
+            }
             char_NextAniFrame(pChar);
             return;
         }

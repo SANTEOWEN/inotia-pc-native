@@ -2,9 +2,12 @@
  * creation, death and what they leave behind. */
 #include "game/char/charsystem.h"
 
+#include <stdio.h>
+
 #include "game/char/act.h"
 #include "game/char/char_extern.h"
 #include "game/char/char_util.h"
+#include "game/char/mastermode.h"
 #include "game/char/mercenary.h"
 #include "game/char/monsterai.h"
 #include "game/char/player.h"
@@ -14,6 +17,7 @@
 #include "game/core/snasys.h"
 #include "game/core/util.h"
 #include "game/data/tables.h"
+#include "game/hud/instantmsg.h"
 #include "game/state/clet.h"
 #include "game/sys/checktime.h"
 #include "game/sys/flurry.h"
@@ -433,6 +437,7 @@ void CHARSYSTEM_ForgetMe(CHAR *pChar)
 {
     if (pChar != NULL) {
         HATESYSTEM_RemoveCharacter(pChar);
+        MASTERMODE_EndStrikes(pChar); /* PORT */
         CHARSYSTEM_ForgetMeAsTarget(pChar, 0);
     }
 }
@@ -683,24 +688,26 @@ enum {
  * story, and the greatest. */
 #define CATHARSIS_LEVEL 40
 
-static void charsystem_DropPremium(CHAR *pChar)
+static int charsystem_DropPremium(CHAR *pChar)
 {
     static const uint8_t s_aGearChance[3] = {25, 40, 60};
     static const uint8_t s_aCatharsisChance[3] = {5, 10, 15};
     ITEM *pItem;
     int nRank;
+    int bGear = 0;
 
     if (pChar->nType != CHAR_TYPE_MONSTER) {
-        return;
+        return 0;
     }
     nRank = MONDATABASE_GET(pChar->nID)->nFlags;
     if (nRank < 1 || nRank > 3) {
-        return;
+        return 0;
     }
     if (MATH_GetRandom(1, 100) <= s_aGearChance[nRank - 1]) {
         pItem = ITEMSYSTEM_MakeShopGear(pChar->nLevel);
         if (pItem != NULL) {
             MAPITEMSYSTEM_Add(pItem, pChar->nX, pChar->nY);
+            bGear = 1;
         }
     }
     if (pChar->nLevel >= CATHARSIS_LEVEL && MATH_GetRandom(1, 100) <= s_aCatharsisChance[nRank - 1]) {
@@ -708,6 +715,33 @@ static void charsystem_DropPremium(CHAR *pChar)
         if (pItem != NULL) {
             MAPITEMSYSTEM_Add(pItem, pChar->nX, pChar->nY);
         }
+    }
+    return bGear;
+}
+
+/* PORT: counts the kills of a boss that has not dropped the best of what it has, see
+ * mastermode.h. bEpic, bGear: it dropped epic or premium equipment by itself. */
+static void charsystem_DropPity(CHAR *pChar, int bEpic, int bGear)
+{
+    const int nID = pChar->nID;
+    const int bHasEpic = MASTERMODE_IsBoss(pChar) && ITEMSYSTEM_HasFixedEquip(nID);
+    char szText[128];
+
+    if (!MASTERMODE_IsBoss(pChar)) {
+        return;
+    }
+    if (BOSSPITY_Count(nID, bHasEpic ? bEpic : bGear)) {
+        ITEM *pItem = bHasEpic ? ITEMSYSTEM_MakeFixedEquip(nID) : ITEMSYSTEM_MakeShopGear(pChar->nLevel);
+
+        if (pItem != NULL) {
+            MAPITEMSYSTEM_Add(pItem, pChar->nX, pChar->nY);
+        }
+        INSTANTMSGSYSTEM_Add(INSTANTMSG_NOTICE, bHasEpic ? "Guaranteed epic drop!" : "Guaranteed premium drop!", 0, 0,
+                             0, 45, UTIL_TEXT_COPY, NULL);
+    } else if (bHasEpic && !bEpic) {
+        snprintf(szText, sizeof szText, "%s: %d/%d kills to a guaranteed epic",
+                 MEMORYTEXT_GetText(MONDATABASE_GET(nID)->nNameText), BOSSPITY_GetCount(nID), BOSSPITY_KILLS);
+        INSTANTMSGSYSTEM_Add(INSTANTMSG_NOTICE, szText, 0, 0, 0, 45, UTIL_TEXT_COPY, NULL);
     }
 }
 
@@ -814,6 +848,7 @@ void CHARSYSTEM_DropItem(CHAR *pChar)
     int nTimes;
     int nItemChance;
     int nDrop;
+    int bEpic = 0;
 
     if (pChar == NULL || !charsystem_GetDropInfo(pChar, &nDropInfo, &nLevel, &nTimes)) {
         return;
@@ -848,11 +883,12 @@ void CHARSYSTEM_DropItem(CHAR *pChar)
             }
             pItem = charsystem_MakeDrop(pChar, nDropInfo, nDrop, nLevel);
             if (pItem != NULL) {
+                bEpic |= nDrop == DROP_FIXED && (ITEM_GetClass(pItem)->nFlags & ITEMCLASS_EQUIP) != 0;
                 MAPITEMSYSTEM_Add(pItem, pChar->nX, pChar->nY);
             }
         }
     }
-    charsystem_DropPremium(pChar); /* PORT: offline */
+    charsystem_DropPity(pChar, bEpic, charsystem_DropPremium(pChar)); /* PORT: offline */
 }
 
 /* 0x001a7104 size 556 : a mana gem, more likely from slow weapons than from

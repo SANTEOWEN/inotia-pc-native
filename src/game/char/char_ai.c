@@ -8,6 +8,7 @@
 #include "game/char/char_extern.h"
 #include "game/char/char_util.h"
 #include "game/char/charsystem.h"
+#include "game/char/mastermode.h"
 #include "game/char/monsterai.h"
 #include "game/char/player.h"
 #include "game/core/map.h"
@@ -17,6 +18,8 @@
 #include "game/state/clet.h"
 #include "game/sys/key.h"
 #include "game/sys/math.h"
+
+#define RETRY_FRAMES 8 /* PORT: Master Mode, between two searches for a way */
 
 /* ---- friend and foe ------------------------------------------------------------------ */
 /* 0x0018df34 size 84 */
@@ -132,10 +135,18 @@ static CHAR *char_GetMostHated(CHAR *pChar, CHAR *pTarget)
     if (nMax < 0) {
         return pTarget;
     }
+    /* PORT: the greater margin of Master Mode must not weaken a taunt */
+    if (MASTERMODE_IsFoe(pChar) && (pChar->nStateMask & CHARSTATE_BIT(CHARSTATE_PROVOKED)) != 0) {
+        const CHARSTATE *pState = CHAR_FindCharState(pChar, CHARSTATE_PROVOKED);
+
+        if (pState != NULL && pState->pCaster != NULL && char_IsEnemyInSight(pChar, pState->pCaster)) {
+            return pState->pCaster;
+        }
+    }
     if (pTarget != NULL) {
         int nSlot = HATESYSTEM_Find(pChar, pTarget);
 
-        if (nSlot >= 0 && HATESYSTEM_pPool[nSlot].nHate * 110 / 100 > HATESYSTEM_pPool[nMax].nHate) {
+        if (nSlot >= 0 && HATESYSTEM_pPool[nSlot].nHate * MASTERMODE_GetHateMargin(pChar) / 100 > HATESYSTEM_pPool[nMax].nHate) {
             nMax = nSlot;
         }
     }
@@ -605,6 +616,12 @@ void CHAR_ProcessAIOnCombat(CHAR *pChar, int nMoment)
         pAct = pChar->pDefaultAttack;
     }
     if (!CHAR_StartActionEx(pChar, pAct, 1)) {
+        /* PORT: in Master Mode it does not forget somebody it cannot get to at the moment */
+        if (MASTERMODE_IsFoe(pChar) && HATESYSTEM_GetMaxHateSlot(pChar) >= 0) {
+            pChar->nAIWait = RETRY_FRAMES;
+            CHAR_SetActionID(pChar, ACT_STAND, NULL);
+            return;
+        }
         char_EndCombat(pChar);
         CHAR_SetActionID(pChar, ACT_STAND, NULL);
         if (pChar->nTeam == CHAR_TEAM_ENEMY) {
@@ -716,6 +733,11 @@ void CHAR_ProcessAI(CHAR *pChar)
         }
         HATESYSTEM_Add(pChar, pEnemy, pChar->nLevel + 10);
         nMoment = 1;
+    }
+    if (nMoment == 0 && pChar->nAIWait != 0 && MASTERMODE_IsFoe(pChar)) { /* PORT: see above */
+        pChar->nAIWait--;
+        CHAR_SetActionID(pChar, ACT_STAND, NULL);
+        return;
     }
     CHAR_ProcessAIOnCombat(pChar, nMoment);
 }

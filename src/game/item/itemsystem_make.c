@@ -764,6 +764,45 @@ ITEM *ITEMSYSTEM_MakeFixedItem(int nMonsterID)
     return NULL;
 }
 
+/* PORT: is it equipment that this monster drops as a DROP_FIXED? The list also has materials. */
+static int IsFixedEquip(const MONSTERDROPBASE_Record *pDrop, int nMonsterID)
+{
+    return pDrop->nMonsterID == nMonsterID &&
+           (ITEMDATA_GetClass(ITEMDATABASE_GET(pDrop->nItemID))->nFlags & ITEMCLASS_EQUIP) != 0;
+}
+
+/* PORT: one of the epic pieces of a boss, each as likely; NULL when it has none */
+ITEM *ITEMSYSTEM_MakeFixedEquip(int nMonsterID)
+{
+    int nCount = 0;
+    int nPick;
+
+    for (int i = 0; i < MONSTERDROPBASE_nRecordCount; i++) {
+        nCount += IsFixedEquip(MONSTERDROPBASE_GET(i), nMonsterID);
+    }
+    if (nCount == 0) {
+        return NULL;
+    }
+    nPick = MATH_GetRandom(0, nCount - 1);
+    for (int i = 0; i < MONSTERDROPBASE_nRecordCount; i++) {
+        if (IsFixedEquip(MONSTERDROPBASE_GET(i), nMonsterID) && nPick-- == 0) {
+            return ITEMSYSTEM_CreateItem(MONSTERDROPBASE_GET(i)->nItemID);
+        }
+    }
+    return NULL;
+}
+
+/* PORT */
+int ITEMSYSTEM_HasFixedEquip(int nMonsterID)
+{
+    for (int i = 0; i < MONSTERDROPBASE_nRecordCount; i++) {
+        if (IsFixedEquip(MONSTERDROPBASE_GET(i), nMonsterID)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 /* 0x1bbc64 size 328: A plain monster of nLevel to nLevel + 3 */
 CHAR *ITEMSYSTEM_MakeMonster(int nLevel)
 {

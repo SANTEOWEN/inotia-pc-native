@@ -10,6 +10,7 @@
 #include "game/char/char_extern.h"
 #include "game/char/char_util.h"
 #include "game/char/charsystem.h"
+#include "game/char/mastermode.h"
 #include "game/char/mercenary.h"
 #include "game/char/player.h"
 #include "game/core/core_extern.h"
@@ -434,6 +435,9 @@ void CHAR_UpdateAttrFromMonster(CHAR *pChar, int nAttr)
             aParam[1] = PARTY_GetSize();
             nValue = EXPRESS_Calculate(EXPRESS_PARTY_MONSTER_HP, aParam, 2);
         }
+        if (MASTERMODE_IsFoe(pChar) && nValue <= 99999999) { /* PORT */
+            nValue = MASTERMODE_GetLife(nValue);
+        }
         break;
     case CHAR_ATTR_SIGHT:
         nValue += pChar->nLevel - PLAYER_pMainPlayer->nLevel;
@@ -441,6 +445,9 @@ void CHAR_UpdateAttrFromMonster(CHAR *pChar, int nAttr)
             nValue = 4;
         } else if (nValue > pChar->aAttr[nAttr] + 8) { /* the default + 8 */
             nValue = pChar->aAttr[nAttr] + 8;
+        }
+        if (MASTERMODE_IsFoe(pChar)) { /* PORT */
+            nValue *= 2;
         }
         break;
     case CHAR_ATTR_MOVE_SPEED:
