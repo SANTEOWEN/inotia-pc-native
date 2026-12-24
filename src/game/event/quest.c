@@ -9,6 +9,7 @@
 
 #include "game/char/char_extern.h"
 #include "game/char/charsystem.h"
+#include "game/char/mastermode.h"
 #include "game/char/mercenary.h"
 #include "game/char/player.h"
 #include "game/core/map.h"
@@ -615,7 +616,8 @@ static int quest_DropItem(const QUESTINFOBASE_Record *pInfo, int nMonster, int n
 {
     for (int i = 0; i < pInfo->nCompleteCount; i++) {
         const QUESTCOMPLETEBASE_Record *pWant = QUESTCOMPLETEBASE_GET(pInfo->nCompleteStart + i);
-        const int nRate = MONSYSTEM_GetQuestItemDropRate(nMonster, pWant->nItemID);
+        const int nRate = MASTERMODE_GetQuestDropRate(
+            MONSYSTEM_GetQuestItemDropRate(nMonster, pWant->nItemID)); /* PORT: Master Mode */
         ITEM *pItem;
 
         if (nRate <= 0)

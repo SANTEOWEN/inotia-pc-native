@@ -3,8 +3,8 @@
  *
  * The mode is chosen with the class of the hero and kept in the save file. In it,
  * monsters have twice the life and do twice the damage, see twice as far, chase longer
- * and stick to a target; they give more experience and money. Bosses are a little
- * faster, and their blows may stun, burn or poison.
+ * and stick to a target; they give more experience and money and drop twice as many
+ * things. Bosses are a little faster, and their blows may stun, burn or poison.
  *
  * In both modes, a boss that has not dropped its best kind of thing (one of its own
  * epic pieces if it has any, else a piece of the premium equipment) for
@@ -35,6 +35,8 @@ int  MASTERMODE_GetLife(int nLife);
 int  MASTERMODE_GetDamage(const CHAR *pChar, const CHAR *pTarget, int nDamage);
 int  MASTERMODE_GetExperience(const CHAR *pDead, int nExperience);
 int  MASTERMODE_GetMoney(const CHAR *pDead, int nMoney);
+int  MASTERMODE_GetDropTimes(const CHAR *pDead); /* so often is each kind of item drawn */
+int  MASTERMODE_GetQuestDropRate(int nRate);     /* percent, of what a quest wants */
 int  MASTERMODE_HasExtraStep(const CHAR *pChar); /* bosses: twice as far in this frame */
 int  MASTERMODE_FadeHate(const CHAR *pChar, int nHate);  /* the target is out of sight */
 int  MASTERMODE_GetHateMargin(const CHAR *pChar);         /* percent: so much more must another be hated */

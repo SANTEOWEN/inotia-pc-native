@@ -42,7 +42,8 @@ enum { /* locs of the images */
 #define RADIUS      16
 #define OPEN_FRAMES 6
 #define TEXT_LINES  3
-#define ROW_COUNT   4
+#define ROW_COUNT   5
+#define ROW_HEIGHT  23
 
 typedef struct MODECARD {
     const char *szName;
@@ -54,7 +55,7 @@ typedef struct MODECARD {
     int         nEmblem;
 } MODECARD;
 
-static const char *const s_aszRow[ROW_COUNT] = {"Enemy HP", "Enemy damage", "Kill XP", "Coin drops"};
+static const char *const s_aszRow[ROW_COUNT] = {"Enemy HP", "Enemy damage", "Kill XP", "Coin drops", "Item drops"};
 
 /* RGB */
 #define COLOR_TEXT   0xffffff
@@ -63,13 +64,13 @@ static const char *const s_aszRow[ROW_COUNT] = {"Enemy HP", "Enemy damage", "Kil
 #define COLOR_REWARD 0xffd86b
 
 static const MODECARD s_aCard[MODE_COUNT] = {
-    {"NORMAL", {"x1", "x1", "x1", "x1"},
+    {"NORMAL", {"x1", "x1", "x1", "x1", "x1"},
      {"The adventure as it was made.", "A good choice for the", "first time through."},
-     0xd6e8f5, {COLOR_TEXT, COLOR_TEXT, COLOR_TEXT, COLOR_TEXT},
+     0xd6e8f5, {COLOR_TEXT, COLOR_TEXT, COLOR_TEXT, COLOR_TEXT, COLOR_TEXT},
      {0x24, 0x3a, 0x58}, {0x08, 0x0c, 0x14}, LOC_SHIELD},
-    {"MASTER", {"x2", "x2", "x2.5", "x3"},
+    {"MASTER", {"x2", "x2", "x2.5", "x3", "x2"},
      {"Faster bosses that may stun, burn", "or poison. Monsters see farther", "and hunt you for longer."},
-     0xffb347, {COLOR_DANGER, COLOR_DANGER, COLOR_REWARD, COLOR_REWARD},
+     0xffb347, {COLOR_DANGER, COLOR_DANGER, COLOR_REWARD, COLOR_REWARD, COLOR_REWARD},
      {0x6a, 0x12, 0x10}, {0x14, 0x04, 0x06}, LOC_DEMON},
 };
 
@@ -238,13 +239,13 @@ static void selectmode_DrawCard(int nMode, int nDown)
     selectmode_DrawText(pCard->szName, nMidX, y + 130, GRPX_ALIGN_CENTER, 2, pCard->nNameColor);
     selectmode_DrawLine(nMidX, y + 171, CARD_W - 90);
     for (int i = 0; i < ROW_COUNT; i++) {
-        selectmode_DrawText(s_aszRow[i], x + 46, y + 186 + i * 28, GRPX_ALIGN_LEFT, 1, COLOR_LABEL);
-        selectmode_DrawText(pCard->aszValue[i], x + CARD_W - 46, y + 186 + i * 28, GRPX_ALIGN_RIGHT, 1,
+        selectmode_DrawText(s_aszRow[i], x + 46, y + 184 + i * ROW_HEIGHT, GRPX_ALIGN_LEFT, 1, COLOR_LABEL);
+        selectmode_DrawText(pCard->aszValue[i], x + CARD_W - 46, y + 184 + i * ROW_HEIGHT, GRPX_ALIGN_RIGHT, 1,
                             pCard->anValueColor[i]);
     }
-    selectmode_DrawLine(nMidX, y + 298, CARD_W - 90);
+    selectmode_DrawLine(nMidX, y + 302, CARD_W - 90);
     for (int i = 0; i < TEXT_LINES; i++) {
-        selectmode_DrawText(pCard->aszText[i], nMidX, y + 315 + i * 23, GRPX_ALIGN_CENTER, 0, COLOR_TEXT);
+        selectmode_DrawText(pCard->aszText[i], nMidX, y + 317 + i * 23, GRPX_ALIGN_CENTER, 0, COLOR_TEXT);
     }
     if (!bSelected) {
         selectmode_FillCard(x + 4, y + 4, CARD_W - 8, CARD_H - 8, aBlack, aBlack, 45);

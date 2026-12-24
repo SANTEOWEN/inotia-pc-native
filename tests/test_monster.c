@@ -591,6 +591,69 @@ static int GetWay(int bMaster, int nID, int nFrames)
     return nWay;
 }
 
+/* What nKills of a character drop: things, and heaps of money */
+static void CountDrops(int nID, int nKills, int *pnItems, int *pnMoney)
+{
+    CHAR *p = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, nID);
+
+    *pnItems = *pnMoney = 0;
+    CHECK(p != NULL);
+    if (p == NULL)
+        return;
+    s_pHero->nLevel = CHARSYSTEM_GetMonsterLevel(nID, MAP_nID);
+    Place(p, s_nX, s_nY);
+    for (int i = 0; i < nKills; i++) {
+        CHARSYSTEM_DropItem(p);
+        for (int k = 0; k < MAPITEMSYSTEM_POOL_SIZE; k++) {
+            const ITEM *pItem = MAPITEMSYSTEM_pPool[k].pItem;
+
+            if (pItem != NULL)
+                ++*(ITEM_GetID(pItem) == ITEM_MONEY ? pnMoney : pnItems);
+        }
+        MAPITEMSYSTEM_Unload();
+    }
+    RemoveMonsters();
+}
+
+static void CheckMasterDrops(void)
+{
+    static const struct {
+        const char *szName;
+        int nRank, nKills; /* rank -1: a chest */
+        int nRate;         /* percent that Master Mode gives */
+    } aCase[] = {{"monster", 0, 20000, 200}, {"boss", 2, 4000, 200}, {"chest", -1, 4000, 100}};
+    const int nOldMap = MAP_nID;
+
+    while (MAPINFOBASE_GET(MAP_nID)->nLevel < 30) /* the things in chests are of its level */
+        MAP_nID++;
+    for (int i = 0; i < 3; i++) {
+        int anItems[2], anMoney[2], nID = 0, nRate, nMoneyRate;
+
+        if (aCase[i].nRank >= 0) {
+            CHAR *p = ProduceRank(aCase[i].nRank, 30);
+
+            nID = p->nID;
+            RemoveMonsters();
+        }
+        for (int bMaster = 0; bMaster < 2; bMaster++) {
+            MASTERMODE_Set(bMaster);
+            CountDrops(nID, aCase[i].nKills, &anItems[bMaster], &anMoney[bMaster]);
+        }
+        CHECK(anItems[0] > 100);
+        nRate = anItems[1] * 100 / MATH_Max(1, anItems[0]);
+        nMoneyRate = anMoney[1] * 100 / MATH_Max(1, anMoney[0]);
+        printf("%s %d: %d and %d things (%d%%), money %d and %d times\n", aCase[i].szName, nID, anItems[0], anItems[1],
+               nRate, anMoney[0], anMoney[1]);
+        CHECK(MATH_Abs(nRate - aCase[i].nRate) <= 15);
+        CHECK(anMoney[0] < 500 || MATH_Abs(nMoneyRate - 100) <= 10);
+    }
+    MAP_nID = nOldMap;
+    MASTERMODE_Set(1);
+    CHECK_EQ(MASTERMODE_GetQuestDropRate(30), 60);
+    MASTERMODE_Set(0);
+    CHECK_EQ(MASTERMODE_GetQuestDropRate(30), 30);
+}
+
 static void CheckMasterMode(void)
 {
     CHAR *p, *pBoss;
@@ -1027,6 +1090,7 @@ static int Scene_Init(void *user)
     CheckMonsterSkills();
     CheckPremiumDrops();
     CheckMasterMode();
+    CheckMasterDrops();
     CheckBossPity();
     CheckBosses();
     MASTERMODE_Set(1);

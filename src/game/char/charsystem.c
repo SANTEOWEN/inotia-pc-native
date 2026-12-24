@@ -703,17 +703,19 @@ static int charsystem_DropPremium(CHAR *pChar)
     if (nRank < 1 || nRank > 3) {
         return 0;
     }
-    if (MATH_GetRandom(1, 100) <= s_aGearChance[nRank - 1]) {
-        pItem = ITEMSYSTEM_MakeShopGear(pChar->nLevel);
-        if (pItem != NULL) {
-            MAPITEMSYSTEM_Add(pItem, pChar->nX, pChar->nY);
-            bGear = 1;
+    for (int i = MASTERMODE_GetDropTimes(pChar); i > 0; i--) {
+        if (MATH_GetRandom(1, 100) <= s_aGearChance[nRank - 1]) {
+            pItem = ITEMSYSTEM_MakeShopGear(pChar->nLevel);
+            if (pItem != NULL) {
+                MAPITEMSYSTEM_Add(pItem, pChar->nX, pChar->nY);
+                bGear = 1;
+            }
         }
-    }
-    if (pChar->nLevel >= CATHARSIS_LEVEL && MATH_GetRandom(1, 100) <= s_aCatharsisChance[nRank - 1]) {
-        pItem = ITEMSYSTEM_CreateItem(ITEMID_RESTORE_CHAOS);
-        if (pItem != NULL) {
-            MAPITEMSYSTEM_Add(pItem, pChar->nX, pChar->nY);
+        if (pChar->nLevel >= CATHARSIS_LEVEL && MATH_GetRandom(1, 100) <= s_aCatharsisChance[nRank - 1]) {
+            pItem = ITEMSYSTEM_CreateItem(ITEMID_RESTORE_CHAOS);
+            if (pItem != NULL) {
+                MAPITEMSYSTEM_Add(pItem, pChar->nX, pChar->nY);
+            }
         }
     }
     return bGear;
@@ -860,6 +862,7 @@ void CHARSYSTEM_DropItem(CHAR *pChar)
             int aValue[3]; /* chance, level, level of the hero */
             int nChance;
             ITEM *pItem;
+            int nDraws; /* PORT: Master Mode; the original draws once */
 
             aValue[0] = nDrop < DROP_UNIQUE
                             ? pInfo->nRate[nDrop]
@@ -878,13 +881,18 @@ void CHARSYSTEM_DropItem(CHAR *pChar)
             } else if (nDrop == DROP_KIND4 && MERCENARYGROUPSKILLSYSTEM_CheckCondition(0x8a, 0)) {
                 nChance += 20;
             }
-            if (MATH_GetRandom(1, 9999) >= nChance) {
-                continue;
-            }
-            pItem = charsystem_MakeDrop(pChar, nDropInfo, nDrop, nLevel);
-            if (pItem != NULL) {
-                bEpic |= nDrop == DROP_FIXED && (ITEM_GetClass(pItem)->nFlags & ITEMCLASS_EQUIP) != 0;
-                MAPITEMSYSTEM_Add(pItem, pChar->nX, pChar->nY);
+            nDraws = nDrop == DROP_MONEY || nDrop == DROP_MIMIC || nDrop == DROP_MONSTER
+                         ? 1
+                         : MASTERMODE_GetDropTimes(pChar);
+            while (nDraws-- > 0) {
+                if (MATH_GetRandom(1, 9999) >= nChance) {
+                    continue;
+                }
+                pItem = charsystem_MakeDrop(pChar, nDropInfo, nDrop, nLevel);
+                if (pItem != NULL) {
+                    bEpic |= nDrop == DROP_FIXED && (ITEM_GetClass(pItem)->nFlags & ITEMCLASS_EQUIP) != 0;
+                    MAPITEMSYSTEM_Add(pItem, pChar->nX, pChar->nY);
+                }
             }
         }
     }

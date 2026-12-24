@@ -15,6 +15,7 @@
 #define DAMAGE_RATE       200
 #define EXPERIENCE_RATE   250
 #define MONEY_RATE        300
+#define DROP_TIMES        2
 #define SPEED_MIN         6   /* percent more, by the boss */
 #define SPEED_MAX         12
 #define HATE_MARGIN       110 /* as in the original */
@@ -105,6 +106,18 @@ int MASTERMODE_GetExperience(const CHAR *pDead, int nExperience)
 int MASTERMODE_GetMoney(const CHAR *pDead, int nMoney)
 {
     return MASTERMODE_IsFoe(pDead) ? nMoney * (MONEY_RATE / 100) : nMoney;
+}
+
+/* Two draws and not twice the chance: that would be less than double above one half. */
+int MASTERMODE_GetDropTimes(const CHAR *pDead)
+{
+    return MASTERMODE_IsFoe(pDead) ? DROP_TIMES : 1;
+}
+
+/* One at most falls from each kill. */
+int MASTERMODE_GetQuestDropRate(int nRate)
+{
+    return s_bOn ? nRate * DROP_TIMES : nRate;
 }
 
 /* A speed is a small whole number of pixels, so a boss that is some percent faster goes
