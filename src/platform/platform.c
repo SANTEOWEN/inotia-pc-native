@@ -18,6 +18,7 @@ static struct {
     int quit;
     int lw, lh;
     int lines;                 /* of the picture */
+    int has_fbo;
     int new_lines, new_window; /* plat_set_resolution; new_lines -1: nothing to do */
     int fixed;                 /* --frames: the picture and the window stay as they are */
     Uint64 t0;
@@ -104,6 +105,15 @@ int plat_get_screen_lines(void)
     return mode.w < mode.h ? mode.w : mode.h; /* Android: maybe not turned to landscape yet */
 }
 
+int plat_has_resolutions(void)
+{
+#ifdef __ANDROID__
+    return P.has_fbo;
+#else
+    return 1; /* at least the window can change */
+#endif
+}
+
 void plat_set_resolution(int lines, int window)
 {
     P.new_lines = lines;
@@ -113,8 +123,9 @@ void plat_set_resolution(int lines, int window)
 static void setup_backbuffer(int lines)
 {
     /* without a larger framebuffer the game's own size is still possible */
-    if (gles1_backbuffer_setup(P.lw, P.lh, (P.lw * lines / P.lh + 1) & ~1, lines) == 0 && lines != P.lh) {
-        gles1_backbuffer_setup(P.lw, P.lh, P.lw, P.lh);
+    P.has_fbo = gles1_backbuffer_setup(P.lw, P.lh, (P.lw * lines / P.lh + 1) & ~1, lines);
+    if (!P.has_fbo && lines != P.lh) {
+        P.has_fbo = gles1_backbuffer_setup(P.lw, P.lh, P.lw, P.lh);
         lines = P.lh;
     }
     P.lines = lines;

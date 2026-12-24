@@ -349,8 +349,8 @@ int APPINFO_GetResolutionLines(int nResolution)
 static int appinfo_HasResolution(int nResolution)
 {
     return nResolution == APPENV_RESOLUTION_FULL ||
-           (nResolution > APPENV_RESOLUTION_UNSET && nResolution < APPENV_RESOLUTION_FULL &&
-            APPINFO_GetResolutionLines(nResolution) < plat_get_screen_lines());
+           (plat_has_resolutions() && nResolution > APPENV_RESOLUTION_UNSET &&
+            nResolution < APPENV_RESOLUTION_FULL && APPINFO_GetResolutionLines(nResolution) < plat_get_screen_lines());
 }
 
 int APPINFO_GetResolution(void)

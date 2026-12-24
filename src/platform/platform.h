@@ -54,6 +54,7 @@ void plat_get_logical_size(int *w, int *h);
  * the whole screen. Takes effect before the next frame. */
 void plat_set_resolution(int lines, int window);
 int  plat_get_screen_lines(void); /* of the whole screen */
+int  plat_has_resolutions(void);  /* 0: the driver can only draw as many lines as the screen has */
 
 #ifdef __cplusplus
 }
