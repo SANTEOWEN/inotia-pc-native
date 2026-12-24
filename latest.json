@@ -1,18 +1,19 @@
 {
- "versionCode": 10,
- "versionName": "1.9",
- "notes": "New: bigger enemy HP bars with numbers, floating XP, a scrolling merchandise store and a small dialogue box. Fixed: the glimpse of another room when a new game starts.",
- "apkSha256": "476447d05ec4ddf5b9c9045c90b5bda098347096d8cca086332d2ad60ec31090",
+ "versionCode": 11,
+ "versionName": "1.10",
+ "notes": "Green enemy HP bar only at the top. Auto-save setting. Gear comparison, Sort All and a boss drop counter. Fusion recipes you know are not given again.",
+ "apkSha256": "fddf9b380e07a98f89970cefae4b03c7787f345ee8404ccb9db77cb27918a093",
  "patches": [
   {
    "from": [
     7,
     8,
-    9
+    9,
+    10
    ],
-   "file": "inotia4-7-to-10.patch",
-   "size": 3065298,
-   "sha256": "249a2ed8db1a1454b846d08cbe12d7afea61249f514a7f99ad604c1538a2d67f"
+   "file": "inotia4-7-to-11.patch",
+   "size": 3081682,
+   "sha256": "f774327875f4a7ff70233eb1152fc10d000dbf5d8e0b4243e2433968a5319d0e"
   }
  ]
 }
