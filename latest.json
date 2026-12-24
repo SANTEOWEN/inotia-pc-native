@@ -1,16 +1,17 @@
 {
- "versionCode": 8,
- "versionName": "1.7",
- "notes": "New: Master Mode, a choice when you start a new game. Bosses now drop one of their epic pieces at the 10th kill at the latest.",
- "apkSha256": "39fe12becc210f8d225bad22be75f1eb0fa443cec5d8a45170d003348cfa761d",
+ "versionCode": 9,
+ "versionName": "1.8",
+ "notes": "Fixed: many skills, such as the Assassin's Continuous Slash, hit much harder than in the original game.",
+ "apkSha256": "48e7af34e4f9fb6707b4c0f295eacea7514620caa630640a3e04b443c2c19943",
  "patches": [
   {
    "from": [
-    7
+    7,
+    8
    ],
-   "file": "inotia4-7-to-8.patch",
+   "file": "inotia4-7-to-9.patch",
    "size": 3061202,
-   "sha256": "6fb475cca4858b6efdc9995be73212bb13cdaff7d3fc7c38fbdfb19fba319c83"
+   "sha256": "f7c449e1d18b3f1c72ddd1d508c623ceb5ae6aa8d7b152e7e4a3aa713721942e"
   }
  ]
 }
