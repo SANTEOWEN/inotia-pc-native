@@ -19,6 +19,9 @@ data/
 !/src/game/data/
 save/
 *.apk
+*.keystore
+__pycache__/
+/releases/
 *.xapk
 *.obb
 *.dat

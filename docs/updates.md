@@ -16,7 +16,19 @@ Settings has a row "Update" (`uioption.c`, only on Android). It opens the dialog
 
 If a step fails, nothing is installed.
 
-## Publishing a version
+## Building a version on Windows
+
+1. Put the newest `inotia4-offline-*.apk` and `offline.keystore` into the folder `releases`
+   (Downloads works too). Neither may ever be on GitHub; git ignores both.
+2. Double-click `build.bat`. The first time it downloads about 1.4 GB of compilers to
+   `%LOCALAPPDATA%\inotia-build` and needs 9 GB of free space. Later builds only compile what changed.
+3. It asks for the version name and what is new, makes the APK, the PC zip and the update in
+   `releases`, and asks whether to send your commits and the update to GitHub.
+
+`tools/build_release.py` does the work and runs on Linux as well. The game's data and icons come
+from the APK of the version before, so it cannot change those.
+
+## Publishing a version by hand
 
     VERSION_CODE=8 VERSION_NAME=1.7 android/build-apk.sh game.apk inotia4-offline-1.7.apk
     android/make-update.py inotia4-offline-1.7.apk FOLDER --notes "What is new" \

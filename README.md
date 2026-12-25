@@ -62,6 +62,10 @@ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ```
 
+### A version to hand out (APK and PC zip)
+
+Double-click `build.bat`, see `docs/updates.md`.
+
 ### Build options
 
 | Option | Default | |

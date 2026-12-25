@@ -1,0 +1,58 @@
+Inotia 4 PC port - offline version, preview
+
+1. Copy your inotia4.apk (or the .xapk) into this folder.
+2. Double-click play.bat. The first start unpacks the game data, which takes a moment.
+   Your saves are in the "save" folder.
+
+Keys
+  W A S D or arrows  walk            Enter or 5  attack, talk, confirm
+  1 2 3 7 8 9        skills, items   Tab         save
+  C I K P M X        character, items, skills, party, quests, system
+  N                  world map (or click the small map); arrows choose an area
+  Esc                back, skip a story scene
+  F11 or Alt+Enter   full screen
+The mouse works like a finger on the phone.
+
+This is an early version. You can play the opening, fight, talk to people, take quests,
+shop, manage items and skills, use the world map, save and load. An automatic test plays
+the main story from a new game to the ending, but nobody has played all of it by hand yet,
+so expect some bugs. When the whole party dies, "Game Over" is
+the only choice, so save often or turn on Auto Save in the settings.
+
+If the game stops when your life is low for the first time, it is not frozen: it waits
+until you use the potion (key 9 at the start), as on the phone.
+
+What is different from the normal version
+  - No cash shop, daily bonus, gem buttons or other online entries.
+  - All mercenary places are open.
+  - "Initialize Skill Points" and the paid stat reset are gone.
+  - Weapons, armors, cloaks and the Jewel of Catharsis that only the online shop sold drop
+    from bosses, and only from bosses. Their level follows the boss and their stats are random.
+    The unique (purple) drops of the bosses are not changed.
+  - The settings (gear on the start screen) have a resolution, which also changes the window,
+    and a font: Silver or the default one.
+  - Merchandise dealers sell the Infinity Bag (16 slots), scrolls and potions of the online
+    shop. Drag the goods up to see them all.
+  - A new game is Normal or Master Mode, chosen after the class. In Master Mode enemies have
+    twice the HP and damage, notice you from twice as far, chase longer and keep their target.
+    Bosses are 6 to 12% faster and may stun, burn or poison. Kills give 2.5 times the XP and
+    3 times the coins, and 1.5 times the items. Games from older versions are Normal Mode.
+  - A boss with its own purple gear drops a piece of it at the 10th kill at the latest. Other
+    bosses do the same with the gear of the online shop.
+New in 1.11.1: Master Mode gives 1.5 times the items instead of twice as many.
+New in 1.11: items drop twice as often in Master Mode. In a shop, "Select Items" (R) lets you mark
+several items, or all common gear with one button (E), and sell them together (F).
+New in 1.10: the green HP bar of an enemy is only at the top. The settings have Auto Save (off at
+first): it saves when you enter an area, go back to the start screen or close the game, and the
+save buttons are hidden. The text of an item shows what is better or worse than what you wear.
+"Sort All" (R) tidies the bags. Below the stars of a boss you see how far its sure drop is. A
+recipe scroll always teaches a recipe you do not have yet.
+New in 1.9: enemies show their HP in numbers, a kill shows its XP, the goods of a merchandise
+dealer scroll, and the dialogues are in a small box.
+New in 1.8: many skills (the first one of the Assassin, for example) did much more damage than
+in the original game. They are now the same as in the original.
+
+To go on with a game from the normal version, copy its "save" folder into this folder.
+Keep a copy of it: do not take a save from this version back to the normal one.
+
+The font is "Silver" by Poppy Works, https://poppyworks.itch.io/silver
