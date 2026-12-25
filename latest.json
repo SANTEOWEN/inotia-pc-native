@@ -1,8 +1,8 @@
 {
- "versionCode": 12,
- "versionName": "1.11",
- "notes": "Master Mode: enemies drop twice as many items. Shops: select several items, or all common gear, and sell them at once.",
- "apkSha256": "78bb4c3bd21ea4bf0ee82d074519b88b51f38777adac8053106ca8e336969903",
+ "versionCode": 13,
+ "versionName": "1.11.1",
+ "notes": "Master Mode: enemies drop 1.5 times as many items as in Normal Mode (2 times in 1.11).",
+ "apkSha256": "b2bda48405b4c30f4e349a073e6059d68c0162a9431f54df89447cb3ef517aed",
  "patches": [
   {
    "from": [
@@ -10,11 +10,12 @@
     8,
     9,
     10,
-    11
+    11,
+    12
    ],
-   "file": "inotia4-7-to-12.patch",
+   "file": "inotia4-7-to-13.patch",
    "size": 3089874,
-   "sha256": "a383e79b65929ce8aa0d4fe23ea0ad3ef3817833a95c5df1cdbe2d84e25dc7ab"
+   "sha256": "3e440d04185ff0b89054274c7b15a23179fcd2dab3107ba44dfcf27062af530d"
   }
  ]
 }
