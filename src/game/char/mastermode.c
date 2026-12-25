@@ -15,7 +15,7 @@
 #define DAMAGE_RATE       200
 #define EXPERIENCE_RATE   250
 #define MONEY_RATE        300
-#define DROP_TIMES        2
+#define DROP_TIMES        1.5
 #define SPEED_MIN         6   /* percent more, by the boss */
 #define SPEED_MAX         12
 #define HATE_MARGIN       110 /* as in the original */
