@@ -68,7 +68,7 @@ static const MODECARD s_aCard[MODE_COUNT] = {
      {"The adventure as it was made.", "A good choice for the", "first time through."},
      0xd6e8f5, {COLOR_TEXT, COLOR_TEXT, COLOR_TEXT, COLOR_TEXT, COLOR_TEXT},
      {0x24, 0x3a, 0x58}, {0x08, 0x0c, 0x14}, LOC_SHIELD},
-    {"MASTER", {"x2", "x2", "x2.5", "x3", "x2"},
+    {"MASTER", {"x2", "x2", "x2.5", "x3", "x1.5"},
      {"Faster bosses that may stun, burn", "or poison. Monsters see farther", "and hunt you for longer."},
      0xffb347, {COLOR_DANGER, COLOR_DANGER, COLOR_REWARD, COLOR_REWARD, COLOR_REWARD},
      {0x6a, 0x12, 0x10}, {0x14, 0x04, 0x06}, LOC_DEMON},

@@ -621,7 +621,7 @@ static void CheckMasterDrops(void)
         const char *szName;
         int nRank, nKills; /* rank -1: a chest */
         int nRate;         /* percent that Master Mode gives */
-    } aCase[] = {{"monster", 0, 20000, 200}, {"boss", 2, 4000, 200}, {"chest", -1, 4000, 100}};
+    } aCase[] = {{"monster", 0, 20000, 150}, {"boss", 2, 4000, 150}, {"chest", -1, 4000, 100}};
     const int nOldMap = MAP_nID;
 
     while (MAPINFOBASE_GET(MAP_nID)->nLevel < 30) /* the things in chests are of its level */
@@ -649,7 +649,7 @@ static void CheckMasterDrops(void)
     }
     MAP_nID = nOldMap;
     MASTERMODE_Set(1);
-    CHECK_EQ(MASTERMODE_GetQuestDropRate(30), 60);
+    CHECK_EQ(MASTERMODE_GetQuestDropRate(30), 45);
     MASTERMODE_Set(0);
     CHECK_EQ(MASTERMODE_GetQuestDropRate(30), 30);
 }
