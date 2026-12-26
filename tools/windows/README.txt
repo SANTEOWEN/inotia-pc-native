@@ -51,7 +51,8 @@ What is different from the normal version
   - Ten quests also give gear that could not be found in the game. The quest texts show the
     rewards; tap one to see what it does.
 New in 1.13.2: items can no longer be copied by holding EQUIP and opening the quest bag, and
-DESTROY always takes the item you chose. The original game has this bug too.
+DESTROY always takes the item you chose. The original game has this bug too. On Android, the settings button of
+the start screen shows an exclamation mark when a newer version can be downloaded.
 New in 1.13.1: the game has a shorter name. Nothing else changed.
 New in 1.13: 43 clothes instead of 9 for a new hero, a wardrobe with a stage for the helmet, the
 armor and the cloak, and your own hero's head as the portrait: beside the HP bar, in the

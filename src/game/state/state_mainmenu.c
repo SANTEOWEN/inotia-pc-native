@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "game/menu/gamemenu.h"
 #include "game/sgl/grp.h"
 #include "game/sgl/grpx.h"
 #include "game/sgl/sgl.h"
@@ -18,6 +19,7 @@
 #include "game/sys/soundsystem.h"
 #include "platform/cs/cs.h"
 #include "platform/cs/jni.h"
+#include "platform/platform.h"
 
 #define MERCURY_NOTICE (-14) /* CS_MercuryShowEx type (name invented) */
 
@@ -416,6 +418,11 @@ static void MainMenu_DrawSettings(void)
     MainMenu_DrawImagePart(IMGSYS_UI_015, HUD_GEAR, x, y, GRPX_ALIGN_CENTER, 1, 0);
     if (ControlButton_GetData(s_pSettings)->nState == CONTROLBUTTON_PRESSED)
         MainMenu_DrawImagePart(IMGSYS_UI_015, HUD_GLOW, x, y, GRPX_ALIGN_CENTER, 2, 0);
+    if (plat_update_ready()) { /* hops a little */
+        const int nHop = (int)(s_nFrame / 2 % 24);
+
+        GAMEMENU_DrawUpdateMark(x + 27, y - 14 - (nHop < 6 ? nHop : nHop < 12 ? 12 - nHop : 0));
+    }
 }
 
 /* 0x20b73c size 3008 */

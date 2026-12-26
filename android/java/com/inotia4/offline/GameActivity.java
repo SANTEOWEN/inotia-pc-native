@@ -64,6 +64,7 @@ public class GameActivity extends SDLActivity {
         catchJavaCrashes();
         showCrashReport();
         Updater.finishUpdate(this);
+        Updater.watch(this);
     }
 
     /** Called by the game (src/platform/android/update.c) on its own thread. */

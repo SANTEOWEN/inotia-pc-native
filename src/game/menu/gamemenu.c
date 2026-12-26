@@ -150,6 +150,13 @@ void GAMEMENU_DrawPicture(int nImage, int nLoc, int nMidX, int nMidY, int nScale
     GRPX_Scale = nOld;
 }
 
+#define LOC_EXCLAMATION 16 /* of IMGSYS_UI_005 */
+
+void GAMEMENU_DrawUpdateMark(int nMidX, int nMidY)
+{
+    GAMEMENU_DrawPicture(IMGSYS_UI_005, LOC_EXCLAMATION, nMidX, nMidY, 160, 1, 0);
+}
+
 #define LOC_PLATE 7 /* of IMGSYS_UI_007 */
 
 int GAMEMENU_GetTextTop(int nMidY, int nFont)

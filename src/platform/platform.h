@@ -58,6 +58,10 @@ const char *plat_android_version(void);   /* of the app */
 void plat_android_check_update(void);     /* opens the dialogs of Updater.java */
 int inotia_engine_test(const char *data_dir, const char *save_dir);   /* main.c */
 #endif
+/* A newer version of the game can be downloaded; Android looks for one when it is online
+ * (Updater.java), a PC never does. Set on any thread. */
+int  plat_update_ready(void);
+void plat_set_update_ready(int ready);
 int  plat_get_screen_lines(void); /* of the whole screen */
 int  plat_has_resolutions(void);  /* 0: the driver can only draw as many lines as the screen has */
 

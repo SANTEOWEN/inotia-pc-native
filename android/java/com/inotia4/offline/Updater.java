@@ -13,9 +13,11 @@ import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.net.ConnectivityManager;
+import android.net.Network;
 import android.net.NetworkInfo;
 import android.net.Uri;
 import android.os.Build;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.Log;
 import android.widget.Toast;
@@ -46,7 +48,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /**
- * The update button of the settings. An update is a patch (android/make-update.py): the new APK
+ * The update button of the settings, and the mark on the title screen when there is a newer version. An update is a patch (android/make-update.py): the new APK
  * without what the installed one already has, which are the game's own data and icons. The new APK
  * is put together here, compared with its checksum and signing key, and its engine is tried
  * (UpdateTest) before Android is asked to install it. The saves are copied first.
@@ -61,6 +63,7 @@ final class Updater {
     private static final int MAX_APK = 400 * 1024 * 1024;
     private static final int TIMEOUT_MS = 20 * 1000;
     private static final int TRIES = 4;
+    private static final int LOOK_AGAIN_MS = 15 * 1000;
 
     /** Something that the player can be told as it is. */
     private static final class UpdateException extends Exception {
@@ -114,6 +117,71 @@ final class Updater {
             Log.w(TAG, e);
         }
         prefs.edit().remove(PREF_INSTALLING).apply();
+    }
+
+    /* ---- the mark on the title screen ---- */
+
+    /** Draws the mark or not; src/platform/android/update.c. */
+    private static native void nativeUpdateReady(boolean ready);
+
+    /**
+     * Looks once for a newer version, as soon as the phone is online, which may be later than the start.
+     * The player is told nothing but by the mark: no message when it fails, and the game does not wait.
+     */
+    static void watch(Activity activity) {
+        final Updater updater = new Updater(activity);
+
+        if (Build.VERSION.SDK_INT < 24) {
+            if (updater.online())
+                updater.look(null);
+            return;
+        }
+        try {
+            updater.manager().registerDefaultNetworkCallback(new ConnectivityManager.NetworkCallback() {
+                @Override
+                public void onAvailable(Network network) {
+                    updater.look(this);
+                }
+            });
+        } catch (RuntimeException e) { /* some phones refuse it */
+            Log.w(TAG, e);
+        }
+    }
+
+    private boolean mLooking; /* or done */
+
+    private synchronized void look(final ConnectivityManager.NetworkCallback callback) {
+        if (mLooking)
+            return;
+        mLooking = true;
+        new Thread() {
+            @Override
+            public void run() {
+                for (int left = TRIES; left > 0; left--) {
+                    try {
+                        boolean ready = downloadIndex().getInt("versionCode") > installed(mContext).versionCode;
+
+                        nativeUpdateReady(ready);
+                        if (callback != null)
+                            manager().unregisterNetworkCallback(callback);
+                        return;
+                    } catch (Exception | LinkageError e) {
+                        Log.w(TAG, "cannot look for an update", e);
+                    }
+                    SystemClock.sleep(LOOK_AGAIN_MS);
+                }
+                synchronized (Updater.this) {
+                    mLooking = false; /* again when the next network comes */
+                }
+            }
+        }.start();
+    }
+
+    private JSONObject downloadIndex() throws IOException, JSONException {
+        ByteArrayOutputStream text = new ByteArrayOutputStream();
+
+        download(INDEX, text, MAX_INDEX, null);
+        return new JSONObject(text.toString("UTF-8"));
     }
 
     /* ---- dialogs, on the main thread ---- */
@@ -180,10 +248,13 @@ final class Updater {
 
     /* ---- looking for an update ---- */
 
+    private ConnectivityManager manager() {
+        return (ConnectivityManager) mContext.getSystemService(Context.CONNECTIVITY_SERVICE);
+    }
+
     @SuppressWarnings("deprecation") /* the new way needs Android 6 */
     private boolean online() {
-        ConnectivityManager manager = (ConnectivityManager) mContext.getSystemService(Context.CONNECTIVITY_SERVICE);
-        NetworkInfo info = manager.getActiveNetworkInfo();
+        NetworkInfo info = manager().getActiveNetworkInfo();
 
         return info != null && info.isConnected();
     }
@@ -226,10 +297,7 @@ final class Updater {
         new Step() {
             @Override
             void work() throws Exception {
-                ByteArrayOutputStream text = new ByteArrayOutputStream();
-
-                download(INDEX, text, MAX_INDEX, null);
-                mIndex = new JSONObject(text.toString("UTF-8"));
+                mIndex = downloadIndex();
                 if (!mCancelled)
                     offer();
             }

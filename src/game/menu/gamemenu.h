@@ -89,6 +89,8 @@ ControlObject *GAMEMENU_CreateButton(ControlObject *pParent, CONTROL_EXECUTEPROC
 void GAMEMENU_DrawTextButton(ControlObject *pButton, const char *szText, int bEnabled);
 /* A picture with its middle at a place, nScale percent; nMode 2 adds its light */
 void GAMEMENU_DrawPicture(int nImage, int nLoc, int nMidX, int nMidY, int nScale, int nMode, int bMirror);
+/* The "!" of the quests: a newer version of the game can be downloaded */
+void GAMEMENU_DrawUpdateMark(int nMidX, int nMidY);
 /* A button that is the plate of the names in a dialogue, 288x82 at 100 percent; bLit: brighter */
 void GAMEMENU_DrawPlate(ControlObject *pControl, const char *szText, int nScale, int bLit, unsigned nRGB);
 void GAMEMENU_DrawPlateAt(int nMidX, int nMidY, const char *szText, int nScale, int bLit, unsigned nRGB);

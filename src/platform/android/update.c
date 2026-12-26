@@ -1,4 +1,5 @@
 /* update.c - Android: the way from the settings to GameActivity.checkForUpdate, and the
+ * way back for the mark on the title screen, and the
  * trial of a new libmain.so before it is installed (UpdateTest.java).
  *
  * In a folder of its own because it needs the jni.h of the NDK, not that of
@@ -39,6 +40,14 @@ void plat_android_check_update(void)
     (*env)->CallVoidMethod(env, activity, method);
     (*env)->DeleteLocalRef(env, type);
     (*env)->DeleteLocalRef(env, activity);
+}
+
+/* From Updater.look, on a thread of its own */
+JNIEXPORT void JNICALL Java_com_inotia4_offline_Updater_nativeUpdateReady(JNIEnv *env, jclass type, jboolean ready)
+{
+    (void)env;
+    (void)type;
+    plat_set_update_ready(ready);
 }
 
 /* In the new library, in a process of its own. NULL when it works, else what is wrong. */

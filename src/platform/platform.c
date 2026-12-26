@@ -24,6 +24,8 @@ static struct {
     Uint64 t0;
 } P;
 
+static SDL_atomic_t s_update_ready;
+
 void plat_config_defaults(plat_config *c)
 {
     memset(c, 0, sizeof *c);
@@ -90,6 +92,8 @@ int plat_parse_args(plat_config *c, int argc, char **argv)
 }
 
 void plat_request_quit(void) { P.quit = 1; }
+int  plat_update_ready(void) { return SDL_AtomicGet(&s_update_ready); }
+void plat_set_update_ready(int ready) { SDL_AtomicSet(&s_update_ready, ready); }
 double plat_time(void)
 {
     return (double)(SDL_GetPerformanceCounter() - P.t0) / (double)SDL_GetPerformanceFrequency();

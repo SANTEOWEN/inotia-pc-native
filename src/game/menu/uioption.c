@@ -190,6 +190,8 @@ static void UIOption_ButtonListDraw(ControlObject *pControl)
 #ifdef __ANDROID__
     case OPTION_UPDATE:
         GAMEMENU_DrawPlateAt(nMidX, nMidY, "Check for update", 92, bPressed, COLOR_VALUE);
+        if (plat_update_ready())
+            GAMEMENU_DrawUpdateMark(nMidX + 118, nMidY);
         break;
 #endif
     default:

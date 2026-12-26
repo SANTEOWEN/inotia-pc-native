@@ -3,7 +3,8 @@
     package="com.inotia4.offline"
     android:installLocation="auto">
 
-    <!-- Only for the update button in the settings (Updater.java); the game itself stays offline. -->
+    <!-- Only for updates (Updater.java): looking whether there is a newer version, and the button in the
+         settings. The game itself stays offline. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
