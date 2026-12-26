@@ -260,7 +260,8 @@ void CHAR_UpdateAttrFromActID(CHAR *pChar, int nAttr, int nActID, int nActLevel)
         }
         ACTSYSTEM_GetSkillParam(pChar, nActID, nActLevel, aParam);
         pChar->aAttr[nAttr] = UTIL_Calculate(pUnit->nCalcOp, pChar->aAttr[nAttr],
-                                             CAL_Calculate(MEMORYTEXT_GetText_E(pUnit->nExpr1), aParam, 4));
+                                             ACTSYSTEM_CalculateSkill(pChar, nActID,
+                                                                      MEMORYTEXT_GetText_E(pUnit->nExpr1), aParam));
     }
 }
 

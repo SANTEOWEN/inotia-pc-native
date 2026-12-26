@@ -59,6 +59,9 @@ What is different from the normal version
   - 34 achievements for all heroes together. The star on the start screen shows them.
   - Ten quests also give gear that could not be found in the game. The quest texts show the
     rewards; tap one to see what it does.
+New in 1.14.2: the skill levels 5 to 8 add half as much damage to attack skills as before, and so do the
+critical damage of Twin Blade and the arrows of Multiple Shot. Levels up to 4 (or 3), healing, buffs
+and burns are not changed. The skill descriptions show the new numbers.
 New in 1.14.1: "Edit controls" is only in the settings of the start screen, no longer in the menu of
 the game. "Light Effect" now really turns the glow of the weapons off.
 New in 1.14: glowing weapons, "Edit controls", 34 achievements (the star on the start screen) and skill level 8 with

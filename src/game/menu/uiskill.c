@@ -906,12 +906,13 @@ int UISkill_DrawAbility(int x, int y, int nLineHeight, const char *szLabel, cons
     if (nLevel >= 1) {
         if (!ACTSYSTEM_GetSkillParam(pChar, nActID, nLevel, anParam))
             return 0;
-        nNow = CAL_Calculate(szExpr, anParam, 4);
+        nNow = ACTSYSTEM_CalculateSkill(pChar, nActID, szExpr, anParam);
     }
     if (!ACTSYSTEM_GetSkillParam(pChar, nActID, nLevel + 1, anParam))
         return 0;
     FormatValue(szNow, sizeof szNow, szFormat, nNow, bPermille);
-    FormatValue(szNext, sizeof szNext, szFormat, CAL_Calculate(szExpr, anParam, 4), bPermille);
+    FormatValue(szNext, sizeof szNext, szFormat, ACTSYSTEM_CalculateSkill(pChar, nActID, szExpr, anParam),
+                bPermille);
     GRPX_SetFontColorFromRGB(0xff, 0xff, 0xff);
     nBreak = UISkill_GetLabelBreak(szLabel);
     if (nBreak != 0) {

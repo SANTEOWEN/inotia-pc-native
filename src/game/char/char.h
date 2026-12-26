@@ -114,6 +114,7 @@ enum {
     CHAR_ATTR_HP_ABSORB            = 0x21,
     CHAR_ATTR_LEFT_DAMAGE_RATE     = 0x34, /* second weapon: Assassin and Warrior */
     CHAR_ATTR_CHAIN_RATE           = 0x42,
+    CHAR_ATTR_MULTISHOT_COUNT      = 0x43, /* of Multiple Shot */
     CHAR_ATTR_ACT_RANGE            = 0x4b, /* added to ACTDATABASE nRange */
     CHAR_ATTR_MANA_COST_CUT        = 0x53,
     CHAR_ATTR_AGGRO_REDUCTION      = 0x54,

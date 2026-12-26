@@ -60,6 +60,41 @@ int ACTSYSTEM_GetSkillParam(const CHAR *pChar, int nActID, int nLevel, int anPar
     return 1;
 }
 
+/* PORT: is this formula what a level adds to the damage of nActID? The factor of a blow, the
+ * critical damage of Twin Blade and the arrows of Multiple Shot. */
+static int act_IsDamageFormula(const ACTDATABASE_Record *pData, const char *szExpr)
+{
+    for (int i = 0; i < pData->nActUnitCount; i++) {
+        const ACTUNITBASE_Record *pUnit = ACTDATA_GetActUnit(pData, i);
+
+        if ((pUnit->nType == ACTUNIT_DAMAGE || pUnit->nType == ACTUNIT_MAGIC_DAMAGE ||
+             (pUnit->nType == ACTUNIT_ATTR &&
+              (pUnit->nBuffID == CHAR_ATTR_CRITICAL_DMG || pUnit->nBuffID == CHAR_ATTR_MULTISHOT_COUNT))) &&
+            strcmp(MEMORYTEXT_GetText_E(pUnit->nExpr1), szExpr) == 0)
+            return 1;
+    }
+    return 0;
+}
+
+/* PORT: the value of a formula of nActID. The original ends at level 4 or 3 with skill points;
+ * what the levels after it add to the damage counts half. The descriptions use it too. */
+int ACTSYSTEM_CalculateSkill(const CHAR *pChar, int nActID, const char *szExpr, int anParam[4])
+{
+    const ACTDATABASE_Record *pData = ACTDATABASE_GET(nActID);
+    const int nValue = CAL_Calculate(szExpr, anParam, 4);
+    int anFirst[4];
+    int nFirst;
+
+    /* without a row anParam has no level; the extra blows (188 and the like) have a fixed one */
+    if (pData->nLevelStep < 0 || SKILLTRAINBASE_GET(pData->nLevelStep)->nMaxLevel == 0 ||
+        !act_IsDamageFormula(pData, szExpr) ||
+        !ACTSYSTEM_GetSkillParam(pChar, nActID, SKILLTRAINBASE_GET(pData->nLevelStep)->nInitLevel, anFirst) ||
+        anParam[1] <= anFirst[1])
+        return nValue;
+    nFirst = CAL_Calculate(szExpr, anFirst, 4);
+    return nFirst + (nValue - nFirst) / 2;
+}
+
 /* 0x182d9c size 132 */
 int ACTSYSTEM_FindDescID(int nActID)
 {

@@ -19,7 +19,6 @@
 #include "game/sys/math.h"
 
 /* Attributes that say how often a skill strikes */
-#define CHAR_ATTR_MULTISHOT_COUNT 0x43
 #define CHAR_ATTR_FINGER_COUNT    0x68
 
 #define ACT_FINGER_OF_PAIN  0x32

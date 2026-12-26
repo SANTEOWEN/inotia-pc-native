@@ -36,6 +36,9 @@ void ACTPOOL_FreeList(ACT *pList);
 /* The four arguments of a skill formula; 0 when nLevel is below 1 or the act has
  * no training row. */
 int  ACTSYSTEM_GetSkillParam(const struct CHAR *pChar, int nActID, int nLevel, int anParam[4]);
+/* PORT: a formula of nActID with those arguments; levels above the original 4 or 3 add half of
+ * the damage */
+int  ACTSYSTEM_CalculateSkill(const struct CHAR *pChar, int nActID, const char *szExpr, int anParam[4]);
 void ACTSYSTEM_Create(void);
 void ACTSYSTEM_Destroy(void);
 ACT *ACTSYSTEM_CreateAction(int nActID);

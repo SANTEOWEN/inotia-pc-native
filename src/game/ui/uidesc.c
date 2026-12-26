@@ -753,7 +753,7 @@ int64_t UIDesc_MakeSkillAbility(char *szOut, const char *szLabel, const char *sz
     if (szLabel == NULL || szFormat == NULL || szExpr == NULL || *szExpr == '\0' ||
         !ACTSYSTEM_GetSkillParam(pChar, nActID, (int)nLevel, anParam))
         return 0;
-    nValue = CAL_Calculate(szExpr, anParam, 4);
+    nValue = ACTSYSTEM_CalculateSkill(pChar, nActID, szExpr, anParam);
     snprintf(szColored, sizeof szColored, "$%c%s$B", TEXTCTRL2_GetCodeFromColorID(3), szFormat);
     if (bPermille)
         snprintf(szValue, sizeof szValue, szColored, nValue / 10, nValue % 10);

@@ -416,6 +416,57 @@ static void CheckSkillCap(void)
     }
 }
 
+static int GetUnitValue(const CHAR *p, int nActID, const ACTUNITBASE_Record *pUnit, int nLevel)
+{
+    int anParam[4];
+
+    CHECK(ACTSYSTEM_GetSkillParam(p, nActID, nLevel, anParam));
+    return ACTSYSTEM_CalculateSkill(p, nActID, MEMORYTEXT_GetText_E(pUnit->nExpr1), anParam);
+}
+
+/* Up to the original last level a skill is as strong as it was; after it blows gain half, the
+ * rest gains all of it. */
+static void CheckSkillDamage(void)
+{
+    int nBlow = 0, nOther = 0;
+
+    for (int i = 0; i < SKILLTRAINBASE_nRecordCount; i++) {
+        const SKILLTRAINBASE_Record *pTrain = SKILLTRAINBASE_GET(i);
+        const ACTDATABASE_Record *pData = ACTDATABASE_GET(pTrain->nActID);
+
+        if (pTrain->nMaxLevel == 0 || pTrain->nClass < 0 || pTrain->nClass >= CHAR_CLASS_COUNT)
+            continue;
+        for (int j = 0; j < pData->nActUnitCount; j++) {
+            const ACTUNITBASE_Record *pUnit = ACTDATA_GetActUnit(pData, j);
+            const int bBlow = pUnit->nType == ACTUNIT_DAMAGE || pUnit->nType == ACTUNIT_MAGIC_DAMAGE;
+            const CHAR *p = s_apHero[pTrain->nClass];
+            int nLast = 0;
+
+            if (!bBlow && pUnit->nType != ACTUNIT_ATTR && pUnit->nType != ACTUNIT_HEAL)
+                continue;
+            for (int nLevel = 1; nLevel <= 8; nLevel++) {
+                const int nValue = GetUnitValue(p, pTrain->nActID, pUnit, nLevel);
+                int anParam[4], nFull;
+
+                ACTSYSTEM_GetSkillParam(p, pTrain->nActID, nLevel, anParam);
+                nFull = CAL_Calculate(MEMORYTEXT_GetText_E(pUnit->nExpr1), anParam, 4);
+                if (nLevel == pTrain->nInitLevel)
+                    nLast = nFull;
+                if (nLevel <= pTrain->nInitLevel || (!bBlow && pUnit->nBuffID != CHAR_ATTR_CRITICAL_DMG &&
+                                                     pUnit->nBuffID != CHAR_ATTR_MULTISHOT_COUNT)) {
+                    CHECK(nValue == nFull);
+                    nOther++;
+                } else {
+                    CHECK(nValue == nLast + (nFull - nLast) / 2);
+                    nBlow++;
+                }
+            }
+        }
+    }
+    printf("%d values of blows above the original levels, %d others\n", nBlow, nOther);
+    CHECK(nBlow > 80 && nOther > 300);
+}
+
 /* Lifting items from the ground, the bag, potions, changing weapons, a skill, a spring. */
 static void CheckItems(void)
 {
@@ -691,6 +742,7 @@ static int Scene_Init(void *user)
     CheckItems();
     CheckSkills();
     CheckSkillCap();
+    CheckSkillDamage();
     CheckMercenaries();
     CheckLook(s_apHero[0]);
     for (int i = 0; i < CHAR_CLASS_COUNT; i++)

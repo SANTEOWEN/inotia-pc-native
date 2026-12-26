@@ -1143,11 +1143,11 @@ int CHAR_ProcessActUnit(CHAR *pChar, CHAR *pTarget, int nActID, int nType, int n
 
 /* name invented: works one unit on all targets. Who was missed is remembered in ppMissed and
  * spared by the units that follow. bEffectOnMiss: acts 0xb1 and 0xb2 show the effects anyway. */
-static void char_ProcessUnit(CHAR *pChar, const ACTUNITBASE_Record *pUnit, int nActID, const int aParam[4],
+static void char_ProcessUnit(CHAR *pChar, const ACTUNITBASE_Record *pUnit, int nActID, int aParam[4],
                              CHAR *const *ppTarget, int nTarget, CHAR **ppMissed, int *pnMissed, int bEffectOnMiss)
 {
     const CHAR *pMaster = char_GetActMaster(pChar, nActID);
-    int nValue1 = CAL_Calculate(MEMORYTEXT_GetText_E(pUnit->nExpr1), aParam, 4);
+    int nValue1 = ACTSYSTEM_CalculateSkill(pMaster, nActID, MEMORYTEXT_GetText_E(pUnit->nExpr1), aParam);
     int nValue2 = CAL_Calculate(MEMORYTEXT_GetText_E(pUnit->nExpr2), aParam, 4);
     int nStatValue = 0;
 
