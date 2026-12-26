@@ -51,6 +51,11 @@ public class GameActivity extends SDLActivity {
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         }
         super.onCreate(savedInstanceState);
+        // After a key press Android draws a coloured line around the view that has
+        // the focus, which here is the whole picture of the game.
+        if (Build.VERSION.SDK_INT >= 26 && mSurface != null) {
+            mSurface.setDefaultFocusHighlightEnabled(false);
+        }
         if (sCreated) {
             RestartActivity.restart(this);
             return;
