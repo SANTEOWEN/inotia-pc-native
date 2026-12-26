@@ -1,8 +1,8 @@
 {
- "versionCode": 17,
- "versionName": "1.13",
- "notes": "A wardrobe stage for helmet, armor and cloak, your own hero's head as the portrait, 43 clothes for a new hero",
- "apkSha256": "f7a96f6e758ff3c328377e16011810bdefbaf1518cf6e71481c169c1064c009b",
+ "versionCode": 18,
+ "versionName": "1.13.1",
+ "notes": "The game has a shorter name. Nothing else changed.",
+ "apkSha256": "e0b312e1229031ef2a542803b8b52650d160ceac0638424b0150cf307feb9ce3",
  "patches": [
   {
    "from": [
@@ -15,11 +15,12 @@
     13,
     14,
     15,
-    16
+    16,
+    17
    ],
-   "file": "inotia4-7-to-17.patch",
+   "file": "inotia4-7-to-18.patch",
    "size": 3155410,
-   "sha256": "006115def8d29f97946f8cfd9f33eb5a7ebdc04067dbe0b7ac0936c24dcf3947"
+   "sha256": "2aa5d82f481123c78c4165f57a3047a57125182cc5fa4bd3de6cacc1433c05af"
   }
  ]
 }
