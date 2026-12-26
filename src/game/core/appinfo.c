@@ -9,6 +9,7 @@
 #include "game/core/encrypt.h"
 #include "game/core/file.h"
 #include "game/core/mem.h"
+#include "game/core/save.h"
 #include "game/core/util.h"
 #include "game/sgl/sgl.h"
 #include "platform/cs/jni.h"
@@ -28,6 +29,7 @@ APPENV   g_sEnv;
 static uint8_t s_bInitialized;
 
 #define APPINFO_ETC_WIPEOUT_MASK 0x1e /* bits APPINFO_InitWipeout clears */
+#define APPINFO_ETC2_WIPEOUT_MASK 0x06 /* PORT: of the slots after the fourth */
 #define ITEMUID_TIME_MASK        0x3fffff
 #define ITEMUID_EPOCH_MINUTES    0x13ca040 /* minutes since 1970 at 2009-06-15 */
 
@@ -82,7 +84,7 @@ int APPINFO_Initialize(void)
     ITEMUID_nIndex = 0;
     if (!APPINFO_Load()) {
         APPINFO_nEtcInfo &= 0xe0;
-        APPINFO_nEtcInfo2 &= 0xfe;
+        APPINFO_nEtcInfo2 &= (uint8_t)~(1 | APPINFO_ETC2_WIPEOUT_MASK); /* PORT: only bit 0 in the original */
         if (!APPINFO_Save())
             return 0;
     }
@@ -151,6 +153,34 @@ int APPINFO_Save(void)
 void APPINFO_InitWipeout(void)
 {
     APPINFO_nEtcInfo &= (uint8_t)~APPINFO_ETC_WIPEOUT_MASK;
+    APPINFO_nEtcInfo2 &= (uint8_t)~APPINFO_ETC2_WIPEOUT_MASK; /* PORT */
+}
+
+/* The byte with the bit of a slot, and the bit; NULL: there is no such slot */
+static uint8_t *appinfo_GetWipeoutBit(int nSlot, uint8_t *pnBit)
+{
+    if (nSlot < 0 || nSlot >= SAVE_SLOT_COUNT)
+        return NULL;
+    /* above the bits of the 4 slots, APPINFO_nEtcInfo has the number of the active one */
+    *pnBit = (uint8_t)(1 << (nSlot % 4 + 1));
+    return nSlot < 4 ? &APPINFO_nEtcInfo : &APPINFO_nEtcInfo2;
+}
+
+void APPINFO_SetWipeout(int nSlot, int bOn)
+{
+    uint8_t nBit;
+    uint8_t *pByte = appinfo_GetWipeoutBit(nSlot, &nBit);
+
+    if (pByte != NULL)
+        *pByte = (uint8_t)(bOn ? *pByte | nBit : *pByte & ~nBit);
+}
+
+int APPINFO_IsWipeout(int nSlot)
+{
+    uint8_t nBit;
+    const uint8_t *pByte = appinfo_GetWipeoutBit(nSlot, &nBit);
+
+    return pByte != NULL && (*pByte & nBit) != 0;
 }
 
 /* 0x00183420 size 160 */

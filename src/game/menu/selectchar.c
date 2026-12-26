@@ -1,5 +1,6 @@
 /* The scene SELECT_CHARACTER and MAINMENU_*: the choice of a class for a new
- * game. There is no name to enter; the hero has the name of a SYMBOLBASE row. */
+ * game. There is no name to enter; the hero has the name of a SYMBOLBASE row.
+ * PORT: START leads through more steps, s_aStep, before the game begins. */
 #include <stddef.h>
 #include <string.h>
 
@@ -11,6 +12,7 @@
 #include "game/draw/map_draw.h"
 #include "game/menu/menu.h"
 #include "game/menu/menu_extern.h"
+#include "game/menu/entername.h"
 #include "game/menu/selectmode.h"
 #include "game/sgl/grp.h"
 #include "game/sgl/sgl.h"
@@ -108,20 +110,57 @@ static void SelectCharacter_StartGame(void)
     Flurry_EventCharacterClass();
 }
 
+/* ---- PORT: the steps between the class and the game ------------------------------------- */
+
+typedef struct NEWGAMESTEP {
+    void (*pfnCreate)(void (*pfnDone)(void)); /* closed; it closes itself before pfnDone */
+    void (*pfnDestroy)(void);
+    void (*pfnOpen)(void);
+    int  (*pfnIsOpen)(void);
+    void (*pfnDraw)(void);
+    void (*pfnEvent)(int64_t nType, intptr_t nParam);
+} NEWGAMESTEP;
+
+static const NEWGAMESTEP s_aStep[] = {
+    {ENTERNAME_Create, ENTERNAME_Destroy, ENTERNAME_Open, ENTERNAME_IsOpen, ENTERNAME_Draw, ENTERNAME_Event},
+    {SELECTMODE_Create, SELECTMODE_Destroy, SELECTMODE_Open, SELECTMODE_IsOpen, SELECTMODE_Draw, SELECTMODE_Event},
+};
+#define STEP_COUNT ((int)(sizeof s_aStep / sizeof *s_aStep))
+
+static int s_nStep = -1; /* -1: the choice of the class */
+
+static void SelectCharacter_OpenStep(int nStep)
+{
+    s_nStep = nStep;
+    if (nStep >= 0)
+        s_aStep[nStep].pfnOpen();
+}
+
+/* The step has closed itself, so it is done or, if this was not called, was left with Back */
+static void SelectCharacter_OnStepDone(void)
+{
+    if (s_nStep + 1 < STEP_COUNT) {
+        SelectCharacter_OpenStep(s_nStep + 1);
+        return;
+    }
+    s_nStep = -1;
+    SelectCharacter_StartGame();
+    TutorialStart();
+}
+
+static void SelectCharacter_UpdateStep(void)
+{
+    if (s_nStep >= 0 && !s_aStep[s_nStep].pfnIsOpen())
+        SelectCharacter_OpenStep(s_nStep - 1);
+}
+
 /* 0x2065a8 size 36 */
 static int64_t SelectCharacter_ButtonStartExe(ControlObject *pControl)
 {
     (void)pControl;
     SOUNDSYSTEM_Play(0);
-    SELECTMODE_Open(); /* PORT: the original starts the game here */
+    SelectCharacter_OpenStep(0); /* PORT: the original starts the game here */
     return CONTROL_HANDLED;
-}
-
-/* PORT: after the choice of the mode, what SelectCharacter_ButtonStartExe did */
-static void SelectCharacter_OnModeChosen(void)
-{
-    SelectCharacter_StartGame();
-    TutorialStart();
 }
 
 /* 0x2065cc size 8 */
@@ -199,7 +238,9 @@ void Scene_Init_POPUP_SC_SELECT_CHARACTER(void)
     if (!SAVE_IsExist())
         UIPopupMsg_CreateOKFromTextData(TEXTDATA_SELECT_INFO, UIPOPUPMSG_BANNER, NULL, 0);
 
-    SELECTMODE_Create(SelectCharacter_OnModeChosen); /* PORT */
+    s_nStep = -1; /* PORT */
+    for (i = 0; i < STEP_COUNT; i++)
+        s_aStep[i].pfnCreate(SelectCharacter_OnStepDone);
 
     for (i = 0; i < CHAR_CLASS_COUNT; i++)
         UI_BUTTON_NODE_LinkNodeLeftRight(&s_aClassNode[i], &s_aClassNode[(i + 1) % CHAR_CLASS_COUNT]);
@@ -270,12 +311,12 @@ static void Scene_Draw_POPUP_SC_SELECT_CHARACTER(void)
     MAP_DrawLayer();
     MAP_DrawTopLayer();
     WEATHERSYSTEM_Draw();
-    if (pChar != NULL && !SELECTMODE_IsOpen()) /* PORT: not between its cards */
+    if (pChar != NULL && s_nStep < 0) /* PORT: not behind a step */
         SelectCharacter_DrawPreview(pChar);
 
     GRPX_Start();
-    if (SELECTMODE_IsOpen()) /* PORT */
-        SELECTMODE_Draw();
+    if (s_nStep >= 0) /* PORT */
+        s_aStep[s_nStep].pfnDraw();
     else
         SelectCharacter_DrawControls(pChar);
     if (UIPopupMsg_bOn)
@@ -286,6 +327,7 @@ static void Scene_Draw_POPUP_SC_SELECT_CHARACTER(void)
 /* 0x206730 size 24 */
 void Scene_Process_POPUP_SC_SELECT_CHARACTER(void)
 {
+    SelectCharacter_UpdateStep(); /* PORT */
     Scene_Draw_POPUP_SC_SELECT_CHARACTER();
 }
 
@@ -294,7 +336,8 @@ void Scene_Terminate_POPUP_SC_SELECT_CHARACTER(void)
 {
     UIMainMenu_FreeClassDesc();
     GAME_ExitSelectCharacter();
-    SELECTMODE_Destroy(); /* PORT */
+    for (int i = 0; i < STEP_COUNT; i++) /* PORT */
+        s_aStep[i].pfnDestroy();
     TouchHandle_DeleteControl(s_pRoot);
     SOUNDSYSTEM_StopAll();
     SOUNDPLAY_MainMenu();
@@ -325,8 +368,8 @@ static void SelectCharacter_PressKey(int64_t nCode)
 int64_t Scene_Event_POPUP_SC_SELECT_CHARACTER(int64_t nType, intptr_t nParam, int64_t nParam2)
 {
     (void)nParam2;
-    if (SELECTMODE_IsOpen()) { /* PORT */
-        SELECTMODE_Event(nType, nParam);
+    if (s_nStep >= 0) { /* PORT */
+        s_aStep[s_nStep].pfnEvent(nType, nParam);
         return 1;
     }
     if (nType >= CONTROL_INPUT_PRESS && nType <= CONTROL_INPUT_MOVE) {

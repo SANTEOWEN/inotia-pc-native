@@ -39,7 +39,7 @@
 #define LEVEL_BEGINNER  0x10 /* below: the lesson that goes on is kept as well */
 
 #define FILE_VERSION   2
-#define FILE_SLOTS     4
+#define FILE_SLOTS     SAVE_SLOT_COUNT
 #define FILE_NAME_SIZE 256
 #define FILE_KEY_SIZE  0x80
 #define FILE_DATA_SIZE 256

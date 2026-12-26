@@ -17,6 +17,8 @@
 
 #include <stdint.h>
 
+#include "game/sys/heroname.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -32,7 +34,7 @@ enum {
     SAVE_BLOCK_COUNT       = 7
 };
 
-#define SAVE_SLOT_COUNT        4
+#define SAVE_SLOT_COUNT        6 /* PORT: 4 in the original */
 #define SAVE_TABLE_OFFSET      8
 #define SAVE_DATA_OFFSET       (SAVE_TABLE_OFFSET + SAVE_BLOCK_COUNT * 4)
 #define SAVE_BUFFER_SIZE       0xa000
@@ -70,6 +72,7 @@ typedef struct SAVESLOT {
     struct CHAR *pChar[3]; /* +4 the party, from CHARSYSTEM; NULL = none */
     uint8_t      nHero;    /* +0x1c index of the hero in pChar */
     uint8_t      bMaster;  /* PORT: Master Mode */
+    char         szHeroName[HERONAME_SIZE]; /* PORT: "" is the name of the texts */
 } SAVESLOT;
 
 extern uint32_t SAVE_nVersion;

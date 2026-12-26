@@ -46,6 +46,8 @@ void input_set_mapping(int logical_w, int logical_h, int lb_x, int lb_y, int lb_
                        int window_h_pixels, float pixel_ratio);
 /* Translate one SDL event; returns 1 and fills *out if it produced a game event. */
 int  input_translate(const SDL_Event *ev, plat_input_event *out);
+/* While a text is typed only Enter, Backspace and Back are keys; the rest is PIN_TEXT. */
+void input_set_typing(int on);
 /* SDL keycode -> Android keycode (0 if unmapped). */
 int  input_map_key(SDL_Keycode k);
 

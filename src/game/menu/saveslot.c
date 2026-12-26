@@ -1,4 +1,4 @@
-/* The scene SAVESLOT: the four save slots behind START. A plate grows open,
+/* The scene SAVESLOT: the save slots (PORT: six, four in the original) behind START. A plate grows open,
  * then the party, level, class and map of each slot appear. An empty slot leads
  * to the class selection, a used one into the game. */
 #include <stddef.h>
@@ -16,6 +16,7 @@
 #include "game/state/state.h"
 #include "game/sys/hub.h"
 #include "game/sys/key.h"
+#include "game/sys/heroname.h"
 #include "game/sys/memorytext.h"
 #include "game/sys/soundsystem.h"
 #include "game/ui/popup.h"
@@ -38,9 +39,9 @@ enum {
 
 #define GROUP_WIDTH    0x29c
 #define SCROLL_WIDTH   0x2a8
-#define CONTENT_HEIGHT 0x2aa
 #define SLOT_X         0x11
 #define SLOT_STEP      0xa6 /* from one slot to the next */
+#define CONTENT_HEIGHT (0x12 + SAVE_SLOT_COUNT * SLOT_STEP) /* 0x2aa for 4 slots */
 #define SLOT_WIDTH     0x27a
 #define SLOT_HEIGHT    0x96
 #define PLATE_BORDER   0x11 /* the plate is larger than its button */
@@ -218,7 +219,7 @@ static void SAVESLOT_DrawSlotText(int nSlot, int x, int y, unsigned nColor, int 
     const SAVESLOT *pSlot = SAVE_GetSaveSlot((unsigned)nSlot);
     const struct CHAR *pHero;
     const int nFont = (int)GRPX_GetFontHeight(1);
-    char szText[64];
+    char szText[128];
 
     if (pSlot == NULL)
         return;
@@ -244,15 +245,19 @@ static void SAVESLOT_DrawSlotText(int nSlot, int x, int y, unsigned nColor, int 
             GRPX_DrawStringWithFont("MASTER MODE", x, y - nFont - 4, GRPX_ALIGN_CENTER, 1);
             GRPX_SetFontColor(nColor);
         }
-        snprintf(szText, sizeof szText, "LV.%d", pHero->nLevel);
-        GRPX_DrawStringWithFont(szText, x, y, GRPX_ALIGN_CENTER, 1);
-        y += nFont + 4;
-        GRPX_DrawStringWithFont(MEMORYTEXT_GetText(CHARCLASSBASE_GET(pHero->nClass)->nNameText), x, y,
+        /* PORT: the name; the level and the class are a line each in the original */
+        GRPX_DrawStringWithFont(pSlot->szHeroName[0] != '\0' ? pSlot->szHeroName : CHAR_GetName(pHero), x, y,
                                 GRPX_ALIGN_CENTER, 1);
+        y += nFont + 4;
+        snprintf(szText, sizeof szText, "LV.%d  %s", pHero->nLevel,
+                 MEMORYTEXT_GetText(CHARCLASSBASE_GET(pHero->nClass)->nNameText));
+        GRPX_DrawStringWithFont(szText, x, y, GRPX_ALIGN_CENTER, 1);
         y += nFont + 2;
         GRPX_SetFontColor(0xff9ecbe2);
-        GRPX_DrawStringWithFont(MEMORYTEXT_GetText(MAPINFOBASE_GET(pSlot->nMapID)->nNameText), x, y,
-                                GRPX_ALIGN_CENTER, 1);
+        /* PORT: a few places have the hero's name */
+        HERONAME_Replace(szText, sizeof szText, MEMORYTEXT_GetText(MAPINFOBASE_GET(pSlot->nMapID)->nNameText),
+                         pSlot->szHeroName);
+        GRPX_DrawStringWithFont(szText, x, y, GRPX_ALIGN_CENTER, 1);
     }
     GRPX_SetFontAlpha(100);
 }

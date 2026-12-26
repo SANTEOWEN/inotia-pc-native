@@ -12,7 +12,7 @@
 extern "C" {
 #endif
 
-#define ACTPOOL_SIZE 512
+#define ACTPOOL_SIZE 1024 /* PORT: 512 in the original, whose list of the slots loads 12 characters, not 18 */
 
 extern ACT *ACTPOOL_pPool;
 extern ACT *ACTPOOL_pListPool; /* free nodes */

@@ -11,6 +11,7 @@ static struct {
     int lw, lh, lbx, lby, lbw, lbh, win_h;
     float ratio; /* drawable pixels per window coordinate (HiDPI) */
     int touch_down;
+    int typing;
     SDL_GameController *pad;
     struct { int down; SDL_FingerID id; } finger[MAX_FINGERS]; /* the index is the pointer of the event */
 } I;
@@ -122,6 +123,11 @@ static int map_pad_button(Uint8 b)
     /* TODO: analog stick -> dpad / virtual touch once the game's input model is known. */
 }
 
+void input_set_typing(int on)
+{
+    I.typing = on;
+}
+
 int input_translate(const SDL_Event *ev, plat_input_event *out)
 {
     memset(out, 0, sizeof *out);
@@ -150,6 +156,8 @@ int input_translate(const SDL_Event *ev, plat_input_event *out)
     case SDL_KEYDOWN:
     case SDL_KEYUP: {
         int k = input_map_key(ev->key.keysym.sym);
+        if (I.typing && (ev->key.keysym.sym == SDLK_SPACE || (k != AKEY_ENTER && k != AKEY_BACK && k != AKEY_DEL)))
+            return 0;
         if (!k) return 0;
         out->type = ev->type == SDL_KEYDOWN ? PIN_KEY_DOWN : PIN_KEY_UP;
         out->key = k;

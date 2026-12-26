@@ -237,6 +237,11 @@ static int face_for(uint32_t c)
     return 0;
 }
 
+int cs_font_has_glyph(uint32_t c)
+{
+    return ensure_init() == 0 && stbtt_FindGlyphIndex(&g_faces[face_for(c)].info, (int)c) != 0;
+}
+
 static void text_init(cs_text *t, const char *s, int len, int size, int style)
 {
     t->n = utf8_decode(s, len, t->cp, (int)(sizeof t->cp / sizeof t->cp[0]));

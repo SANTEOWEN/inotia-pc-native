@@ -51,6 +51,7 @@ int  BOSSPITY_GetCount(int nMonsterID); /* kills without it so far */
 /* The end of the last block of a save file. Load gets what lies behind the original's data. */
 int  MASTERMODE_Save(uint8_t *p); /* returns the size */
 void MASTERMODE_Load(const uint8_t *p, int nSize);
+int  MASTERMODE_GetSaveSize(const uint8_t *p, int nSize); /* 0: it is not there */
 int  MASTERMODE_IsOnInSave(const uint8_t *p, int nSize);
 
 #ifdef __cplusplus

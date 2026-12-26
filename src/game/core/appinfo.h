@@ -55,6 +55,10 @@ void     APPINFO_SetTimer(uint16_t nTimer);
 int      APPINFO_Load(void);
 int      APPINFO_Save(void);
 void     APPINFO_InitWipeout(void);
+/* PORT: is the price of a wipe-out in a save slot still to be paid (bits of APPINFO_nEtcInfo in
+ * the original, which has room for 4 slots) */
+void     APPINFO_SetWipeout(int nSlot, int bOn);
+int      APPINFO_IsWipeout(int nSlot);
 void     APPINFO_SetItemUserCode(void);
 uint64_t APPINFO_GetItemUID(void);
 uint64_t APPINFO_AllocateItemUID(void);

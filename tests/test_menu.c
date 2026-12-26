@@ -169,6 +169,95 @@ static void test_blocks(void)
     CHECK(CHARLOCSYSTEM_nCount == 1 && NAMEHIDESYSTEM_nCount == 1);
 }
 
+static int is_text(int nText, const char *szExpected)
+{
+    const char *szText = MEMORYTEXT_GetText(nText);
+    const int bSame = strcmp(szText, szExpected) == 0;
+
+    if (!bSame)
+        fprintf(stderr, "text %d: %s\n", nText, szText);
+    return bSame;
+}
+
+/* The player's name for the hero, in the texts and in a block of the save file */
+static void test_hero_name(void)
+{
+    enum { TEXT_NAME = 35274, TEXT_CALL = 5103, TEXT_STAMMER = 9998, TEXT_OTHER = 7565 };
+    const char *szOther = MEMORYTEXT_GetText(TEXT_OTHER);
+    const char *szBefore;
+    char szOut[HERONAME_SIZE], szText[64];
+    int nSize;
+
+    CHECK(is_text(TEXT_NAME, "Kiyan") && is_text(TEXT_CALL, "Ah, Kiyan. Come over here."));
+    HERONAME_Set("Zoe 9");
+    szBefore = MEMORYTEXT_GetText(TEXT_CALL);
+    CHECK(is_text(TEXT_NAME, "Zoe 9") && is_text(TEXT_CALL, "Ah, Zoe 9. Come over here."));
+    CHECK(is_text(TEXT_STAMMER, "Zoe 9..."));
+    CHECK(MEMORYTEXT_GetText(TEXT_OTHER) == szOther);
+    HERONAME_Set("");
+    CHECK(is_text(TEXT_NAME, "Kiyan") && strcmp(szBefore, "Ah, Zoe 9. Come over here.") == 0);
+
+    /* Korean, where the particle after the name follows its last letter */
+    HERONAME_Replace(szText, sizeof szText, "\xed\x82\xa4\xec\x95\x88\xec\x9d\x80 1", "Eva");
+    CHECK(strcmp(szText, "Eva\xeb\x8a\x94 1") == 0);
+    HERONAME_Replace(szText, sizeof szText, "\xed\x82\xa4\xec\x95\x88\xec\x9d\x80 1", "Max");
+    CHECK(strcmp(szText, "Max\xec\x9d\x80 1") == 0);
+    CHECK(HERONAME_Replace(szText, 6, "Sir Kiyan!", "Bob") == 9 && strcmp(szText, "Sir B") == 0);
+    HERONAME_Replace(szText, sizeof szText, "KIYAN! Kiyan!", "Kiyan2");
+    CHECK(strcmp(szText, "KIYAN2! Kiyan2!") == 0);
+
+    /* nothing that a text or a format would take for a sign */
+    HERONAME_Clean(szOut, "  a&N$R%s#|\\  b\n\xff\xf0\x9f\x98\x80 ", 1);
+    CHECK(strcmp(szOut, "aNRs b") == 0);
+    HERONAME_Clean(szOut, "abcdefghijklmnop", 1);
+    CHECK(strcmp(szOut, "abcdefghijkl") == 0);
+    HERONAME_Clean(szOut, "\xe3\x82\xad\xe3\x82\xad\xe3\x82\xad\xe3\x82\xad\xe3\x82\xad\xe3\x82\xad\xe3\x82\xad"
+                          "\xe3\x82\xad\xe3\x82\xad", 1);
+    CHECK(strlen(szOut) == HERONAME_MAX_BYTES);
+
+    /* after blocks of other kinds, and the file of version 1.11 */
+    MASTERMODE_Initialize();
+    HERONAME_Set("Ann");
+    nSize = SAVE_SaveETC(s_aBuffer);
+    memmove(s_aBuffer + nSize - 7 + 6, s_aBuffer + nSize - 7, 7);
+    memcpy(s_aBuffer + nSize - 7, "XX\001\002ab", 6);
+    HERONAME_Set("");
+    CHECK(SAVE_LoadETC(s_aBuffer, nSize + 6) && strcmp(HERONAME_Get(), "Ann") == 0);
+    CHECK(SAVE_LoadETC(s_aBuffer, nSize + 5) && HERONAME_Get()[0] == '\0'); /* cut */
+    HERONAME_Set("Ann");
+    CHECK(SAVE_LoadETC(s_aBuffer, nSize - 7) && HERONAME_Get()[0] == '\0');
+}
+
+/* A game in each slot, with its own name */
+static void test_all_slots(void)
+{
+    char szName[HERONAME_SIZE] = "Hero1";
+
+    for (int i = 0; i < SAVE_SLOT_COUNT; i++) {
+        GAMEINFO_nActiveSlot = (uint8_t)i;
+        szName[4] = (char)('1' + i);
+        HERONAME_Set(szName);
+        APPINFO_SetWipeout(i, 1);
+        CHECK(APPINFO_IsWipeout(i));
+        CHECK(SAVE_Save() && !APPINFO_IsWipeout(i) && APPINFO_nEtcInfo >> 5 == i);
+    }
+    HERONAME_Set("");
+    SAVE_CreateSaveSlot();
+    for (int i = 0; i < SAVE_SLOT_COUNT; i++) {
+        const SAVESLOT *pSlot = SAVE_GetSaveSlot((unsigned)i);
+
+        szName[4] = (char)('1' + i);
+        CHECK(pSlot->nState == SAVESLOT_USED && strcmp(pSlot->szHeroName, szName) == 0);
+    }
+    CHECK(HERONAME_Get()[0] == '\0'); /* the list leaves the texts alone */
+    GAMEINFO_nActiveSlot = 5;
+    CHECK(SAVE_LoadFile() && strcmp(HERONAME_Get(), "Hero6") == 0);
+    SAVE_DestroySaveSlot();
+    SAVE_FileDelete();
+    CHECK(!SAVE_IsExist());
+    HERONAME_Set("");
+}
+
 /* SAVE_Save, then what the slot list makes of the file */
 static void test_slots(void)
 {
@@ -180,7 +269,7 @@ static void test_slots(void)
     CHECK(!SAVE_IsExist());
     SAVE_CreateSaveSlot();
     CHECK(SAVE_GetSaveSlot(0)->nState == SAVESLOT_EMPTY && SAVE_GetSaveSlot(3)->nState == SAVESLOT_EMPTY);
-    CHECK(SAVE_GetSaveSlot(4) == NULL);
+    CHECK(SAVE_GetSaveSlot(5)->nState == SAVESLOT_EMPTY && SAVE_GetSaveSlot(6) == NULL);
 
     GAMEINFO_Create();
     GAMEINFO_nActiveSlot = 2;
@@ -210,7 +299,7 @@ static void test_slots(void)
         const int nSize = SAVE_SaveETC(s_aBuffer);
 
         CHECK(SAVE_LoadETC(s_aBuffer, nSize) && MASTERMODE_IsOn());
-        CHECK(SAVE_LoadETC(s_aBuffer, nSize - 8) && !MASTERMODE_IsOn()); /* of an older version */
+        CHECK(SAVE_LoadETC(s_aBuffer, nSize - 8 - 4) && !MASTERMODE_IsOn()); /* of an older version */
         CHECK(BOSSPITY_GetCount(273) == 0);
         CHECK(SAVE_LoadETC(s_aBuffer, nSize) && MASTERMODE_IsOn());
     }
@@ -274,7 +363,9 @@ int main(int argc, char **argv)
 
     test_character();
     test_blocks();
+    test_hero_name();
     test_slots();
+    test_all_slots();
 
     if (s_nFailed != 0) {
         fprintf(stderr, "test_menu: %d checks failed\n", s_nFailed);

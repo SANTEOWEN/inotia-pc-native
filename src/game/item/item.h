@@ -166,7 +166,7 @@ typedef struct ITEMLOC { /* 0x18 bytes */
 } ITEMLOC;
 
 #define ITEMPOOL_SIZE    300
-#define ITEMOPTPOOL_SIZE 1024
+#define ITEMOPTPOOL_SIZE 2048 /* PORT: 1024 in the original, whose list of the slots loads 12 characters, not 18 */
 
 /* The structs hold pointers, so the offsets are those of a 64-bit build. */
 #if UINTPTR_MAX > 0xffffffffu

@@ -6,6 +6,8 @@
 #include <string.h>
 
 #include "game/core/exceldata.h"
+#include "game/core/mem.h"
+#include "game/sys/heroname.h"
 
 static uint8_t *MEMORYTEXT_pData; /* 0x3012e0 */
 static uint16_t MEMORYTEXT_nRecordCount;
@@ -66,22 +68,79 @@ static void memorytext_RemoveOnline(void)
         *pSecond = '\0';
 }
 
+/* ---- PORT: the player's name for the hero -------------------------------------------------
+ * The texts with the hero's name, once more with the name of the player: one block of
+ * memory that begins with a pointer for each text, NULL where the original is right. */
+
+static char **s_ppNamed;
+static char **s_ppNamedBefore; /* of the name before: pointers to it may still be around */
+
+static const char *memorytext_GetOriginal(int nTextID)
+{
+    return EXCELDATA_GetMemoryText(MEMORYTEXT_pData, nTextID);
+}
+
+static char **memorytext_CreateNamed(const char *szName)
+{
+    const size_t nPointers = MEMORYTEXT_nRecordCount * sizeof(char *);
+    size_t nSize = nPointers;
+    char **ppNamed;
+    char *p;
+
+    if (szName[0] == '\0' || MEMORYTEXT_nRecordCount == 0)
+        return NULL;
+    for (int i = 0; i < MEMORYTEXT_nRecordCount; i++)
+        if (HERONAME_IsIn(memorytext_GetOriginal(i)))
+            nSize += HERONAME_Replace(NULL, 0, memorytext_GetOriginal(i), szName);
+    ppNamed = MEM_Malloc(nSize);
+    if (ppNamed == NULL)
+        return NULL;
+    memset(ppNamed, 0, nPointers);
+    p = (char *)ppNamed + nPointers;
+    for (int i = 0; i < MEMORYTEXT_nRecordCount; i++) {
+        if (HERONAME_IsIn(memorytext_GetOriginal(i))) {
+            ppNamed[i] = p;
+            p += HERONAME_Replace(p, nSize - (size_t)(p - (char *)ppNamed), memorytext_GetOriginal(i), szName);
+        }
+    }
+    return ppNamed;
+}
+
+static void memorytext_FreeNamed(char ***pppNamed)
+{
+    if (*pppNamed != NULL)
+        MEM_Free(*pppNamed);
+    *pppNamed = NULL;
+}
+
+void MEMORYTEXT_ApplyHeroName(void)
+{
+    memorytext_FreeNamed(&s_ppNamedBefore);
+    s_ppNamedBefore = s_ppNamed;
+    s_ppNamed = memorytext_CreateNamed(HERONAME_Get());
+}
+
 /* 0x1cb120 size 20 */
 void MEMORYTEXT_Create(const char *szFile)
 {
     EXCELDATA_LoadMemoryText(szFile, &MEMORYTEXT_pData, &MEMORYTEXT_nRecordCount);
     memorytext_RemoveOnline(); /* PORT: offline */
+    MEMORYTEXT_ApplyHeroName(); /* PORT */
 }
 
 /* 0x1cb134 size 20 */
 void MEMORYTEXT_Destroy(void)
 {
+    memorytext_FreeNamed(&s_ppNamed); /* PORT */
+    memorytext_FreeNamed(&s_ppNamedBefore);
     EXCELDATA_FreeMemoryText(&MEMORYTEXT_pData, &MEMORYTEXT_nRecordCount);
 }
 
 /* 0x1cb148 size 48 */
 const char *MEMORYTEXT_GetText(int nTextID)
 {
+    if (nTextID < MEMORYTEXT_nRecordCount && nTextID >= 0 && s_ppNamed != NULL && s_ppNamed[nTextID] != NULL)
+        return s_ppNamed[nTextID]; /* PORT */
     if (nTextID < MEMORYTEXT_nRecordCount)
         return EXCELDATA_GetMemoryText(MEMORYTEXT_pData, nTextID);
     return NULL;

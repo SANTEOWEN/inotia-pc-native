@@ -18,10 +18,12 @@
 #include "game/menu/menu.h"
 #include "game/shop/dealsystem.h"
 #include "game/menu/menu_extern.h"
+#include "game/menu/entername.h"
 #include "game/menu/selectmode.h"
 #include "game/sgl/grp.h"
 #include "game/state/clet.h"
 #include "game/state/state.h"
+#include "game/sys/heroname.h"
 #include "game/sys/checktime.h"
 #include "game/sys/flurry.h"
 #include "game/sys/soundsystem.h"
@@ -65,6 +67,7 @@ void GAME_Initialize(void)
     GOBJPOOL_Initialize();
     HATESYSTEM_Initialize();
     MASTERMODE_Initialize(); /* PORT */
+    HERONAME_Set(""); /* PORT */
     INVEN_Initialize();
     ITEMSYSTEM_Initialize();
     MAP_Initialize();
@@ -117,6 +120,7 @@ void GAME_StartNewGame(int nSlot, int nClass, const char *szName)
 
     GAME_Initialize();
     MASTERMODE_Set(MAINMENU_bMasterMode); /* PORT */
+    HERONAME_Set(MAINMENU_szHeroName);
     GAMEINFO_Create();
     GAMEINFO_nActiveSlot = (uint8_t)nSlot;
     pHero = CHARSYSTEM_Produce(CHAR_TYPE_PLAYER, nClass);

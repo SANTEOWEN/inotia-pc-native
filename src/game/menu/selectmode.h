@@ -18,6 +18,10 @@ int  SELECTMODE_IsOpen(void);
 void SELECTMODE_Draw(void); /* between GRPX_Start and GRPX_End */
 void SELECTMODE_Event(int64_t nType, intptr_t nParam); /* gets all events while open */
 
+/* Also for the other steps before a new game */
+void SELECTMODE_FillCard(int x, int y, int w, int h, const uint8_t *aTop, const uint8_t *aBottom, int nAlpha);
+void SELECTMODE_DrawText(const char *szText, int x, int y, int nAlign, int nFont, unsigned nColor); /* RGB */
+
 #ifdef __cplusplus
 }
 #endif

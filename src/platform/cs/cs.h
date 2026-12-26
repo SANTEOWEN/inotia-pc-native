@@ -268,6 +268,9 @@ intptr_t CS_uicDestroyTextInput(intptr_t id);
 intptr_t CS_uicSetTextInputProperty(intptr_t id, int prop, intptr_t value);
 intptr_t CS_uicGetTextInputProperty(intptr_t id, int prop, void *out, uintptr_t out_size);
 intptr_t CS_uicTextInputRequestReturnEventForcedly(intptr_t id);
+/* PORT: not in the original */
+int CS_uicHasScreenKeyboard(void);
+int CS_uicIsScreenKeyboardShown(void);
 /* The WIPI component API below is all empty in libgame.so (returns 0); the
  * game's TEXTINPUTSYSTEM draws its own soft keyboard on top of it. */
 intptr_t CS_uicCreateApplicationContext(void);

@@ -175,6 +175,7 @@ intptr_t jDrawTextInRect(const char *text, int len, int size, int style, int ali
 int  cs_font_init(const char *font_path);
 void cs_font_shutdown(void);
 void cs_font_use_silver(int on); /* 0: the default font */
+int  cs_font_has_glyph(uint32_t c); /* in one of the fonts */
 
 /* ---- sound (CSoundManager replacement, SDL audio + stb_vorbis) ----------- */
 intptr_t jSoundCreate(const char *name, int streaming);

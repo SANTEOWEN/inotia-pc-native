@@ -171,7 +171,7 @@ static void selectmode_DrawBracket(int nLoc, int x, int y, int h)
 }
 
 /* From aTop down to aBottom, with round corners */
-static void selectmode_FillCard(int x, int y, int w, int h, const uint8_t *aTop, const uint8_t *aBottom, int nAlpha)
+void SELECTMODE_FillCard(int x, int y, int w, int h, const uint8_t *aTop, const uint8_t *aBottom, int nAlpha)
 {
     const int nStep = 2;
 
@@ -200,7 +200,7 @@ static void selectmode_DrawLine(int nMidX, int y, int w)
                     GRPX_ALIGN_LEFT, 1, 0);
 }
 
-static void selectmode_DrawText(const char *szText, int x, int y, int nAlign, int nFont, unsigned nColor)
+void SELECTMODE_DrawText(const char *szText, int x, int y, int nAlign, int nFont, unsigned nColor)
 {
     GRPX_SetFontColorFromRGB(0, 0, 0);
     GRPX_DrawStringWithFont(szText, x + 2, y + 2, nAlign, nFont);
@@ -234,21 +234,21 @@ static void selectmode_DrawCard(int nMode, int nDown)
     const int nBracketW = IMGSYS_GetLoc(IMAGE, LOC_PLATE_LEFT)->nWidth;
 
     selectmode_DrawFrame(LOC_PLATE, x - SHADOW, y - SHADOW, CARD_W + 2 * SHADOW, CARD_H + 2 * SHADOW, 1, 0, 1);
-    selectmode_FillCard(x + 4, y + 4, CARD_W - 8, CARD_H - 8, pCard->aTop, pCard->aBottom, 72);
+    SELECTMODE_FillCard(x + 4, y + 4, CARD_W - 8, CARD_H - 8, pCard->aTop, pCard->aBottom, 72);
     selectmode_DrawEmblem(pCard, nMidX, y + 68, bSelected);
-    selectmode_DrawText(pCard->szName, nMidX, y + 130, GRPX_ALIGN_CENTER, 2, pCard->nNameColor);
+    SELECTMODE_DrawText(pCard->szName, nMidX, y + 130, GRPX_ALIGN_CENTER, 2, pCard->nNameColor);
     selectmode_DrawLine(nMidX, y + 171, CARD_W - 90);
     for (int i = 0; i < ROW_COUNT; i++) {
-        selectmode_DrawText(s_aszRow[i], x + 46, y + 184 + i * ROW_HEIGHT, GRPX_ALIGN_LEFT, 1, COLOR_LABEL);
-        selectmode_DrawText(pCard->aszValue[i], x + CARD_W - 46, y + 184 + i * ROW_HEIGHT, GRPX_ALIGN_RIGHT, 1,
+        SELECTMODE_DrawText(s_aszRow[i], x + 46, y + 184 + i * ROW_HEIGHT, GRPX_ALIGN_LEFT, 1, COLOR_LABEL);
+        SELECTMODE_DrawText(pCard->aszValue[i], x + CARD_W - 46, y + 184 + i * ROW_HEIGHT, GRPX_ALIGN_RIGHT, 1,
                             pCard->anValueColor[i]);
     }
     selectmode_DrawLine(nMidX, y + 302, CARD_W - 90);
     for (int i = 0; i < TEXT_LINES; i++) {
-        selectmode_DrawText(pCard->aszText[i], nMidX, y + 317 + i * 23, GRPX_ALIGN_CENTER, 0, COLOR_TEXT);
+        SELECTMODE_DrawText(pCard->aszText[i], nMidX, y + 317 + i * 23, GRPX_ALIGN_CENTER, 0, COLOR_TEXT);
     }
     if (!bSelected) {
-        selectmode_FillCard(x + 4, y + 4, CARD_W - 8, CARD_H - 8, aBlack, aBlack, 45);
+        SELECTMODE_FillCard(x + 4, y + 4, CARD_W - 8, CARD_H - 8, aBlack, aBlack, 45);
     }
     selectmode_DrawBracket(LOC_PLATE_LEFT, x - SHADOW, y - SHADOW, CARD_H + 2 * SHADOW);
     selectmode_DrawBracket(LOC_PLATE_RIGHT, x + CARD_W + SHADOW - nBracketW, y - SHADOW, CARD_H + 2 * SHADOW);
@@ -272,7 +272,7 @@ void SELECTMODE_Draw(void)
                           (unsigned)(70 - nLeft * 70 / (OPEN_FRAMES + 1)));
     ControlButton_Draw(s_pBack);
     MENU_DrawLoc(IMAGE, LOC_TITLE, nMidX, nMidY - 278, GRPX_ALIGN_CENTER, 1);
-    selectmode_DrawText("Choose the difficulty", nMidX, nMidY - 280 - (int)GRPX_GetFontHeight(1) / 2,
+    SELECTMODE_DrawText("Choose the difficulty", nMidX, nMidY - 280 - (int)GRPX_GetFontHeight(1) / 2,
                         GRPX_ALIGN_CENTER, 1, COLOR_TEXT);
     for (int i = 0; i < MODE_COUNT; i++) {
         selectmode_DrawCard(i, nLeft * nLeft * 3);
@@ -284,7 +284,7 @@ void SELECTMODE_Draw(void)
     if (MENU_IsPressed(s_pStart)) {
         MENU_DrawLoc(nTitle, TITLEBUT_START_ON, x, y, GRPX_ALIGN_CENTER, 2);
     }
-    selectmode_DrawText("This cannot be changed later in the same game.", nMidX, nMidY + 278, GRPX_ALIGN_CENTER, 0,
+    SELECTMODE_DrawText("This cannot be changed later in the same game.", nMidX, nMidY + 278, GRPX_ALIGN_CENTER, 0,
                         COLOR_LABEL);
     GRPX_SetFontColorFromRGB(0xff, 0xff, 0xff);
 }

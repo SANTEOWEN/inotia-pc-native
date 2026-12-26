@@ -194,8 +194,7 @@ void Scene_Init_POPUP_SC_WIPEOUT(void)
         y += h;
     }
 
-    if (GAMEINFO_nActiveSlot < 4)
-        APPINFO_nEtcInfo |= (uint8_t)(1 << (GAMEINFO_nActiveSlot + 1));
+    APPINFO_SetWipeout(GAMEINFO_nActiveSlot, 1);
     APPINFO_Save();
     UIWipeout_InitGraph();
     s_bPressed = 0;

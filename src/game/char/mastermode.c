@@ -297,6 +297,11 @@ static int mastermode_IsValidSave(const uint8_t *p, int nSize)
     return nSize >= SAVE_HEADER && MEM_ReadUint16_S(&p) == SAVE_MAGIC && MEM_ReadUint8_S(&p) >= SAVE_VERSION;
 }
 
+int MASTERMODE_GetSaveSize(const uint8_t *p, int nSize)
+{
+    return mastermode_IsValidSave(p, nSize) ? SAVE_HEADER + p[SAVE_HEADER - 1] * SAVE_BOSS : 0;
+}
+
 int MASTERMODE_IsOnInSave(const uint8_t *p, int nSize)
 {
     return mastermode_IsValidSave(p, nSize) && p[3] != 0;

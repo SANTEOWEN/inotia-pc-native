@@ -114,6 +114,7 @@ typedef struct TextInput {
 
 static TextInput *g_inputs;
 static intptr_t g_nextInputId = 1;
+static int g_keyDown; /* Enter or Back, pressed since the field has the focus */
 
 static TextInput *ti_find(intptr_t id)
 {
@@ -136,6 +137,7 @@ static void ti_notify(TextInput *t, intptr_t event)
 
 static void ti_sdl_text(int on, const int32_t *frame)
 {
+    input_set_typing(on);
     if (on) {
         SDL_Rect r = { 0, 0, 0, 0 };
         if (frame) { r.x = frame[0]; r.y = frame[1]; r.w = frame[2]; r.h = frame[3]; }
@@ -249,6 +251,7 @@ intptr_t juicSetTextInputPropertySecure(intptr_t id, int v) { TI_OR_FAIL(id); t-
 intptr_t juicSetTextInputPropertyFocus(intptr_t id, int v)
 {
     TI_OR_FAIL(id);
+    g_keyDown = 0;
     if (v && !t->focus) {
         TextInput *old = ti_focused();
         if (old) { old->focus = 0; ti_notify(old, CS_TEXTINPUT_FOCUS_OUT); }
@@ -378,6 +381,14 @@ intptr_t CS_uicGetTextInputProperty(intptr_t id, int prop, void *out, uintptr_t 
     }
 }
 
+/* PORT: does typing need a keyboard on the screen, and is it there */
+int CS_uicHasScreenKeyboard(void) { return SDL_HasScreenKeyboardSupport() == SDL_TRUE; }
+int CS_uicIsScreenKeyboardShown(void)
+{
+    SDL_Window *win = SDL_GetKeyboardFocus();
+    return win != NULL && SDL_IsScreenKeyboardShown(win) == SDL_TRUE;
+}
+
 /* ---- CUserInput: modal one-line entry ---------------------------------------- */
 
 static struct {
@@ -453,18 +464,17 @@ int cs_textinput_handle_event(const void *plat_event)
         return 1;
     case PIN_KEY_DOWN:
         if (ev->key == AKEY_DEL) { utf8_backspace(buf); return 1; }
-        if (ev->key == AKEY_ENTER) {
-            if (g_user.active) user_finish(1);
-            else ti_notify(t, CS_TEXTINPUT_RETURN);
-            return 1;
-        }
-        if (ev->key == AKEY_BACK) {
-            if (g_user.active) user_finish(0);
-            else juicSetTextInputPropertyFocus(t->id, 0);
-            return 1;
-        }
+        if (ev->key == AKEY_ENTER && g_user.active) user_finish(1);
+        else if (ev->key == AKEY_BACK && g_user.active) user_finish(0);
+        else if (!ev->repeat) g_keyDown = ev->key;
         return 1;          /* other keys are typed text, not game keys */
     case PIN_KEY_UP:
+        /* a field acts only now, so that the game does not see half of the key */
+        if (t && ev->key == g_keyDown) {
+            g_keyDown = 0;
+            if (ev->key == AKEY_ENTER) ti_notify(t, CS_TEXTINPUT_RETURN);
+            else if (ev->key == AKEY_BACK) juicSetTextInputPropertyFocus(t->id, 0);
+        }
         return 1;
     default:
         return 0;           /* touches still reach the game */

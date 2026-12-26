@@ -18,6 +18,7 @@
 #include "game/draw/map_draw.h"
 #include "game/item/item.h"
 #include "game/menu/menu_extern.h"
+#include "game/sys/heroname.h"
 #include "game/sys/key.h"
 #include "game/sys/securevar.h"
 #include "platform/cs/cs.h"
@@ -606,7 +607,10 @@ int SAVE_SaveETC(uint8_t *p)
     MEM_Write_S(&q, MAPTRASHSYSTEM_pTrash, MAPTRASHSYSTEM_COUNT * 8);
     MEM_WriteUint16_S(&q, (uint16_t)nNotice);
     MEM_Write_S(&q, MAPSYSTEM_pSaveNotice, nNotice);
-    q += MASTERMODE_Save(q); /* PORT: older versions do not look at it */
+    /* PORT: older versions do not look at the rest. A new kind of data goes to the end, in
+     * the form that save_FindExtra expects. */
+    q += MASTERMODE_Save(q);
+    q += HERONAME_Save(q);
     return (int)(q - p);
 }
 
@@ -619,10 +623,33 @@ static void save_ReadLimited(void *pDst, const uint8_t **pp, int nSize, int nMax
     MEM_Skip_S(pp, nSize - nRead);
 }
 
+/* PORT: behind the data of the original and of MASTERMODE, blocks of the form
+ * { u16 magic, u8 version, u8 size, size bytes }, in any order. p: the data of MASTERMODE,
+ * which older files may not have. The whole block, NULL if it is not there. */
+#define SAVE_EXTRA_HEADER 4
+#define SAVE_EXTRA_NAME   0x4e48 /* "HN", heroname.c */
+
+static const uint8_t *save_FindExtra(const uint8_t *p, int nSize, int nMagic)
+{
+    int nPos = MASTERMODE_GetSaveSize(p, nSize);
+
+    while (nPos + SAVE_EXTRA_HEADER <= nSize) {
+        const int nBlock = SAVE_EXTRA_HEADER + p[nPos + SAVE_EXTRA_HEADER - 1];
+
+        if (nPos + nBlock > nSize)
+            break;
+        if (MEM_ReadUint16(p + nPos) == nMagic)
+            return p + nPos;
+        nPos += nBlock;
+    }
+    return NULL;
+}
+
 /* 0x1dc398 size 340 */
 int SAVE_LoadETC(const uint8_t *p, int nBlockSize)
 {
     const uint8_t *const pBegin = p;
+    char szName[HERONAME_SIZE];
     int nSize;
 
     nSize = MEM_ReadUint16_S(&p);
@@ -631,16 +658,19 @@ int SAVE_LoadETC(const uint8_t *p, int nBlockSize)
     save_ReadLimited(MAPTRASHSYSTEM_pTrash, &p, nSize, MAPTRASHSYSTEM_COUNT * 8);
     nSize = MEM_ReadUint16_S(&p);
     save_ReadLimited(MAPSYSTEM_pSaveNotice, &p, nSize, MAPSYSTEM_GetSaveNoticeSize());
-    MASTERMODE_Load(p, nBlockSize - (int)(p - pBegin)); /* PORT */
+    nSize = nBlockSize - (int)(p - pBegin); /* PORT */
+    MASTERMODE_Load(p, nSize);
+    HERONAME_Read(szName, save_FindExtra(p, nSize, SAVE_EXTRA_NAME));
+    HERONAME_Set(szName);
     return 1;
 }
 
 /* ---- the slot list ---------------------------------------------------------------------- */
 
-/* PORT: the mode of a game, for the list of the slots */
-static int save_IsMasterMode(const uint8_t *pData)
+/* PORT: the mode of a game and the hero's name, for the list of the slots */
+static void save_ReadExtra(const uint8_t *pData, SAVESLOT *pSlot)
 {
-    const int nBlockSize = SAVE_GetBlockSize(pData, SAVE_BLOCK_ETC);
+    int nBlockSize = SAVE_GetBlockSize(pData, SAVE_BLOCK_ETC);
     const uint8_t *pBegin;
     const uint8_t *p;
 
@@ -649,7 +679,9 @@ static int save_IsMasterMode(const uint8_t *pData)
     MEM_Skip_S(&p, MEM_ReadUint16_S(&p));
     MEM_Skip_S(&p, MEM_ReadUint16_S(&p) * 8);
     MEM_Skip_S(&p, MEM_ReadUint16_S(&p));
-    return MASTERMODE_IsOnInSave(p, nBlockSize - (int)(p - pBegin));
+    nBlockSize -= (int)(p - pBegin);
+    pSlot->bMaster = (uint8_t)MASTERMODE_IsOnInSave(p, nBlockSize);
+    HERONAME_Read(pSlot->szHeroName, save_FindExtra(p, nBlockSize, SAVE_EXTRA_NAME));
 }
 
 /* 0x1ddb44 size 28 */
@@ -661,6 +693,7 @@ void SAVESLOT_Initialize(SAVESLOT *pSlot)
         pSlot->pChar[i] = NULL;
     pSlot->nHero = 0;
     pSlot->bMaster = 0;
+    pSlot->szHeroName[0] = '\0';
     pSlot->nState = SAVESLOT_ERROR;
 }
 
@@ -764,7 +797,7 @@ int SAVE_LoadSaveSlot(unsigned nSlot, SAVESLOT *pSlot)
     }
     pSlot->nState = SAVESLOT_USED;
     pSlot->nMapID = SAVE_nMapID;
-    pSlot->bMaster = (uint8_t)save_IsMasterMode(pData); /* PORT */
+    save_ReadExtra(pData, pSlot); /* PORT */
     MEM_Free(pData);
     return 1;
 
@@ -837,8 +870,7 @@ int SAVE_Save(void)
     }
     KEY_ResetActive();
     APPINFO_nEtcInfo = (uint8_t)UTIL_SetBitValue(APPINFO_nEtcInfo, 7, 5, GAMEINFO_nActiveSlot);
-    if (GAMEINFO_nActiveSlot < SAVE_SLOT_COUNT)
-        APPINFO_nEtcInfo &= (uint8_t)~(1 << (GAMEINFO_nActiveSlot + 1));
+    APPINFO_SetWipeout(GAMEINFO_nActiveSlot, 0);
     if (!APPINFO_Save() || (pData = SAVE_AllocateMemory()) == NULL) {
         KEY_SetActive();
         return 0;
@@ -1061,8 +1093,7 @@ int SAVE_Load(void)
     CHARSYSTEM_ResetInfoState();
     CHARSYSTEM_LoadResourceAll();
     /* the price of a wipe-out (APPINFO_InitWipeout) that was not saved */
-    if (GAMEINFO_nActiveSlot < SAVE_SLOT_COUNT &&
-        (APPINFO_nEtcInfo >> (GAMEINFO_nActiveSlot + 1) & 1)) {
+    if (APPINFO_IsWipeout(GAMEINFO_nActiveSlot)) {
         const int nExperience = CHAR_GetExperience(PLAYER_pMainPlayer);
 
         CHAR_SetExperience(PLAYER_pMainPlayer, nExperience - nExperience / 20);
