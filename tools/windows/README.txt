@@ -43,6 +43,8 @@ What is different from the normal version
     3 times the coins and 1.5 times the items. Games from older versions are Normal Mode.
   - A boss with its own purple gear drops a piece of it at the 10th kill at the latest. Other
     bosses do the same with the gear of the online shop.
+    The kill counts no matter who of the party makes it, and stays when you leave without
+    saving. A drop by luck sets the count back to 0, and the game says so.
   - You type the name of the hero, and the whole story uses it. Hair, colors, skin, eyes,
     and 43 clothes can be chosen too, and the head of your hero is the portrait in the whole game.
     In the equipment, "Wardrobe" (L) shows any helmet, armor or cloak you have owned, or hides
@@ -56,7 +58,8 @@ What is different from the normal version
   - Ten quests also give gear that could not be found in the game. The quest texts show the
     rewards; tap one to see what it does.
 New in 1.14: "Edit controls", 34 achievements (the star on the start screen) and skill level 8 with
-skill points.
+skill points. The kills for the guaranteed drop of a boss are kept without saving too, and a
+message tells after each kill where the count is. Bosses that never drop anything show no count.
 New in 1.13.2: items can no longer be copied by holding EQUIP and opening the quest bag, and
 DESTROY always takes the item you chose. The original game has this bug too. On Android, the settings button of
 the start screen shows an exclamation mark when a newer version can be downloaded.

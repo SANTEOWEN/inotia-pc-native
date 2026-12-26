@@ -941,6 +941,107 @@ static void CheckBosses(void)
     CHECK(nBosses > 20 && nAttacked > nBosses / 2 && nDropped > 0);
 }
 
+/* Whoever of the party kills it, and also when the hero stands beside it: a kill of a boss
+ * counts, unless it dropped its best by itself. */
+static void CheckWhoKills(void)
+{
+    CHAR *pMercenary = CHARSYSTEM_Produce(CHAR_TYPE_PLAYER, 1);
+    int nKills = 0, nOwn = 0, nNone = 0;
+
+    CHECK(pMercenary != NULL && MERCENARYSYSTEM_AddCharacter(pMercenary));
+    if (pMercenary == NULL)
+        return;
+    pMercenary->nTeam = CHAR_TEAM_PARTY;
+    CHAR_SetSituation(pMercenary, CHAR_STATE_NORMAL);
+    PARTY_AddMember(1, pMercenary);
+    pMercenary->nLevel = 98;
+    for (int nID = 3; nID < MONDATABASE_nRecordCount; nID++) {
+        CHAR *p;
+        int f, nCount;
+
+        if (MONDATABASE_GET(nID)->nFlags < 1 || MONDATABASE_GET(nID)->nFlags > 3)
+            continue;
+        MASTERMODE_Initialize();
+        CHECK(!BOSSPITY_Count(nID, 0) && !BOSSPITY_Count(nID, 0));
+        p = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, nID);
+        ProtectHero();
+        s_pHero->nControl = 0;
+        s_pHero->pTarget = NULL;
+        CHAR_StartAction(s_pHero, CHAR_FindAction(s_pHero, 0));
+        Place(s_pHero, s_nX, s_nY);
+        Place(pMercenary, s_nX + 24, s_nY);
+        Place(p, s_nX + 48, s_nY);
+        pMercenary->nControl = CHAR_CONTROL_AI;
+        for (f = 0; f < 1500 && p->nState == CHAR_STATE_NORMAL; f++) {
+            ProtectHero();
+            pMercenary->nLife = 100000;
+            pMercenary->nState = CHAR_STATE_NORMAL;
+            if (p->nLife > 1)
+                p->nLife = 1;
+            if (CHAR_IsCurrentActionStand(pMercenary)) {
+                CHAR_SetTarget(pMercenary, p);
+                CHAR_StartAction(pMercenary, pMercenary->pDefaultAttack);
+            }
+            Tick();
+        }
+        CHECK(f < 1500);
+        for (f = 0; f < 60; f++)
+            Tick();
+        nCount = BOSSPITY_GetCount(nID);
+        if (MONDATABASE_GET(nID)->nDrawFlags & MONSTER_NO_DROP) {
+            CHECK_EQ(nCount, 2);
+            nNone++;
+        } else {
+            CHECK(nCount == 3 || nCount == 0);
+            nCount == 3 ? nKills++ : nOwn++;
+        }
+        RemoveMonsters();
+        MAPITEMSYSTEM_Unload();
+    }
+    printf("bosses killed by a mercenary: %d counted, %d dropped by luck, %d never drop\n", nKills, nOwn, nNone);
+    CHECK_EQ(nKills + nOwn, 125);
+    CHECK_EQ(nNone, 13);
+    MASTERMODE_Initialize();
+    CHECK(PARTY_Exclude(pMercenary, 1));
+    CHARSYSTEM_Free(pMercenary);
+}
+
+/* Kills that were not saved are still there after loading, but not in another game. */
+static void CheckUnsavedKills(void)
+{
+    uint8_t aSave[1024];
+    int nSize;
+
+    GAMEINFO_nActiveSlot = 3;
+    GAMEINFO_nCreateTime = 1234567890123;
+    MASTERMODE_Initialize();
+    CHECK(!BOSSPITY_Count(273, 0) && !BOSSPITY_Count(273, 0));
+    BOSSPITY_OnSave();
+    nSize = MASTERMODE_Save(aSave); /* 273: 2 */
+    CHECK(!BOSSPITY_Count(273, 0) && !BOSSPITY_Count(142, 0));
+    MASTERMODE_Load(aSave, nSize);
+    CHECK(BOSSPITY_GetCount(273) == 2 && BOSSPITY_GetCount(142) == 0);
+    BOSSPITY_Restore();
+    CHECK(BOSSPITY_GetCount(273) == 3 && BOSSPITY_GetCount(142) == 1);
+    CHECK(!BOSSPITY_Count(273, 0)); /* and on from there */
+    CHECK(!BOSSPITY_Count(142, 1)); /* dropped by luck, but the thing is lost without a save */
+    MASTERMODE_Load(aSave, nSize);
+    BOSSPITY_Restore();
+    CHECK(BOSSPITY_GetCount(273) == 4 && BOSSPITY_GetCount(142) == 1);
+    GAMEINFO_nCreateTime++; /* a new game in the slot */
+    MASTERMODE_Load(aSave, nSize);
+    BOSSPITY_Restore();
+    CHECK(BOSSPITY_GetCount(273) == 2 && BOSSPITY_GetCount(142) == 0);
+    GAMEINFO_nCreateTime--;
+    CHECK(!BOSSPITY_Count(273, 1)); /* a drop that is saved stays */
+    BOSSPITY_OnSave();
+    nSize = MASTERMODE_Save(aSave);
+    MASTERMODE_Load(aSave, nSize);
+    BOSSPITY_Restore();
+    CHECK(BOSSPITY_GetCount(273) == 0 && BOSSPITY_GetCount(142) == 0);
+    MASTERMODE_Initialize();
+}
+
 static void CheckMonster(int nID, int nLevel, int nLife, int nDamage)
 {
     const MONDATABASE_Record *p = MONDATABASE_GET(nID);
@@ -1203,6 +1304,8 @@ static int Scene_Init(void *user)
     CheckLevels();
     CheckRescale();
     CheckBosses();
+    CheckWhoKills();
+    CheckUnsavedKills();
     MASTERMODE_Set(1);
     CheckBosses();
     MASTERMODE_Set(0);

@@ -653,7 +653,7 @@ void CHARSYSTEM_Die(CHAR *pChar)
     MERCENARYSYSTEM_AddExperience(pChar);
     AchievementOnKillEnemy(pChar);
     /* reads the monster table even if an NPC died, as the original does */
-    if (!(MAPINFOBASE_GET(MAP_nID)->nFlags & 2) && !(MONDATABASE_GET(pChar->nID)->nDrawFlags & 0x10)) {
+    if (!(MAPINFOBASE_GET(MAP_nID)->nFlags & 2) && !(MONDATABASE_GET(pChar->nID)->nDrawFlags & MONSTER_NO_DROP)) {
         CHARSYSTEM_DropItem(pChar);
     }
     QUESTSYSTEM_OnEvent(1, pChar->nID, (int)((uint32_t)(uint16_t)pChar->nX << 16) | pChar->nY);
@@ -727,12 +727,18 @@ static void charsystem_DropPity(CHAR *pChar, int bEpic, int bGear)
 {
     const int nID = pChar->nID;
     const int bHasEpic = MASTERMODE_IsBoss(pChar) && ITEMSYSTEM_HasFixedEquip(nID);
+    const int bDropped = bHasEpic ? bEpic : bGear;
+    const char *szKind = bHasEpic ? "epic" : "premium";
     char szText[128];
 
     if (!MASTERMODE_IsBoss(pChar)) {
         return;
     }
-    if (BOSSPITY_Count(nID, bHasEpic ? bEpic : bGear)) {
+    if (bDropped) {
+        snprintf(szText, sizeof szText, "Lucky %s drop! The kill count starts at 0 again.", szKind);
+        INSTANTMSGSYSTEM_Add(INSTANTMSG_NOTICE, szText, 0, 0, 0, 45, UTIL_TEXT_COPY, NULL);
+    }
+    if (BOSSPITY_Count(nID, bDropped)) {
         ITEM *pItem = bHasEpic ? ITEMSYSTEM_MakeFixedEquip(nID) : ITEMSYSTEM_MakeShopGear(pChar->nLevel);
 
         if (pItem != NULL) {
@@ -740,9 +746,9 @@ static void charsystem_DropPity(CHAR *pChar, int bEpic, int bGear)
         }
         INSTANTMSGSYSTEM_Add(INSTANTMSG_NOTICE, bHasEpic ? "Guaranteed epic drop!" : "Guaranteed premium drop!", 0, 0,
                              0, 45, UTIL_TEXT_COPY, NULL);
-    } else if (bHasEpic && !bEpic) {
-        snprintf(szText, sizeof szText, "%s: %d/%d kills to a guaranteed epic",
-                 MEMORYTEXT_GetText(MONDATABASE_GET(nID)->nNameText), BOSSPITY_GetCount(nID), BOSSPITY_KILLS);
+    } else if (!bDropped) {
+        snprintf(szText, sizeof szText, "%s: %d/%d kills to a guaranteed %s drop",
+                 MEMORYTEXT_GetText(MONDATABASE_GET(nID)->nNameText), BOSSPITY_GetCount(nID), BOSSPITY_KILLS, szKind);
         INSTANTMSGSYSTEM_Add(INSTANTMSG_NOTICE, szText, 0, 0, 0, 45, UTIL_TEXT_COPY, NULL);
     }
 }

@@ -8,7 +8,9 @@
  *
  * In both modes, a boss that has not dropped its best kind of thing (one of its own
  * epic pieces if it has any, else a piece of the premium equipment) for
- * BOSSPITY_KILLS - 1 kills drops one at the next. */
+ * BOSSPITY_KILLS - 1 kills drops one at the next. The count is in the save file. Kills since
+ * the last save are also in a small file of their own: many bosses live where the game
+ * cannot be saved, and who went back to the title from there lost the kill. */
 #ifndef INOTIA_GAME_CHAR_MASTERMODE_H
 #define INOTIA_GAME_CHAR_MASTERMODE_H
 
@@ -21,6 +23,8 @@ extern "C" {
 #endif
 
 #define BOSSPITY_KILLS 10
+
+#define MONSTER_NO_DROP 0x10 /* MONDATABASE nDrawFlags */
 
 /* BUFF.nLevel of the burns and poisonings by bosses in Master Mode */
 #define MASTERMODE_BUFF_LEVEL 9999
@@ -47,6 +51,9 @@ int  MASTERMODE_GetTickDamage(const CHAR *pChar, const BUFF *pBuff, int nDamage)
 /* One more kill of a monster. 1: this one has to drop something; bDropped: it did by itself. */
 int  BOSSPITY_Count(int nMonsterID, int bDropped);
 int  BOSSPITY_GetCount(int nMonsterID); /* kills without it so far */
+int  BOSSPITY_IsCounted(const CHAR *pChar); /* a boss that drops things; some of the story drop nothing at all */
+void BOSSPITY_Restore(void); /* after loading: the kills that were not saved */
+void BOSSPITY_OnSave(void);  /* now they are */
 
 /* The end of the last block of a save file. Load gets what lies behind the original's data. */
 int  MASTERMODE_Save(uint8_t *p); /* returns the size */

@@ -1,10 +1,15 @@
 /* mastermode.c - see mastermode.h. */
 #include "game/char/mastermode.h"
 
+#include <stdio.h>
+
 #include "game/char/char_extern.h"
 #include "game/char/charsystem.h"
 #include "game/char/player.h"
+#include "game/core/core_extern.h"
+#include "game/core/file.h"
 #include "game/core/mem.h"
+#include "game/core/util.h"
 #include "game/data/tables.h"
 #include "game/state/clet.h"
 #include "game/sys/math.h"
@@ -49,6 +54,8 @@ static int       s_bOn;
 static uint64_t  s_nStrikeTime; /* g_nGlobalCoolTimeCount of the last stun, burn or poison; 0 none */
 static BOSSKILLS s_aBoss[BOSS_MAX];
 static int       s_nBossCount;
+static BOSSKILLS s_aUnsaved[BOSS_MAX]; /* the most kills of each since the last save */
+static int       s_nUnsavedCount;
 
 /* ---- the mode ------------------------------------------------------------------- */
 
@@ -57,6 +64,7 @@ void MASTERMODE_Initialize(void)
     s_bOn = 0;
     s_nStrikeTime = 0;
     s_nBossCount = 0;
+    s_nUnsavedCount = 0;
 }
 
 void MASTERMODE_Set(int bOn)
@@ -234,6 +242,23 @@ int MASTERMODE_GetTickDamage(const CHAR *pChar, const BUFF *pBuff, int nDamage)
 
 /* ---- kills of bosses ------------------------------------------------------------ */
 
+/* The entry of a boss in one of the two lists, a new one at the end if there is none;
+ * NULL when the list is full */
+static BOSSKILLS *bosspity_Get(BOSSKILLS *pList, int *pnCount, int nMonsterID)
+{
+    for (int i = 0; i < *pnCount; i++) {
+        if (pList[i].nMonsterID == nMonsterID) {
+            return &pList[i];
+        }
+    }
+    if (*pnCount >= BOSS_MAX) {
+        return NULL;
+    }
+    pList[*pnCount].nMonsterID = (uint16_t)nMonsterID;
+    pList[*pnCount].nCount = 0;
+    return &pList[(*pnCount)++];
+}
+
 static BOSSKILLS *bosspity_Find(int nMonsterID)
 {
     for (int i = 0; i < s_nBossCount; i++) {
@@ -242,6 +267,97 @@ static BOSSKILLS *bosspity_Find(int nMonsterID)
         }
     }
     return NULL;
+}
+
+int BOSSPITY_IsCounted(const CHAR *pChar)
+{
+    return MASTERMODE_IsBoss(pChar) && !(MONDATABASE_GET(pChar->nID)->nDrawFlags & MONSTER_NO_DROP);
+}
+
+/* ---- the kills since the last save. One file for each slot: magic, the time the game was
+ * begun, which tells it from another one in the same slot, and for each boss row and kills. A
+ * drop is not entered: without a save the thing is lost too, and the old count is right. */
+
+#define UNSAVED_MAGIC    0x5042 /* "BP" */
+#define UNSAVED_HEADER   10
+#define UNSAVED_MAX_SIZE (UNSAVED_HEADER + BOSS_MAX * SAVE_BOSS)
+
+static void bosspity_GetFileName(char *szName, size_t nSize, const char *szEnd)
+{
+    snprintf(szName, nSize, "bosskills%d.dat%s", GAMEINFO_nActiveSlot, szEnd);
+}
+
+static void bosspity_WriteUnsaved(void)
+{
+    uint8_t aData[UNSAVED_MAX_SIZE];
+    uint8_t *q = aData;
+    char szName[32], szTemp[32];
+    int hFile, nSize, nWritten;
+
+    MEM_WriteUint16_S(&q, UNSAVED_MAGIC);
+    MEM_WriteUint64_S(&q, (uint64_t)GAMEINFO_nCreateTime);
+    for (int i = 0; i < s_nUnsavedCount; i++) {
+        MEM_WriteUint16_S(&q, s_aUnsaved[i].nMonsterID);
+        MEM_WriteUint8_S(&q, s_aUnsaved[i].nCount);
+    }
+    nSize = (int)(q - aData);
+    bosspity_GetFileName(szName, sizeof szName, "");
+    bosspity_GetFileName(szTemp, sizeof szTemp, ".tmp");
+    hFile = FILE_Open(szTemp, 4, 1); /* as APPINFO_SaveEnv */
+    if (hFile < 0) {
+        return;
+    }
+    nWritten = FILE_Write(hFile, aData, nSize);
+    if (FILE_Close(hFile) < 0 || nWritten != nSize || CS_fsRename(szTemp, szName, 1) != 0) {
+        CS_fsRemove(szTemp, 1);
+    }
+}
+
+void BOSSPITY_OnSave(void)
+{
+    char szName[32];
+
+    s_nUnsavedCount = 0;
+    bosspity_GetFileName(szName, sizeof szName, "");
+    if (FILE_IsExist(szName)) {
+        CS_fsRemove(szName, 1);
+    }
+}
+
+void BOSSPITY_Restore(void)
+{
+    char szName[32];
+    uint8_t *pData = NULL;
+    const uint8_t *p;
+    int nSize = 0;
+
+    s_nUnsavedCount = 0;
+    bosspity_GetFileName(szName, sizeof szName, "");
+    if (!FILE_IsExist(szName) || !UTIL_ReadFile(szName, &pData, &nSize) || pData == NULL) {
+        return;
+    }
+    p = pData;
+    if (nSize >= UNSAVED_HEADER && nSize <= UNSAVED_MAX_SIZE && (nSize - UNSAVED_HEADER) % SAVE_BOSS == 0 &&
+        MEM_ReadUint16_S(&p) == UNSAVED_MAGIC && (int64_t)MEM_ReadUint64_S(&p) == GAMEINFO_nCreateTime) {
+        for (int i = (nSize - UNSAVED_HEADER) / SAVE_BOSS; i > 0; i--) {
+            const int nID = MEM_ReadUint16_S(&p);
+            const int nCount = MEM_ReadUint8_S(&p);
+            BOSSKILLS *pUnsaved, *pBoss;
+
+            if (nID >= MONDATABASE_nRecordCount || nCount < 1 || nCount >= BOSSPITY_KILLS) {
+                continue;
+            }
+            pUnsaved = bosspity_Get(s_aUnsaved, &s_nUnsavedCount, nID);
+            pBoss = bosspity_Get(s_aBoss, &s_nBossCount, nID);
+            if (pUnsaved != NULL) {
+                pUnsaved->nCount = (uint8_t)nCount;
+            }
+            if (pBoss != NULL && pBoss->nCount < nCount) {
+                pBoss->nCount = (uint8_t)nCount;
+            }
+        }
+    }
+    MEM_Free(pData);
 }
 
 int BOSSPITY_GetCount(int nMonsterID)
@@ -253,21 +369,22 @@ int BOSSPITY_GetCount(int nMonsterID)
 
 int BOSSPITY_Count(int nMonsterID, int bDropped)
 {
-    BOSSKILLS *pBoss = bosspity_Find(nMonsterID);
+    BOSSKILLS *pBoss = bDropped ? bosspity_Find(nMonsterID) : bosspity_Get(s_aBoss, &s_nBossCount, nMonsterID);
+    BOSSKILLS *pUnsaved;
 
     if (pBoss == NULL) {
-        if (bDropped || s_nBossCount >= BOSS_MAX) {
-            return 0;
-        }
-        pBoss = &s_aBoss[s_nBossCount++];
-        pBoss->nMonsterID = (uint16_t)nMonsterID;
-        pBoss->nCount = 0;
+        return 0;
     }
     if (bDropped) {
         pBoss->nCount = 0;
         return 0;
     }
     if (++pBoss->nCount < BOSSPITY_KILLS) {
+        pUnsaved = bosspity_Get(s_aUnsaved, &s_nUnsavedCount, nMonsterID);
+        if (pUnsaved != NULL && pUnsaved->nCount < pBoss->nCount) {
+            pUnsaved->nCount = pBoss->nCount;
+            bosspity_WriteUnsaved();
+        }
         return 0;
     }
     pBoss->nCount = 0;

@@ -897,6 +897,7 @@ int SAVE_Save(void)
         if (SAVE_SaveData(GAMEINFO_nActiveSlot, pData, nSize)) {
             MEM_Free(pData);
             CHARSYSTEM_RemoveAsSave();
+            BOSSPITY_OnSave();    /* PORT */
             ACHIEVEMENTS_Check(); /* PORT: also writes what was counted */
             KEY_SetActive();
             return 1;
@@ -1080,6 +1081,7 @@ int SAVE_Load(void)
 
     if (!SAVE_LoadFile())
         return 0;
+    BOSSPITY_Restore(); /* PORT */
     nMapID = (int16_t)SAVE_nMapID;
     /* PORT: the original does not test it and would use a NULL player */
     if (!SAVE_LoadCharacterAll() || PLAYER_pActivePlayer == NULL)
