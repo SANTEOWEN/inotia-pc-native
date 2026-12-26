@@ -256,7 +256,8 @@ void ENTERNAME_Create(void (*pfnDone)(void))
     s_pButton = ControlButton_Create(s_pRoot, entername_DoneExe);
     ControlObject_SetControlEventCallType(s_pButton, CONTROL_CALL_ON_RELEASE);
     entername_PlaceCard(1);
-    if (CS_uicCreateTextInput(&s_nInput, nX, s_nCardY + FIELD_Y, FIELD_W, FIELD_H, 0, entername_OnInput, NULL) != 0) {
+    /* where the field is above the keyboard: Android would move the whole picture up for a lower one */
+    if (CS_uicCreateTextInput(&s_nInput, nX, CARD_TOP + FIELD_Y, FIELD_W, FIELD_H, 0, entername_OnInput, NULL) != 0) {
         s_nInput = 0;
     }
 }
