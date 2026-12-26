@@ -1,8 +1,8 @@
 {
- "versionCode": 19,
- "versionName": "1.13.2",
- "notes": "Items can no longer be copied with the quest bag, and Destroy always takes the item you chose. The settings button on the start screen shows an exclamation mark when a new version is out.",
- "apkSha256": "7db16468189a89694e7d8289fbb78e704a9b9e4bfa999a4d2a96b6e68b246326",
+ "versionCode": 20,
+ "versionName": "1.14",
+ "notes": "Weapons of green, blue, yellow and purple grade glow. Move and resize the buttons with Edit controls. 34 achievements on the title screen. Skill points raise every skill to level 8. Boss kills for the guaranteed drop are kept without saving.",
+ "apkSha256": "f9d68b556b64f1582aeb4e3db2b34a6aa160e7775d321fb265041f5369144972",
  "patches": [
   {
    "from": [
@@ -17,11 +17,12 @@
     15,
     16,
     17,
-    18
+    18,
+    19
    ],
-   "file": "inotia4-7-to-19.patch",
-   "size": 3159506,
-   "sha256": "a6627d6f3c72fc4dba16d96be0c32df8aef237b51b3e90928f84a0cd968e6212"
+   "file": "inotia4-7-to-20.patch",
+   "size": 3204562,
+   "sha256": "a32c2a0c36ce30625b078dd0d4fa8ba1767e873e07c6f7e63294776fb78b0d9d"
   }
  ]
 }
