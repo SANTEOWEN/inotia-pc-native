@@ -583,7 +583,8 @@ static int mercenary_SetOwnSkills(CHAR *pChar, int nInfo, int16_t *pActID, int n
     return nCount;
 }
 
-/* Some of the skills cannot be learned that far (name invented). */
+/* Some of the skills cannot be learned that far (name invented). PORT: of no effect any more,
+ * CHAR_GetActMaxLevel raises every open skill to 8. */
 static void mercenary_LowerSkills(CHAR *pChar, int16_t *pActID, int nCount)
 {
     int aNumber[2]; /* as they are, one level less; the others two less */

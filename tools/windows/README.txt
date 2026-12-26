@@ -50,8 +50,13 @@ What is different from the normal version
   - There are 6 save slots.
   - The highest level is 120 instead of 105. Bosses of level 59 to 97 are now level 70 to 120,
     with up to twice the HP and 1.8 times the attack.
+  - Skill points raise every skill up to level 8 instead of 4 or 3. Mercenaries get there by
+    themselves, the last level between level 97 and 112. Skill books still work and save points.
+  - 34 achievements for all heroes together. The star on the start screen shows them.
   - Ten quests also give gear that could not be found in the game. The quest texts show the
     rewards; tap one to see what it does.
+New in 1.14: "Edit controls", 34 achievements (the star on the start screen) and skill level 8 with
+skill points.
 New in 1.13.2: items can no longer be copied by holding EQUIP and opening the quest bag, and
 DESTROY always takes the item you chose. The original game has this bug too. On Android, the settings button of
 the start screen shows an exclamation mark when a newer version can be downloaded.
@@ -63,7 +68,7 @@ New in 1.12.2: the settings use the pictures of the game too, the name box is in
 the hero always has his own portrait again.
 New in 1.12.1: the look and name screens use the pictures of the game, and the HP of an enemy is
 written in its bar.
-New in 1.12: the last four points above, a slim HP bar for enemies, plainer settings and clearer
+New in 1.12: names, looks, six slots, level 120, quest gear, a slim HP bar for enemies, plainer settings and clearer
 HP, mana and XP bars. Master Mode gives 2 times the XP instead of 2.5 times.
 New in 1.11.1: Master Mode gives 1.5 times the items instead of twice as many.
 New in 1.11: items drop twice as often in Master Mode. In a shop, "Select Items" (R) lets you mark

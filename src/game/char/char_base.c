@@ -363,12 +363,16 @@ int CHAR_SetActGrade(CHAR *pChar, int nActID, int nGrade)
 int CHAR_GetActMaxLevel(CHAR *pChar, int nActID)
 {
     int nSlot = CHAR_GetSkillSlot(nActID);
+    int nLevel;
 
     if (nSlot < 0) {
         return 0;
     }
     CHAR_CheckSecure(pChar);
-    return UTIL_GetBitValue(pChar->aSkillGrade[nSlot], 4, 1);
+    nLevel = UTIL_GetBitValue(pChar->aSkillGrade[nSlot], 4, 1);
+    /* PORT: a skill that is open goes to the end of its table, 8. Mercenaries are made, and
+     * saved, with 4 or 3 and got further with skill books only. */
+    return nLevel > 0 ? MATH_Max(nLevel, SKILLTRAINBASE_GET(ACTDATABASE_GET(nActID)->nSkillTrain)->nMaxLevel) : 0;
 }
 
 /* 0x001a4154 size 348 */

@@ -475,7 +475,7 @@ static void UIMercenary_MakeSkillInfo(CHAR *pChar)
             pInfo->nFlags |= SKILLINFO_LEARNED;
         pInfo->nLevel = pAct != NULL ? pAct->nLevel : 0;
         if (pChar == PLAYER_pMainPlayer) { /* never: the hero is not in the list */
-            if (pInfo->nLevel >= pTrain->nInitLevel)
+            if (pInfo->nLevel >= pTrain->nMaxLevel)
                 pInfo->nFlags |= SKILLINFO_MAXED;
         } else {
             pInfo->nMaxLevel = (uint8_t)CHAR_GetActMaxLevel(pChar, pTrain->nActID);

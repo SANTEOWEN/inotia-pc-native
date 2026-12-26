@@ -68,6 +68,39 @@ static void memorytext_RemoveOnline(void)
         *pSecond = '\0';
 }
 
+/* ---- PORT: skill points go to level 8 ---------------------------------------------------
+ * The English help and the skill book say that they stop at 4. Shorter words in place. */
+
+#define TEXT_HELP_SKILLS 35560
+#define TEXT_SKILL_BOOK  35688
+
+static void memorytext_Shorten(int nTextID, const char *szOld, const char *szNew)
+{
+    char *pText, *pFound;
+
+    if (nTextID >= MEMORYTEXT_nRecordCount)
+        return;
+    pText = (char *)EXCELDATA_GetMemoryText(MEMORYTEXT_pData, nTextID);
+    pFound = strstr(pText, szOld);
+    if (pFound == NULL || strlen(szNew) > strlen(szOld))
+        return;
+    memcpy(pFound, szNew, strlen(szNew));
+    memmove(pFound + strlen(szNew), pFound + strlen(szOld), strlen(pFound + strlen(szOld)) + 1);
+}
+
+static void memorytext_RaiseSkillLevel(void)
+{
+    memorytext_Shorten(TEXT_HELP_SKILLS,
+                       "Maximum level of skill that can be learned with skill point is 4 (certain skills are 3) and "
+                       "you need skill book to enhance further.",
+                       "Skill points raise every skill up to level 8.");
+    for (int i = 0; i < 2; i++)
+        memorytext_Shorten(i == 0 ? TEXT_HELP_SKILLS : TEXT_SKILL_BOOK,
+                           "Only can be used on maximum leveled skills, and enhance skills below level 8",
+                           "For skills from level 4, some from level 3, up to level 8");
+    memorytext_Shorten(TEXT_HELP_SKILLS, "has learned maximum level skill", "has the skill at that level");
+}
+
 /* ---- PORT: the player's name for the hero -------------------------------------------------
  * The texts with the hero's name, once more with the name of the player: one block of
  * memory that begins with a pointer for each text, NULL where the original is right. */
@@ -125,6 +158,7 @@ void MEMORYTEXT_Create(const char *szFile)
 {
     EXCELDATA_LoadMemoryText(szFile, &MEMORYTEXT_pData, &MEMORYTEXT_nRecordCount);
     memorytext_RemoveOnline(); /* PORT: offline */
+    memorytext_RaiseSkillLevel(); /* PORT */
     MEMORYTEXT_ApplyHeroName(); /* PORT */
 }
 

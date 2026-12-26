@@ -387,6 +387,35 @@ static void CheckSkills(void)
     CHECK(nCount > 30 && nHurt > 15);
 }
 
+/* Every skill that is open goes up to level 8, also with the 4 or 3 of an older save. */
+static void CheckSkillCap(void)
+{
+    for (int i = 0; i < SKILLTRAINBASE_nRecordCount; i++) {
+        const SKILLTRAINBASE_Record *pTrain = SKILLTRAINBASE_GET(i);
+        CHAR *p;
+
+        if (pTrain->nMaxLevel == 0 || pTrain->nClass < 0 || pTrain->nClass >= CHAR_CLASS_COUNT)
+            continue;
+        CHECK(pTrain->nMaxLevel == 8);
+        p = CHARSYSTEM_Produce(CHAR_TYPE_PLAYER, pTrain->nClass);
+        CHECK(p != NULL);
+        if (p == NULL)
+            return;
+        CHAR_SetSkillOpenOn(p, pTrain->nSlot);
+        CHAR_SetActMaxLevel(p, pTrain->nActID, pTrain->nInitLevel - 1);
+        CHECK(CHAR_GetActMaxLevel(p, pTrain->nActID) == 8);
+        /* mercenaries learn it by themselves, the last one at level 112 */
+        for (int nLevel = 0, nBefore = 0; nLevel < 8; nLevel++) {
+            const int nNeed = MERCENARYSYSTEM_CheckLevelForNextSkillLevel(p, pTrain->nActID, nLevel);
+
+            CHECK(nNeed > nBefore && nNeed <= CHAR_LEVEL_MAX);
+            nBefore = nNeed;
+        }
+        CHECK(MERCENARYSYSTEM_CheckLevelForNextSkillLevel(p, pTrain->nActID, 8) == -1);
+        CHARSYSTEM_Free(p);
+    }
+}
+
 /* Lifting items from the ground, the bag, potions, changing weapons, a skill, a spring. */
 static void CheckItems(void)
 {
@@ -661,6 +690,7 @@ static int Scene_Init(void *user)
     CheckFight(s_apHero[0]);
     CheckItems();
     CheckSkills();
+    CheckSkillCap();
     CheckMercenaries();
     CheckLook(s_apHero[0]);
     for (int i = 0; i < CHAR_CLASS_COUNT; i++)

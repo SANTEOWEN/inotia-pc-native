@@ -401,7 +401,7 @@ static void MakeTrainInfo(CHAR *pChar, const SKILLTRAINBASE_Record *pTrain)
     if (pTrain->unk_3 == 0)
         pInfo->nFlags |= SKILLINFO_SHORTCUT;
     if (pChar == PLAYER_pMainPlayer) {
-        bMaxed = pInfo->nLevel >= pTrain->nInitLevel;
+        bMaxed = pInfo->nLevel >= pTrain->nMaxLevel; /* PORT: points stopped at nInitLevel, 4 or 3 */
     } else {
         pInfo->nMaxLevel = (uint8_t)CHAR_GetActMaxLevel(pChar, pTrain->nActID);
         pInfo->nNextLevel = (uint8_t)MERCENARYSYSTEM_CheckLevelForNextSkillLevel(

@@ -685,6 +685,26 @@ static void CheckSkills(void)
     } else {
         printf("skill %d takes no shortcut\n", pTrain->nActID);
     }
+
+    /* with enough points up to level 8, and then no further */
+    nLevel = SKILLTRAINPOINTBASE_GET(pTrain->nTrainPointStart + 7)->nTotalPoint -
+             SKILLTRAINPOINTBASE_GET(pTrain->nTrainPointStart)->nTotalPoint;
+    CHAR_SetSkillPoint(pHero, nLevel + 5);
+    SV_TSkillPointSet(nLevel + 5);
+    UISkill_MakeSkillInfo(pHero);
+    UISkill_ResetSkillControlState();
+    TouchAt(pSkill);
+    for (int i = 2; i <= 8; i++) {
+        TOUCH(UISkill_ButtonLearnExe, 0);
+        Confirm();
+        CHECK_EQ(CHAR_FindAction(pHero, pTrain->nActID)->nLevel, i);
+    }
+    CHECK_EQ(CHAR_GetSkillPoint(pHero), 5);
+    CHECK(pInfo->nFlags & SKILLINFO_MAXED);
+    CHECK(UIDesc_GetNextText()[0] == '\0');
+    TOUCH(UISkill_ButtonLearnExe, 0);
+    CHECK(!UIPopupMsg_bOn);
+    CHECK_EQ(CHAR_FindAction(pHero, pTrain->nActID)->nLevel, 8);
 }
 
 /* How often the first skill is used without the player; the default attack */

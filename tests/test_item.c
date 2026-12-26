@@ -268,17 +268,17 @@ static void test_skill_descriptions(void)
             SKILLDESCBASE_GET(ACTSYSTEM_FindDescID(pTrain->nActID));
         const char *szName = text(ACTDATABASE_GET(pTrain->nActID)->nNameText);
 
-        for (int nLevel = 0; nLevel <= pTrain->nInitLevel; nLevel++) {
+        for (int nLevel = 0; nLevel <= pTrain->nMaxLevel; nLevel++) {
             SKILLINFO info = { .nFlags = SKILLINFO_VALID, .nActID = pTrain->nActID,
                                .nLevel = (uint8_t)nLevel };
             char szLevel[16];
 
-            if (nLevel == pTrain->nInitLevel)
+            if (nLevel == pTrain->nMaxLevel)
                 info.nFlags |= SKILLINFO_MAXED;
             UIDesc_MakeSkill(&info, &s_sHero);
             CHECK(strncmp(UIDesc_GetText(), szName, strlen(szName)) == 0);
             CHECK(strlen(UIDesc_GetText()) < 511 && balanced_text(UIDesc_GetText()));
-            if (nLevel == pTrain->nInitLevel) {
+            if (nLevel == pTrain->nMaxLevel) {
                 CHECK(UIDesc_GetNextText()[0] == '\0');
                 continue;
             }
