@@ -1,8 +1,8 @@
 {
- "versionCode": 13,
- "versionName": "1.11.1",
- "notes": "Master Mode: enemies drop 1.5 times as many items as in Normal Mode (2 times in 1.11).",
- "apkSha256": "b2bda48405b4c30f4e349a073e6059d68c0162a9431f54df89447cb3ef517aed",
+ "versionCode": 14,
+ "versionName": "1.12",
+ "notes": "Name and look of your hero, wardrobe, 6 save slots, level 120, stronger bosses, new quest gear",
+ "apkSha256": "1744f7a409059b786339d6ac24b1764d8f1c1d0fea9ae05ef7538cfbbf427aac",
  "patches": [
   {
    "from": [
@@ -11,11 +11,12 @@
     9,
     10,
     11,
-    12
+    12,
+    13
    ],
-   "file": "inotia4-7-to-13.patch",
-   "size": 3089874,
-   "sha256": "3e440d04185ff0b89054274c7b15a23179fcd2dab3107ba44dfcf27062af530d"
+   "file": "inotia4-7-to-14.patch",
+   "size": 3139026,
+   "sha256": "5783eaf96b4f58cc55bc778072112368b39f94953777ee16d7b5a0eeb16527c4"
   }
  ]
 }
