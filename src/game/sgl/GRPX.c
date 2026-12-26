@@ -17,6 +17,9 @@ SGL_Font         *GRPX_Font[GRPX_FONT_COUNT];           /* 0x2d8ce8 */
 SGL_Texture_Text *GRPX_FontTexture[GRPX_FONT_COUNT];    /* 0x2d8d10 */
 intptr_t          GRPX_FontHeight[GRPX_FONT_COUNT];     /* 0x2d8d38 */
 
+const GRPX_ZOOM   GRPX_ZOOM_NONE = { 0, 0, 100 };          /* PORT */
+static GRPX_ZOOM  s_Zoom = { 0, 0, 100 };
+
 /* 0xade38: point sizes of GRPX_Font[0..3] */
 static const intptr_t s_aFontSize[4] = { 20, 24, 38, 28 };
 
@@ -70,6 +73,17 @@ unsigned char GRPX_GetFlag(void)
 SGL_Texture *GRPX_LoadImage(const char *name)
 {
     return SGL_CreateTexture(name);
+}
+
+/* PORT: not in the original. At 100 percent nothing is touched. */
+GRPX_ZOOM GRPX_SetZoom(GRPX_ZOOM zoom)
+{
+    const GRPX_ZOOM old = s_Zoom;
+
+    s_Zoom = zoom;
+    if (old.nPercent != 100 || zoom.nPercent != 100)
+        SGL_SetZoom(zoom.nX, zoom.nY, zoom.nPercent);
+    return old;
 }
 
 /* 0x0012c82c size 12 */

@@ -47,6 +47,7 @@ extern int    UIPlay_nMiniMapRate; /* pixels per cell */
 
 ControlObject *UIPlay_GetInstance(void);
 void    UIPlay_Create(int bVirtualKey);
+void    UIPlay_ApplyLayout(void); /* PORT: the controls go to their places (controllayout.h) */
 void    UIPlay_Destroy(void);
 void    UIPlay_Init(void);
 void    UIPlay_Draw(void);
@@ -81,6 +82,8 @@ void UIPlay_FillRectMinimap(int64_t x, int64_t y, int64_t w, int64_t h, int r, i
 void UIPlay_DrawMinimap(void);
 
 void UIPlayPorting_Draw(void);
+/* PORT: a control (CONTROLLAYOUT_*) as it looks without a game, over a place; bLit: as if pressed */
+void UIPlayPorting_DrawSample(int nControl, const UIRECT *pRect, int nPercent, int bLit);
 void UIPlayPorting_DrawKeyName(const char *szKey, int x, int y); /* x, y: the middle */
 void UIPlayPorting_DrawBuffInfo(const CHAR *pChar, int x, int y); /* from x to the left */
 

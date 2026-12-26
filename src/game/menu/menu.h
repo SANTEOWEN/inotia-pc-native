@@ -31,11 +31,16 @@ static inline int MENU_IsPressed(const ControlObject *pButton)
 
 /* pParent: a group of UIOPTION_WIDTH x UIOPTION_HEIGHT */
 #define UIOPTION_WIDTH  0x2d2
+/* PORT: 0x1ad high in the original, with fewer rows of 110 each. With the title and the frame it
+ * has to fit into the 640 of the screen. */
 #ifdef __ANDROID__
-#define UIOPTION_HEIGHT 525 /* PORT: 0x1ad in the original, with fewer rows */
+#define UIOPTION_ROWS       8
+#define UIOPTION_ROW_HEIGHT 66
 #else
-#define UIOPTION_HEIGHT 450 /* without the update */
+#define UIOPTION_ROWS       7 /* without the update */
+#define UIOPTION_ROW_HEIGHT 75
 #endif
+#define UIOPTION_HEIGHT (UIOPTION_ROWS * UIOPTION_ROW_HEIGHT)
 void UIOption_CreateMainControl(ControlObject *pParent);
 void UIOption_Enter(void);
 void UIOption_Exit(void); /* loads the language when it was changed */

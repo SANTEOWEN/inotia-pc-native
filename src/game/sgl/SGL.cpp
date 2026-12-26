@@ -83,6 +83,7 @@ static GLfixed s_aColor[64];        /* 0x2de2b8: bound, never written */
 static GLuint  s_nWhiteTexture;     /* 0x2de3b8: 1x1 white, texture unit 1 */
 static GLfixed s_aMaskTexCoord[8];  /* 0x2de3bc: texture unit 1 */
 
+static bool s_bZoom;               /* PORT: SGL_SetZoom */
 static intptr_t s_nClipX = -1;      /* 0x2de440: SGL_grpSetClip, < 0 = no clip */
 static intptr_t s_nClipY = -1;      /* 0x2de448 */
 static intptr_t s_nClipWidth;       /* 0x2de450 */
@@ -229,7 +230,7 @@ static void SGL_SetPartTexCoords(SGL_Texture *texture, int sx, int sy, int sw, i
 {
     GLfixed u0, v0, u1, v1;
 
-    if (SGL_GetScreenWidth() == SGL_GetDeviceWidth()
+    if (!s_bZoom && SGL_GetScreenWidth() == SGL_GetDeviceWidth()
         && SGL_GetScreenHeight() == SGL_GetDeviceHeight()) {
         unsigned int glWidth = (unsigned int)texture->m_nGLWidth;
         unsigned int glHeight = (unsigned int)texture->m_nGLHeight;
@@ -1107,6 +1108,22 @@ void SGL_LoadProjectionView_FrameBuffer(void)
         return;
     }
     glMatrixMode(GL_MODELVIEW);
+}
+
+/* PORT, not in the original: everything drawn from here on is `percent` as large, seen from
+ * (x, y), which stays where it is. 100 ends it. */
+void SGL_SetZoom(int x, int y, int percent)
+{
+    const GLfixed factor = (GLfixed)((percent << 16) / 100);
+
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
+    s_bZoom = percent != 100;
+    if (s_bZoom) {
+        glTranslatex(x * 0x10000, y * 0x10000, 0);
+        glScalex(factor, factor, 0x10000);
+        glTranslatex(-x * 0x10000, -y * 0x10000, 0);
+    }
 }
 
 /* 0x001364a4 size 464

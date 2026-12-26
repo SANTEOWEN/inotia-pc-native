@@ -7,6 +7,7 @@
 #include "game/core/map.h"
 #include "game/data/tables.h"
 #include "game/draw/draw_extern.h"
+#include "game/hud/controllayout.h"
 #include "game/hud/fightinfo.h"
 #include "game/hud/hud.h"
 #include "game/hud/hud_extern.h"
@@ -56,6 +57,59 @@ void UIPlayPorting_DrawKeyName(const char *szKey, int x, int y)
     GRPX_DrawStringWithFont(szKey, x, y - (int)(GRPX_GetFontHeight(0) / 2), CENTER, 0);
 }
 
+/* ---- PORT: controls with a size chosen by the player ------------------------------ */
+
+/* CONTROLLAYOUT_* of a control of the UI or of the virtual key layer, or -1 */
+static int GetLayoutControl(int64_t nID)
+{
+    if (nID >= UIPLAY_ID_SKILL && nID < UIPLAY_ID_SKILL + UIPLAY_SKILL_COUNT)
+        return CONTROLLAYOUT_SKILL + (int)(nID - UIPLAY_ID_SKILL);
+    switch (nID) {
+    case UIPLAY_ID_SAVE:
+        return CONTROLLAYOUT_SAVE;
+    case UIPLAY_ID_MENU:
+        return CONTROLLAYOUT_MENU;
+    case UIPLAY_ID_SWAP:
+        return CONTROLLAYOUT_SWAP;
+    case UIPLAY_ID_OK:
+        return CONTROLLAYOUT_OK;
+    case UIPLAY_ID_DIRECTION:
+    case UIPLAY_ID_RIGHT:
+    case UIPLAY_ID_DOWN:
+    case UIPLAY_ID_LEFT:
+    case UIPLAY_ID_UP:
+        return CONTROLLAYOUT_PAD;
+    default:
+        return -1;
+    }
+}
+
+/* From here on all is drawn nPercent as large around the middle of *pRect, which becomes what it
+ * would be at 100 percent: the code that draws a control knows no other size */
+static void ZoomRect(UIRECT *pRect, int nPercent)
+{
+    GRPX_ZOOM zoom;
+
+    if (nPercent == 100)
+        return;
+    zoom.nX = (int)(pRect->nX + (pRect->nW >> 1));
+    zoom.nY = (int)(pRect->nY + (pRect->nH >> 1));
+    zoom.nPercent = nPercent;
+    pRect->nW = pRect->nW * 100 / nPercent;
+    pRect->nH = pRect->nH * 100 / nPercent;
+    pRect->nX = zoom.nX - (pRect->nW >> 1);
+    pRect->nY = zoom.nY - (pRect->nH >> 1);
+    GRPX_SetZoom(zoom);
+}
+
+static void ZoomControl(UIRECT *pRect, int64_t nID)
+{
+    const int nControl = GetLayoutControl(nID);
+
+    if (nControl >= 0)
+        ZoomRect(pRect, CONTROLLAYOUT_Get(nControl).nPercent);
+}
+
 /* Name invented: name, level and life of what the active player attacks */
 static void DrawTarget(const UIRECT *pRect, int x)
 {
@@ -87,11 +141,12 @@ static void DrawTarget(const UIRECT *pRect, int x)
     }
 }
 
+static const char *const s_aShortcutKey[UIPLAY_SKILL_COUNT] = {"1", "2", "3", "7", "8", "9"};
+
 /* Name invented: a shortcut button; nSlot 0..5 */
 static void DrawShortcutButton(const ControlObject *pButton, const UIRECT *pRect, int nSlot, int x,
                                int y)
 {
-    static const char *const s_aKey[UIPLAY_SKILL_COUNT] = {"1", "2", "3", "7", "8", "9"};
     PLAYERSHORTCUT *pShortcut = &PLAYER_ShortcutBar[PLAYER_nShortcutIndex + nSlot];
 
     if (!t_hpsaveinfo && nSlot == 0) {
@@ -111,7 +166,7 @@ static void DrawShortcutButton(const ControlObject *pButton, const UIRECT *pRect
         GRPX_SetFontColorFromRGB(0xe2, 0xcb, 0x9e);
         UIPorting_DrawNumber(pShortcut->u.nCount, x + 0x21, y + 0xb, CENTER, 0);
     }
-    UIPlayPorting_DrawKeyName(s_aKey[nSlot], x, (int)pRect->nY + 8);
+    UIPlayPorting_DrawKeyName(s_aShortcutKey[nSlot], x, (int)pRect->nY + 8);
 }
 
 /* PORT: life, mana and experience of a party member, larger and brighter than the
@@ -202,6 +257,7 @@ static void DrawUIControl(const ControlObject *pControl)
     int     y = (int)(rect.nY + (rect.nH >> 1));
     int64_t nID = ControlObject_GetID(pControl);
 
+    ZoomControl(&rect, nID); /* PORT */
     switch (nID) {
     case UIPLAY_ID_SAVE:
         MENU_DrawLoc(IMGSYS_UI_015, LOC_SAVE, x, y, CENTER, 1);
@@ -238,6 +294,7 @@ static void DrawUIControl(const ControlObject *pControl)
             DrawPortrait(pControl, (int)nID - UIPLAY_ID_PORTRAIT, x, y);
         break;
     }
+    GRPX_SetZoom(GRPX_ZOOM_NONE); /* PORT */
 }
 
 /* Name invented: the round light over the whole pad */
@@ -247,24 +304,27 @@ static void DrawPadGlow(int x, int y)
                   2, 30);
 }
 
+/* The four arrows of the pad, from UIPLAY_ID_RIGHT on */
+static const struct {
+    int8_t      nCode;    /* KEY_* */
+    uint8_t     nLoc;     /* 0xb3660 */
+    uint8_t     nPressed; /* 0xb366c */
+    const char *szKey;
+} s_aArrow[4] = {{KEY_RIGHT, 7, 0xe, "D"},
+                 {KEY_DOWN, 9, 0x10, "S"},
+                 {KEY_LEFT, 6, 0xd, "A"},
+                 {KEY_UP, 8, 0xf, "W"}};
+
 /* Name invented: one control of the virtual key layer */
 static void DrawVirtualKey(const ControlObject *pControl)
 {
-    static const struct {
-        int8_t      nCode;    /* KEY_* */
-        uint8_t     nLoc;     /* 0xb3660 */
-        uint8_t     nPressed; /* 0xb366c */
-        const char *szKey;
-    } s_aArrow[4] = {{KEY_RIGHT, 7, 0xe, "D"},
-                     {KEY_DOWN, 9, 0x10, "S"},
-                     {KEY_LEFT, 6, 0xd, "A"},
-                     {KEY_UP, 8, 0xf, "W"}};
     UIRECT rect = ControlObject_GetRelativeRect(pControl);
     int    x = (int)(rect.nX + (rect.nW >> 1));
     int    y = (int)(rect.nY + (rect.nH >> 1));
     int    nID = (int)ControlObject_GetID(pControl);
     int    nArrow = nID - UIPLAY_ID_RIGHT;
 
+    ZoomControl(&rect, nID); /* PORT */
     if (nID == UIPLAY_ID_DIRECTION) {
         MENU_DrawLoc(IMGSYS_UI_015, LOC_PAD, x, y, CENTER, 1);
         if (IsLessonFlash(tutorialstate == 0))
@@ -292,6 +352,56 @@ static void DrawVirtualKey(const ControlObject *pControl)
         if (KEY_bPressed && KEY_nCode == s_aArrow[nArrow].nCode)
             MENU_DrawLoc(IMGSYS_UI_015, s_aArrow[nArrow].nPressed, x, y, CENTER, 2);
     }
+    GRPX_SetZoom(GRPX_ZOOM_NONE); /* PORT */
+}
+
+/* PORT: see hud.h */
+void UIPlayPorting_DrawSample(int nControl, const UIRECT *pRect, int nPercent, int bLit)
+{
+    static const int8_t s_aArrowPlace[4][2] = {{76, 0}, {0, 76}, {-76, 0}, {0, -76}}; /* as s_aArrow */
+    const int x = (int)(pRect->nX + (pRect->nW >> 1));
+    const int y = (int)(pRect->nY + (pRect->nH >> 1));
+    UIRECT    rect = *pRect;
+
+    ZoomRect(&rect, nPercent);
+    switch (nControl) {
+    case CONTROLLAYOUT_PAD:
+        MENU_DrawLoc(IMGSYS_UI_015, LOC_PAD, x, y, CENTER, 1);
+        for (int i = 0; i < 4; i++) {
+            const int nX = x + s_aArrowPlace[i][0], nY = y + s_aArrowPlace[i][1];
+
+            GRPX_DrawPart(IMGSYS_GetGroup(IMGSYS_UI_015), nX, nY, IMGSYS_GetLoc(IMGSYS_UI_015, s_aArrow[i].nLoc),
+                          CENTER, 1, 25);
+            UIPlayPorting_DrawKeyName(s_aArrow[i].szKey, nX, nY);
+        }
+        if (bLit)
+            DrawPadGlow(x, y);
+        break;
+    case CONTROLLAYOUT_OK:
+        MENU_DrawLoc(IMGSYS_UI_014, 2, x, y, CENTER, 1);
+        if (bLit)
+            MENU_DrawLoc(IMGSYS_UI_014, 3, x, y, CENTER, 2);
+        UIPlayPorting_DrawKeyName("5", x, (int)rect.nY + 0xc);
+        break;
+    case CONTROLLAYOUT_SWAP:
+    case CONTROLLAYOUT_SAVE:
+    case CONTROLLAYOUT_MENU:
+        MENU_DrawLoc(IMGSYS_UI_015,
+                     nControl == CONTROLLAYOUT_SWAP   ? LOC_SWAP
+                     : nControl == CONTROLLAYOUT_SAVE ? LOC_SAVE
+                                                      : LOC_MENU,
+                     x, y, CENTER, 1);
+        if (bLit)
+            MENU_DrawLoc(IMGSYS_UI_015, LOC_GLOW, x, y, CENTER, 2);
+        break;
+    default:
+        SHORTCUTPorting_Draw(NULL, NULL, x, y, (int)rect.nW, (int)rect.nH);
+        if (bLit)
+            MENU_DrawLoc(IMGSYS_UI_015, LOC_GLOW_SKILL, x, y, CENTER, 2);
+        UIPlayPorting_DrawKeyName(s_aShortcutKey[nControl - CONTROLLAYOUT_SKILL], x, (int)rect.nY + 8);
+        break;
+    }
+    GRPX_SetZoom(GRPX_ZOOM_NONE);
 }
 
 /* Name invented: next to the active portrait: points to spend, buffs */
@@ -330,8 +440,9 @@ void UIPlayPorting_Draw(void)
         MAPITEMSYSTEM_DrawMsg();
     if (MAPITEMSYSTEM_IsPickupMsgOn())
         MAPITEMSYSTEM_DrawPickupMsg();
-    MENU_DrawLoc(IMGSYS_UI_014, 1, SGL_GetScreenWidth() - 0x114, SGL_GetScreenHeight() - 0x10b,
-                 GRPX_ALIGN_LEFT, 1);
+    if (CONTROLLAYOUT_IsDefault(CONTROLLAYOUT_OK)) /* PORT: the shade in the corner behind it */
+        MENU_DrawLoc(IMGSYS_UI_014, 1, SGL_GetScreenWidth() - 0x114, SGL_GetScreenHeight() - 0x10b,
+                     GRPX_ALIGN_LEFT, 1);
     for (ControlObject *p = ControlObject_GetHead(InputLayer_GetUI()); p != NULL;
          p = ControlObject_GetNext(p))
         DrawUIControl(p);

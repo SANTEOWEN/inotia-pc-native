@@ -4,6 +4,7 @@
 #include <stddef.h>
 
 #include "game/core/map.h"
+#include "game/hud/hud.h"
 #include "game/sgl/csfb.h"
 #include "game/sgl/csogl.h"
 #include "game/sgl/grp.h"
@@ -212,6 +213,7 @@ void Ino3_RelayoutForScreenChange(int nOldW, int nOldH, int nNewW, int nNewH, in
         return;
     InputLayer_ClearSafeInsets();
     InputLayer_RelayoutForScreenSize(nOldW, nOldH, nNewW, nNewH);
+    UIPlay_ApplyLayout(); /* PORT: the chosen places have to fit */
     UIGameMenu_RealignBackButtons();
     if (bImmediate)
         UIGameMenu_RefreshForScreenChange();

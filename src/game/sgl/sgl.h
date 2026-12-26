@@ -454,6 +454,7 @@ void SGL_InitContext(void *context);
 SGL_Texture *SGL_CreateTextureFromMem(unsigned int width, unsigned int height, void *pixels);
 SGL_Texture *SGL_CreateTexture(const char *name);
 void SGL_DeleteTexture(SGL_Texture *texture);
+void SGL_SetZoom(int x, int y, int percent); /* PORT */
 void SGL_DrawTexture(SGL_Texture *texture, int x, int y, int mode);
 void SGL_DrawTexturePart(SGL_Texture *texture, int x, int y, int sx, int sy, int sw, int sh,
                          int mode, int alpha, int scale);

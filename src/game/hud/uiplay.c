@@ -11,6 +11,7 @@
 #include "game/core/save.h"
 #include "game/data/tables.h"
 #include "game/draw/imgsys.h"
+#include "game/hud/controllayout.h"
 #include "game/hud/hud.h"
 #include "game/hud/instantmsg.h"
 #include "game/item/item.h"
@@ -56,10 +57,29 @@ int64_t UIPlay_SkillEventProc(ControlObject *pControl, int64_t nInput, const voi
     return TouchHandle_ControlEventProc(pControl, nInput, pParam, pParam2);
 }
 
+/* PORT: is a button of the UI layer there that can be moved */
+static int IsOnButton(const TOUCHPOINT *pPoint)
+{
+    for (ControlObject *p = ControlObject_GetHead(InputLayer_GetUI()); p != NULL;
+         p = ControlObject_GetNext(p)) {
+        const int64_t nID = ControlObject_GetID(p);
+
+        if ((nID == UIPLAY_ID_SAVE || nID == UIPLAY_ID_MENU ||
+             (nID >= UIPLAY_ID_SWAP && nID < UIPLAY_ID_SKILL + UIPLAY_SKILL_COUNT)) &&
+            ControlObject_IncludePoint(p, pPoint))
+            return 1;
+    }
+    return 0;
+}
+
 /* 0x16ddf4 size 4 */
 int64_t UIPlay_VirtualEventProc(ControlObject *pControl, int64_t nInput, const void *pParam,
                                 void *pParam2)
 {
+    /* PORT: a button that was put into a corner of the pad's square can still be pressed */
+    if (nInput == CONTROL_INPUT_PRESS && ControlObject_GetID(pControl) == UIPLAY_ID_DIRECTION &&
+        IsOnButton(pParam))
+        return CONTROL_NOT_HANDLED;
     return TouchHandle_ControlEventProc(pControl, nInput, pParam, pParam2);
 }
 
@@ -91,39 +111,96 @@ static ControlObject *CreateKeyButton(ControlObject *pParent, CONTROL_EVENTPROC 
 }
 
 /* Name invented: only a place, never touched */
-static void CreateMarker(ControlObject *pParent, int nID, int64_t x, int64_t y, int64_t w,
-                         int64_t h)
+static void CreateMarker(ControlObject *pParent, int nID)
 {
     ControlObject *pMarker = ControlObject_AddControlObject(pParent, 0, 0, 0, NULL);
 
     ControlObject_SetActive(pMarker, 0);
-    ControlObject_SetRect(pMarker, x, y, w, h);
     ControlObject_SetID(pMarker, (unsigned)nID);
+}
+
+/* PORT: a control of a layer goes to its place, if it is there */
+static void PlaceControl(ControlObject *pLayer, int nID, int nControl)
+{
+    ControlObject     *pControl = ControlObject_FindByID(pLayer, nID);
+    const CONTROLPLACE place = CONTROLLAYOUT_Get(nControl);
+    const UIRECT       rect = CONTROLLAYOUT_GetRect(nControl, place, 0);
+
+    if (pControl == NULL)
+        return;
+    ControlObject_SetRect(pControl, rect.nX, rect.nY, rect.nW, rect.nH);
+    ControlObject_SetAnchor(pControl, CONTROLLAYOUT_GetAnchor(place));
+    ControlObject_SetInsetShift(pControl, 0, 0); /* made anew with the next frame */
+}
+
+/* PORT: the places that belong to the pad; they follow it and grow with it */
+static void PlacePadMarkers(ControlObject *pKeys)
+{
+    static const struct {
+        uint8_t nID, nX, nY, nW, nH; /* in the pad's square of 252 */
+    } s_aMarker[] = {{UIPLAY_ID_RIGHT, 0xa7, 0x51, 0x46, 0x5a},
+                     {UIPLAY_ID_DOWN, 0x51, 0xa7, 0x5a, 0x46},
+                     {UIPLAY_ID_LEFT, 0xf, 0x51, 0x46, 0x5a},
+                     {UIPLAY_ID_UP, 0x51, 0xf, 0x5a, 0x46}};
+    const CONTROLPLACE place = CONTROLLAYOUT_Get(CONTROLLAYOUT_PAD);
+    const UIRECT       pad = CONTROLLAYOUT_GetRect(CONTROLLAYOUT_PAD, place, 0);
+    const int64_t      nMore = 0x80 * place.nPercent / 100; /* the finger may go beyond the pad */
+    const int          bMoved = !CONTROLLAYOUT_IsDefault(CONTROLLAYOUT_PAD);
+    ControlObject     *pMarker = ControlObject_FindByID(pKeys, UIPLAY_ID_PADAREA);
+
+    if (pMarker == NULL)
+        return;
+    /* in its corner there is nothing to the left of it and below */
+    ControlObject_SetRect(pMarker, pad.nX - (bMoved ? nMore : 0), pad.nY - nMore,
+                          pad.nW + (bMoved ? 2 : 1) * nMore, pad.nH + (bMoved ? 2 : 1) * nMore);
+    ControlObject_SetAnchor(pMarker, CONTROLLAYOUT_GetAnchor(place));
+    ControlObject_SetInsetShift(pMarker, 0, 0);
+    for (size_t i = 0; i < sizeof s_aMarker / sizeof s_aMarker[0]; i++) {
+        pMarker = ControlObject_FindByID(pKeys, s_aMarker[i].nID);
+        ControlObject_SetRect(pMarker, pad.nX + s_aMarker[i].nX * place.nPercent / 100,
+                              pad.nY + s_aMarker[i].nY * place.nPercent / 100,
+                              s_aMarker[i].nW * place.nPercent / 100,
+                              s_aMarker[i].nH * place.nPercent / 100);
+        ControlObject_SetAnchor(pMarker, CONTROLLAYOUT_GetAnchor(place));
+        ControlObject_SetInsetShift(pMarker, 0, 0);
+    }
+}
+
+/* PORT: the rectangles of UIPlay_Create are in controllayout.c, where the player's own
+ * can take their place */
+void UIPlay_ApplyLayout(void)
+{
+    ControlObject *pUI = InputLayer_GetUI();
+    ControlObject *pKeys = InputLayer_GetVirtualKey();
+
+    if (pUI != NULL && ControlObject_GetCount(pUI) != 0) {
+        PlaceControl(pUI, UIPLAY_ID_SAVE, CONTROLLAYOUT_SAVE);
+        PlaceControl(pUI, UIPLAY_ID_MENU, CONTROLLAYOUT_MENU);
+        PlaceControl(pUI, UIPLAY_ID_SWAP, CONTROLLAYOUT_SWAP);
+        for (int i = 0; i < UIPLAY_SKILL_COUNT; i++)
+            PlaceControl(pUI, UIPLAY_ID_SKILL + i, CONTROLLAYOUT_SKILL + i);
+    }
+    if (pKeys != NULL && ControlObject_GetCount(pKeys) != 0) {
+        PlaceControl(pKeys, UIPLAY_ID_OK, CONTROLLAYOUT_OK);
+        PlaceControl(pKeys, UIPLAY_ID_DIRECTION, CONTROLLAYOUT_PAD);
+        PlacePadMarkers(pKeys);
+    }
 }
 
 /* 0x16d090 size 2008. With bVirtualKey the pad and the OK button exist and are
  * on; without it touches on the map, items and characters count instead. */
 void UIPlay_Create(int bVirtualKey)
 {
-    /* distances of the six shortcut buttons from the lower right corner */
-    static const int16_t s_aSkillPos[UIPLAY_SKILL_COUNT][2] = {
-        {0x1ce, 0x59}, {0x16a, 0x59}, {0x106, 0x59}, {0xf9, 0xb3}, {0xb5, 0xf2}, {0x57, 0xf5}};
     ControlObject *pUI = InputLayer_GetUI();
     ControlObject *pControl;
     int64_t        nW = SGL_GetScreenWidth();
-    int64_t        nH = SGL_GetScreenHeight();
 
     if (ControlObject_GetCount(pUI) == 0) {
-        if (!AUTOSAVE_IsOn()) { /* PORT: always */
-            pControl = CreateButton(pUI, UIPlay_CallSave, UIPLAY_ID_SAVE);
-            ControlObject_SetRect(pControl, 1, 0x9b, 0x4b, 0x4b);
-            ControlObject_SetAnchor(pControl, CONTROL_ANCHOR(CONTROL_ANCHOR_NEAR, CONTROL_ANCHOR_NEAR));
-        }
+        if (!AUTOSAVE_IsOn()) /* PORT: always */
+            CreateButton(pUI, UIPlay_CallSave, UIPLAY_ID_SAVE);
         /* PORT: offline, the button of the shop (UIPLAY_ID_SHOP) was here and the
          * one of the menu below it, at 0x135 */
-        pControl = CreateButton(pUI, UIPlay_CallMenu, UIPLAY_ID_MENU);
-        ControlObject_SetRect(pControl, 1, 0xe8, 0x4b, 0x4b);
-        ControlObject_SetAnchor(pControl, CONTROL_ANCHOR(CONTROL_ANCHOR_NEAR, CONTROL_ANCHOR_NEAR));
+        CreateButton(pUI, UIPlay_CallMenu, UIPLAY_ID_MENU);
         /* PORT: UIPlay_CallMapName in the original. The name of the map is on the
          * world map too. */
         CreateButton(pUI, UIPlay_CallWorldMap, UIPLAY_ID_MAPNAME);
@@ -143,33 +220,26 @@ void UIPlay_Create(int bVirtualKey)
             pControl = CreateKeyButton(pUI, UIPlay_SkillEventProc, UIPlay_ButtonSKill,
                                        UIPLAY_ID_SKILL + i);
             ControlObject_SetControlEventCallType(pControl, CONTROL_CALL_ON_PRESS);
-            ControlObject_SetRect(pControl, nW - 3 - s_aSkillPos[i][0], nH + 2 - s_aSkillPos[i][1],
-                                  0x50, 0x50);
-            ControlObject_SetAnchor(pControl, CONTROL_ANCHOR(CONTROL_ANCHOR_FAR, CONTROL_ANCHOR_FAR));
         }
         pControl = CreateKeyButton(pUI, UIPlay_SkillEventProc, UIPlay_ButtonSwap, UIPLAY_ID_SWAP);
         ControlObject_SetControlEventCallType(pControl, CONTROL_CALL_ON_PRESS);
-        ControlObject_SetRect(pControl, nW - 0x4e, nH - 0x147, 0x4b, 0x4b);
-        ControlObject_SetAnchor(pControl, CONTROL_ANCHOR(CONTROL_ANCHOR_FAR, CONTROL_ANCHOR_FAR));
 
         if (bVirtualKey) {
             ControlObject *pKeys = InputLayer_GetVirtualKey();
 
             if (ControlObject_GetCount(pKeys) == 0) {
-                pControl = CreateKeyButton(pKeys, UIPlay_VirtualEventProc, UIPlay_ButtonOK,
-                                           UIPLAY_ID_OK);
-                ControlObject_SetRect(pControl, nW - 0xa2, nH - 0xa0, 0x9f, 0xa0);
+                CreateKeyButton(pKeys, UIPlay_VirtualEventProc, UIPlay_ButtonOK, UIPLAY_ID_OK);
                 pControl = CreateKeyButton(pKeys, UIPlay_VirtualEventProc, UIPlay_ButtonDirection,
                                            UIPLAY_ID_DIRECTION);
-                ControlObject_SetRect(pControl, 10, nH - 0xfc, 0xfc, 0xfc);
                 TouchHandle_UnuseControlEventOn(pControl);
-                CreateMarker(pKeys, UIPLAY_ID_PADAREA, 10, nH - 0x17c, 0x17c, 0x17c);
-                CreateMarker(pKeys, UIPLAY_ID_RIGHT, 0xb1, nH - 0xab, 0x46, 0x5a);
-                CreateMarker(pKeys, UIPLAY_ID_DOWN, 0x5b, nH - 0x55, 0x5a, 0x46);
-                CreateMarker(pKeys, UIPLAY_ID_LEFT, 0x19, nH - 0xab, 0x46, 0x5a);
-                CreateMarker(pKeys, UIPLAY_ID_UP, 0x5b, nH - 0xed, 0x5a, 0x46);
+                CreateMarker(pKeys, UIPLAY_ID_PADAREA);
+                CreateMarker(pKeys, UIPLAY_ID_RIGHT);
+                CreateMarker(pKeys, UIPLAY_ID_DOWN);
+                CreateMarker(pKeys, UIPLAY_ID_LEFT);
+                CreateMarker(pKeys, UIPLAY_ID_UP);
             }
         }
+        UIPlay_ApplyLayout(); /* PORT */
         ControlObject_SetActive(InputLayer_GetVirtualKey(), bVirtualKey);
         ControlObject_SetActive(InputLayer_GetMap(), !bVirtualKey);
         ControlObject_SetActive(InputLayer_GetCharacter(), !bVirtualKey);

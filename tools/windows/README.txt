@@ -33,6 +33,8 @@ What is different from the normal version
     The unique (purple) drops of the bosses are not changed.
   - The settings (gear on the start screen) have a resolution, which also changes the window,
     and a font: Silver or the default one.
+  - "Edit controls" in the settings and in the system menu of the game (X): drag the direction
+    pad and the buttons to other places and change their size.
   - Merchandise dealers sell the Infinity Bag (16 slots), scrolls and potions of the online
     shop. Drag the goods up to see them all.
   - A new game is Normal or Master Mode, chosen after the class, the name

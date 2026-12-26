@@ -42,6 +42,15 @@ extern SGL_Font          *GRPX_Font[GRPX_FONT_COUNT];
 extern SGL_Texture_Text  *GRPX_FontTexture[GRPX_FONT_COUNT];
 extern intptr_t           GRPX_FontHeight[GRPX_FONT_COUNT];
 
+/* PORT: all that is drawn is nPercent as large, pictures, texts and distances; (nX, nY) stays
+ * where it is. Returns what was set before; GRPX_ZOOM_NONE ends it. */
+typedef struct GRPX_ZOOM {
+    int nX, nY;
+    int nPercent;
+} GRPX_ZOOM;
+extern const GRPX_ZOOM GRPX_ZOOM_NONE;
+GRPX_ZOOM GRPX_SetZoom(GRPX_ZOOM zoom);
+
 void GRPX_Init(void);
 void GRPX_Destroy(void);
 void GRPX_Start(void);

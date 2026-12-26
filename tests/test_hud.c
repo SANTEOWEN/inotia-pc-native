@@ -11,15 +11,20 @@
 #include "game/char/charsystem.h"
 #include "game/char/player.h"
 #include "game/core/appinfo.h"
+#include "game/core/core_extern.h"
+#include "game/core/file.h"
 #include "game/core/map.h"
 #include "game/core/mem.h"
+#include "game/core/util.h"
 #include "game/data/tables.h"
 #include "game/draw/draw_extern.h"
 #include "game/draw/imgsys.h"
+#include "game/hud/controllayout.h"
 #include "game/hud/hud.h"
 #include "game/hud/imgfont.h"
 #include "game/hud/instantmsg.h"
 #include "game/item/item.h"
+#include "game/menu/controlsedit.h"
 #include "game/menu/gamemenu.h"
 #include "game/menu/menu.h"
 #include "game/sgl/grp.h"
@@ -715,6 +720,259 @@ static void CheckSkillPages(void)
     TOUCH(UISkill_ButtonTabExe, UISKILL_PAGE_SKILL);
 }
 
+/* ---- the player's own places for the controls -------------------------------------------------- */
+
+static UIRECT GetPlayRect(ControlObject *pLayer, int nID)
+{
+    ControlObject *pControl = ControlObject_FindByID(pLayer, nID);
+    static const UIRECT rcNone;
+
+    CHECK(pControl != NULL);
+    return pControl != NULL ? ControlObject_GetAbsoluteRect(pControl) : rcNone;
+}
+
+static UIRECT GetUIRect(int nID)
+{
+    return GetPlayRect(InputLayer_GetUI(), nID);
+}
+
+static UIRECT GetKeyRect(int nID)
+{
+    return GetPlayRect(InputLayer_GetVirtualKey(), nID);
+}
+
+#define CHECK_RECT(rect, x, y, w, h)                                                     \
+    do {                                                                                 \
+        const UIRECT rc_ = (rect);                                                       \
+        CHECK_EQ(rc_.nX, x);                                                             \
+        CHECK_EQ(rc_.nY, y);                                                             \
+        CHECK_EQ(rc_.nW, w);                                                             \
+        CHECK_EQ(rc_.nH, h);                                                             \
+    } while (0)
+
+/* The numbers of the original's UIPlay_Create */
+static void CheckUsualPlaces(void)
+{
+    static const int16_t anSkill[UIPLAY_SKILL_COUNT][2] = {
+        {0x1ce, 0x59}, {0x16a, 0x59}, {0x106, 0x59}, {0xf9, 0xb3}, {0xb5, 0xf2}, {0x57, 0xf5}};
+    const int w = SGL_GetScreenWidth(), h = SGL_GetScreenHeight();
+
+    for (int i = 0; i < UIPLAY_SKILL_COUNT; i++)
+        CHECK_RECT(GetUIRect(UIPLAY_ID_SKILL + i), w - 3 - anSkill[i][0], h + 2 - anSkill[i][1], 0x50, 0x50);
+    CHECK_RECT(GetUIRect(UIPLAY_ID_SWAP), w - 0x4e, h - 0x147, 0x4b, 0x4b);
+    CHECK_RECT(GetUIRect(UIPLAY_ID_SAVE), 1, 0x9b, 0x4b, 0x4b);
+    CHECK_RECT(GetUIRect(UIPLAY_ID_MENU), 1, 0xe8, 0x4b, 0x4b);
+    CHECK_RECT(GetKeyRect(UIPLAY_ID_OK), w - 0xa2, h - 0xa0, 0x9f, 0xa0);
+    CHECK_RECT(GetKeyRect(UIPLAY_ID_DIRECTION), 10, h - 0xfc, 0xfc, 0xfc);
+    CHECK_RECT(GetKeyRect(UIPLAY_ID_PADAREA), 10, h - 0x17c, 0x17c, 0x17c);
+    CHECK_RECT(GetKeyRect(UIPLAY_ID_RIGHT), 0xb1, h - 0xab, 0x46, 0x5a);
+    CHECK_RECT(GetKeyRect(UIPLAY_ID_DOWN), 0x5b, h - 0x55, 0x5a, 0x46);
+    CHECK_RECT(GetKeyRect(UIPLAY_ID_LEFT), 0x19, h - 0xab, 0x46, 0x5a);
+    CHECK_RECT(GetKeyRect(UIPLAY_ID_UP), 0x5b, h - 0xed, 0x5a, 0x46);
+}
+
+static void Drag(int64_t nX, int64_t nY, int64_t nToX, int64_t nToY)
+{
+    SendTouch(CONTROL_INPUT_PRESS, nX, nY);
+    SendTouch(CONTROL_INPUT_MOVE, (nX + nToX) / 2, (nY + nToY) / 2);
+    SendTouch(CONTROL_INPUT_MOVE, nToX, nToY);
+    SendTouch(CONTROL_INPUT_RELEASE, nToX, nToY);
+    Frame();
+}
+
+/* In the editor: a control by its middle to another place */
+static void DragControl(UIRECT rect, int nToX, int nToY)
+{
+    Drag(rect.nX + rect.nW / 2, rect.nY + rect.nH / 2, nToX, nToY);
+}
+
+static void OpenEditor(void)
+{
+    KEY_usingInputCategory = 1;
+    UIPlay_CallMenu(NULL);
+    Frame();
+    TOUCH(UIGameMenu_ButtonMenuExe, GAMEMENU_SYSTEM);
+    Frame();
+    TOUCH(SystemMenu_ButtonControlsExe, 0);
+    CHECK(CONTROLSEDIT_IsOpen());
+}
+
+/* From the menu back into the game */
+static void LeaveMenu(void)
+{
+    CHECK(!CONTROLSEDIT_IsOpen());
+    TOUCH(SystemMenu_ButtonBackExe, 0);
+    Frame();
+    CHECK(!POPUPSTATE_Exist());
+}
+
+/* A finger on the play screen; the key that it presses, or 0 */
+static int PressPlay(int64_t nX, int64_t nY)
+{
+    const TOUCHPOINT point = {nX, nY, 0};
+    int nCode;
+
+    KEY_bPressed = 0;
+    KEY_SetCode(KEY_CANCEL);
+    TouchHandle_Event(InputLayer_GetRoot(), CONTROL_INPUT_PRESS, &point, NULL);
+    nCode = KEY_bPressed ? KEY_nCode : 0;
+    TouchHandle_Event(InputLayer_GetRoot(), CONTROL_INPUT_RELEASE, &point, NULL);
+    TouchHandel_Reset();
+    KEY_bPressed = 0;
+    KEY_ResetReleased();
+    return nCode;
+}
+
+static int PressPlayAt(UIRECT rect)
+{
+    return PressPlay(rect.nX + rect.nW / 2, rect.nY + rect.nH / 2);
+}
+
+static void WriteLayoutFile(const uint8_t *pData, int nSize)
+{
+    const int hFile = FILE_Open(CONTROLLAYOUT_FILE, 4, 1);
+
+    CHECK(hFile >= 0);
+    if (nSize > 0)
+        CHECK_EQ(FILE_Write(hFile, pData, nSize), nSize);
+    FILE_Close(hFile);
+}
+
+static void CheckOnScreen(void)
+{
+    for (int i = 0; i < CONTROLLAYOUT_COUNT; i++) {
+        const UIRECT rect = CONTROLLAYOUT_GetRect(i, CONTROLLAYOUT_Get(i), 1);
+
+        CHECK(rect.nX >= 0 && rect.nY >= 0 && rect.nX + rect.nW <= SGL_GetScreenWidth() &&
+              rect.nY + rect.nH <= SGL_GetScreenHeight());
+    }
+}
+
+static void CheckControlLayout(void)
+{
+    const int w = SGL_GetScreenWidth(), h = SGL_GetScreenHeight();
+    const int nSkillKey = KEYSET_nData[KEYSET_SHORTCUT][0];
+    UIRECT skill, ok, pad, area;
+    uint8_t *pFile = NULL, aFile[256];
+    int nSize = 0;
+
+    CS_fsRemove(CONTROLLAYOUT_FILE, 1); /* of an earlier run */
+    CHECK_EQ(CONTROLLAYOUT_Load(), 0);
+    UIPlay_ApplyLayout();
+    CheckUsualPlaces();
+    skill = GetUIRect(UIPLAY_ID_SKILL);
+    ok = GetKeyRect(UIPLAY_ID_OK);
+    pad = GetKeyRect(UIPLAY_ID_DIRECTION);
+    CHECK_EQ(PressPlayAt(skill), nSkillKey);
+
+    /* "Cancel" */
+    OpenEditor();
+    DragControl(skill, 400, 250);
+    {
+        const UIRECT done = ControlObject_GetAbsoluteRect(Find(CONTROLSEDIT_ButtonDoneExe, 0));
+
+        Drag(400, 250, done.nX + done.nW / 2, done.nY + done.nH / 2); /* let go over a button */
+        CHECK(CONTROLSEDIT_IsOpen());
+    }
+    TOUCH(CONTROLSEDIT_ButtonPlusExe, 0);
+    TOUCH(CONTROLSEDIT_ButtonCancelExe, 0);
+    CheckUsualPlaces();
+    CHECK(!FILE_IsExist(CONTROLLAYOUT_FILE));
+    LeaveMenu();
+
+    /* moved, larger and smaller; it counts at once */
+    OpenEditor();
+    DragControl(skill, 400, 250);
+    for (int i = 0; i < 4; i++)
+        TOUCH(CONTROLSEDIT_ButtonPlusExe, 0);
+    DragControl(pad, 600, 300);
+    for (int i = 0; i < 20; i++)
+        TOUCH(CONTROLSEDIT_ButtonMinusExe, 0);
+    TOUCH(CONTROLSEDIT_ButtonDoneExe, 0);
+    LeaveMenu();
+    for (int i = 0; i < 2; i++) { /* and again when it was read from the file */
+        CHECK_RECT(GetUIRect(UIPLAY_ID_SKILL), 400 - 48, 250 - 48, 96, 96);
+        CHECK_RECT(GetKeyRect(UIPLAY_ID_DIRECTION), 600 - 75, 300 - 75, 151, 151);
+        CHECK_RECT(GetUIRect(UIPLAY_ID_SKILL + 1), skill.nX + 100, skill.nY, skill.nW, skill.nH);
+        CONTROLLAYOUT_Reset();
+        UIPlay_ApplyLayout();
+        CheckUsualPlaces();
+        CHECK_EQ(CONTROLLAYOUT_Load(), 1);
+        UIPlay_ApplyLayout();
+    }
+
+    /* the finger: at the new places, not at the old ones */
+    CHECK_EQ(PressPlay(400 - 44, 250 - 44), nSkillKey);
+    CHECK_EQ(PressPlayAt(skill), 0);
+    CHECK_EQ(PressPlay(pad.nX + 200, pad.nY + 126), 0);
+    CHECK_EQ(PressPlayAt(GetKeyRect(UIPLAY_ID_RIGHT)), KEYSET_nData[KEYSET_RIGHT][0]);
+    CHECK_EQ(PressPlayAt(GetKeyRect(UIPLAY_ID_DOWN)), KEYSET_nData[KEYSET_DOWN][0]);
+    CHECK_EQ(PressPlayAt(GetKeyRect(UIPLAY_ID_LEFT)), KEYSET_nData[KEYSET_LEFT][0]);
+    CHECK_EQ(PressPlayAt(GetKeyRect(UIPLAY_ID_UP)), KEYSET_nData[KEYSET_UP][0]);
+    CHECK_EQ(PressPlay(600 + 60, 300 + 10), KEYSET_nData[KEYSET_RIGHT][0]);
+    CHECK_EQ(PressPlay(600 + 10, 300 - 60), KEYSET_nData[KEYSET_UP][0]);
+    area = GetKeyRect(UIPLAY_ID_PADAREA); /* as far beyond it on each side */
+    CHECK_RECT(area, 600 - 75 - 76, 300 - 75 - 76, 151 + 152, 151 + 152);
+
+    /* a button in the corner of the pad's square */
+    CONTROLLAYOUT_Set(CONTROLLAYOUT_SKILL, CONTROLLAYOUT_MakePlace(CONTROLLAYOUT_SKILL, 600 - 70, 300 - 70, 60));
+    UIPlay_ApplyLayout();
+    CHECK_EQ(PressPlay(600 - 65, 300 - 65), nSkillKey);
+
+    /* not beyond the edges, neither by moving nor by growing */
+    OpenEditor();
+    DragControl(ok, w + 300, -300);
+    for (int i = 0; i < 20; i++)
+        TOUCH(CONTROLSEDIT_ButtonPlusExe, 0);
+    DragControl(GetUIRect(UIPLAY_ID_SWAP), w / 2, h + 500);
+    TOUCH(CONTROLSEDIT_ButtonDoneExe, 0);
+    LeaveMenu();
+    CHECK_RECT(GetKeyRect(UIPLAY_ID_OK), w - 254, 0, 254, 256);
+    CHECK_RECT(GetUIRect(UIPLAY_ID_SWAP), w / 2 - 37, h - 75, 75, 75);
+    CheckOnScreen();
+
+    /* a file that is damaged, cut or empty counts as none */
+    CHECK(UTIL_ReadFile(CONTROLLAYOUT_FILE, &pFile, &nSize) && nSize <= (int)sizeof aFile);
+    memcpy(aFile, pFile, (size_t)nSize);
+    MEM_Free(pFile);
+    for (int i = 0; i < nSize; i++) {
+        aFile[i] ^= 0x10;
+        WriteLayoutFile(aFile, nSize);
+        aFile[i] ^= 0x10;
+        CHECK_EQ(CONTROLLAYOUT_Load(), 0);
+        CHECK(CONTROLLAYOUT_IsDefault(CONTROLLAYOUT_OK) && CONTROLLAYOUT_IsDefault(CONTROLLAYOUT_SWAP));
+    }
+    for (int i = 0; i < nSize; i += 7) {
+        WriteLayoutFile(aFile, i);
+        CHECK_EQ(CONTROLLAYOUT_Load(), 0);
+        CHECK(CONTROLLAYOUT_IsDefault(CONTROLLAYOUT_OK));
+    }
+    WriteLayoutFile(aFile, nSize);
+    CHECK_EQ(CONTROLLAYOUT_Load(), 1);
+    CHECK(!CONTROLLAYOUT_IsDefault(CONTROLLAYOUT_OK));
+
+    /* whole, but made on a much wider screen */
+    CONTROLLAYOUT_Set(CONTROLLAYOUT_MENU, (CONTROLPLACE){0, 255, 30000, 30000});
+    CONTROLLAYOUT_Set(CONTROLLAYOUT_SAVE, (CONTROLPLACE){CONTROLPLACE_RIGHT, 0, 30000, -5});
+    CHECK(CONTROLLAYOUT_Save() && CONTROLLAYOUT_Load());
+    CHECK_EQ(CONTROLLAYOUT_Get(CONTROLLAYOUT_MENU).nPercent, CONTROLPLACE_PERCENT_MAX);
+    CHECK_EQ(CONTROLLAYOUT_Get(CONTROLLAYOUT_SAVE).nPercent, CONTROLPLACE_PERCENT_MIN);
+    CheckOnScreen();
+
+    /* "Reset"; the back key saves */
+    OpenEditor();
+    TOUCH(CONTROLSEDIT_ButtonResetExe, 0);
+    SendKey(0, KEYSET_nData[KEYSET_BACK][0]);
+    KEY_usingInputCategory = 1;
+    LeaveMenu();
+    CheckUsualPlaces();
+    CHECK_EQ(CONTROLLAYOUT_Load(), 1);
+    for (int i = 0; i < CONTROLLAYOUT_COUNT; i++)
+        CHECK(CONTROLLAYOUT_IsDefault(i));
+    CHECK_EQ(PressPlayAt(skill), nSkillKey);
+    CS_fsRemove(CONTROLLAYOUT_FILE, 1);
+}
+
 /* ---- running ----------------------------------------------------------------------------- */
 
 static int Scene_Init(void *user)
@@ -727,6 +985,7 @@ static int Scene_Init(void *user)
         return -1;
     CheckTables();
     CheckMessages();
+    CheckControlLayout();
     KEY_usingInputCategory = 1;
     UIPlay_CallMenu(NULL);
     Frame();

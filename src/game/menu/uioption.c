@@ -5,6 +5,7 @@
 #include "game/core/appinfo.h"
 #include "game/core/autosave.h"
 #include "game/core/util.h"
+#include "game/menu/controlsedit.h"
 #include "game/menu/gamemenu.h"
 #include "game/menu/menu.h"
 #include "game/sgl/sgl.h"
@@ -16,8 +17,8 @@
 #include "game/sys/soundsystem.h"
 #include "platform/platform.h"
 
-#define ROW_HEIGHT 75 /* PORT: 110 in the original */
-#define ROW_TOUCH  71 /* of it are the button */
+#define ROW_HEIGHT UIOPTION_ROW_HEIGHT
+#define ROW_TOUCH  (ROW_HEIGHT - 4) /* of it are the button */
 
 /* PORT: the original's pictures, and around them the frame and the title of the other menus */
 #define COLOR_LABEL 0xe2cb9e
@@ -41,7 +42,7 @@ enum {
 
 /* The buttons (names invented). PORT: "on" and "off" were two buttons each; offline,
  * the rows "Data Backup" and "HIVE Withdrawal" and the logout button are left out;
- * auto-save, resolution and font are new. */
+ * auto-save, resolution, font and controls are new. */
 enum {
     OPTION_SOUND = 0, /* the switches, alone in their rows */
     OPTION_EFFECT = 1,
@@ -52,16 +53,18 @@ enum {
     OPTION_RESOLUTION_NEXT = 6,
     OPTION_FONT_PREV = 7,
     OPTION_FONT_NEXT = 8,
+    OPTION_CONTROLS = 9, /* alone in its row */
 #ifdef __ANDROID__
-    OPTION_UPDATE = 9, /* alone in its row */
-    OPTION_COUNT = 10
+    OPTION_UPDATE = 10, /* this one too */
+    OPTION_COUNT = 11
 #else
-    OPTION_COUNT = 9
+    OPTION_COUNT = 10
 #endif
 };
 #define OPTION_SWITCHES 3 /* rows */
 #define OPTION_ARROWS   3 /* rows below them */
 #define OPTION_ROWS     (OPTION_COUNT - OPTION_ARROWS)
+_Static_assert(OPTION_ROWS == UIOPTION_ROWS, "the height of the settings");
 
 /* Places in a row */
 #define ROW_PAD    20
@@ -70,6 +73,7 @@ enum {
 #define VALUE_MID  (VALUE_LEFT + VALUE_HALF)
 #define ARROW_EDGE 196 /* from the middle of the value to an arrow */
 #define SWITCH_MID 114 /* from there to the middle of "on" and "off" */
+#define PLATE_SIZE (ROW_HEIGHT < 75 ? 86 : 92) /* percent; of the buttons with a text */
 
 /* The frame around the rows, and the title above it */
 #define FRAME_PAD_X 20
@@ -122,6 +126,10 @@ static int64_t UIOption_ButtonListExe(ControlObject *pControl)
     case OPTION_FONT_NEXT:
         APPINFO_SetGraphicValue(APPENV_GRAPHIC_DEFAULT_FONT, !APPINFO_IsDefaultFont());
         APPINFO_ApplyDisplay();
+        break;
+    case OPTION_CONTROLS:
+        SOUNDSYSTEM_Play(2);
+        CONTROLSEDIT_Open();
         break;
 #ifdef __ANDROID__
     case OPTION_UPDATE:
@@ -187,9 +195,12 @@ static void UIOption_ButtonListDraw(ControlObject *pControl)
     case OPTION_AUTO_SAVE:
         UIOption_DrawSwitch(nMidX, nMidY, AUTOSAVE_IsOn());
         break;
+    case OPTION_CONTROLS:
+        GAMEMENU_DrawPlateAt(nMidX, nMidY, "Edit controls", PLATE_SIZE, bPressed, COLOR_VALUE);
+        break;
 #ifdef __ANDROID__
     case OPTION_UPDATE:
-        GAMEMENU_DrawPlateAt(nMidX, nMidY, "Check for update", 92, bPressed, COLOR_VALUE);
+        GAMEMENU_DrawPlateAt(nMidX, nMidY, "Check for update", PLATE_SIZE, bPressed, COLOR_VALUE);
         if (plat_update_ready())
             GAMEMENU_DrawUpdateMark(nMidX + 118, nMidY);
         break;
@@ -210,7 +221,7 @@ static int64_t UIOption_UIButtonListExe(ControlObject *pControl)
 static void UIOption_UIButtonListDraw(ControlObject *pControl)
 {
     static const char *const aName[OPTION_ROWS] = {
-        "Sound", "Light Effect", "Auto Save", "Language", "Resolution", "Font",
+        "Sound", "Light Effect", "Auto Save", "Language", "Resolution", "Font", "Controls",
 #ifdef __ANDROID__
         "Version"
 #endif
@@ -248,7 +259,7 @@ static void UIOption_LayButton(int nButton)
     const int bArrow = UIOption_IsArrow(nButton);
     const int nRow = nButton < OPTION_SWITCHES ? nButton
                      : bArrow                  ? OPTION_SWITCHES + (nButton - OPTION_SWITCHES) / 2
-                                               : OPTION_SWITCHES + OPTION_ARROWS;
+                                               : nButton - OPTION_ARROWS;
     const int nLeft = bArrow ? VALUE_LEFT + (nButton - OPTION_LANGUAGE_PREV) % 2 * VALUE_HALF : 0;
 
     ControlObject_SetRect(s_apButton[nButton], nLeft, nRow * ROW_HEIGHT + (ROW_HEIGHT - ROW_TOUCH) / 2,
@@ -291,15 +302,10 @@ void UIOption_CreateMainControl(ControlObject *pParent)
         UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[i], &s_aOptionNode[i + 2]);
     for (i = 1; i >= 0; i--) { /* the left one last: a single button leads to it */
         UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[OPTION_AUTO_SAVE], &s_aOptionNode[OPTION_LANGUAGE_PREV + i]);
-#ifdef __ANDROID__
-        UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[OPTION_FONT_PREV + i], &s_aOptionNode[OPTION_UPDATE]);
-#else
-        UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[OPTION_FONT_PREV + i], &s_aOptionNode[OPTION_SOUND]);
-#endif
+        UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[OPTION_FONT_PREV + i], &s_aOptionNode[OPTION_CONTROLS]);
     }
-#ifdef __ANDROID__
-    UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[OPTION_UPDATE], &s_aOptionNode[OPTION_SOUND]);
-#endif
+    for (i = OPTION_CONTROLS; i < OPTION_COUNT; i++)
+        UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[i], &s_aOptionNode[i + 1 < OPTION_COUNT ? i + 1 : OPTION_SOUND]);
     for (i = OPTION_LANGUAGE_PREV; i <= OPTION_FONT_PREV; i += 2) {
         UI_BUTTON_NODE_LinkNodeLeftRight(&s_aOptionNode[i], &s_aOptionNode[i + 1]);
         UI_BUTTON_NODE_LinkNodeLeftRight(&s_aOptionNode[i + 1], &s_aOptionNode[i]);
@@ -454,6 +460,7 @@ void Scene_Init_POPUP_SC_OPTION_MMENU(void)
                                                UIOPTION_HEIGHT);
     UIOption_CreateMainControl(s_pOptionGroup);
     UIOption_Enter();
+    CONTROLSEDIT_Create();
     IMGSYS_UnitLoad(IMGSYS_UI_TITLE_SETTINGS_01);
     IMGSYS_UnitLoad(IMGSYS_UI_TITLESLOT_01);
     SOUNDSYSTEM_StopAll();
@@ -465,8 +472,13 @@ static void Scene_Draw_POPUP_SC_OPTION_MMENU(void)
     GRPX_Start();
     GAMELOADER_DrawBackGround(0, 0);
     GRPX_Clear(0, 0, 0, 0x55);
-    ControlButton_Draw(s_pBack);
-    UIOption_Draw();
+    if (CONTROLSEDIT_IsOpen()) {
+        GRPX_FillRectRGBAlpha(0, 0, SGL_GetScreenWidth(), SGL_GetScreenHeight(), 0, 0, 0, 40);
+        CONTROLSEDIT_Draw();
+    } else {
+        ControlButton_Draw(s_pBack);
+        UIOption_Draw();
+    }
     if (UIPopupMsg_bOn)
         UIPopupMsg_Draw();
     GRPX_End();
@@ -485,6 +497,7 @@ void Scene_Terminate_POPUP_SC_OPTION_MMENU(void)
     UIOption_Exit();
     APPINFO_SaveEnv();
     IMGSYS_UnitUnload(IMGSYS_UI_TITLE_SETTINGS_01);
+    CONTROLSEDIT_Destroy();
     TouchHandle_DeleteControl(s_pSceneGroup);
     if (!SOUNDSYSTEM_bBGM)
         SOUNDPLAY_MainMenu();
@@ -511,7 +524,9 @@ static void Scene_Event_KeyPress_POPUP_SC_OPTION_MMENU(void)
 int64_t Scene_Event_POPUP_SC_OPTION_MMENU(int64_t nType, intptr_t nParam, int64_t nParam2)
 {
     (void)nParam2;
-    if (nType >= CONTROL_INPUT_PRESS && nType <= CONTROL_INPUT_MOVE)
+    if (CONTROLSEDIT_IsOpen())
+        CONTROLSEDIT_Event(nType, nParam);
+    else if (nType >= CONTROL_INPUT_PRESS && nType <= CONTROL_INPUT_MOVE)
         TouchHandle_Event(s_pSceneGroup, nType, (const void *)nParam, NULL);
     else if (nType == CONTROL_INPUT_KEYRELEASE)
         UIOption_ReleaseKey(KEY_nCode);
