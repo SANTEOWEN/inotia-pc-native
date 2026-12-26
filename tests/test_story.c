@@ -20,6 +20,7 @@
 #include "game/event/event.h"
 #include "game/event/npc.h"
 #include "game/event/quest.h"
+#include "game/event/questreward.h"
 #include "game/item/item.h"
 #include "game/menu/menu.h"
 #include "game/menu/selectmode.h"
@@ -263,6 +264,7 @@ typedef struct MODEL {
     uint8_t aEvent[1000];
     int     aItem[ITEM_COUNT];
     int64_t nMoney;
+    int     nChoiceQuest; /* that has given one of its rewards; 0 none */
     int     nExp; /* of the rewards */
     int     nMap;
     int     bParty; /* somebody joined or left */
@@ -331,6 +333,8 @@ static void ModelQuest(int q, int nState)
 {
     const QUESTINFOBASE_Record *pInfo = QUESTINFOBASE_GET(q);
     const uint8_t nOld = s_Model.aQuest[q];
+    const QUESTREWARDBASE_Record *apRow[QUESTREWARD_MAX];
+    int nRows;
 
     if (nOld == MASK(nState))
         return;
@@ -359,11 +363,14 @@ static void ModelQuest(int q, int nState)
                           ITEMCLASSBASE_GET(ITEMDATABASE_GET(pItem->nItemID)->nItemClass)->nFlags & ITEMCLASS_QUEST
                               ? -1 : pItem->nCount);
         }
-        for (int i = 0; i < pInfo->nRewardCount; i++) {
-            const QUESTREWARDBASE_Record *pReward = QUESTREWARDBASE_GET(pInfo->nRewardStart + i);
+        nRows = QUESTREWARD_GetRows(q, PLAYER_pMainPlayer, apRow);
+        if (QUESTREWARD_IsChoice(q)) { /* chance has not decided yet: CheckModel */
+            s_Model.nChoiceQuest = q;
+            nRows = 0;
+        }
+        for (int i = 0; i < nRows; i++) {
+            const QUESTREWARDBASE_Record *pReward = apRow[i];
 
-            if (!(pReward->nClassMask >> PLAYER_pMainPlayer->nClass & 1))
-                continue;
             if (pReward->nItemID == 0)
                 s_Model.nMoney += pReward->nCount;
             else
@@ -487,6 +494,13 @@ static void CheckModel(void)
     for (int i = 0; i < s_nEvents; i++) {
         if (EVTSYSTEM_GetEventState(i) != s_Model.aEvent[i])
             BAD("the state of event %d is %d", i, EVTSYSTEM_GetEventState(i));
+    }
+    if (s_Model.nChoiceQuest != 0) {
+        const QUESTREWARDBASE_Record *apRow[QUESTREWARD_MAX];
+
+        if (QUESTREWARD_GetGiven(s_Model.nChoiceQuest, PLAYER_pMainPlayer, apRow) != 1)
+            BAD("quest %d did not choose", s_Model.nChoiceQuest);
+        s_Model.aItem[apRow[0]->nItemID] += apRow[0]->nCount;
     }
     CountItems(aItem);
     for (int i = 1; i < ITEM_COUNT; i++) {

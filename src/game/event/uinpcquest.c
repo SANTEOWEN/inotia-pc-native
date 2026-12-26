@@ -13,6 +13,7 @@
 #include "game/event/evtscene.h"
 #include "game/event/npc.h"
 #include "game/event/quest.h"
+#include "game/event/questreward.h"
 #include "game/item/item.h"
 #include "game/menu/menu.h"
 #include "game/sgl/sgl.h"
@@ -27,6 +28,11 @@ enum { LOC_OK = 14, LOC_OK_ON = 8 }; /* of UI_GetButtonImgGroup(1) */
 enum { SYMBOL_ACCEPTED = 0x5d, SYMBOL_COMPLETED = 0x5e, SYMBOL_EXP = 0x61 };
 
 #define SCROLL_KEYSTEP     0x78
+#define TEXT_X             0x19
+#define TEXT_Y             0x37
+#define TEXT_W             0x19c
+#define TEXT_H             0x144
+#define REWARD_GAP         8
 #define POPUP_WIDTH        0x1c2
 #define POPUP_TEXT_WIDTH   0x19a
 #define POPUP_TITLE_SIZE   256
@@ -94,7 +100,7 @@ ControlObject *UINpcQuest_CreateMainControl(ControlObject *pParent)
 {
     s_pWindow = EVTWINDOW_Create(pParent, 0x14);
     s_pScroll = ControlScroll_Create(s_pWindow, CONTROLSCROLL_VERTICAL, UINpcQuest_ScrollDraw);
-    ControlObject_SetRect(s_pScroll, 0x19, 0x37, 0x19c, 0x144);
+    ControlObject_SetRect(s_pScroll, TEXT_X, TEXT_Y, TEXT_W, TEXT_H);
     ControlScroll_SetBarData(s_pScroll, 0x1a2, 2, 0x140);
     ControlScroll_SetBarDrawType(s_pScroll, 0, 0);
     s_pOK = ControlButton_Create(s_pWindow, UINpcQuest_ButtonOKExe);
@@ -105,6 +111,7 @@ ControlObject *UINpcQuest_CreateMainControl(ControlObject *pParent)
     s_OKNode.pControl = s_pOK;
     ControlScroll_SetKey(s_pScroll, 0, 1);
     ControlScroll_SetKeyStepVariation(s_pScroll, SCROLL_KEYSTEP);
+    UIQuestReward_Create(s_pWindow); /* PORT */
     return s_pWindow;
 }
 
@@ -139,6 +146,19 @@ int UINpcQuest_MakeText(void)
 /* 0x0016afe0 size 128 */
 void UINpcQuest_Enter(void)
 {
+    /* PORT: what the quest gives stands below the text */
+    const int64_t nReward = UIQuestReward_SetQuest(QUESTSYSTEM_nActiveQuest);
+    int64_t nHeight = TEXT_H;
+
+    if (nReward > 0) {
+        nHeight -= nReward + REWARD_GAP;
+        nHeight -= nHeight % GRPX_GetFontHeight(1); /* no half line at the end */
+    }
+    ControlObject_SetRect(s_pScroll, TEXT_X, TEXT_Y, TEXT_W, nHeight);
+    ControlScroll_SetBarData(s_pScroll, 0x1a2, 2, nHeight - 4);
+    ControlScroll_SetBarDrawType(s_pScroll, 0, 0);
+    if (nReward > 0)
+        UIQuestReward_SetRect(TEXT_X, TEXT_Y + TEXT_H - nReward, TEXT_W);
     X_TEXTCTRL_InitTextControl(&s_Text);
     if (UINpcQuest_MakeText()) {
         ControlScroll_SetOption(s_pScroll, s_Text.nHeight, GRPX_GetFontHeight(1));
@@ -152,6 +172,7 @@ void UINpcQuest_Enter(void)
 /* 0x0016b060 size 60 */
 void UINpcQuest_Exit(void)
 {
+    UIQuestReward_Destroy(); /* PORT */
     X_TEXTCTRL_DestroyTextControl(&s_Text);
     s_nPopupState = QUESTSTATE_NONE;
     s_bNoEvent = 0;
@@ -161,6 +182,7 @@ void UINpcQuest_Exit(void)
 void UINpcQuest_Process(void)
 {
     ControlScroll_Process(s_pScroll);
+    UIQuestReward_Process();
 }
 
 /* 0x0016b0a8 size 216 */
@@ -174,6 +196,8 @@ void UINpcQuest_Draw(void)
                                  EVTWINDOW_COLOR);
     ControlScroll_Draw(s_pScroll);
     ControlButton_Draw(s_pOK);
+    UIQuestReward_Draw();
+    UIQuestReward_DrawDesc();
 }
 
 /* 0x0016bac8 size 168 */
@@ -182,6 +206,8 @@ void UINpcQuest_PressButtonEvent(void)
     if (!KEY_bPressed)
         return;
     s_bPressed = 1;
+    if (UIQuestReward_PressKey()) /* PORT */
+        return;
     if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_OK))
         UI_BUTTON_NODE_PressNode(&s_OKNode);
     if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_PREV_MEMBER))
@@ -306,8 +332,11 @@ static void UINpcQuest_ButtonOKEndPopup(intptr_t nParam)
 }
 
 /* Experience and items, one a line; the money (inlined, name invented) */
-static int uinpcquest_PrintReward(const QUESTINFOBASE_Record *pInfo, char *szOut)
+static int uinpcquest_PrintReward(int nQuestID, char *szOut)
 {
+    const QUESTINFOBASE_Record *pInfo = QUESTINFOBASE_GET(nQuestID);
+    const QUESTREWARDBASE_Record *apRow[QUESTREWARD_MAX]; /* PORT */
+    const int nCount = QUESTREWARD_GetGiven(nQuestID, PLAYER_pMainPlayer, apRow);
     char *const pEnd = szOut + POPUP_TEXT_SIZE;
     char *p = szOut;
     int nMoney = 0;
@@ -316,11 +345,9 @@ static int uinpcquest_PrintReward(const QUESTINFOBASE_Record *pInfo, char *szOut
     if (pInfo->nRewardExp != 0)
         p += snprintf(p, (size_t)(pEnd - p), "%s: %d", MEMORYTEXT_GetText(SYMBOLBASE_GET(SYMBOL_EXP)->nText),
                       pInfo->nRewardExp);
-    for (int i = 0; i < pInfo->nRewardCount; i++) {
-        const QUESTREWARDBASE_Record *pReward = QUESTREWARDBASE_GET(pInfo->nRewardStart + i);
+    for (int i = 0; i < nCount; i++) {
+        const QUESTREWARDBASE_Record *pReward = apRow[i];
 
-        if (!QUESTSYSTEM_IsRewardFor(pReward, PLAYER_pMainPlayer))
-            continue;
         if (pReward->nItemID == ITEM_MONEY) {
             nMoney = pReward->nCount;
             continue;
@@ -352,7 +379,7 @@ void UINpcQuest_MakeTextEndPopup(int nQuestID)
     szText = MEM_Malloc(POPUP_TEXT_SIZE);
     if (szText == NULL)
         return;
-    nMoney = uinpcquest_PrintReward(pInfo, szText);
+    nMoney = uinpcquest_PrintReward(nQuestID, szText);
     nHeight = UIPopupMsg_SetText(szText, UTIL_TEXT_FREE, POPUP_TEXT_WIDTH) + s_PopupTitle.nHeight + 0x28 +
               (nMoney == 0 ? 0x5f : 0x7f);
     uinpcquest_CreatePopupControls(nHeight < 0x15f ? 0x15e : nHeight, UINpcQuest_ButtonOKEndPopup, nMoney);
@@ -364,6 +391,10 @@ void UINpcQuest_MakeTextEndPopup(int nQuestID)
 static int64_t NpcQuest_ButtonCloseExe(ControlObject *pButton)
 {
     (void)pButton;
+    if (UIQuestReward_IsDescOn()) { /* PORT: first the box about an item */
+        UIQuestReward_CloseDesc();
+        return 1;
+    }
     EVTSCENE_Close();
     return 1;
 }
@@ -371,11 +402,16 @@ static int64_t NpcQuest_ButtonCloseExe(ControlObject *pButton)
 /* 0x00203304 size 96 */
 void Scene_Init_POPUP_SC_NPC_QUEST(void)
 {
+    UIRECT rect;
+
     UI_SetRefreshLCDFlag(1);
     s_pBase = UIGameMenu_CreateBaseControl(InputLayer_GetMenu());
     s_pBack = ControlButton_Create(s_pBase, NpcQuest_ButtonCloseExe);
     UIGameMenu_InitBackButton(s_pBack);
     UINpcQuest_CreateMainControl(s_pBase);
+    UIQuestReward_CreateDesc(s_pBase); /* PORT: over the window */
+    rect = ControlObject_GetRelativeRect(s_pWindow);
+    UIQuestReward_SetDescPoint(rect.nX + (rect.nW - UIQUESTREWARD_DESC_WIDTH) / 2, rect.nY);
     UINpcQuest_Enter();
 }
 
@@ -419,6 +455,10 @@ int64_t Scene_Event_KeyPress_POPUP_SC_NPC_QUEST(void)
 /* 0x0020359c size 124 */
 int64_t Scene_Event_KeyRelease_POPUP_SC_NPC_QUEST(void)
 {
+    if (KEY_bReleased && UIQuestReward_ReleaseKey()) { /* PORT */
+        KEY_ResetReleased();
+        return 0;
+    }
     return EVTSCENE_ReleaseKey(UINpcQuest_ReleaseButtonEvent);
 }
 

@@ -10,6 +10,7 @@
 #include "game/event/evtscene.h"
 #include "game/event/quest.h"
 #include "game/event/questmenu.h"
+#include "game/event/questreward.h"
 #include "game/event/tutorial.h"
 #include "game/menu/menu.h"
 #include "game/sgl/grpx.h"
@@ -39,6 +40,8 @@ enum { LOC_BUTTON_ON = 0, LOC_QUIT = 7 }; /* of UI_GetButtonImgGroup(1) */
 #define ROW_STEP      0x40
 #define DETAIL_X      0x252
 #define DETAIL_WIDTH  0x14a
+#define REWARD_GAP    8
+#define DESC_X        0x54 /* over the list */
 
 int64_t UIQuestMenu_nMainListSize;
 int64_t UIQuestMenu_pMainList[UIQUESTMENU_MAIN_MAX];
@@ -136,6 +139,7 @@ void UIQuestMenu_SetState(int nState)
         ControlObject_SetActive(s_pDetail, 0);
         QUESTSYSTEM_DestroyGroupDesc();
         UIQuestMenu_SetMenuButtonOn(0);
+        UIQuestReward_SetQuest(-1); /* PORT */
     }
 }
 
@@ -255,11 +259,26 @@ static void uiquestmenu_AddButton(ControlObject **ppButton, CONTROL_EXECUTEPROC 
     s_ButtonNode.pControl = *ppButton;
 }
 
+/* PORT: the quest of the group that has begun and not ended, the newest first as in
+ * QUESTSYSTEM_MakeGroupDesc; -1 none */
+static int uiquestmenu_FindRunning(int64_t nGroup)
+{
+    for (int i = QUESTINFOBASE_nRecordCount - 1; i >= 0; i--) {
+        const QUESTINFOBASE_Record *pInfo = QUESTINFOBASE_GET(i);
+
+        if (pInfo->nGroupID == nGroup && !(pInfo->nFlags & QUESTFLAG_HIDDEN) &&
+            (QUESTSYSTEM_pState[i] == QUESTSTATE_GOING || QUESTSYSTEM_pState[i] == QUESTSTATE_READY))
+            return i;
+    }
+    return -1;
+}
+
 /* 0x00173018 size 672: a side quest can be given up */
 static int64_t UIQuestMenu_ButtonListExe(ControlObject *pButton)
 {
     const int64_t nIndex = UI_GetChildIndex(pButton, s_pListGroup);
     const int64_t nGroup = UIQuestMenu_GetQuestGroupIndex(nIndex);
+    int64_t nHeight, nReward;
     UIRECT rect;
 
     if (!QUESTSYSTEM_CreateGroupDesc((int)nGroup))
@@ -270,12 +289,16 @@ static int64_t UIQuestMenu_ButtonListExe(ControlObject *pButton)
     if (!uiquestmenu_IsMain(nGroup))
         uiquestmenu_AddButton(&s_pQuit, UIQuestMenu_ButtonQuitExe, UIQuestMenu_ButtonQuitDraw);
     /* PORT: offline, a quest of QUESTSYSTEM_CanUseClear could be finished for gems */
-    if (ControlObject_GetCount(s_pButtonGroup) == 0) {
-        ControlObject_SetRect(s_pDetail, DETAIL_X, 0x14, DETAIL_WIDTH, 0x186);
-    } else {
-        ControlObject_SetRect(s_pDetail, DETAIL_X, 0x14, DETAIL_WIDTH, 0x14a);
+    nHeight = ControlObject_GetCount(s_pButtonGroup) == 0 ? 0x186 : 0x14a;
+    if (ControlObject_GetCount(s_pButtonGroup) != 0)
         UIQuestMenu_SetMenuButtonOn(1);
+    /* PORT: below the text what the quest that goes on gives */
+    nReward = UIQuestReward_SetQuest(uiquestmenu_FindRunning(nGroup));
+    if (nReward > 0) {
+        UIQuestReward_SetRect(DETAIL_X, 0x14 + nHeight - nReward, DETAIL_WIDTH);
+        nHeight -= nReward + REWARD_GAP;
     }
+    ControlObject_SetRect(s_pDetail, DETAIL_X, 0x14, DETAIL_WIDTH, nHeight);
     ControlScroll_SetOption(s_pDetail, QUESTSYSTEM_TextCtrl.nHeight, GRPX_GetFontHeight(1));
     ControlScroll_ResetResultPoint(s_pDetail);
     rect = ControlObject_GetAbsoluteRect(s_pDetail);
@@ -300,6 +323,7 @@ void UIQuestMenu_CreateMainControl(ControlObject *pParent)
     ControlScroll_SetKey(s_pDetail, 0, 1);
     ControlScroll_SetKeyStepVariation(s_pDetail, 0x78);
     s_pButtonGroup = UI_CreateGroupBaseControl(pParent, DETAIL_X, 0x168, DETAIL_WIDTH, 0x34);
+    UIQuestReward_Create(pParent); /* PORT */
 }
 
 /* 0x00172d78 size 672 */
@@ -345,6 +369,7 @@ void UIQuestMenu_Process(void)
         UIQuestMenu_SetState(UIQUESTMENU_LIST);
     if (UIQuestMenu_ui8State == UIQUESTMENU_DETAIL)
         ControlScroll_Process(s_pDetail);
+    UIQuestReward_Process(); /* PORT */
 }
 
 /* 0x00173824 size 264 */
@@ -364,6 +389,8 @@ void UIQuestMenu_Draw(void)
         if (ControlObject_GetShow(pButton) == CONTROL_SHOW_ON)
             ControlButton_Draw(pButton);
     }
+    UIQuestReward_Draw(); /* PORT */
+    UIQuestReward_DrawDesc();
 }
 
 /* ---- UIQM: the keys ---------------------------------------------------------------------------- */
@@ -378,7 +405,7 @@ void UIQM_Terminate(void)
 /* 0x00174068 size 220 */
 void UIQM_PressButtonEvent(void)
 {
-    if (!KEY_bPressed)
+    if (!KEY_bPressed || UIQuestReward_PressKey()) /* PORT: the keys of the rewards */
         return;
     if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_UP))
         UI_BUTTON_GRAPH_MoveUp(&s_Graph);
@@ -469,6 +496,10 @@ static void questmenu_Close(void)
 static int64_t QuestMenu_ButtonBackExe(ControlObject *pButton)
 {
     (void)pButton;
+    if (UIQuestReward_IsDescOn()) { /* PORT: first the box about an item */
+        UIQuestReward_CloseDesc();
+        return 1;
+    }
     questmenu_Close();
     return 1;
 }
@@ -476,12 +507,17 @@ static int64_t QuestMenu_ButtonBackExe(ControlObject *pButton)
 /* 0x00203e94 size 132 */
 void Scene_Init_POPUP_SC_QUESTMENU(void)
 {
+    ControlObject *pMain;
+
     UI_SetRefreshLCDFlag(1);
     s_pBase = UIGameMenu_CreateBaseControl(InputLayer_GetMenu());
     s_pBack = ControlButton_Create(s_pBase, QuestMenu_ButtonBackExe);
     UIGameMenu_InitBackButton(s_pBack);
     s_pMenuGroup = UIGameMenu_CreateMenuGroupControl(s_pBase);
-    UIQuestMenu_CreateMainControl(UIGameMenu_CreateMainControl(s_pBase));
+    pMain = UIGameMenu_CreateMainControl(s_pBase);
+    UIQuestMenu_CreateMainControl(pMain);
+    UIQuestReward_CreateDesc(s_pBase); /* PORT: over the list */
+    UIQuestReward_SetDescPoint(DESC_X, ControlObject_GetRelativeRect(pMain).nY);
     UIQuestMenu_Enter();
     UIGameMenu_SetCurrentMenu(s_pMenuGroup, MENU_QUEST);
 }
@@ -513,6 +549,7 @@ void Scene_Process_POPUP_SC_QUESTMENU(void)
 void Scene_Terminate_POPUP_SC_QUESTMENU(void)
 {
     UIQM_Terminate();
+    UIQuestReward_Destroy(); /* PORT */
     TouchHandle_DeleteControl(s_pBase);
 }
 
@@ -541,6 +578,10 @@ int64_t Scene_Event_KeyRelease_POPUP_SC_QUESTMENU(void)
 {
     if (!KEY_bReleased)
         return 0;
+    if (UIQuestReward_ReleaseKey()) { /* PORT */
+        KEY_bPressed = 0;
+        return 0;
+    }
     if (!UIGameMenu_OpenByIndex(UIGameMenu_GetShortcutMenuIndex(KEY_nCode))) {
         if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_BACK))
             questmenu_Close();

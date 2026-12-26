@@ -1,6 +1,7 @@
 /* quest.c - QUESTSYSTEM, and the marks of finished quests on the exits of the
  * map (MAPSYSTEM_*QuestLink*). */
 #include "game/event/quest.h"
+#include "game/event/questreward.h"
 
 #include <limits.h>
 #include <stddef.h>
@@ -109,6 +110,7 @@ void QUESTSYSTEM_Create(void)
     QUESTSYSTEM_pState = MEM_Malloc(QUESTINFOBASE_nRecordCount);
     if (QUESTSYSTEM_pState != NULL)
         QUESTSYSTEM_Initialize();
+    QUESTREWARD_Create(); /* PORT */
 }
 
 /* 0x001d7478 size 84 */
@@ -366,17 +368,21 @@ int QUESTSYSTEM_IsRewardFor(const QUESTREWARDBASE_Record *pReward, const CHAR *p
     return (pReward->nClassMask >> (pChar->nClass & 0x1f) & 1) && !ITEMSYSTEM_IsSpentRecipe(pReward->nItemID);
 }
 
-/* 0x001d8104 size 456 */
+/* 0x001d8104 size 456. PORT: the rows come from QUESTREWARD_GetRows, here and below;
+ * there must be room for each row of a choice, but only for one at a time. */
 int QUESTSYSTEM_CheckReward(int nQuestID)
 {
-    const QUESTINFOBASE_Record *pInfo = QUESTINFOBASE_GET(nQuestID);
+    const QUESTREWARDBASE_Record *apRow[QUESTREWARD_MAX];
+    const int nCount = QUESTREWARD_GetRows(nQuestID, PLAYER_pMainPlayer, apRow);
     int anSlot[2] = { 0, 0 };
 
-    for (int i = 0; i < pInfo->nRewardCount; i++) {
-        const QUESTREWARDBASE_Record *pReward = QUESTREWARDBASE_GET(pInfo->nRewardStart + i);
-
-        if (QUESTSYSTEM_IsRewardFor(pReward, PLAYER_pMainPlayer))
-            quest_AddSlots(pReward->nItemID, pReward->nCount, anSlot);
+    for (int i = 0; i < nCount; i++) {
+        quest_AddSlots(apRow[i]->nItemID, apRow[i]->nCount, anSlot);
+        if (QUESTREWARD_IsChoice(nQuestID)) {
+            if (!quest_HasSlots(anSlot))
+                return 0;
+            anSlot[0] = anSlot[1] = 0;
+        }
     }
     return quest_HasSlots(anSlot);
 }
@@ -420,27 +426,24 @@ void QUESTSYSTEM_ApplyReward(int nQuestID)
 {
     const QUESTINFOBASE_Record *pInfo = QUESTINFOBASE_GET(nQuestID);
     const CHAR *pHero = PLAYER_pMainPlayer;
+    const QUESTREWARDBASE_Record *apRow[QUESTREWARD_MAX];
+    int nCount;
 
     QUESTSYSTEM_RemoveQuestItem(nQuestID);
     quest_TakeWornItems(pInfo);
     MERCENARYSYSTEM_AddExpFixed(pInfo->nRewardExp);
-    for (int i = 0; i < pInfo->nRewardCount; i++) {
-        const QUESTREWARDBASE_Record *pReward = QUESTREWARDBASE_GET(pInfo->nRewardStart + i);
-
-        if (QUESTSYSTEM_IsRewardFor(pReward, pHero))
-            quest_GiveItem(pReward->nItemID, pReward->nCount, pHero);
-    }
+    nCount = QUESTREWARD_Roll(nQuestID, pHero, apRow);
+    for (int i = 0; i < nCount; i++)
+        quest_GiveItem(apRow[i]->nItemID, apRow[i]->nCount, pHero);
 }
 
 /* 0x001d8610 size 216 (sic) */
 int QUESTSYTEM_GetRewardCount(int nQuestID)
 {
-    const QUESTINFOBASE_Record *pInfo = QUESTINFOBASE_GET(nQuestID);
-    int nCount = 0;
+    const QUESTREWARDBASE_Record *apRow[QUESTREWARD_MAX];
+    const int nCount = QUESTREWARD_GetRows(nQuestID, PLAYER_pMainPlayer, apRow);
 
-    for (int i = 0; i < pInfo->nRewardCount; i++)
-        nCount += QUESTSYSTEM_IsRewardFor(QUESTREWARDBASE_GET(pInfo->nRewardStart + i), PLAYER_pMainPlayer);
-    return nCount;
+    return QUESTREWARD_IsChoice(nQuestID) && nCount > 0 ? 1 : nCount;
 }
 
 static void quest_SetState(int nQuestID, int nState)

@@ -79,6 +79,12 @@ void MATH_SetRandom(int64_t nSeed)
     MATH_nRandSeed = nSeed;
 }
 
+/* PORT: not in the original */
+int64_t MATH_GetRandomSeed(void)
+{
+    return MATH_nRandSeed;
+}
+
 /* 0x1497c4 size 44 */
 int MATH_GetRandomAsLinear(void)
 {

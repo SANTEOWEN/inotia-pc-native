@@ -26,6 +26,7 @@
 #include "game/event/event.h"
 #include "game/event/npc.h"
 #include "game/event/quest.h"
+#include "game/event/questreward.h"
 #include "game/event/questmenu.h"
 #include "game/event/tutorial.h"
 #include "game/item/item.h"
@@ -34,12 +35,14 @@
 #include "game/sgl/sgl.h"
 #include "game/state/state.h"
 #include "game/sys/color.h"
+#include "game/sys/key.h"
 #include "game/sys/math.h"
 #include "game/sys/memorytext.h"
 #include "game/ui/control.h"
 #include "game/ui/popup.h"
 #include "game/ui/touch.h"
 #include "game/ui/ui.h"
+#include "game/ui/uidesc.h"
 #include "platform/platform.h"
 #include "test_char_systems.h"
 #include "test_platform.h"
@@ -297,6 +300,159 @@ static void test_shared_kill(void)
     QUESTSYSTEM_Initialize();
 }
 
+/* How many of nItemID the hero has once nQuestID has ended */
+static int end_quest(int nQuestID, int nItemID)
+{
+    QUESTSYSTEM_Initialize();
+    CHECK(QUESTSYSTEM_Add(nQuestID));
+    QUESTSYSTEM_pState[nQuestID] = QUESTSTATE_READY;
+    CHECK_EQ(QUESTSYSTEM_ChangeQuestState(nQuestID, QUESTSTATE_ENDED), 0);
+    UIPopupMsg_Free();
+    return INVEN_GetItemCount(nItemID);
+}
+
+/* Offline play adds equipment to ten quests (QUESTREWARD_GetRows): each class gets what it
+ * can put on, and nothing twice. */
+static void test_extra_rewards(void)
+{
+    static const struct {
+        int nQuestID, nAdded; /* for each class */
+        int anItem[CHAR_CLASS_COUNT];
+    } aQuest[] = {
+        {179, 1, {741, 741, 741, 741, 741, 741}}, {229, 1, {787, 787, 787, 787, 787, 787}},
+        {219, 1, {744, 743, 746, 746, 747, 745}}, {304, 1, {751, 750, 753, 753, 754, 752}},
+        {433, 2, {726, 725, 724, 724, 727, 726}}, {436, 1, {729, 729, 729, 729, 729, 729}},
+        {352, 1, {756, 756, 756, 756, 756, 756}}, {318, 1, {764, 763, 762, 762, 763, 764}},
+        {480, 1, {765, 765, 765, 765, 765, 765}}, {453, 1, {731, 732, 733, 733, 734, 731}},
+    };
+    CHAR *pHero = PLAYER_pMainPlayer;
+    const int nClass = pHero->nClass, nLevel = pHero->nLevel;
+
+    pHero->nLevel = 105;
+    for (size_t k = 0; k < sizeof aQuest / sizeof aQuest[0]; k++) {
+        const QUESTINFOBASE_Record *pInfo = QUESTINFOBASE_GET(aQuest[k].nQuestID);
+
+        for (int c = 0; c < CHAR_CLASS_COUNT; c++) {
+            const QUESTREWARDBASE_Record *apRow[QUESTREWARD_MAX];
+            const int nCount = (pHero->nClass = (uint8_t)c, QUESTREWARD_GetRows(aQuest[k].nQuestID, pHero, apRow));
+            int nFromTable = 0, nFound = 0;
+
+            for (int i = 0; i < pInfo->nRewardCount; i++)
+                nFromTable += QUESTREWARDBASE_GET(pInfo->nRewardStart + i)->nClassMask >> c & 1;
+            CHECK_EQ(nCount, nFromTable + aQuest[k].nAdded);
+            CHECK_EQ(QUESTSYTEM_GetRewardCount(aQuest[k].nQuestID), nCount);
+            for (int i = nFromTable; i < nCount; i++) {
+                ITEM *pItem = ITEMSYSTEM_CreateItem(apRow[i]->nItemID);
+
+                nFound += apRow[i]->nItemID == aQuest[k].anItem[c];
+                CHECK(pItem != NULL && apRow[i]->nCount == 1 && CHAR_CanEquipItem(pHero, pItem));
+                ITEMPOOL_Free(pItem);
+            }
+            CHECK_EQ(nFound, 1);
+        }
+    }
+    pHero->nClass = (uint8_t)nClass;
+    pHero->nLevel = (uint8_t)nLevel;
+    CHECK_EQ(end_quest(480, 765), 1); /* Dominique's Necklace, on top of the ring */
+    CHECK_EQ(INVEN_GetItemCount(976), 1);
+    INVEN_RemoveItemData(765, -1);
+    INVEN_RemoveItemData(976, -1);
+}
+
+/* Quest 135: one of two items for every class, by chance and only when it ends */
+static void test_choice_reward(void)
+{
+    enum { TRIES = 2000 };
+    CHAR *pHero = PLAYER_pMainPlayer;
+    const int nClass = pHero->nClass;
+    const QUESTREWARDBASE_Record *apRow[QUESTREWARD_MAX];
+    int nGloves = 0, nFree;
+
+    for (int c = 0; c < CHAR_CLASS_COUNT; c++) {
+        pHero->nClass = (uint8_t)c;
+        CHECK_EQ(QUESTREWARD_GetRows(135, pHero, apRow), 2);
+        CHECK(apRow[0]->nItemID == 609 && apRow[1]->nItemID == 610);
+        CHECK_EQ(QUESTSYTEM_GetRewardCount(135), 1);
+    }
+    pHero->nClass = (uint8_t)nClass;
+    for (int i = 0; i < TRIES; i++) {
+        const int nCount = QUESTREWARD_Roll(135, pHero, apRow);
+        const int nItemID = apRow[0]->nItemID;
+
+        CHECK(nCount == 1 && (nItemID == 609 || nItemID == 610));
+        CHECK(QUESTREWARD_GetGiven(135, pHero, apRow) == 1 && apRow[0]->nItemID == nItemID);
+        nGloves += nItemID == 609;
+    }
+    CHECK(nGloves > TRIES * 45 / 100 && nGloves < TRIES * 55 / 100);
+    for (int i = 0; i < 4; i++) {
+        const int nGiven = end_quest(135, 609) + INVEN_GetItemCount(610);
+
+        CHECK_EQ(nGiven, 1);
+        INVEN_RemoveItemData(609, -1);
+        INVEN_RemoveItemData(610, -1);
+    }
+    /* one free place is enough, none is not */
+    for (nFree = 0; INVEN_IsHavingEmptySlot(nFree + 1, 0); nFree++) {
+    }
+    CHECK(INVEN_SaveItemData(97, nFree - 1) && QUESTSYSTEM_CheckReward(135));
+    CHECK(INVEN_SaveItemData(97, 1) && !QUESTSYSTEM_CheckReward(135));
+    INVEN_RemoveItemData(97, -1);
+    QUESTSYSTEM_Initialize();
+}
+
+static int count_free_items(void)
+{
+    int nCount = 0;
+
+    for (int i = 0; i < ITEMPOOL_SIZE; i++)
+        nCount += !(ITEMPOOL_pPool[i].nPoolFlags & 1);
+    return nCount;
+}
+
+static void press_key(int (*pfnKey)(void), int nRow, int nExpected)
+{
+    KEY_nCode = KEYSET_nData[nRow][0];
+    CHECK_EQ(pfnKey(), nExpected);
+}
+
+/* The list of the rewards in the windows, with the keys */
+static void test_reward_list(void)
+{
+    ControlObject *pBase = UI_CreateGroupBaseControl(InputLayer_GetMenu(), 0, 0, 960, 640);
+    const int nPool = count_free_items();
+    const int64_t nSeed = MATH_GetRandomSeed();
+    const ITEM *pItem;
+
+    KEYSET_Update(0);
+    UIDesc_Init();
+    UIQuestReward_Create(pBase);
+    UIQuestReward_CreateDesc(pBase);
+    CHECK_EQ(UIQuestReward_SetQuest(-1), 0);
+    CHECK(UIQuestReward_SetQuest(5) >= 0);
+    press_key(UIQuestReward_PressKey, KEYSET_OK, 0); /* nothing chosen: OK is for the window */
+    CHECK(UIQuestReward_SetQuest(135) > 100);
+    UIQuestReward_SetRect(20, 20, 400);
+    press_key(UIQuestReward_PressKey, KEYSET_OK, 0);
+    press_key(UIQuestReward_ReleaseKey, KEYSET_OK, 0);
+    press_key(UIQuestReward_PressKey, KEYSET_RIGHT, 1);
+    press_key(UIQuestReward_PressKey, KEYSET_OK, 1);
+    press_key(UIQuestReward_ReleaseKey, KEYSET_OK, 1);
+    CHECK(UIQuestReward_IsDescOn());
+    CHECK(MATH_GetRandomSeed() == nSeed); /* looking changes nothing */
+    pItem = UIDesc_GetData();
+    CHECK_EQ(ITEM_GetID(pItem), 609);
+    press_key(UIQuestReward_PressKey, KEYSET_RIGHT, 1); /* the next one at once */
+    pItem = UIDesc_GetData();
+    CHECK_EQ(ITEM_GetID(pItem), 610);
+    CHECK_EQ(count_free_items(), nPool - 1);
+    press_key(UIQuestReward_ReleaseKey, KEYSET_BACK, 1);
+    CHECK(!UIQuestReward_IsDescOn());
+    press_key(UIQuestReward_ReleaseKey, KEYSET_BACK, 0); /* now it closes the window */
+    CHECK_EQ(count_free_items(), nPool);
+    UIQuestReward_Destroy();
+    TouchHandle_DeleteControl(pBase);
+}
+
 static void test_quest_text(void)
 {
     char szText[1024];
@@ -445,6 +601,9 @@ static int Test_Init(void *user)
     test_shared_kill();
     test_collect_quest();
     test_other_quests();
+    test_extra_rewards();
+    test_choice_reward();
+    test_reward_list();
     test_quest_text();
     test_offline_text();
     test_npc();
