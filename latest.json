@@ -1,8 +1,8 @@
 {
- "versionCode": 21,
- "versionName": "1.14.1",
- "notes": "Edit controls is now only in the settings of the start screen. Light Effect off now also turns the glow of the weapons off.",
- "apkSha256": "2178d1c8fb3b419c5d802facdb224dbd1db585e3b5645725a84e696cb98891f3",
+ "versionCode": 22,
+ "versionName": "1.14.2",
+ "notes": "Skill levels 5 to 8 add half as much damage to attack skills, so maxed crits are closer to the original game.",
+ "apkSha256": "527b2cbaa42ab3c3485f92e52079454b72a35a232b413469ee78499dcce99ea2",
  "patches": [
   {
    "from": [
@@ -19,11 +19,12 @@
     17,
     18,
     19,
-    20
+    20,
+    21
    ],
-   "file": "inotia4-7-to-21.patch",
+   "file": "inotia4-7-to-22.patch",
    "size": 3204562,
-   "sha256": "73edd69fbb86a19f636727b6392370cb9e9228a8b451e20ea246529c3b7ec209"
+   "sha256": "b26daf4466db3eb8f2423b11c4fcead639d0aa1cb3dfc2aa02d3d771a1d7fd77"
   }
  ]
 }
