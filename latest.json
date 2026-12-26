@@ -1,8 +1,8 @@
 {
- "versionCode": 14,
- "versionName": "1.12",
- "notes": "Name and look of your hero, wardrobe, 6 save slots, level 120, stronger bosses, new quest gear",
- "apkSha256": "1744f7a409059b786339d6ac24b1764d8f1c1d0fea9ae05ef7538cfbbf427aac",
+ "versionCode": 15,
+ "versionName": "1.12.1",
+ "notes": "Hero look screen in the game's own style, choose a portrait, HP numbers inside the bar",
+ "apkSha256": "497803d604f035869c9f5962146050ac0bcddb250f8c14bb623ff6153479aed7",
  "patches": [
   {
    "from": [
@@ -12,11 +12,12 @@
     10,
     11,
     12,
-    13
+    13,
+    14
    ],
-   "file": "inotia4-7-to-14.patch",
+   "file": "inotia4-7-to-15.patch",
    "size": 3139026,
-   "sha256": "5783eaf96b4f58cc55bc778072112368b39f94953777ee16d7b5a0eeb16527c4"
+   "sha256": "26a7e810fc84a6ecfd8f24d9deb0e4a76f1956128d2dbe3713eb8b3890853f89"
   }
  ]
 }
