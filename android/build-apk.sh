@@ -59,6 +59,8 @@ find "$BUILD/data" -type f -exec touch -d '2020-01-01 00:00:00 UTC' {} +
 # --- icon of the game, for the versions that know adaptive icons and for the older ones
 unzip -q -o "$GAME_APK" 'res/mipmap-*dpi-v4/ic_launcher*.png' -d "$BUILD/icon"
 cp -r "$SRC/android/res/." "$STAGE/res/"
+NAME=$(head -n 1 "$SRC/game-name.txt" | tr -d '\r' | sed "s/&/\&amp;/g; s/</\&lt;/g; s/'/\\\\'/g")
+printf '<resources>\n    <string name="app_name">%s</string>\n</resources>\n' "$NAME" > "$STAGE/res/values/name.xml"
 MANIFEST=$SRC/android/AndroidManifest.xml
 if [ -n "${UPDATE_URL:-}" ]; then # for tests: updates from another place, http as well
     sed -i "s|\(name=\"update_url\"[^>]*>\)[^<]*|\1$UPDATE_URL|" "$STAGE/res/values/strings.xml"
@@ -93,7 +95,7 @@ rm -f "$OUT"
 "$TOOLS/zipalign" -f -p 4 "$STAGE/app.apk" "$OUT"
 if [ ! -f "$KEYSTORE" ]; then
     keytool -genkeypair -keystore "$KEYSTORE" -storepass android -keypass android -alias offline \
-        -keyalg RSA -keysize 2048 -validity 20000 -dname "CN=Inotia 4 Offline"
+        -keyalg RSA -keysize 2048 -validity 20000 -dname "CN=Inotia 4"
 fi
 "$TOOLS/apksigner" sign --ks "$KEYSTORE" --ks-pass pass:android "$OUT"
 "$TOOLS/apksigner" verify --verbose "$OUT"

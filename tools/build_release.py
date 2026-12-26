@@ -6,10 +6,11 @@ usage: build_release.py [--version 1.12] [--notes "What is new"] [--publish] [--
 
 Needs two private files that must never be on GitHub, in the folder "releases", next to
 build.bat or in Downloads:
-  inotia4-offline-*.apk  a version made before. The game's data and the icons are taken from it,
-                         and an update is made for the phones that have it.
-  offline.keystore       the signing key. Android refuses an update that has another one.
+  the APK of a version made before. The game's data and the icons are taken from it, and an update
+                    is made for the phones that have it. It may have any file name.
+  offline.keystore  the signing key. Android refuses an update that has another one.
 The results go to "releases" too, and the next build starts from the newest APK there.
+The name of the game, which these files get too, is in game-name.txt.
 
 On Windows the compilers are downloaded once to %LOCALAPPDATA%\\inotia-build. Elsewhere set
 ANDROID_SDK and ANDROID_NDK, and have cmake, ninja, java and MinGW-w64 installed.
@@ -21,6 +22,7 @@ RELEASES = os.path.join(SRC, "releases")
 WINDOWS = os.name == "nt"
 ABIS = ("arm64-v8a", "x86_64")
 KEYSTORE = "offline.keystore"
+PACKAGE = "com.inotia4.offline"  # stays as it is when the game gets another name: phones know the app by it
 SPACE_NEEDED = 9 << 30
 OLD_DATE = (1980, 1, 1, 0, 0, 0)
 
@@ -215,9 +217,22 @@ def places():
     return [RELEASES, SRC, os.path.join(os.path.expanduser("~"), "Downloads")]
 
 
+def game_name():
+    with open(os.path.join(SRC, "game-name.txt"), encoding="utf-8") as f:
+        return f.readline().strip()
+
+
+def file_name():
+    """The name of the game as the beginning of a file name: "Inotia 4" gives inotia4."""
+    return re.sub(r"[^a-z0-9]+", "-", re.sub(r" +(?=\d)", "", game_name().lower())).strip("-") or "game"
+
+
 def version_of(tools, apk):
-    m = re.search(r"versionCode='(\d+)' versionName='([^']*)'", run([tools.aapt2, "dump", "badging", apk]))
-    return int(m[1]), m[2]
+    m = re.search(r"name='([^']*)' versionCode='(\d+)' versionName='([^']*)'",
+                  run([tools.aapt2, "dump", "badging", apk]))
+    if m[1] != PACKAGE:
+        raise Stop(f"{apk} is another app.")
+    return int(m[2]), m[3]
 
 
 def find_key(given):
@@ -230,11 +245,10 @@ def find_key(given):
 
 
 def find_apks(given):
-    apks = [given] if given else [a for p in places() for a in glob.glob(os.path.join(glob.escape(p),
-                                                                                    "inotia4-offline-*.apk"))]
+    apks = [given] if given else [a for p in places() for a in glob.glob(os.path.join(glob.escape(p), "*.apk"))]
     apks = [a for a in apks if os.path.isfile(a)]
     if not apks:
-        raise Stop(f"No earlier version was found. Put the newest inotia4-offline-....apk into {RELEASES}")
+        raise Stop(f"No earlier version was found. Put the newest APK of the game into {RELEASES}")
     return apks
 
 
@@ -244,12 +258,11 @@ def newest_apk(tools, apks):
         try:
             found = (*version_of(tools, apk), apk)
         except (Stop, TypeError):
-            print(f"  {apk} cannot be read, so it is left out.")
-            continue
+            continue  # another app, or damaged
         if best is None or found[0] > best[0]:
             best = found
     if best is None:
-        raise Stop("None of the earlier versions can be read. Download the newest APK again.")
+        raise Stop(f"No earlier version was found that can be read. Put the newest APK of the game into {RELEASES}")
     return best
 
 
@@ -311,6 +324,9 @@ def make_apk(tools, root, libs, base, code, name, key, out):
     shutil.rmtree(stage, ignore_errors=True)
     res = os.path.join(stage, "res")
     shutil.copytree(os.path.join(SRC, "android", "res"), res, copy_function=shutil.copyfile)
+    with open(os.path.join(res, "values", "name.xml"), "w", encoding="utf-8") as f:
+        label = game_name().replace("&", "&amp;").replace("<", "&lt;").replace("'", "\\'")
+        f.write(f'<resources>\n    <string name="app_name">{label}</string>\n</resources>\n')
     icons = {}
     with zipfile.ZipFile(base) as z:  # what belongs to Com2uS comes from the version before
         data = {n: z.read(n) for n in ("assets/data.version", "assets/data.zip")}
@@ -388,9 +404,9 @@ def make_pc(tools, root, name, notes, out):
     open(log, "w").close()
     configure(tools, folder, SRC, log, tools.pc)
     run([tools.cmake, "--build", folder, "--target", "inotia4", "assetx"], log)
-    inside = "inotia4-offline"
+    inside = file_name()
     with open(os.path.join(SRC, "tools", "windows", "README.txt"), encoding="utf-8") as f:
-        readme = f.read()
+        readme = f.read().replace("@GAME_NAME@", game_name())
     if f"New in {name}:" not in readme:
         readme = readme.replace("\nNew in ", f"\nNew in {name}: {notes}\nNew in ", 1)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
@@ -467,7 +483,7 @@ def main():
     base_code, base_name, base = newest_apk(tools, apks)
     index = published()
     code = max(base_code, index["versionCode"] if index else 0) + 1
-    say("Inotia 4 Offline: new version")
+    say(f"{game_name()}: new version")
     print(f"Made from:       {git('log', '-1', '--format=%h %s') or SRC}")
     changed = git("status", "--porcelain", "--untracked-files=no")
     if changed:
@@ -484,8 +500,8 @@ def main():
     notes = a.notes or ("" if a.yes else ask("What is new, in one line: ")) or f"Version {name}."
 
     os.makedirs(RELEASES, exist_ok=True)
-    apk = os.path.join(RELEASES, f"inotia4-offline-{name}.apk")
-    pc = os.path.join(RELEASES, f"inotia4-offline-pc-{name}.zip")
+    apk = os.path.join(RELEASES, f"{file_name()}-{name}.apk")
+    pc = os.path.join(RELEASES, f"{file_name()}-pc-{name}.zip")
     update = os.path.join(RELEASES, "update")
     if os.path.exists(apk):
         raise Stop(f"{apk} exists already. Take another version name.")

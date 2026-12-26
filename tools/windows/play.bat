@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title Inotia 4 PC port (preview)
+title Starting the game
 cd /d "%~dp0"
 if exist "data\res\xml\config.xml" goto play
 
@@ -23,7 +23,7 @@ goto done
 
 :failed
 echo.
-echo Unpacking failed. Send Claude the text above.
+echo Unpacking failed. Copy the text above when you report it.
 echo.
 pause
 

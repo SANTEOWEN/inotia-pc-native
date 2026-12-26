@@ -331,7 +331,7 @@ int main(int argc, char **argv)
     if (!test_scene) {
         static Game game;
         game.headless = cfg.max_frames > 0;
-        app.title = "Inotia 4";
+        app.title = INOTIA_GAME_NAME; /* game-name.txt */
         app.user = &game;
         app.init = game_init;
         app.update = game_update;

@@ -18,7 +18,7 @@ If a step fails, nothing is installed.
 
 ## Building a version on Windows
 
-1. Put the newest `inotia4-offline-*.apk` and `offline.keystore` into the folder `releases`
+1. Put the APK of the newest version and `offline.keystore` into the folder `releases`
    (Downloads works too). Neither may ever be on GitHub; git ignores both.
 2. Double-click `build.bat`. The first time it downloads about 1.4 GB of compilers to
    `%LOCALAPPDATA%\inotia-build` and needs 9 GB of free space. Later builds only compile what changed.
@@ -28,11 +28,16 @@ If a step fails, nothing is installed.
 `tools/build_release.py` does the work and runs on Linux as well. The game's data and icons come
 from the APK of the version before, so it cannot change those.
 
+The name of the game is the first line of `game-name.txt`. Change it there and build: the app, the
+window of the PC version, its README and the names of the files follow. The package name
+`com.inotia4.offline` and the keystore stay as they are, or phones would take it for another app
+that has no saves.
+
 ## Publishing a version by hand
 
-    VERSION_CODE=8 VERSION_NAME=1.7 android/build-apk.sh game.apk inotia4-offline-1.7.apk
-    android/make-update.py inotia4-offline-1.7.apk FOLDER --notes "What is new" \
-        --from inotia4-offline-1.6.apk
+    VERSION_CODE=8 VERSION_NAME=1.7 android/build-apk.sh game.apk inotia4-1.7.apk
+    android/make-update.py inotia4-1.7.apk FOLDER --notes "What is new" \
+        --from inotia4-1.6.apk
 
 Commit what is in FOLDER to the branch `updates` and push it.
 

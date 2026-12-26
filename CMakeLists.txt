@@ -8,6 +8,11 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+# What players see as the name of the game: here, in the APK and in the names of the release files
+file(STRINGS game-name.txt GAME_NAME LIMIT_COUNT 1 ENCODING UTF-8)
+string(REGEX REPLACE "([\\\"])" "\\\\\\1" GAME_NAME "${GAME_NAME}")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS game-name.txt)
+
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING "Build type" FORCE)
 endif()
@@ -181,7 +186,7 @@ if(ANDROID)
   target_link_libraries(main PRIVATE inotia_game inotia_cs inotia_platform)
   target_include_directories(main PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/cs
     ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
-  target_compile_definitions(main PRIVATE INOTIA_HAVE_GAME=1)
+  target_compile_definitions(main PRIVATE INOTIA_HAVE_GAME=1 "INOTIA_GAME_NAME=\"${GAME_NAME}\"")
   # All of SDL: its Java side finds native functions by name.
   target_link_options(main PRIVATE -Wl,--whole-archive $<TARGET_FILE:SDL2::SDL2-static> -Wl,--no-whole-archive)
   add_dependencies(main SDL2::SDL2-static)
@@ -195,7 +200,7 @@ add_executable(inotia4 src/main.c)
 target_link_libraries(inotia4 PRIVATE inotia_game inotia_cs inotia_platform)
 target_include_directories(inotia4 PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/cs
   ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
-target_compile_definitions(inotia4 PRIVATE INOTIA_HAVE_GAME=1)
+target_compile_definitions(inotia4 PRIVATE INOTIA_HAVE_GAME=1 "INOTIA_GAME_NAME=\"${GAME_NAME}\"")
 if(TARGET SDL2::SDL2main)
   target_link_libraries(inotia4 PRIVATE SDL2::SDL2main)
 endif()

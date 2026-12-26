@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title Build Inotia 4 Offline
+title Build the game
 rem Builds the APK, the PC zip and the update. The work is in tools\build_release.py; this gets
 rem Python for it and starts it. The first run downloads about 1.4 GB of compilers.
 set "WORK=%LOCALAPPDATA%\inotia-build"

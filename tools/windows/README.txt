@@ -1,8 +1,10 @@
-Inotia 4 PC port - offline version, preview
+@GAME_NAME@ for Windows
 
 1. Copy your inotia4.apk (or the .xapk) into this folder.
 2. Double-click play.bat. The first start unpacks the game data, which takes a moment.
    Your saves are in the "save" folder.
+   For a new version, unpack it and copy your "data" and "save" folders into it.
+   Saves of the original Inotia 4 app cannot be used here: this is a rebuilt game with its own saves.
 
 Keys
   W A S D or arrows  walk            Enter or 5  attack, talk, confirm
@@ -48,6 +50,7 @@ What is different from the normal version
     with up to twice the HP and 1.8 times the attack.
   - Ten quests also give gear that could not be found in the game. The quest texts show the
     rewards; tap one to see what it does.
+New in 1.13.1: the game has a shorter name. Nothing else changed.
 New in 1.13: 43 clothes instead of 9 for a new hero, a wardrobe with a stage for the helmet, the
 armor and the cloak, and your own hero's head as the portrait: beside the HP bar, in the
 dialogues, the menus and the save slots.
