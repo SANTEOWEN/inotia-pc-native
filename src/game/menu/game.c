@@ -4,6 +4,7 @@
 
 #include "game/char/char.h"
 #include "game/char/charsystem.h"
+#include "game/char/herolook.h"
 #include "game/char/mastermode.h"
 #include "game/char/player.h"
 #include "game/core/autosave.h"
@@ -66,6 +67,7 @@ void GAME_Initialize(void)
     GENSYSTEM_Initialize();
     GOBJPOOL_Initialize();
     HATESYSTEM_Initialize();
+    HEROLOOK_Initialize();   /* PORT */
     MASTERMODE_Initialize(); /* PORT */
     HERONAME_Set(""); /* PORT */
     INVEN_Initialize();
@@ -121,6 +123,7 @@ void GAME_StartNewGame(int nSlot, int nClass, const char *szName)
     GAME_Initialize();
     MASTERMODE_Set(MAINMENU_bMasterMode); /* PORT */
     HERONAME_Set(MAINMENU_szHeroName);
+    HEROLOOK_StartNewGame();              /* PORT */
     GAMEINFO_Create();
     GAMEINFO_nActiveSlot = (uint8_t)nSlot;
     pHero = CHARSYSTEM_Produce(CHAR_TYPE_PLAYER, nClass);

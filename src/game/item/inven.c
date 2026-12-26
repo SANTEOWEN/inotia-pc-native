@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "game/item/item.h"
+#include "game/char/herolook.h"
 #include "game/event/quest.h"
 #include "game/item/item_extern.h"
 #include "game/sys/securevar.h"
@@ -320,6 +321,7 @@ int INVEN_SaveItem(ITEM *pItem)
     nCount = ITEM_GetCumulateCount(pItem);
     INVEN_SaveItemDirect(pItem, INVEN_SLOT_BAG(nSlot), INVEN_SLOT_POS(nSlot));
     PLAYER_UpdateShortcut(nItemID);
+    HEROLOOK_Collect(nItemID); /* PORT: for the wardrobe */
     QUESTSYSTEM_OnEvent(QUESTEVENT_ITEM, nItemID, nCount);
     return 1;
 }

@@ -8,6 +8,7 @@
 #include "game/char/char_extern.h"
 #include "game/char/char_util.h"
 #include "game/char/charsystem.h"
+#include "game/char/herolook.h"
 #include "game/char/player.h"
 #include "game/core/core_extern.h"
 #include "game/core/map.h"
@@ -410,6 +411,7 @@ static void CHAR_DrawCostumeFrame(CHAR *pChar, int x, int y, int nPack, int nAni
         const SNAFRAMELAYER *pLayer = SNAFRAME_GetLayer(pFrame, i);
         SNAPAL *pPalette = NULL;
         SPR *pSpr;
+        int bRecoloured = 0; /* PORT */
 
         if (pLayer == NULL) {
             continue;
@@ -432,6 +434,14 @@ static void CHAR_DrawCostumeFrame(CHAR *pChar, int x, int y, int nPack, int nAni
         if (pPalette != NULL) {
             SPR_SetPalette(pSpr, pPalette->pColors);
         }
+        if (pSpr != NULL && HEROLOOK_IsHero(pChar) && (pLayer->nFlags & SNAFRAMELAYER_COSTUME)) { /* PORT */
+            const void *pColors = HEROLOOK_GetPalette(pChar, pLayer->nSpriteID >> 8, pSpr, pSpr->pPalette);
+
+            if (pColors != NULL) {
+                SPR_SetPalette(pSpr, (void *)pColors);
+                bRecoloured = 1;
+            }
+        }
         if (pLayer->nAlpha < 100) {
             GRP_AddAlpha(pLayer->nAlpha);
         }
@@ -440,7 +450,7 @@ static void CHAR_DrawCostumeFrame(CHAR *pChar, int x, int y, int nPack, int nAni
         } else {
             FRAMELAYER_Draw(pLayer, pSpr, pKey->nX + x, pKey->nY + y);
         }
-        if (pPalette != NULL) {
+        if (pPalette != NULL || bRecoloured) {
             SPR_ResetPalette(pSpr);
         }
         if (pLayer->nAlpha < 100) {
@@ -476,6 +486,10 @@ void CHAR_DrawEx(CHAR *pChar, int x, int y, int nDirection, int nAnimation, int 
         SNASYS_DrawAnimationAsPaletteID(pDefine->nSprite, nView + pDefine->nAnimation, nFrame, x, y, bMirror,
                                         CHAR_GetPaletteID(pChar));
     } else {
+        if (HEROLOOK_IsHero(pChar)) { /* PORT: each time, since the look may have changed */
+            CHAR_UpdateCostumePieceIndex(pChar);
+            HEROLOOK_Dress(pChar);
+        }
         CHAR_DrawCostumeFrame(pChar, x, y, pDefine->nSprite, nView + pDefine->nAnimation, nFrame, bMirror);
     }
 }

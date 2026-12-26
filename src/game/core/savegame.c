@@ -8,6 +8,7 @@
 #include "game/char/act.h"
 #include "game/char/char.h"
 #include "game/char/charsystem.h"
+#include "game/char/herolook.h"
 #include "game/char/mastermode.h"
 #include "game/char/player.h"
 #include "game/core/appinfo.h"
@@ -610,6 +611,7 @@ int SAVE_SaveETC(uint8_t *p)
     /* PORT: older versions do not look at the rest. A new kind of data goes to the end, in
      * the form that save_FindExtra expects. */
     q += MASTERMODE_Save(q);
+    q += HEROLOOK_Save(q);
     q += HERONAME_Save(q);
     return (int)(q - p);
 }
@@ -662,6 +664,7 @@ int SAVE_LoadETC(const uint8_t *p, int nBlockSize)
     MASTERMODE_Load(p, nSize);
     HERONAME_Read(szName, save_FindExtra(p, nSize, SAVE_EXTRA_NAME));
     HERONAME_Set(szName);
+    HEROLOOK_Load(p, nSize); /* finds its own block */
     return 1;
 }
 

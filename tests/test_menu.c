@@ -9,6 +9,7 @@
 
 #include "game/char/char.h"
 #include "game/char/charsystem.h"
+#include "game/char/herolook.h"
 #include "game/char/mastermode.h"
 #include "game/char/player.h"
 #include "game/core/appinfo.h"
@@ -299,7 +300,7 @@ static void test_slots(void)
         const int nSize = SAVE_SaveETC(s_aBuffer);
 
         CHECK(SAVE_LoadETC(s_aBuffer, nSize) && MASTERMODE_IsOn());
-        CHECK(SAVE_LoadETC(s_aBuffer, nSize - 8 - 4) && !MASTERMODE_IsOn()); /* of an older version */
+        CHECK(SAVE_LoadETC(s_aBuffer, nSize - 8 - 4 - HEROLOOK_SAVE_SIZE) && !MASTERMODE_IsOn()); /* of an older version */
         CHECK(BOSSPITY_GetCount(273) == 0);
         CHECK(SAVE_LoadETC(s_aBuffer, nSize) && MASTERMODE_IsOn());
     }

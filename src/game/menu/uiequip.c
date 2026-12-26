@@ -22,6 +22,7 @@
 #include "game/item/item.h"
 #include "game/item/item_extern.h"
 #include "game/menu/gamemenu.h"
+#include "game/menu/herolookmenu.h"
 #include "game/menu/menu.h"
 #include "game/sgl/grp.h"
 #include "game/sgl/sgl.h"
@@ -109,6 +110,7 @@ static ControlObject *s_pMenuGroup; /* 0x304200 */
 static ControlObject *s_pRollDice;  /* 0x304208 */
 static ControlObject *s_pSub;       /* 0x304210 */
 static ControlObject *s_pSort;      /* PORT: "Sort All", below the bags */
+static ControlObject *s_pLook;      /* PORT: "Look", below the equipment */
 
 /* Name invented: the sound of an item put somewhere */
 static void PlayItemSound(const ITEM *pItem)
@@ -240,6 +242,35 @@ static void UIEquip_CreateSortControl(ControlObject *pBase, ControlObject *pMain
     s_pSort = GAMEMENU_CreateButton(pBase, UIEquip_ButtonSortExe, UIEquip_DrawSortButton, CONTROL_CALL_ON_RELEASE,
                                     0x1f0 + 0x22 + 0x143 - SORT_WIDTH, main.nY + 0x1af + 12, SORT_WIDTH, SORT_HEIGHT);
     ControlObject_SetFocusType(s_pSort, 0);
+}
+
+/* PORT: the button that opens the hero's look and wardrobe, not in the original */
+#define LOOK_KEY 40 /* Android's key code of L; no other key has it */
+
+static int64_t UIEquip_ButtonLookExe(ControlObject *pButton)
+{
+    (void)pButton;
+    if (UIRollDice_IsOn())
+        return CONTROL_HANDLED;
+    SOUNDSYSTEM_Play(2);
+    UIEquip_ResetSettingWhenUsingKey();
+    TouchHandle_ResetMovingControl();
+    HEROLOOKMENU_Open(PLAYER_pMainPlayer, NULL);
+    return CONTROL_HANDLED;
+}
+
+static void UIEquip_DrawLookButton(ControlObject *pButton)
+{
+    GAMEMENU_DrawTextButton(pButton, APP_IsGooglePlayGamesPC() ? "Look (L)" : "Look", 1);
+}
+
+static void UIEquip_CreateLookControl(ControlObject *pBase, ControlObject *pMain)
+{
+    const UIRECT main = ControlObject_GetRelativeRect(pMain);
+
+    s_pLook = GAMEMENU_CreateButton(pBase, UIEquip_ButtonLookExe, UIEquip_DrawLookButton, CONTROL_CALL_ON_RELEASE,
+                                    0x55 + (0x199 - SORT_WIDTH) / 2, main.nY + 0x1af + 12, SORT_WIDTH, SORT_HEIGHT);
+    ControlObject_SetFocusType(s_pLook, 0);
 }
 
 /* ---- filling the slots ------------------------------------------------------------------ */
@@ -1596,6 +1627,10 @@ static void Scene_Draw_POPUP_SC_EQUIP(void)
     CHAR  *pChar = PARTY_GetMenuCharacter();
     UIRECT rect = ControlObject_GetAbsoluteRect(s_pMain);
 
+    if (HEROLOOKMENU_IsOpen()) { /* PORT */
+        HEROLOOKMENU_Draw();
+        return;
+    }
     GAMEMENU_DrawBackground();
     GRP_AddAlpha(60);
     GRP_nColor = 0;
@@ -1616,6 +1651,7 @@ static void Scene_Draw_POPUP_SC_EQUIP(void)
     GAMEMENU_DrawTabs(s_pBack, s_pMenuGroup);
     UIEquip_Draw();
     ControlButton_Draw(s_pSort); /* PORT */
+    ControlButton_Draw(s_pLook); /* PORT */
     UIDesc_Draw();
     UIRollDice_Draw();
     if (UIPopupMsg_bOn)
@@ -1663,6 +1699,8 @@ void Scene_Init_POPUP_SC_EQUIP(void)
     UIEquip_CreateEquipControl(pMain);
     UIEquip_CreateInvenControl(pMain);
     UIEquip_CreateSortControl(s_pBase, pMain); /* PORT */
+    UIEquip_CreateLookControl(s_pBase, pMain); /* PORT */
+    HEROLOOKMENU_Create();                     /* PORT */
     UIEquip_SetBaseControl(s_pBase);
     UIEquip_SetRollDiceControl(s_pRollDice);
     UIEquip_Enter();
@@ -1683,6 +1721,7 @@ void Scene_Process_POPUP_SC_EQUIP(void)
 void Scene_Terminate_POPUP_SC_EQUIP(void)
 {
     UIEquip_Terminate();
+    HEROLOOKMENU_Destroy(); /* PORT */
     TouchHandle_DeleteControl(s_pBase);
     PLAYER_MakeShortcut(PLAYER_pActivePlayer);
     PLAYER_nShortcutIndex = (uint8_t)UIGameMenu_GetGamePlayShortcutIndex();
@@ -1717,6 +1756,8 @@ static void Scene_Event_KeyRelease_POPUP_SC_EQUIP(void)
         Equip_ButtonBackExe(NULL);
     if (KEY_nCode == SORT_KEY && s_pMoving == NULL) /* PORT */
         UIEquip_ButtonSortExe(NULL);
+    if (KEY_nCode == LOOK_KEY && s_pMoving == NULL) /* PORT */
+        UIEquip_ButtonLookExe(NULL);
     UIEquip_ReleaseButtonEvent();
     KEY_bPressed = 0;
 }
@@ -1727,6 +1768,10 @@ int64_t Scene_Event_POPUP_SC_EQUIP(int64_t nType, intptr_t nParam, int64_t nPara
     int bTouch = nType >= CONTROL_INPUT_PRESS && nType <= CONTROL_INPUT_MOVE;
 
     (void)nParam2;
+    if (HEROLOOKMENU_IsOpen()) { /* PORT */
+        HEROLOOKMENU_Event(nType, nParam);
+        return 0;
+    }
     if (UIRollDice_IsOn() && (KEY_usingInputCategory != 0 || bTouch))
         TouchHandle_Event(s_pRollDice, nType, (const void *)nParam, NULL);
     else if (bTouch)

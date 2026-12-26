@@ -11,6 +11,8 @@
 #include "game/data/tables.h"
 #include "game/draw/map_draw.h"
 #include "game/menu/menu.h"
+#include "game/char/herolook.h"
+#include "game/menu/herolookmenu.h"
 #include "game/menu/menu_extern.h"
 #include "game/menu/entername.h"
 #include "game/menu/selectmode.h"
@@ -119,11 +121,28 @@ typedef struct NEWGAMESTEP {
     int  (*pfnIsOpen)(void);
     void (*pfnDraw)(void);
     void (*pfnEvent)(int64_t nType, intptr_t nParam);
+    int  bWholeScene; /* draws everything itself, outside of GRPX_Start and GRPX_End */
 } NEWGAMESTEP;
 
+static void (*s_pfnLookDone)(void);
+
+static void SelectCharacter_CreateLook(void (*pfnDone)(void))
+{
+    s_pfnLookDone = pfnDone;
+    HEROLOOKMENU_Create();
+}
+
+static void SelectCharacter_OpenLook(void)
+{
+    HEROLOOKMENU_Open(MAINMENU_GetCharSelectList(s_nClass), s_pfnLookDone);
+}
+
 static const NEWGAMESTEP s_aStep[] = {
-    {ENTERNAME_Create, ENTERNAME_Destroy, ENTERNAME_Open, ENTERNAME_IsOpen, ENTERNAME_Draw, ENTERNAME_Event},
-    {SELECTMODE_Create, SELECTMODE_Destroy, SELECTMODE_Open, SELECTMODE_IsOpen, SELECTMODE_Draw, SELECTMODE_Event},
+    {ENTERNAME_Create, ENTERNAME_Destroy, ENTERNAME_Open, ENTERNAME_IsOpen, ENTERNAME_Draw, ENTERNAME_Event, 0},
+    {SelectCharacter_CreateLook, HEROLOOKMENU_Destroy, SelectCharacter_OpenLook, HEROLOOKMENU_IsOpen,
+     HEROLOOKMENU_Draw, HEROLOOKMENU_Event, 1},
+    {SELECTMODE_Create, SELECTMODE_Destroy, SELECTMODE_Open, SELECTMODE_IsOpen, SELECTMODE_Draw, SELECTMODE_Event,
+     0},
 };
 #define STEP_COUNT ((int)(sizeof s_aStep / sizeof *s_aStep))
 
@@ -239,6 +258,7 @@ void Scene_Init_POPUP_SC_SELECT_CHARACTER(void)
         UIPopupMsg_CreateOKFromTextData(TEXTDATA_SELECT_INFO, UIPOPUPMSG_BANNER, NULL, 0);
 
     s_nStep = -1; /* PORT */
+    HEROLOOK_SetForNewGame(NULL);
     for (i = 0; i < STEP_COUNT; i++)
         s_aStep[i].pfnCreate(SelectCharacter_OnStepDone);
 
@@ -305,6 +325,10 @@ static void Scene_Draw_POPUP_SC_SELECT_CHARACTER(void)
 {
     struct CHAR *pChar = MAINMENU_GetCharSelectList(s_nClass);
 
+    if (s_nStep >= 0 && s_aStep[s_nStep].bWholeScene) { /* PORT */
+        s_aStep[s_nStep].pfnDraw();
+        return;
+    }
     MAP_nPaintType = 0;
     MAP_FitDisplay(); /* PORT */
     MAP_DrawBase();

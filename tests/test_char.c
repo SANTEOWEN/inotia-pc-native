@@ -10,6 +10,7 @@
 #include "game/char/char.h"
 #include "game/char/char_util.h"
 #include "game/char/charsystem.h"
+#include "game/char/herolook.h"
 #include "game/char/mercenary.h"
 #include "game/char/player.h"
 #include "game/core/appinfo.h"
@@ -514,6 +515,124 @@ static void CheckMercenaries(void)
     printf("%d mercenaries out of seals with %d skills, %d of the story\n", nMade, nSkills, nScenario);
 }
 
+static int IsLook(const HEROLOOK *pLook)
+{
+    return memcmp(HEROLOOK_Get()->aStyle, pLook->aStyle, sizeof pLook->aStyle) == 0 &&
+           memcmp(HEROLOOK_Get()->anWear, pLook->anWear, sizeof pLook->anWear) == 0;
+}
+
+/* PORT: the hero's look. The default one must be what the original draws */
+static void CheckLook(CHAR *pHero)
+{
+    enum { HAT = 282, HAT_DYED = 305, HELM = 345, CROWN = 336, ROBE = 235, PLATE = 271, CLOAK = 495, POTION = 5 };
+    static const int anItem[] = {0, HAT, HELM, CROWN, ROBE, PLATE, CLOAK};
+    static uint8_t aSave[HEROLOOK_SAVE_SIZE + 32];
+    CHAR *pNpc = CHARSYSTEM_Produce(CHAR_TYPE_NPC, 24);
+    ITEM *apWorn[CHAR_EQUIP_COUNT];
+    int16_t anWardrobe[128];
+    int anAttr[CHAR_ATTR_COUNT];
+    HEROLOOK look = {{0}, {0}};
+    int nCount;
+
+    HEROLOOK_Initialize();
+    memcpy(apWorn, pHero->pEquip, sizeof apWorn);
+    for (unsigned i = 0; i < sizeof anItem / sizeof anItem[0]; i++) {
+        CHAR same;
+        ITEM *pItem = NULL;
+        const int nSlot = i <= 3 ? 0 : i <= 5 ? CHAR_EQUIP_BODY : 2;
+
+        memset(pHero->pEquip, 0, sizeof pHero->pEquip);
+        if (anItem[i] != 0)
+            pItem = ITEMSYSTEM_CreateItem(anItem[i]);
+        pHero->pEquip[nSlot] = pItem;
+        CHAR_UpdateCostumePieceIndex(pHero);
+        same = *pHero;
+        HEROLOOK_Dress(pHero);
+        for (int k = 0; k < CHAR_COSTUME_PARTS; k++) {
+            CHECK_EQ(pHero->aCostumePiece[k], same.aCostumePiece[k]);
+            if (same.aCostumePiece[k] >= 0)
+                CHECK_EQ(pHero->aCostumePalette[k], same.aCostumePalette[k]);
+        }
+        /* hidden: as if nothing were worn */
+        look.anWear[HEROLOOK_HEAD] = look.anWear[HEROLOOK_BODY] = look.anWear[HEROLOOK_CLOAK] = HEROLOOK_HIDDEN;
+        HEROLOOK_Set(&look);
+        CHAR_UpdateCostumePieceIndex(pHero);
+        HEROLOOK_Dress(pHero);
+        same = *pHero;
+        memset(pHero->pEquip, 0, sizeof pHero->pEquip);
+        HEROLOOK_Initialize();
+        CHAR_UpdateCostumePieceIndex(pHero);
+        HEROLOOK_Dress(pHero);
+        CHECK(memcmp(same.aCostumePiece, pHero->aCostumePiece, sizeof same.aCostumePiece) == 0);
+        if (pItem != NULL)
+            ITEMPOOL_Free(pItem);
+    }
+    memcpy(pHero->pEquip, apWorn, sizeof apWorn);
+
+    /* the wardrobe: what was found, one for each look, in its own place */
+    CHECK_EQ(HEROLOOK_GetWardrobe(HEROLOOK_HEAD, anWardrobe, 128), 0);
+    for (unsigned i = 1; i < sizeof anItem / sizeof anItem[0]; i++)
+        HEROLOOK_Collect(anItem[i]);
+    HEROLOOK_Collect(HAT_DYED);
+    HEROLOOK_Collect(POTION);
+    HEROLOOK_Collect(-1);
+    HEROLOOK_Collect(100000);
+    CHECK(HEROLOOK_IsCollected(HAT) && !HEROLOOK_IsCollected(POTION) && !HEROLOOK_IsCollected(HAT + 1));
+    CHECK_EQ(HEROLOOK_GetWardrobe(HEROLOOK_HEAD, anWardrobe, 128), 4);
+    CHECK_EQ(HEROLOOK_GetWardrobe(HEROLOOK_BODY, anWardrobe, 128), 2);
+    CHECK_EQ(HEROLOOK_GetWardrobe(HEROLOOK_CLOAK, anWardrobe, 128), 1);
+    HEROLOOK_Initialize();
+    for (int i = 1; i < ITEMDATABASE_nRecordCount; i++)
+        HEROLOOK_Collect(i);
+    nCount = HEROLOOK_GetWardrobe(HEROLOOK_HEAD, anWardrobe, 128);
+    CHECK(nCount > 20 && nCount < 128 - 2); /* all fit into the menu's list */
+
+    /* looks only: no value changes, and nobody else does */
+    for (int i = 0; i < CHAR_ATTR_COUNT; i++)
+        anAttr[i] = CHAR_GetAttr(pHero, i);
+    look.aStyle[HEROLOOK_HAIR] = 9;
+    look.aStyle[HEROLOOK_HAIR_COLOR] = 3;
+    look.aStyle[HEROLOOK_SKIN] = 5;
+    look.anWear[HEROLOOK_HEAD] = HAT;
+    look.anWear[HEROLOOK_BODY] = PLATE;
+    look.anWear[HEROLOOK_CLOAK] = HEROLOOK_HIDDEN;
+    HEROLOOK_Set(&look);
+    CHECK(IsLook(&look));
+    memset(pHero->aAttrUpdated, 0, sizeof pHero->aAttrUpdated); /* all are worked out again */
+    for (int i = 0; i < CHAR_ATTR_COUNT; i++)
+        CHECK_EQ(CHAR_GetAttr(pHero, i), anAttr[i]);
+    CHECK(HEROLOOK_IsHero(pHero) && pNpc != NULL && !HEROLOOK_IsHero(pNpc));
+    HEROLOOK_Dress(pHero);
+    CHECK_EQ(pHero->aCostumePiece[2], ITEMDATABASE_GET(HAT)->nCostumePiece);
+    CHECK_EQ(pHero->aCostumePiece[1], ITEMDATABASE_GET(PLATE)->nCostumePiece);
+
+    /* the save file: behind another block; damaged or missing it is the default look */
+    memset(aSave, 'H', sizeof aSave);
+    CHECK_EQ(HEROLOOK_Save(aSave + 32), HEROLOOK_SAVE_SIZE);
+    HEROLOOK_Initialize();
+    HEROLOOK_Load(aSave, (int)sizeof aSave);
+    CHECK(IsLook(&look) && HEROLOOK_IsCollected(ROBE));
+    HEROLOOK_Load(aSave, (int)sizeof aSave - 1);
+    CHECK(HEROLOOK_Get()->aStyle[HEROLOOK_HAIR] == 0 && !HEROLOOK_IsCollected(ROBE));
+    aSave[60] ^= 1;
+    HEROLOOK_Load(aSave, (int)sizeof aSave);
+    CHECK(HEROLOOK_Get()->aStyle[HEROLOOK_HAIR] == 0);
+    HEROLOOK_Load(aSave, 0);
+    CHECK(HEROLOOK_Get()->anWear[HEROLOOK_HEAD] == HEROLOOK_AS_WORN);
+
+    /* nonsense is not taken */
+    look.aStyle[HEROLOOK_SKIN] = 200;
+    look.anWear[HEROLOOK_HEAD] = PLATE;
+    look.anWear[HEROLOOK_BODY] = 30000;
+    HEROLOOK_Set(&look);
+    CHECK(HEROLOOK_Get()->aStyle[HEROLOOK_SKIN] == 0);
+    CHECK(HEROLOOK_Get()->anWear[HEROLOOK_HEAD] == 0 && HEROLOOK_Get()->anWear[HEROLOOK_BODY] == 0);
+    HEROLOOK_Initialize();
+    CHAR_UpdateCostumePieceIndex(pHero);
+    if (pNpc != NULL)
+        CHARSYSTEM_Free(pNpc);
+}
+
 static int Scene_Init(void *user)
 {
     int w, h;
@@ -538,6 +657,7 @@ static int Scene_Init(void *user)
     CheckItems();
     CheckSkills();
     CheckMercenaries();
+    CheckLook(s_apHero[0]);
     for (int i = 0; i < CHAR_CLASS_COUNT; i++)
         Place(s_apHero[i], s_nX - 80 + i * 32, s_nY);
     CHAR_AddLife(s_apHero[0], 10000);
