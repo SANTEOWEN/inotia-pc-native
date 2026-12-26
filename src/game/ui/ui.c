@@ -1,4 +1,5 @@
 /* UI_*: drawing helpers and small services shared by all screens. */
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -482,6 +483,66 @@ void UI_FillRoundRect2(int x, int y, int w, int h, int nAlpha)
     static const int aLoc[4] = { 0x42, 0x43, 0x47, 0x48 };
 
     UI_FillRound(x, y, w, h, nAlpha, aLoc, 0x695031);
+}
+
+/* A row of pixels from x to xEnd, which may lie between two pixels (name invented) */
+static void UI_FillSmoothRow(float x, float xEnd, int y, int h, unsigned nRGB, int nAlpha)
+{
+    const unsigned r = nRGB >> 16 & 0xff, g = nRGB >> 8 & 0xff, b = nRGB & 0xff;
+    const int nLeft = (int)ceilf(x), nRight = (int)floorf(xEnd);
+    const int nLeftAlpha = (int)(((float)nLeft - x) * (float)nAlpha);
+    const int nRightAlpha = (int)((xEnd - (float)nRight) * (float)nAlpha);
+
+    if (nLeft > nRight)
+        return;
+    if (nLeftAlpha > 0)
+        GRPX_FillRectRGBAlpha(nLeft - 1, y, 1, h, r, g, b, (unsigned)nLeftAlpha);
+    if (nRight > nLeft)
+        GRPX_FillRectRGBAlpha(nLeft, y, nRight - nLeft, h, r, g, b, (unsigned)nAlpha);
+    if (nRightAlpha > 0)
+        GRPX_FillRectRGBAlpha(nRight, y, 1, h, r, g, b, (unsigned)nRightAlpha);
+}
+
+/* PORT: new */
+void UI_FillSmoothRect(int x, int y, int w, int h, int nRadius, int nCut, unsigned nTop, unsigned nBottom,
+                       int nAlpha)
+{
+    const int nMost = (w < h ? w : h) / 2;
+    const int nRound = nRadius < nMost ? nRadius : nMost;
+
+    if (w <= 0 || h <= 0 || nCut <= 0)
+        return;
+    for (int i = 0; i < h;) {
+        const int nEdge = i < nRound ? nRound - i : i >= h - nRound ? i - (h - nRound) + 1 : 0;
+        const float fEdge = (float)nEdge - 0.5f;
+        const float fInset = nEdge > 0 ? (float)nRound - sqrtf((float)(nRound * nRound) - fEdge * fEdge) : 0.0f;
+        const float fEnd = (float)w - fInset < (float)nCut ? (float)w - fInset : (float)nCut;
+        const int nRows = nEdge == 0 && nTop == nBottom ? h - 2 * nRound : 1; /* the middle at once */
+        unsigned nRGB = 0;
+
+        for (int nShift = 0; nShift < 24; nShift += 8) {
+            const int a = (int)(nTop >> nShift & 0xff), b = (int)(nBottom >> nShift & 0xff);
+
+            nRGB |= (unsigned)(h > 1 ? a + (b - a) * i / (h - 1) : a) << nShift;
+        }
+        if (fEnd > fInset)
+            UI_FillSmoothRow((float)x + fInset, (float)x + fEnd, y + i, nRows, nRGB, nAlpha);
+        i += nRows;
+    }
+}
+
+/* PORT: new */
+void UI_DrawChevron(int x, int y, int nHeight, int nThick, int bRight, unsigned nRGB, int nAlpha)
+{
+    const float fSlope = 0.6f;
+
+    for (int i = 0; i < nHeight; i++) {
+        const float fMiddle = fabsf((float)i + 0.5f - (float)nHeight / 2.0f);
+        const float fIn = ((float)nHeight / 4.0f - fMiddle) * fSlope; /* to the tip */
+        const float fLeft = (float)x + (bRight ? fIn : -fIn) - (float)nThick / 2.0f;
+
+        UI_FillSmoothRow(fLeft, fLeft + (float)nThick, y - nHeight / 2 + i, 1, nRGB, nAlpha);
+    }
 }
 
 /* 0x1517b8 size 588 */

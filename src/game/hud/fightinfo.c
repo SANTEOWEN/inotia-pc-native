@@ -13,7 +13,8 @@
 #include "game/sgl/sgl.h"
 #include "game/ui/ui.h"
 
-#define BAR_HEIGHT 24
+#define BAR_EDGE  1
+#define BAR_LEAST 5 /* seen in the round end */
 
 #define GAIN_COUNT  8
 #define GAIN_FRAMES 26
@@ -46,48 +47,31 @@ static void FIGHTINFO_DrawOutlined(const char *szText, int x, int y, int nFont, 
 
 /* ---- the life bar --------------------------------------------------------------------- */
 
-/* The colours of the original bar (IMGSYS_UI_015), from its upper to its lower edge */
-static void FIGHTINFO_FillGreen(int x, int y, int w, int h)
-{
-    static const uint8_t aColor[4][3] = { { 211, 255, 61 }, { 193, 255, 31 }, { 150, 249, 2 }, { 112, 213, 0 } };
-
-    for (int i = 0; i < 4; i++) {
-        const int nTop = h * i / 4;
-
-        GRPX_FillRectRGBAlpha(x, y + nTop, w, h * (i + 1) / 4 - nTop, aColor[i][0], aColor[i][1], aColor[i][2], 100);
-    }
-}
-
 /* x, y: the upper left corner */
 static void FIGHTINFO_DrawBar(int64_t nLife, int64_t nMax, int x, int y, int w, int h)
 {
-    const int nInner = w - 4;
+    const int nInner = w - 2 * BAR_EDGE;
     int nFill;
 
     if (nMax <= 0)
         return;
     nLife = nLife < 0 ? 0 : nLife > nMax ? nMax : nLife;
     nFill = (int)(nInner * nLife / nMax);
-    if (nFill < 1 && nLife > 0)
-        nFill = 1;
-    GRPX_FillRectRGBAlpha(x - 1, y - 1, w + 2, h + 2, 0x7d, 0x6a, 0x46, 100); /* a thin frame like the panels' */
-    GRPX_FillRectRGBAlpha(x, y, w, h, 0, 0, 0, 100);
-    GRPX_FillRectRGBAlpha(x + 2, y + 2, nInner, h - 4, 0x20, 0x28, 0x18, 100);
-    if (nFill > 0)
-        FIGHTINFO_FillGreen(x + 2, y + 2, nFill, h - 4);
+    if (nFill < BAR_LEAST && nLife > 0)
+        nFill = BAR_LEAST;
+    UI_FillSmoothRect(x - 1, y - 1, w + 2, h + 2, h / 2 + 1, w + 2, 0x7d6a46, 0x7d6a46, 100); /* a thin frame like the panels' */
+    UI_FillSmoothRect(x, y, w, h, h / 2, w, 0x0c100a, 0x1c2416, 100);
+    UI_FillSmoothRect(x + BAR_EDGE, y + BAR_EDGE, nInner, h - 2 * BAR_EDGE, h / 2 - BAR_EDGE, nFill, 0xd3ff3d, 0x70d500,
+                      100); /* the green of the original bar (IMGSYS_UI_015) */
 }
 
-void FIGHTINFO_DrawLifeBar(int64_t nLife, int64_t nMax, int nCenterX, int y, int nMinWidth)
+void FIGHTINFO_DrawLifeBar(int64_t nLife, int64_t nMax, int nCenterX, int y, int nWidth)
 {
     char szText[48];
-    int nWidth;
 
+    FIGHTINFO_DrawBar(nLife, nMax, nCenterX - nWidth / 2, y, nWidth, FIGHTINFO_BAR_HEIGHT);
     snprintf(szText, sizeof szText, "%" PRId64 "/%" PRId64, nLife < 0 ? 0 : nLife, nMax);
-    nWidth = GRPX_GetTextWidthWithFont(szText, (int)strlen(szText), 0) + 16;
-    nWidth = nWidth < nMinWidth ? nMinWidth : nWidth;
-    FIGHTINFO_DrawBar(nLife, nMax, nCenterX - nWidth / 2, y, nWidth, BAR_HEIGHT);
-    FIGHTINFO_DrawOutlined(szText, nCenterX, y + (BAR_HEIGHT - (int)GRPX_GetFontHeight(0)) / 2, 0, 0xff, 0xff,
-                           0xff);
+    FIGHTINFO_DrawOutlined(szText, nCenterX, y + FIGHTINFO_BAR_HEIGHT + 3, 0, 0xff, 0xff, 0xff);
 }
 
 void FIGHTINFO_DrawNote(const char *szText, int nCenterX, int y)

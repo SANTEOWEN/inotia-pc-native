@@ -14,8 +14,9 @@ void FIGHTINFO_Reset(void); /* the map changes */
 void FIGHTINFO_AddExperience(CHAR *pDead, int nExperience);
 void FIGHTINFO_Process(void); /* once a frame of the game */
 void FIGHTINFO_Draw(void);    /* below the on-screen display */
-/* A bar with "450/450" in it; wider than nMinWidth if the numbers need it */
-void FIGHTINFO_DrawLifeBar(int64_t nLife, int64_t nMax, int nCenterX, int y, int nMinWidth);
+#define FIGHTINFO_BAR_HEIGHT 10
+/* A slim bar and "450/450" below it */
+void FIGHTINFO_DrawLifeBar(int64_t nLife, int64_t nMax, int nCenterX, int y, int nWidth);
 void FIGHTINFO_DrawNote(const char *szText, int nCenterX, int y); /* a line below the bar */
 
 #ifdef __cplusplus

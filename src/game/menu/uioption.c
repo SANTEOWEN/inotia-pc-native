@@ -15,52 +15,45 @@
 #include "game/sys/soundsystem.h"
 #include "platform/platform.h"
 
-#define ROW_HEIGHT 84 /* PORT: 110 in the original */
+#define ROW_HEIGHT 76 /* PORT: 110 in the original */
+#define ROW_TOUCH  72 /* of it are the button */
 
-/* The buttons, two in a row (names invented). PORT: offline, the rows "Data Backup"
- * and "HIVE Withdrawal" and the logout button are left out; auto-save,
- * resolution and font are new. */
+/* PORT: the look is plainer than the original's: thin lines, words, switches and
+ * chevrons instead of the pictures of IMGSYS_UI_TITLE_SETTINGS_01 */
+#define COLOR_LABEL  0xf2ead8
+#define COLOR_VALUE  0xc9bda3
+#define COLOR_ACCENT 0xe8c987
+#define COLOR_LINE   0xffffff
+
+/* The buttons (names invented). PORT: "on" and "off" were two buttons each; offline,
+ * the rows "Data Backup" and "HIVE Withdrawal" and the logout button are left out;
+ * auto-save, resolution and font are new. */
 enum {
-    OPTION_SOUND_ON = 0,
-    OPTION_SOUND_OFF = 1,
-    OPTION_EFFECT_ON = 2,
-    OPTION_EFFECT_OFF = 3,
-    OPTION_AUTO_SAVE_ON = 4,
-    OPTION_AUTO_SAVE_OFF = 5,
-    OPTION_LANGUAGE_PREV = 6,
-    OPTION_LANGUAGE_NEXT = 7,
-    OPTION_RESOLUTION_PREV = 8,
-    OPTION_RESOLUTION_NEXT = 9,
-    OPTION_FONT_PREV = 10,
-    OPTION_FONT_NEXT = 11,
+    OPTION_SOUND = 0, /* the switches, alone in their rows */
+    OPTION_EFFECT = 1,
+    OPTION_AUTO_SAVE = 2,
+    OPTION_LANGUAGE_PREV = 3, /* two in a row */
+    OPTION_LANGUAGE_NEXT = 4,
+    OPTION_RESOLUTION_PREV = 5,
+    OPTION_RESOLUTION_NEXT = 6,
+    OPTION_FONT_PREV = 7,
+    OPTION_FONT_NEXT = 8,
 #ifdef __ANDROID__
-    OPTION_UPDATE = 12, /* alone in its row */
-    OPTION_COUNT = 13
+    OPTION_UPDATE = 9, /* alone in its row */
+    OPTION_COUNT = 10
 #else
-    OPTION_COUNT = 12
+    OPTION_COUNT = 9
 #endif
 };
-#define OPTION_ROWS ((OPTION_COUNT + 1) / 2)
+#define OPTION_SWITCHES 3 /* rows */
+#define OPTION_ARROWS   3 /* rows below them */
+#define OPTION_ROWS     (OPTION_COUNT - OPTION_ARROWS)
 
-/* Parts of the title button image (names invented) */
-enum {
-    TITLEBUT_PRESSED = 7,
-    TITLEBUT_DIMMED = 9,
-    TITLEBUT_SEPARATOR = 14,
-    TITLEBUT_ON = 15,
-    TITLEBUT_OFF = 16
-};
-
-/* Parts of IMGSYS_UI_TITLE_SETTINGS_01 (names invented); 0, 1 and 4..8 are the
- * language names */
-enum {
-    SETTINGS_BACK_ON = 2,
-    SETTINGS_BACK = 3,
-    SETTINGS_PREV = 9,
-    SETTINGS_PREV_ON = 10,
-    SETTINGS_NEXT = 11,
-    SETTINGS_NEXT_ON = 12
-};
+/* Places in a row */
+#define ROW_PAD    14
+#define VALUE_LEFT 340 /* the two arrow buttons, side by side; the right one ends outside of the row */
+#define VALUE_HALF 226
+#define ARROW_EDGE 137 /* from the middle of the value to an arrow */
 
 static int s_nLanguage;                          /* 0x2d72c8 */
 static ControlObject *s_pOptionParent;           /* 0x2e8360 */
@@ -84,19 +77,14 @@ static int64_t UIOption_ButtonListExe(ControlObject *pControl)
     const int64_t nButton = UI_GetChildIndex(pControl, s_pButtonGroup);
 
     switch (nButton) {
-    case OPTION_SOUND_ON:
-        APPINFO_SetVolume(6);
+    case OPTION_SOUND:
+        APPINFO_SetVolume(APPINFO_GetVolume() == 6 ? 0 : 6);
         break;
-    case OPTION_SOUND_OFF:
-        APPINFO_SetVolume(0);
+    case OPTION_EFFECT:
+        APPINFO_SetGraphicValue(APPENV_GRAPHIC_WEATHER, APPINFO_GetWeather() == 0);
         break;
-    case OPTION_EFFECT_ON:
-    case OPTION_EFFECT_OFF:
-        APPINFO_SetGraphicValue(APPENV_GRAPHIC_WEATHER, nButton == OPTION_EFFECT_ON);
-        break;
-    case OPTION_AUTO_SAVE_ON:
-    case OPTION_AUTO_SAVE_OFF:
-        AUTOSAVE_Set(nButton == OPTION_AUTO_SAVE_ON);
+    case OPTION_AUTO_SAVE:
+        AUTOSAVE_Set(!AUTOSAVE_IsOn());
         break;
     case OPTION_LANGUAGE_PREV:
         s_nLanguage = (s_nLanguage + LANGUAGE_COUNT - 1) % LANGUAGE_COUNT;
@@ -126,49 +114,71 @@ static int64_t UIOption_ButtonListExe(ControlObject *pControl)
     return CONTROL_HANDLED;
 }
 
+/* PORT: new; its right end is at x */
+static void UIOption_DrawSwitch(int x, int y, int bOn)
+{
+    const int nWidth = 60, nHeight = 32, nKnob = 24;
+    const int nLeft = x - nWidth;
+    const int nEdge = (nHeight - nKnob) / 2;
+
+    UI_FillSmoothRect(nLeft, y - nHeight / 2, nWidth, nHeight, nHeight / 2, nWidth, bOn ? COLOR_ACCENT : 0x4a4640,
+                      bOn ? COLOR_ACCENT : 0x4a4640, 100);
+    UI_FillSmoothRect(bOn ? x - nEdge - nKnob : nLeft + nEdge, y - nKnob / 2, nKnob, nKnob, nKnob / 2, nKnob,
+                      bOn ? 0x2a2118 : 0xa39c90, bOn ? 0x2a2118 : 0xa39c90, 100);
+}
+
+static void UIOption_SetFontColor(unsigned nRGB)
+{
+    GRPX_SetFontColorFromRGB((int)(nRGB >> 16), (int)(nRGB >> 8 & 0xff), (int)(nRGB & 0xff));
+}
+
+static int UIOption_IsArrow(int64_t nButton)
+{
+    return nButton >= OPTION_LANGUAGE_PREV && nButton < OPTION_LANGUAGE_PREV + 2 * OPTION_ARROWS;
+}
+
 /* 0x16c614 size 1048 */
 static void UIOption_ButtonListDraw(ControlObject *pControl)
 {
     const int64_t nButton = UI_GetChildIndex(pControl, s_pButtonGroup);
     const UIRECT rect = ControlObject_GetAbsoluteRect(pControl);
     const int bPressed = MENU_IsPressed(pControl);
-    const int nTitle = GetGroupTitleImgType();
-    const int nMidX = (int)(rect.nX + rect.nW / 2);
+    const int nRight = (int)(rect.nX + rect.nW) - ROW_PAD;
     const int nMidY = (int)(rect.nY + rect.nH / 2);
-    int bOn;
 
-    switch (nButton) {
-    case OPTION_SOUND_ON:
-    case OPTION_SOUND_OFF:
-    case OPTION_EFFECT_ON:
-    case OPTION_EFFECT_OFF:
-    case OPTION_AUTO_SAVE_ON:
-    case OPTION_AUTO_SAVE_OFF:
-        bOn = nButton <= OPTION_SOUND_OFF    ? APPINFO_GetVolume() == 6
-              : nButton <= OPTION_EFFECT_OFF ? APPINFO_GetWeather() != 0
-                                             : AUTOSAVE_IsOn();
-        MENU_DrawLoc(nTitle, nButton & 1 ? TITLEBUT_OFF : TITLEBUT_ON, nMidX, nMidY,
-                     GRPX_ALIGN_CENTER, 1);
-        if (bOn == (int)(nButton & 1)) /* the choice that is not in force */
-            MENU_DrawLoc(nTitle, TITLEBUT_DIMMED, nMidX, nMidY, GRPX_ALIGN_CENTER, 1);
+    if (UIOption_IsArrow(nButton)) {
+        const int bNext = (nButton - OPTION_LANGUAGE_PREV) & 1;
+        const int x = bNext ? (int)rect.nX + ARROW_EDGE : (int)(rect.nX + rect.nW) - ARROW_EDGE;
+
         if (bPressed)
-            MENU_DrawLoc(nTitle, TITLEBUT_PRESSED, nMidX, nMidY, GRPX_ALIGN_CENTER, 1);
+            UI_FillSmoothRect(x - 24, nMidY - 24, 48, 48, 24, 48, COLOR_LINE, COLOR_LINE, 14);
+        UI_DrawChevron(x, nMidY, 20, 4, bNext, bPressed ? COLOR_LABEL : COLOR_ACCENT, 100);
+        return;
+    }
+    if (bPressed)
+        UI_FillSmoothRect((int)rect.nX, (int)rect.nY, (int)rect.nW, (int)rect.nH, 14, (int)rect.nW, COLOR_LINE,
+                          COLOR_LINE, 9);
+    switch (nButton) {
+    case OPTION_SOUND:
+        UIOption_DrawSwitch(nRight, nMidY, APPINFO_GetVolume() == 6);
         break;
-    case OPTION_LANGUAGE_PREV:
-    case OPTION_RESOLUTION_PREV:
-    case OPTION_FONT_PREV:
-        MENU_DrawLoc(IMGSYS_UI_TITLE_SETTINGS_01, bPressed ? SETTINGS_PREV_ON : SETTINGS_PREV,
-                     (int)rect.nX, (int)rect.nY, GRPX_ALIGN_LEFT, 1);
+    case OPTION_EFFECT:
+        UIOption_DrawSwitch(nRight, nMidY, APPINFO_GetWeather() != 0);
         break;
-    case OPTION_LANGUAGE_NEXT:
-    case OPTION_RESOLUTION_NEXT:
-    case OPTION_FONT_NEXT:
+    case OPTION_AUTO_SAVE:
+        UIOption_DrawSwitch(nRight, nMidY, AUTOSAVE_IsOn());
+        break;
 #ifdef __ANDROID__
-    case OPTION_UPDATE:
-#endif
-        MENU_DrawLoc(IMGSYS_UI_TITLE_SETTINGS_01, bPressed ? SETTINGS_NEXT_ON : SETTINGS_NEXT,
-                     (int)(rect.nX + rect.nW), (int)rect.nY, GRPX_ALIGN_RIGHT, 1);
+    case OPTION_UPDATE: {
+        char szCheck[64];
+
+        snprintf(szCheck, sizeof szCheck, "Check for update (now %s)", plat_android_version());
+        UIOption_SetFontColor(COLOR_VALUE);
+        GRPX_DrawStringWithFont(szCheck, nRight - 28, nMidY - (int)GRPX_GetFontHeight(1) / 2, GRPX_ALIGN_RIGHT, 1);
+        UI_DrawChevron(nRight - 6, nMidY, 20, 4, 1, COLOR_ACCENT, 100);
         break;
+    }
+#endif
     default:
         break;
     }
@@ -193,8 +203,8 @@ static void UIOption_UIButtonListDraw(ControlObject *pControl)
     const UIRECT rect = ControlObject_GetAbsoluteRect(pControl);
     const int64_t nRow = UI_GetChildIndex(pControl, s_pLabelGroup);
 
-    GRPX_SetFontColorFromRGB(0xe2, 0xcb, 0x9e);
-    GRPX_DrawStringWithFont(nRow >= 0 && nRow < OPTION_ROWS ? aName[nRow] : "", (int)rect.nX,
+    UIOption_SetFontColor(COLOR_LABEL);
+    GRPX_DrawStringWithFont(nRow >= 0 && nRow < OPTION_ROWS ? aName[nRow] : "", (int)rect.nX + ROW_PAD,
                             (int)(rect.nY + (rect.nH - GRPX_GetFontHeight(1)) / 2),
                             GRPX_ALIGN_LEFT, 1);
 }
@@ -211,6 +221,19 @@ static void UIOption_OnDeselect(UI_BUTTON_NODE *pNode)
     ControlButton_GetData(pNode->pControl)->nState = CONTROLBUTTON_NORMAL;
 }
 
+/* PORT: the buttons are laid out by rows of one or two */
+static void UIOption_LayButton(int nButton)
+{
+    const int bArrow = UIOption_IsArrow(nButton);
+    const int nRow = nButton < OPTION_SWITCHES ? nButton
+                     : bArrow                  ? OPTION_SWITCHES + (nButton - OPTION_SWITCHES) / 2
+                                               : OPTION_SWITCHES + OPTION_ARROWS;
+    const int nLeft = bArrow ? VALUE_LEFT + (nButton - OPTION_LANGUAGE_PREV) % 2 * VALUE_HALF : 0;
+
+    ControlObject_SetRect(s_apButton[nButton], nLeft, nRow * ROW_HEIGHT + (ROW_HEIGHT - ROW_TOUCH) / 2,
+                          bArrow ? VALUE_HALF : UIOPTION_WIDTH, ROW_TOUCH);
+}
+
 /* 0x16c028 size 1104 */
 void UIOption_CreateMainControl(ControlObject *pParent)
 {
@@ -223,17 +246,14 @@ void UIOption_CreateMainControl(ControlObject *pParent)
     for (i = 0; i < OPTION_COUNT; i++) {
         s_apButton[i] = ControlButton_Create(s_pButtonGroup, UIOption_ButtonListExe);
         ControlObject_SetControlEventCallType(s_apButton[i], CONTROL_CALL_ON_RELEASE);
-        ControlObject_SetRect(s_apButton[i], i & 1 ? 501 : 261, i / 2 * ROW_HEIGHT + (ROW_HEIGHT - 72) / 2, 226, 72);
+        UIOption_LayButton(i);
         ControlButton_SetDrawProc(s_apButton[i], UIOption_ButtonListDraw);
     }
-#ifdef __ANDROID__
-    ControlObject_SetRect(s_apButton[OPTION_UPDATE], 261, OPTION_UPDATE / 2 * ROW_HEIGHT + (ROW_HEIGHT - 72) / 2, 466, 72);
-#endif
     s_pLabelGroup = UI_CreateGroupBaseControl(s_pOptionBase, 0, 0, UIOPTION_WIDTH, UIOPTION_HEIGHT);
     for (i = 0; i < OPTION_ROWS; i++) {
         s_apLabel[i] = ControlButton_Create(s_pLabelGroup, UIOption_UIButtonListExe);
         ControlObject_SetControlEventCallType(s_apLabel[i], CONTROL_CALL_ON_RELEASE);
-        ControlObject_SetRect(s_apLabel[i], 0, i * ROW_HEIGHT + (ROW_HEIGHT - 72) / 2, 226, 72);
+        ControlObject_SetRect(s_apLabel[i], 0, i * ROW_HEIGHT + (ROW_HEIGHT - ROW_TOUCH) / 2, 226, ROW_TOUCH);
         ControlButton_SetDrawProc(s_apLabel[i], UIOption_UIButtonListDraw);
     }
 
@@ -244,15 +264,22 @@ void UIOption_CreateMainControl(ControlObject *pParent)
         s_aOptionNode[i] = EmptyNode;
         s_aOptionNode[i].pControl = s_apButton[i];
     }
-    for (i = 0; i + 2 < OPTION_COUNT; i++)
+    for (i = 0; i + 1 < OPTION_SWITCHES; i++)
+        UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[i], &s_aOptionNode[i + 1]);
+    for (i = OPTION_LANGUAGE_PREV; i < OPTION_FONT_PREV; i++)
         UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[i], &s_aOptionNode[i + 2]);
-    UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[OPTION_FONT_PREV], &s_aOptionNode[OPTION_SOUND_ON]);
-    UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[OPTION_FONT_NEXT], &s_aOptionNode[OPTION_SOUND_OFF]);
+    for (i = 1; i >= 0; i--) { /* the left one last: a single button leads to it */
+        UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[OPTION_AUTO_SAVE], &s_aOptionNode[OPTION_LANGUAGE_PREV + i]);
 #ifdef __ANDROID__
-    UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[OPTION_FONT_NEXT], &s_aOptionNode[OPTION_UPDATE]);
-    UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[OPTION_FONT_PREV], &s_aOptionNode[OPTION_UPDATE]);
+        UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[OPTION_FONT_PREV + i], &s_aOptionNode[OPTION_UPDATE]);
+#else
+        UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[OPTION_FONT_PREV + i], &s_aOptionNode[OPTION_SOUND]);
 #endif
-    for (i = 0; i + 1 < OPTION_COUNT; i += 2) {
+    }
+#ifdef __ANDROID__
+    UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[OPTION_UPDATE], &s_aOptionNode[OPTION_SOUND]);
+#endif
+    for (i = OPTION_LANGUAGE_PREV; i <= OPTION_FONT_PREV; i += 2) {
         UI_BUTTON_NODE_LinkNodeLeftRight(&s_aOptionNode[i], &s_aOptionNode[i + 1]);
         UI_BUTTON_NODE_LinkNodeLeftRight(&s_aOptionNode[i + 1], &s_aOptionNode[i]);
     }
@@ -278,27 +305,24 @@ void UIOption_Process(void)
 {
 }
 
-/* 0x16cba0 size 276 */
-static void UIOption_DrawLanguage(void)
-{
-    static const uint8_t aLoc[LANGUAGE_COUNT] = { 1, 0, 7, 6, 4, 5, 8 }; /* 0xb35bc */
-    const int nLoc = s_nLanguage >= 0 && s_nLanguage < LANGUAGE_COUNT ? aLoc[s_nLanguage] : 0;
-    const UIRECT left = ControlObject_GetAbsoluteRect(s_apButton[OPTION_LANGUAGE_PREV]);
-    const UIRECT right = ControlObject_GetAbsoluteRect(s_apButton[OPTION_LANGUAGE_NEXT]);
-
-    MENU_DrawLoc(IMGSYS_UI_TITLE_SETTINGS_01, nLoc, (int)((left.nX + left.nW + right.nX) / 2),
-                 (int)((left.nY + right.nY) / 2 + right.nH / 2), GRPX_ALIGN_CENTER, 1);
-}
-
 /* PORT: what is chosen in a row with arrows, in words */
 static void UIOption_DrawValue(int nPrev, const char *szValue)
 {
-    const UIRECT left = ControlObject_GetAbsoluteRect(s_apButton[nPrev]);
-    const UIRECT right = ControlObject_GetAbsoluteRect(s_apButton[nPrev + 1]);
+    const UIRECT next = ControlObject_GetAbsoluteRect(s_apButton[nPrev + 1]);
 
-    GRPX_SetFontColorFromRGB(0xe2, 0xcb, 0x9e);
-    GRPX_DrawStringWithFont(szValue, (int)((left.nX + left.nW + right.nX) / 2),
-                            (int)(left.nY + (left.nH - GRPX_GetFontHeight(1)) / 2), GRPX_ALIGN_CENTER, 1);
+    UIOption_SetFontColor(COLOR_VALUE);
+    GRPX_DrawStringWithFont(szValue, (int)next.nX, (int)(next.nY + (next.nH - GRPX_GetFontHeight(1)) / 2),
+                            GRPX_ALIGN_CENTER, 1);
+}
+
+/* 0x16cba0 size 276. PORT: in words; pictures in the original */
+static void UIOption_DrawLanguage(void)
+{
+    static const char *const aName[LANGUAGE_COUNT] = { "English", "한국어", "简体中文", "繁體中文",
+                                                       "日本語",  "Français", "Deutsch" };
+
+    UIOption_DrawValue(OPTION_LANGUAGE_PREV,
+                       s_nLanguage >= 0 && s_nLanguage < LANGUAGE_COUNT ? aName[s_nLanguage] : aName[0]);
 }
 
 static void UIOption_DrawDisplay(void)
@@ -310,16 +334,6 @@ static void UIOption_DrawDisplay(void)
              APPINFO_GetResolutionLines(nResolution));
     UIOption_DrawValue(OPTION_RESOLUTION_PREV, szLines);
     UIOption_DrawValue(OPTION_FONT_PREV, APPINFO_IsDefaultFont() ? "Default" : "Silver");
-#ifdef __ANDROID__
-    {
-        const UIRECT rect = ControlObject_GetAbsoluteRect(s_apButton[OPTION_UPDATE]);
-        char szCheck[64];
-
-        snprintf(szCheck, sizeof szCheck, "Check for update (now %s)", plat_android_version());
-        GRPX_DrawStringWithFont(szCheck, (int)(rect.nX + rect.nW / 2),
-                                (int)(rect.nY + (rect.nH - GRPX_GetFontHeight(1)) / 2), GRPX_ALIGN_CENTER, 1);
-    }
-#endif
 }
 
 /* 0x16ccb4 size 568 */
@@ -335,9 +349,9 @@ void UIOption_Draw(void)
     UIOption_DrawLanguage();
     UIOption_DrawDisplay();
     rect = ControlObject_GetAbsoluteRect(s_pButtonGroup);
-    for (i = 0; i <= OPTION_ROWS; i++)
-        MENU_DrawLoc(GetGroupTitleImgType(), TITLEBUT_SEPARATOR, (int)(rect.nX + rect.nW / 2),
-                     (int)rect.nY + i * ROW_HEIGHT, GRPX_ALIGN_CENTER, 1);
+    for (i = 1; i < OPTION_ROWS; i++) /* PORT: a hairline between the rows */
+        GRPX_FillRectRGBAlpha((int)rect.nX, (int)rect.nY + i * ROW_HEIGHT, (int)rect.nW, 1, COLOR_LINE >> 16,
+                              COLOR_LINE >> 8 & 0xff, COLOR_LINE & 0xff, 12);
 }
 
 /* 0x16ceec size 252 */
@@ -387,10 +401,12 @@ static void OptionMMenu_DrawBackButton(ControlObject *pControl)
     const int x = (int)(rect.nX + rect.nW / 2);
     const int y = (int)(rect.nY + rect.nH / 2);
 
-    MENU_DrawLoc(IMGSYS_UI_TITLE_SETTINGS_01, SETTINGS_BACK, x, y, GRPX_ALIGN_CENTER, 1);
     if (MENU_IsPressed(pControl))
-        MENU_DrawLoc(IMGSYS_UI_TITLE_SETTINGS_01, SETTINGS_BACK_ON, x - 3, y - 3,
-                     GRPX_ALIGN_CENTER, 2);
+        UI_FillSmoothRect(x - 26, y - 26, 52, 52, 26, 52, COLOR_LINE, COLOR_LINE, 14);
+    UI_DrawChevron(x, y, 28, 5, 0, COLOR_ACCENT, 100);
+    UIOption_SetFontColor(COLOR_LABEL); /* PORT: the title */
+    GRPX_DrawStringWithFont("Settings", (int)(rect.nX + rect.nW) + 4, y - (int)GRPX_GetFontHeight(1) / 2,
+                            GRPX_ALIGN_LEFT, 1);
 }
 
 /* 0x20382c size 396 */
@@ -398,7 +414,10 @@ void Scene_Init_POPUP_SC_OPTION_MMENU(void)
 {
     const int nWidth = SGL_GetScreenWidth();
     const int nHeight = SGL_GetScreenHeight();
+    int nTop = (nHeight - UIOPTION_HEIGHT) / 2;
 
+    if (nWidth < UIOPTION_WIDTH + 2 * 200 && nTop < 92) /* PORT: the title would touch the first row */
+        nTop = 92;
     s_pSceneGroup = UI_CreateGroupBaseControl(InputLayer_GetMenu(), 0, 0, nWidth, nHeight);
     s_pBack = ControlButton_Create(s_pSceneGroup, OptionMMenu_ButtonBackExe);
     ControlObject_SetControlEventCallType(s_pBack, CONTROL_CALL_ON_RELEASE);
@@ -406,12 +425,11 @@ void Scene_Init_POPUP_SC_OPTION_MMENU(void)
     ControlButton_SetDrawType(s_pBack, 5);
     ControlButton_SetDrawProc(s_pBack, OptionMMenu_DrawBackButton);
     s_pOptionGroup = UI_CreateGroupBaseControl(s_pSceneGroup, (nWidth - UIOPTION_WIDTH) / 2,
-                                               (nHeight - UIOPTION_HEIGHT) / 2, UIOPTION_WIDTH,
+                                               nTop, UIOPTION_WIDTH,
                                                UIOPTION_HEIGHT);
     UIOption_CreateMainControl(s_pOptionGroup);
     UIOption_Enter();
     SOUNDSYSTEM_StopAll();
-    IMGSYS_UnitLoad(IMGSYS_UI_TITLE_SETTINGS_01);
 }
 
 /* 0x203dd8 size 188 */
@@ -442,7 +460,6 @@ void Scene_Terminate_POPUP_SC_OPTION_MMENU(void)
     TouchHandle_DeleteControl(s_pSceneGroup);
     if (!SOUNDSYSTEM_bBGM)
         SOUNDPLAY_MainMenu();
-    IMGSYS_UnitUnload(IMGSYS_UI_TITLE_SETTINGS_01);
 }
 
 /* 0x203c88 size 8 */

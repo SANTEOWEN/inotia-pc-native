@@ -25,6 +25,8 @@ unsigned char UIPlayPorting_bDrawFlag; /* a frame was drawn; cleared by every sc
 
 #define CENTER GRPX_ALIGN_CENTER
 
+#define GAUGES_WIDER 12 /* PORT: DrawGauges */
+
 #define SYMBOL_HARD_MONSTER 0x38 /* SYMBOLBASE: put before the name */
 
 /* locs of IMGSYS_UI_015 */
@@ -67,7 +69,7 @@ static void DrawTarget(const UIRECT *pRect, int x)
     nColor = UIPlay_GetMonNameColor(PLAYER_pMainPlayer, pTarget);
     MENU_DrawLoc(IMGSYS_UI_014, 0, x, (int)(pRect->nY + (pRect->nH >> 1)), CENTER, 1);
     /* PORT: with numbers; the original has UIPorting_DrawMonHP, 225 wide, at the same place */
-    FIGHTINFO_DrawLifeBar(pTarget->nLife, CHAR_GetAttr(pTarget, CHAR_ATTR_MAX_HP), x, y + 0x26, 260);
+    FIGHTINFO_DrawLifeBar(pTarget->nLife, CHAR_GetAttr(pTarget, CHAR_ATTR_MAX_HP), x, y + 0x27, 260);
     if (pTarget->nTownFlags & CHAR_TOWNFLAG_HARD)
         snprintf(szText, sizeof szText, "%s %s (Lv.%d)",
                  MEMORYTEXT_GetText(SYMBOLBASE_GET(SYMBOL_HARD_MONSTER)->nText),
@@ -77,11 +79,11 @@ static void DrawTarget(const UIRECT *pRect, int x)
     GRPX_SetFontColor(nColor);
     GRPX_DrawStringWithFont(szText, x, y + 10, CENTER, 1);
     if (MONDATABASE_GET(pTarget->nID)->nFlags != 0) /* a boss */
-        MENU_DrawLoc(IMGSYS_UI_014, 6, x, y + 0x50, CENTER, 1);
+        MENU_DrawLoc(IMGSYS_UI_014, 6, x, y + 0x58, CENTER, 1); /* PORT: 0x50 in the original */
     if (MASTERMODE_IsBoss(pTarget)) { /* PORT: how near its guaranteed drop is */
         snprintf(szText, sizeof szText, "%s drop %d/%d", ITEMSYSTEM_HasFixedEquip(pTarget->nID) ? "Epic" : "Premium",
                  BOSSPITY_GetCount(pTarget->nID), BOSSPITY_KILLS);
-        FIGHTINFO_DrawNote(szText, x, y + 0x62);
+        FIGHTINFO_DrawNote(szText, x, y + 0x67);
     }
 }
 
@@ -112,6 +114,37 @@ static void DrawShortcutButton(const ControlObject *pButton, const UIRECT *pRect
     UIPlayPorting_DrawKeyName(s_aKey[nSlot], x, (int)pRect->nY + 8);
 }
 
+/* PORT: life, mana and experience of a party member, larger and brighter than the
+ * original's (UIPorting_DrawHP, _DrawMP and _DrawExp), which they cover together with
+ * their place in the frame. x, y: where the original's begin */
+static void DrawGauges(CHAR *pChar, int x, int y, int bSmall)
+{
+    const int nWide = bSmall ? 10 : GAUGES_WIDER;
+    const int nLength = (bSmall ? 34 : 45) + nWide;
+    const int nHeight = bSmall ? 5 : 7;
+    const int nStep = nHeight + 2;
+    const struct {
+        int64_t  nValue, nMax;
+        unsigned nTop, nBottom;
+    } aGauge[3] = {{pChar->nLife, CHAR_GetAttr(pChar, CHAR_ATTR_MAX_HP), 0xe0ff66, 0x62d400},
+                   {pChar->nMana, CHAR_GetAttr(pChar, CHAR_ATTR_MAX_MP), 0x7fe3ff, 0x1e96ff},
+                   {CHAR_GetExperience(pChar), CHAR_GetNextExperience(pChar), 0xffe48a, 0xffa51e}};
+
+    x -= nWide;
+    UI_FillSmoothRect(x - 4, y - 4, nLength + 8, 3 * nStep + 6, 6, nLength + 8, 0x9c8660, 0x7d6a46, 100);
+    UI_FillSmoothRect(x - 3, y - 3, nLength + 6, 3 * nStep + 4, 5, nLength + 6, 0x100c08, 0x100c08, 100);
+    for (int i = 0; i < 3; i++) {
+        const int64_t nMax = aGauge[i].nMax > 0 ? aGauge[i].nMax : 1;
+        const int64_t nValue = aGauge[i].nValue < 0 ? 0 : aGauge[i].nValue > nMax ? nMax : aGauge[i].nValue;
+        int           nFill = (int)(nLength * nValue / nMax);
+
+        if (nValue > 0 && nFill < 3) /* seen in the round end */
+            nFill = 3;
+        UI_FillSmoothRect(x, y + i * nStep, nLength, nHeight, nHeight / 2, nLength, 0x3a3128, 0x3a3128, 100);
+        UI_FillSmoothRect(x, y + i * nStep, nLength, nHeight, nHeight / 2, nFill, aGauge[i].nTop, aGauge[i].nBottom, 100);
+    }
+}
+
 /* Name invented: a party member; the active one is larger */
 static void DrawPortrait(const ControlObject *pButton, int nIndex, int x, int y)
 {
@@ -137,11 +170,7 @@ static void DrawPortrait(const ControlObject *pButton, int nIndex, int x, int y)
     nLife = pChar->nLife;
     nBarX = x - (bSmall ? 0x1b : 0x26);
     nBarY = y + (bSmall ? 0x13 : 0x1a);
-    UIPorting_DrawHP(nBarX, nBarY, nLife, CHAR_GetAttr(pChar, CHAR_ATTR_MAX_HP), !bSmall);
-    UIPorting_DrawMP(nBarX, nBarY + (bSmall ? 6 : 8), pChar->nMana,
-                     CHAR_GetAttr(pChar, CHAR_ATTR_MAX_MP), !bSmall);
-    UIPorting_DrawExp(nBarX, nBarY + (bSmall ? 0xc : 0x10), CHAR_GetExperience(pChar),
-                      CHAR_GetNextExperience(pChar), !bSmall);
+    DrawGauges(pChar, nBarX, nBarY, bSmall);
     GRPX_SetFontColorFromRGB(0xe2, 0xcb, 0x9e);
     UIPorting_DrawNumber(pChar->nLevel, x + (bSmall ? 0x15 : 0x1a), y + (bSmall ? 0xe : 0x12),
                          CENTER, bSmall ? 4 : 0);
@@ -289,7 +318,8 @@ static void DrawActivePlayerInfo(void)
     if (CHAR_GetSkillPoint(PLAYER_pActivePlayer) > 0 && nFrame < 11)
         GRPX_DrawPart(IMGSYS_GetGroup(IMGSYS_UI_015), x - 0x46, y + 0x28,
                       IMGSYS_GetLoc(IMGSYS_UI_015, LOC_SKILLPOINT), CENTER, 1, 100 - nFrame * 10);
-    UIPlayPorting_DrawBuffInfo(PLAYER_pActivePlayer, x - 0x2a, y + (int)rect.nH - 0x13);
+    UIPlayPorting_DrawBuffInfo(PLAYER_pActivePlayer, x - 0x2a - GAUGES_WIDER, /* PORT */
+                               y + (int)rect.nH - 0x13);
 }
 
 /* 0x16ea00 size 5000 */

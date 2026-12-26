@@ -54,6 +54,12 @@ void UI_DrawBorderRect(int x, int y, int64_t w, int64_t h); /* window frame */
 void UI_FillBorderRect(int x, int y, int w, int h);         /* filled blue-grey */
 void UI_FillRoundRect(int x, int y, int w, int h, int nAlpha);  /* grey */
 void UI_FillRoundRect2(int x, int y, int w, int h, int nAlpha); /* brown */
+/* PORT: plain shapes with smooth edges, not in the original. The corners are round; from
+ * nCut to the right nothing is drawn (w: the whole); it blends from nTop at the upper to
+ * nBottom at the lower edge; colours 0xRRGGBB, nAlpha 0..100 */
+void UI_FillSmoothRect(int x, int y, int w, int h, int nRadius, int nCut, unsigned nTop, unsigned nBottom,
+                       int nAlpha);
+void UI_DrawChevron(int x, int y, int nHeight, int nThick, int bRight, unsigned nRGB, int nAlpha); /* x, y: centre */
 void UI_DrawTextBackground(int x, int y, int w);            /* brown strip, 34 high */
 void UI_DrawHDotLine(int64_t x, int y, int64_t w, int nColor);
 /* One line, or wrapped to nWidth and centred vertically on it; nAlign 2 = the
