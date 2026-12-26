@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "game/item/item.h"
+#include "game/char/char.h"
 #include "game/event/npc.h"
 #include "game/item/item_extern.h"
 #include "game/shop/dealsystem.h"
@@ -17,7 +18,6 @@ enum { /* EXPRESSBASE rows */
     EXPRESS_PRICE_ARMOUR = 0x11, /* defense, level */
     EXPRESS_PRICE_OTHER  = 0x12  /* number of options, level */
 };
-#define CONST_MAX_EQUIPLEVEL 0xd
 
 enum { /* SYMBOLBASE rows */
     SYMBOL_BROKEN          = 0x47,
@@ -123,7 +123,7 @@ int ITEM_GetAbilityLevel(const ITEM *pItem)
 /* 0x1b7b90 size 244 */
 int ITEM_GetEquipLevel(const ITEM *pItem)
 {
-    int nLevel, nMax;
+    int nLevel;
 
     if (pItem == NULL)
         return 0;
@@ -136,8 +136,7 @@ int ITEM_GetEquipLevel(const ITEM *pItem)
     }
     if (nLevel < 0)
         return 0;
-    nMax = CONSTBASE_GET(CONST_MAX_EQUIPLEVEL)->nValue;
-    return nLevel > nMax ? nMax : nLevel;
+    return nLevel > CHAR_LEVEL_MAX ? CHAR_LEVEL_MAX : nLevel; /* PORT: 105 in the original */
 }
 
 /* 0x1b7cc0 size 56 */

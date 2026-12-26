@@ -1132,7 +1132,7 @@ int CHAR_SetLevel(CHAR *pChar, int nLevel)
         if (nLevel >= 50) {
             UnlockAchievement("CgkI18jg34wPEAIQBA");
         }
-        if (nLevel >= 105) {
+        if (nLevel >= 105) { /* once the highest */
             UnlockAchievement("CgkI18jg34wPEAIQBQ");
         }
     }
@@ -1144,7 +1144,7 @@ int CHAR_SetLevel(CHAR *pChar, int nLevel)
 /* 0x00188ffc size 1056 */
 void CHAR_AddExperience(CHAR *pChar, int nExperience, int bShow)
 {
-    int nMaxLevel = CONSTBASE_GET(0)->nValue;
+    const int nMaxLevel = CHAR_LEVEL_MAX; /* PORT: 105 in the original */
     int nLevel = pChar->nLevel;
     int nTotal;
     int nUsed = 0;

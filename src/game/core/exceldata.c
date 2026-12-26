@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "game/char/bossrescale.h"
 #include "game/core/core_extern.h"
 #include "game/core/file.h"
 #include "game/core/lzma.h"
@@ -223,7 +224,10 @@ int EXCELDATA_Create(void)
         return 0;
     if (!EXCELDATA_CREATE_TABLE(98, CHARGEDITEMBASE))
         return 0;
-    return EXCELDATA_CREATE_TABLE(99, CHARGEDITEMPRODUCTBASE);
+    if (!EXCELDATA_CREATE_TABLE(99, CHARGEDITEMPRODUCTBASE))
+        return 0;
+    BOSSRESCALE_Apply(); /* PORT: in the memory just loaded */
+    return 1;
 }
 
 /* 0x001afc74 size 284 */

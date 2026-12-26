@@ -553,11 +553,17 @@ void ITEMSYSTEM_GetEquipMinLevel(int nLevel, int *pnMin, int *pnMax)
     *pnMax = MATH_Max(nMiddle + 2, *pnMin);
 }
 
+/* PORT: no monster of the original is above this level, and ordinary equipment ends at 100.
+ * For the bosses that BOSSRESCALE lifts to 120 more of the draws would find nothing. */
+#define EQUIP_SOURCE_LEVEL_MAX 107
+
 /* 0x1bb44c size 200 */
 ITEM *ITEMSYSTEM_MakeEquip(int nLevel, int nGrade, int nKind)
 {
     int nMin, nMax;
 
+    if (nLevel > EQUIP_SOURCE_LEVEL_MAX)
+        nLevel = EQUIP_SOURCE_LEVEL_MAX;
     ITEMSYSTEM_GetEquipMinLevel(nLevel, &nMin, &nMax);
     return ITEMSYSTEM_MakeEquipEx(nMin, nMax, nGrade, nKind);
 }

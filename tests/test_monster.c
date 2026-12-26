@@ -8,6 +8,7 @@
  * that has skills use each of them, fights every boss to its end; then draws
  * a fight. Exits 77 (skipped) when RAW_DIR has no packs. */
 #include "game/char/act.h"
+#include "game/char/bossrescale.h"
 #include "game/char/char.h"
 #include "game/char/char_util.h"
 #include "game/char/charsystem.h"
@@ -695,7 +696,7 @@ static void CheckMasterMode(void)
     CHECK_EQ(anHurt[0], 100);
     CHECK_EQ(anHurt[1], 200);
     CHECK(anMoney[1] > anMoney[0] * 29 / 10 && anMoney[1] < anMoney[0] * 31 / 10);
-    CHECK(anExperience[0] > 0 && MATH_Abs(anExperience[1] - anExperience[0] * 5 / 2) <= 3);
+    CHECK(anExperience[0] > 0 && MATH_Abs(anExperience[1] - anExperience[0] * 2) <= 2);
 
     /* the chase */
     {
@@ -940,6 +941,113 @@ static void CheckBosses(void)
     CHECK(nBosses > 20 && nAttacked > nBosses / 2 && nDropped > 0);
 }
 
+static void CheckMonster(int nID, int nLevel, int nLife, int nDamage)
+{
+    const MONDATABASE_Record *p = MONDATABASE_GET(nID);
+
+    CHECK_EQ(p->nLevel, nLevel);
+    CHECK_EQ(p->nAttr1E, nLife);
+    CHECK_EQ(p->nAttr04, nDamage);
+}
+
+/* The bosses from level 59 to 97 are moved up to 70 to 120, nothing else is. */
+static void CheckRescale(void)
+{
+    static const int aLevel[][2] = {{58, 58}, {59, 70}, {65, 78}, {80, 97}, {81, 98}, {97, 120}, {98, 98}, {107, 107}};
+    int nRaised = 0, nTop = 0;
+    CHAR *p;
+
+    for (int i = 0; i < 8; i++)
+        CHECK_EQ(BOSSRESCALE_GetLevel(aLevel[i][0]), aLevel[i][1]);
+    for (int n = BOSSRESCALE_FIRST; n <= BOSSRESCALE_LAST; n++) {
+        CHECK(BOSSRESCALE_GetLevel(n) > n && BOSSRESCALE_GetLevel(n) >= BOSSRESCALE_GetLevel(n - 1));
+        CHECK(BOSSRESCALE_GetLife(n, 100000) <= 200000 && BOSSRESCALE_GetDamage(n, 100000) <= 180000);
+        CHECK(BOSSRESCALE_GetLife(n, 100000) >= BOSSRESCALE_GetLife(MATH_Max(n - 1, BOSSRESCALE_FIRST), 100000) - 1800);
+    }
+    CHECK_EQ(BOSSRESCALE_GetLife(98, 1000), 1000);
+    CHECK_EQ(BOSSRESCALE_GetLife(97, 1000), 2000);
+    CHECK_EQ(BOSSRESCALE_GetDamage(97, 1000), 1800);
+
+    for (int nTime = 0; nTime < 2; nTime++) { /* reading the tables again gives the same */
+        CheckMonster(454, 78, 53147, 2573);   /* Wild Wolf */
+        CheckMonster(290, 70, 125036, 2068);  /* White Head Goblin, 59 */
+        CheckMonster(489, 97, 74523, 3340);   /* Frost Werewolf, 80 */
+        CheckMonster(344, 120, 306826, 4098); /* Elven Kings Soul, 97 */
+        CheckMonster(349, 99, 267255, 4926);  /* Alexander is not among them */
+        CheckMonster(526, 107, 781515, 13927);
+        CheckMonster(543, 97, 14438, 2013); /* no boss */
+        if (nTime == 0)
+            CHECK(EXCELDATA_Create()); /* the actions still point into the first ones */
+    }
+    for (int i = 0; i < MONDATABASE_nRecordCount; i++) {
+        const MONDATABASE_Record *pData = MONDATABASE_GET(i);
+
+        nRaised += pData->nFlags != 0 && pData->nLevel > 107;
+        nTop = MATH_Max(nTop, pData->nLevel);
+    }
+    printf("%d bosses are above level 107, the highest is %d\n", nRaised, nTop);
+    CHECK(nRaised > 10);
+    CHECK_EQ(nTop, 120);
+
+    p = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, 344);
+    CHECK(p != NULL);
+    if (p != NULL) {
+        int nEmpty = 0;
+
+        CHECK_EQ(p->nLevel, 120);
+        CHECK_EQ(CHAR_GetAttr(p, CHAR_ATTR_MAX_HP), 306826);
+        CHECK_EQ(CHAR_GetAttr(p, CHAR_ATTR_DAMAGE), 4098);
+        for (int i = 0; i < 1000; i++) {
+            ITEM *pItem = ITEMSYSTEM_MakeEquip(p->nLevel, -1, 0);
+
+            if (pItem == NULL)
+                nEmpty++;
+            else
+                ITEMPOOL_Free(pItem);
+        }
+        printf("equipment from level 120: %d of 1000 draws find nothing\n", nEmpty);
+        CHECK(nEmpty < 200);
+    }
+    RemoveMonsters();
+}
+
+/* Up to level 120, also from 105, which was the last */
+static void CheckLevels(void)
+{
+    ITEM *pItem = ITEMSYSTEM_CreateItem(790);
+    const int nLevel = s_pHero->nLevel;
+    int nPoint, nSkill;
+
+    s_pHero->nLevel = 1;
+    CHAR_SetLevel(s_pHero, 105);
+    s_pHero->nExperience = 0;
+    nPoint = s_pHero->nStatusPoint;
+    nSkill = s_pHero->nSkillPoint;
+    CHAR_AddExperience(s_pHero, CHAR_GetNextExperience(s_pHero) - 1, 0);
+    CHECK_EQ(s_pHero->nLevel, 105);
+    CHAR_AddExperience(s_pHero, 1, 0);
+    CHECK_EQ(s_pHero->nLevel, 106);
+    CHECK_EQ(s_pHero->nExperience, 0);
+    CHAR_AddExperience(s_pHero, 200000000, 0);
+    CHECK_EQ(s_pHero->nLevel, CHAR_LEVEL_MAX);
+    CHECK_EQ(s_pHero->nLevel, 120);
+    CHECK_EQ(s_pHero->nExperience, 0);
+    CHECK_EQ(s_pHero->nStatusPoint - nPoint, 15 * 3);
+    CHECK_EQ(s_pHero->nSkillPoint - nSkill, 15);
+    CHAR_AddExperience(s_pHero, 1000000, 0);
+    CHECK_EQ(s_pHero->nExperience, 0);
+    CHECK(pItem != NULL);
+    if (pItem != NULL) { /* equipment too */
+        ITEM_SetItemLevel(pItem, 118);
+        CHECK_EQ(ITEM_GetEquipLevel(pItem), 118);
+        ITEM_SetItemLevel(pItem, 125);
+        CHECK_EQ(ITEM_GetEquipLevel(pItem), 120);
+        ITEMPOOL_Free(pItem);
+    }
+    s_pHero->nLevel = (uint8_t)nLevel;
+    CHAR_ResetAttrUpdatedAll(s_pHero);
+}
+
 /* ---- the small systems ------------------------------------------------------------------- */
 
 static int s_nFilter;
@@ -1092,6 +1200,8 @@ static int Scene_Init(void *user)
     CheckMasterMode();
     CheckMasterDrops();
     CheckBossPity();
+    CheckLevels();
+    CheckRescale();
     CheckBosses();
     MASTERMODE_Set(1);
     CheckBosses();

@@ -37,6 +37,10 @@ enum {
     CHAR_STATE_REVIVE   = 9
 };
 
+/* PORT: the highest level, also that equipment may ask for. The original takes 105 for
+ * both, from CONSTBASE rows 0 and 13. */
+#define CHAR_LEVEL_MAX 120
+
 /* CHAR.nType */
 enum {
     CHAR_TYPE_PLAYER  = 0, /* nID unused, nClass is the CHARCLASSBASE row */

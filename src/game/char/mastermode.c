@@ -13,7 +13,7 @@
 
 #define LIFE_RATE         200 /* percent */
 #define DAMAGE_RATE       200
-#define EXPERIENCE_RATE   250
+#define EXPERIENCE_RATE   200
 #define MONEY_RATE        300
 #define DROP_RATE         150 /* percent, any whole number from 100 on */
 #define SPEED_MIN         6   /* percent more, by the boss */

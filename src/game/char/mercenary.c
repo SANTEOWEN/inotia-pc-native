@@ -367,7 +367,7 @@ static void MERCENARYSYSTEM_ShowExperience(CHAR *pDead, int nLevel, int nExperie
         const CHAR *pMember = PARTY_GetMember(i);
 
         if (pMember == NULL || pMember->nLife < 1 || pMember->nLevel > nLevel ||
-            pMember->nLevel >= CONSTBASE_GET(0)->nValue) { /* as in CHAR_AddExperience */
+            pMember->nLevel >= CHAR_LEVEL_MAX) { /* as in CHAR_AddExperience */
             continue;
         }
         if (pMember == PLAYER_pMainPlayer) {
@@ -400,7 +400,7 @@ void MERCENARYSYSTEM_AddExperience(CHAR *pDead)
         return;
     }
     if (PLAYER_pMainPlayer == NULL) {
-        nLevel = CONSTBASE_GET(0)->nValue;
+        nLevel = CHAR_LEVEL_MAX;
     } else {
         int nDifference = pDead->nLevel - PLAYER_pMainPlayer->nLevel;
 
@@ -428,7 +428,7 @@ void MERCENARYSYSTEM_AddExperience(CHAR *pDead)
 /* 0x001cd7dc size 444 */
 void MERCENARYSYSTEM_AddExpFixed(int nExperience)
 {
-    int nLevel = PLAYER_pMainPlayer != NULL ? PLAYER_pMainPlayer->nLevel : CONSTBASE_GET(0)->nValue;
+    int nLevel = PLAYER_pMainPlayer != NULL ? PLAYER_pMainPlayer->nLevel : CHAR_LEVEL_MAX;
 
     MERCENARYSYSTEM_ShareExperience(nLevel, nExperience, nExperience);
 }
