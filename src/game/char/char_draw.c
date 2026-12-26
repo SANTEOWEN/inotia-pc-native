@@ -4,9 +4,12 @@
  * costume pieces, each with a palette of its own. */
 #include "game/char/char.h"
 
+#include <string.h>
+
 #include "game/char/act.h"
 #include "game/char/char_extern.h"
 #include "game/char/char_util.h"
+#include "game/core/appinfo.h"
 #include "game/char/charsystem.h"
 #include "game/char/herolook.h"
 #include "game/char/player.h"
@@ -22,6 +25,7 @@
 #include "game/state/clet.h"
 #include "game/sys/color.h"
 #include "game/ui/ui.h"
+#include "platform/platform.h"
 
 #define ACT_DASH 0x17 /* leaves two images behind */
 
@@ -384,6 +388,114 @@ int CHAR_IsDrawShadow(CHAR *pChar)
     return 1;
 }
 
+/* ---- PORT: a light glow around weapons of the better grades, not in the original ----
+ * "Light Effect" in the settings turns it off too. */
+
+#define GLOW_REACH 4
+#define GLOW_MAX   200 /* a larger picture gets none */
+#define GLOW_KEY   0xf81f /* no weapon has this colour */
+
+/* The colour of the grade as 0xRRGGBB, 0 none */
+static unsigned CHAR_GetGlowColor(const ITEM *pItem)
+{
+    static const unsigned s_aColor[] = {0, 0x50ff50, 0x50b0ff, 0xffd040, 0xc050ff};
+    const int nRarity = pItem != NULL ? ITEMSYSTEM_GetRarity(pItem) : 0;
+
+    return nRarity >= 1 && nRarity <= 4 ? s_aColor[nRarity] : 0;
+}
+
+static uint16_t *CHAR_GetGlowLine(int x, int y)
+{
+    return (uint16_t *)(void *)((uint8_t *)GRP_GetFrameBufferPtr() + (ptrdiff_t)GRP_nBPL * y + 2 * (ptrdiff_t)x);
+}
+
+/* The layer is drawn alone to find its outline, then what was there comes back with the glow on it */
+static void CHAR_DrawWeaponGlow(CHAR *pChar, const SNAFRAMELAYER *pLayer, const SPR *pSpr, int x, int y, int bMirror)
+{
+    static const uint8_t s_aStrength[GLOW_REACH + 1] = {12, 40, 26, 15, 7}; /* percent by distance */
+    static uint16_t s_aBack[GLOW_MAX * GLOW_MAX];
+    static uint8_t s_aNear[GLOW_MAX * GLOW_MAX]; /* distance + 1, 0 far */
+    const int nPart = pLayer->nSpriteID >> 8;
+    const int nSlot = CHARACTERCOSTUMEGROUPBASE_GET(nPart)->nEquipSlot;
+    const int nPhase = (int)(plat_time() * 50) % 128;
+    const int nPulse = 70 + (nPhase < 64 ? nPhase : 127 - nPhase) * 40 / 64;
+    unsigned nColor;
+    int nSize, nX, nY, nW, nH, nMidX, nMidY;
+
+    if (GRP_nFilterCount > 0 || !APPINFO_GetCriticalEffect()) { /* nothing around who is half transparent */
+        return;
+    }
+    if (pSpr == NULL || GRP_nBPP != 2 || (nSlot != CHAR_EQUIP_WEAPON && nSlot != CHAR_EQUIP_OFFHAND) ||
+        (nColor = CHAR_GetGlowColor(CHAR_GetEquipItem(pChar, nSlot))) == 0) {
+        return;
+    }
+    if (nSlot == CHAR_EQUIP_OFFHAND && !(ITEM_GetClass(CHAR_GetEquipItem(pChar, nSlot))->nFlags & ITEMCLASS_ONEHANDED)) {
+        return; /* a shield */
+    }
+    nSize = pSpr->nWidth + pSpr->nHeight + GLOW_REACH + 1;
+    nMidX = GRP_nDisplayBX + x + (bMirror ? -pLayer->nX : pLayer->nX);
+    nMidY = GRP_nDisplayBY + y + pLayer->nY;
+    nX = MATH_Max(nMidX - nSize, GRP_nClipBX);
+    nY = MATH_Max(nMidY - nSize, GRP_nClipBY);
+    nW = MATH_Min(nMidX + nSize, GRP_nClipEX) - nX + 1;
+    nH = MATH_Min(nMidY + nSize, GRP_nClipEY) - nY + 1;
+    if (nW <= 0 || nH <= 0 || nW > GLOW_MAX || nH > GLOW_MAX) {
+        return;
+    }
+    for (int j = 0; j < nH; j++) {
+        uint16_t *pLine = CHAR_GetGlowLine(nX, nY + j);
+
+        memcpy(s_aBack + j * nW, pLine, (size_t)nW * 2);
+        for (int i = 0; i < nW; i++) {
+            pLine[i] = GLOW_KEY;
+        }
+    }
+    if (bMirror) {
+        FRAMELAYER_DrawEx(pLayer, pSpr, x, y, 1);
+    } else {
+        FRAMELAYER_Draw(pLayer, pSpr, x, y);
+    }
+    memset(s_aNear, 0, (size_t)(nW * nH));
+    for (int j = 0; j < nH; j++) {
+        const uint16_t *pLine = CHAR_GetGlowLine(nX, nY + j);
+
+        for (int i = 0; i < nW; i++) {
+            if (pLine[i] == GLOW_KEY) {
+                continue;
+            }
+            for (int v = MATH_Max(0, j - GLOW_REACH); v <= MATH_Min(nH - 1, j + GLOW_REACH); v++) {
+                for (int u = MATH_Max(0, i - GLOW_REACH); u <= MATH_Min(nW - 1, i + GLOW_REACH); u++) {
+                    const int d2 = (u - i) * (u - i) + (v - j) * (v - j);
+                    const int d = d2 == 0 ? 0 : d2 <= 2 ? 1 : d2 <= 5 ? 2 : d2 <= 10 ? 3 : d2 <= 18 ? 4 : 5;
+                    uint8_t *pNear = &s_aNear[v * nW + u];
+
+                    if (d <= GLOW_REACH && (*pNear == 0 || *pNear > d + 1)) {
+                        *pNear = (uint8_t)(d + 1);
+                    }
+                }
+            }
+        }
+    }
+    for (int j = 0; j < nH; j++) {
+        uint16_t *pLine = CHAR_GetGlowLine(nX, nY + j);
+
+        for (int i = 0; i < nW; i++) {
+            const int nNear = s_aNear[j * nW + i];
+            const unsigned nBack = s_aBack[j * nW + i];
+            unsigned r = nBack >> 11, g = nBack >> 5 & 0x3f, b = nBack & 0x1f;
+
+            if (nNear != 0) { /* screen: never darker, never white */
+                const unsigned nStrength = (unsigned)(s_aStrength[nNear - 1] * nPulse);
+
+                r += (31 - r) * (nColor >> 16) * nStrength / 2550000;
+                g += (63 - g) * (nColor >> 8 & 0xff) * nStrength / 2550000;
+                b += (31 - b) * (nColor & 0xff) * nStrength / 2550000;
+            }
+            pLine[i] = (uint16_t)(r << 11 | g << 5 | b);
+        }
+    }
+}
+
 /* A frame whose layers take their sprites from the costume (name invented) */
 static void CHAR_DrawCostumeFrame(CHAR *pChar, int x, int y, int nPack, int nAnimation, int nFrame, int bMirror)
 {
@@ -444,6 +556,9 @@ static void CHAR_DrawCostumeFrame(CHAR *pChar, int x, int y, int nPack, int nAni
         }
         if (pLayer->nAlpha < 100) {
             GRP_AddAlpha(pLayer->nAlpha);
+        }
+        if (pLayer->nFlags & SNAFRAMELAYER_COSTUME) { /* PORT */
+            CHAR_DrawWeaponGlow(pChar, pLayer, pSpr, pKey->nX + x, pKey->nY + y, bMirror);
         }
         if (bMirror) {
             FRAMELAYER_DrawEx(pLayer, pSpr, pKey->nX + x, pKey->nY + y, 1);

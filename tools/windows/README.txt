@@ -54,10 +54,12 @@ What is different from the normal version
     with up to twice the HP and 1.8 times the attack.
   - Skill points raise every skill up to level 8 instead of 4 or 3. Mercenaries get there by
     themselves, the last level between level 97 and 112. Skill books still work and save points.
+  - Weapons of the better grades have a light glow in the color of the grade: green, blue, yellow
+    or purple. "Light Effect" in the settings turns it off.
   - 34 achievements for all heroes together. The star on the start screen shows them.
   - Ten quests also give gear that could not be found in the game. The quest texts show the
     rewards; tap one to see what it does.
-New in 1.14: "Edit controls", 34 achievements (the star on the start screen) and skill level 8 with
+New in 1.14: glowing weapons, "Edit controls", 34 achievements (the star on the start screen) and skill level 8 with
 skill points. The kills for the guaranteed drop of a boss are kept without saving too, and a
 message tells after each kill where the count is. Bosses that never drop anything show no count.
 New in 1.13.2: items can no longer be copied by holding EQUIP and opening the quest bag, and
