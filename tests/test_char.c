@@ -529,6 +529,7 @@ static void CheckLook(CHAR *pHero)
     static uint8_t aSave[HEROLOOK_SAVE_SIZE + 32];
     CHAR *pNpc = CHARSYSTEM_Produce(CHAR_TYPE_NPC, 24);
     ITEM *apWorn[CHAR_EQUIP_COUNT];
+    uint8_t aStyle[HEROLOOK_STYLE_COUNT];
     int16_t anWardrobe[128];
     int anAttr[CHAR_ATTR_COUNT];
     HEROLOOK look = {{0}, {0}};
@@ -612,11 +613,15 @@ static void CheckLook(CHAR *pHero)
     HEROLOOK_Initialize();
     HEROLOOK_Load(aSave, (int)sizeof aSave);
     CHECK(IsLook(&look) && HEROLOOK_IsCollected(ROBE));
+    HEROLOOK_LoadStyles(aSave, (int)sizeof aSave, aStyle); /* what the save slots show */
+    CHECK(memcmp(aStyle, look.aStyle, sizeof aStyle) == 0);
     HEROLOOK_Load(aSave, (int)sizeof aSave - 1);
     CHECK(HEROLOOK_Get()->aStyle[HEROLOOK_HAIR] == 0 && !HEROLOOK_IsCollected(ROBE));
     aSave[60] ^= 1;
     HEROLOOK_Load(aSave, (int)sizeof aSave);
     CHECK(HEROLOOK_Get()->aStyle[HEROLOOK_HAIR] == 0);
+    HEROLOOK_LoadStyles(aSave, (int)sizeof aSave, aStyle);
+    CHECK(aStyle[HEROLOOK_HAIR] == 0 && aStyle[HEROLOOK_SKIN] == 0);
     HEROLOOK_Load(aSave, 0);
     CHECK(HEROLOOK_Get()->anWear[HEROLOOK_HEAD] == HEROLOOK_AS_WORN);
 

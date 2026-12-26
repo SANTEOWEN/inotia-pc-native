@@ -17,6 +17,7 @@
 
 #include <stdint.h>
 
+#include "game/char/herolook.h"
 #include "game/sys/heroname.h"
 
 #ifdef __cplusplus
@@ -73,6 +74,7 @@ typedef struct SAVESLOT {
     uint8_t      nHero;    /* +0x1c index of the hero in pChar */
     uint8_t      bMaster;  /* PORT: Master Mode */
     char         szHeroName[HERONAME_SIZE]; /* PORT: "" is the name of the texts */
+    uint8_t      aHeroStyle[HEROLOOK_STYLE_COUNT]; /* PORT: for the hero's portrait */
 } SAVESLOT;
 
 extern uint32_t SAVE_nVersion;

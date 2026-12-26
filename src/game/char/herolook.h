@@ -64,11 +64,24 @@ const void *HEROLOOK_GetPalette(const struct CHAR *pChar, int nPart, const SPR *
 void        HEROLOOK_DrawPreview(const struct CHAR *pChar, const HEROLOOK *pLook, int x, int y, int nDirection,
                                  int nAction, int nFrame, int bWeapon);
 
+/* The same as pixels, to be put anywhere in any size; 0: nothing was drawn */
+#define HEROSNAP_W      72
+#define HEROSNAP_H      80
+#define HEROSNAP_FEET_X 36
+#define HEROSNAP_FEET_Y 66
+typedef struct HEROSNAP {
+    uint16_t aColor[HEROSNAP_H][HEROSNAP_W]; /* RGB 565 */
+    uint8_t  aSolid[HEROSNAP_H][HEROSNAP_W]; /* 0: nothing is there */
+} HEROSNAP;
+int HEROLOOK_Snap(const struct CHAR *pChar, const HEROLOOK *pLook, int nDirection, int nAction, int nFrame,
+                  int bWeapon, HEROSNAP *pSnap);
+
 /* In the save file; the number of bytes. Load looks for the block in what follows the last block
  * of the original, so other additions may stand before it; without one the look is the original's. */
 #define HEROLOOK_SAVE_SIZE 150
 int  HEROLOOK_Save(uint8_t *p);
 void HEROLOOK_Load(const uint8_t *p, int nSize);
+void HEROLOOK_LoadStyles(const uint8_t *p, int nSize, uint8_t *pStyle); /* only HEROLOOK.aStyle of a file */
 
 #ifdef __cplusplus
 }

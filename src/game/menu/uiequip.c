@@ -22,7 +22,7 @@
 #include "game/item/item.h"
 #include "game/item/item_extern.h"
 #include "game/menu/gamemenu.h"
-#include "game/menu/herolookmenu.h"
+#include "game/menu/wardrobemenu.h"
 #include "game/menu/menu.h"
 #include "game/sgl/grp.h"
 #include "game/sgl/sgl.h"
@@ -255,13 +255,13 @@ static int64_t UIEquip_ButtonLookExe(ControlObject *pButton)
     SOUNDSYSTEM_Play(2);
     UIEquip_ResetSettingWhenUsingKey();
     TouchHandle_ResetMovingControl();
-    HEROLOOKMENU_Open(PLAYER_pMainPlayer, NULL);
+    WARDROBEMENU_Open(PLAYER_pMainPlayer);
     return CONTROL_HANDLED;
 }
 
 static void UIEquip_DrawLookButton(ControlObject *pButton)
 {
-    GAMEMENU_DrawTextButton(pButton, APP_IsGooglePlayGamesPC() ? "Look (L)" : "Look", 1);
+    GAMEMENU_DrawTextButton(pButton, APP_IsGooglePlayGamesPC() ? "Wardrobe (L)" : "Wardrobe", 1);
 }
 
 static void UIEquip_CreateLookControl(ControlObject *pBase, ControlObject *pMain)
@@ -1628,8 +1628,8 @@ static void Scene_Draw_POPUP_SC_EQUIP(void)
     UIRECT rect = ControlObject_GetAbsoluteRect(s_pMain);
 
     GAMEMENU_DrawBackground();
-    if (HEROLOOKMENU_IsOpen()) { /* PORT */
-        HEROLOOKMENU_Draw();
+    if (WARDROBEMENU_IsOpen()) { /* PORT */
+        WARDROBEMENU_Draw();
         return;
     }
     GRP_AddAlpha(60);
@@ -1700,7 +1700,7 @@ void Scene_Init_POPUP_SC_EQUIP(void)
     UIEquip_CreateInvenControl(pMain);
     UIEquip_CreateSortControl(s_pBase, pMain); /* PORT */
     UIEquip_CreateLookControl(s_pBase, pMain); /* PORT */
-    HEROLOOKMENU_Create();                     /* PORT */
+    WARDROBEMENU_Create();                     /* PORT */
     UIEquip_SetBaseControl(s_pBase);
     UIEquip_SetRollDiceControl(s_pRollDice);
     UIEquip_Enter();
@@ -1721,7 +1721,7 @@ void Scene_Process_POPUP_SC_EQUIP(void)
 void Scene_Terminate_POPUP_SC_EQUIP(void)
 {
     UIEquip_Terminate();
-    HEROLOOKMENU_Destroy(); /* PORT */
+    WARDROBEMENU_Destroy(); /* PORT */
     TouchHandle_DeleteControl(s_pBase);
     PLAYER_MakeShortcut(PLAYER_pActivePlayer);
     PLAYER_nShortcutIndex = (uint8_t)UIGameMenu_GetGamePlayShortcutIndex();
@@ -1768,8 +1768,8 @@ int64_t Scene_Event_POPUP_SC_EQUIP(int64_t nType, intptr_t nParam, int64_t nPara
     int bTouch = nType >= CONTROL_INPUT_PRESS && nType <= CONTROL_INPUT_MOVE;
 
     (void)nParam2;
-    if (HEROLOOKMENU_IsOpen()) { /* PORT */
-        HEROLOOKMENU_Event(nType, nParam);
+    if (WARDROBEMENU_IsOpen()) { /* PORT */
+        WARDROBEMENU_Event(nType, nParam);
         return 0;
     }
     if (UIRollDice_IsOn() && (KEY_usingInputCategory != 0 || bTouch))

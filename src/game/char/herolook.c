@@ -7,6 +7,7 @@
  * replaced by value, not by index. */
 #include "game/char/herolook.h"
 
+#include <stddef.h>
 #include <string.h>
 
 #include "game/char/act.h"
@@ -108,13 +109,29 @@ static const EYECOLOR s_aEyes[] = {
     {"Violet", {{74, 24, 120}, {168, 92, 228}}},   {"Grey", {{58, 62, 74}, {146, 152, 166}}},
 };
 
-/* Bodies that no item shows (the eight after the original are clothes of townspeople) */
+/* Clothes of the people of the game; nFront: the piece of part 11 */
 static const struct {
     const char *szName;
-    uint8_t     nPiece;
+    int8_t      nPiece;
+    int8_t      nFront;
+    int16_t     nPalette;
 } s_aClothes[] = {
-    {"Original", 19},   {"Traveller", 33}, {"Dark coat", 35}, {"Forester", 31}, {"Scholar", 30},
-    {"Adventurer", 29}, {"White dress", 18}, {"Rose dress", 27}, {"Apron", 28},
+    /* their numbers are in the save files: new ones go to the end */
+    {"Original", 19, 19, -1},     {"Traveller", 33, 33, -1},       {"Dark coat", 35, 35, -1},
+    {"Forester", 31, 31, -1},     {"Scholar", 30, 30, -1},         {"Adventurer", 29, 29, -1},
+    {"White dress", 18, 18, -1},  {"Rose dress", 27, 27, -1},      {"Apron", 28, 28, -1},
+    {"Night robe", 0, 0, -1},     {"Plum robe", 0, 0, 4336},       {"Sand coat", 1, 1, -1},
+    {"Amber coat", 1, 1, 4338},   {"Sky coat", 1, 1, 4339},        {"Mauve silk", 2, 2, 4340},
+    {"Golden silk", 2, 2, 4341},  {"Blue ball gown", 3, 3, 4342},  {"Mint ball gown", 3, 3, 4343},
+    {"Gilded robe", 4, 4, 4344},  {"Scarlet robe", 4, 4, 4345},    {"Azure robe", 4, 4, 4346},
+    {"Crimson mage", 5, 5, -1},   {"Emerald mage", 5, 5, 4348},    {"Violet mage", 5, 5, 4349},
+    {"Blue tunic", 6, 6, -1},     {"Orange tunic", 6, 6, 4354},    {"Linen tunic", 6, 6, 4355},
+    {"Leather", 7, 7, -1},        {"Silver leather", 7, 7, 4357},  {"Violet leather", 7, 7, 4358},
+    {"Cream garb", 9, 9, 4361},   {"Red garb", 9, 9, 4362},        {"Sky garb", 9, 9, 4363},
+    {"Red long coat", 10, 10, 4364}, {"Teal long coat", 10, 10, 4365}, {"Grey long coat", 10, 10, 4366},
+    {"Night dress", 24, 24, -1},  {"Moss dress", 24, 24, 4394},    {"Blue forester", 31, 31, 4390},
+    {"Ivory gown", 32, 32, -1},   {"Ivory dress", 32, 3, -1},      {"Dancer", 33, 33, 4370},
+    {"Olive coat", 35, 35, 4352},
 };
 
 #define COUNT(a) ((int)(sizeof(a) / sizeof(a)[0]))
@@ -381,8 +398,10 @@ void HEROLOOK_Dress(struct CHAR *pChar)
         herolook_SetPart(pChar, PART_BODY, pData->nCostumePiece, pData->nCostumePalette);
         herolook_SetPart(pChar, PART_BODY_FRONT, pData->nCostumePiece2, pData->nCostumePalette);
     } else {
-        herolook_SetPart(pChar, PART_BODY, s_aClothes[pLook->aStyle[HEROLOOK_CLOTHES]].nPiece, -1);
-        herolook_SetPart(pChar, PART_BODY_FRONT, s_aClothes[pLook->aStyle[HEROLOOK_CLOTHES]].nPiece, -1);
+        const int nClothes = pLook->aStyle[HEROLOOK_CLOTHES];
+
+        herolook_SetPart(pChar, PART_BODY, s_aClothes[nClothes].nPiece, s_aClothes[nClothes].nPalette);
+        herolook_SetPart(pChar, PART_BODY_FRONT, s_aClothes[nClothes].nFront, s_aClothes[nClothes].nPalette);
     }
 
     pData = herolook_GetShown(pChar, HEROLOOK_CLOAK, SLOT_CLOAK);
@@ -551,6 +570,48 @@ void HEROLOOK_DrawPreview(const struct CHAR *pChar, const HEROLOOK *pLook, int x
     s_pPreview = NULL;
 }
 
+int HEROLOOK_Snap(const struct CHAR *pChar, const HEROLOOK *pLook, int nDirection, int nAction, int nFrame,
+                  int bWeapon, HEROSNAP *pSnap)
+{
+    enum { W = HEROSNAP_W, H = HEROSNAP_H };
+    static uint16_t aSaved[H][W];
+    uint8_t *const pScreen = (uint8_t *)GRP_GetFrameBufferPtr() + (ptrdiff_t)GRP_nBPL * GRP_nDisplayBY +
+                             (ptrdiff_t)GRP_nBPP * GRP_nDisplayBX;
+    int nSolid = 0;
+
+    memset(pSnap, 0, sizeof *pSnap);
+    if (GRP_nBPP != 2 || GRP_nDisplayW < W || GRP_nDisplayH < H) {
+        return 0;
+    }
+    for (int i = 0; i < H; i++) {
+        memcpy(aSaved[i], pScreen + (ptrdiff_t)GRP_nBPL * i, sizeof aSaved[i]);
+    }
+    GRP_SetClip(0, 0, W - 1, H - 1);
+    for (int nPass = 0; nPass < 2; nPass++) { /* on black and on white: what is the same is not the ground */
+        for (int i = 0; i < H; i++) {
+            memset(pScreen + (ptrdiff_t)GRP_nBPL * i, nPass == 0 ? 0 : 0xff, sizeof aSaved[i]);
+        }
+        HEROLOOK_DrawPreview(pChar, pLook, HEROSNAP_FEET_X, HEROSNAP_FEET_Y, nDirection, nAction, nFrame, bWeapon);
+        for (int i = 0; i < H; i++) {
+            const uint16_t *pRow = (const uint16_t *)(const void *)(pScreen + (ptrdiff_t)GRP_nBPL * i);
+
+            for (int k = 0; k < W; k++) {
+                if (nPass == 0) {
+                    pSnap->aColor[i][k] = pRow[k];
+                } else {
+                    pSnap->aSolid[i][k] = pRow[k] != 0xffff || pSnap->aColor[i][k] == 0xffff;
+                    nSolid += pSnap->aSolid[i][k];
+                }
+            }
+        }
+    }
+    GRP_ResetClip();
+    for (int i = 0; i < H; i++) {
+        memcpy(pScreen + (ptrdiff_t)GRP_nBPL * i, aSaved[i], sizeof aSaved[i]);
+    }
+    return nSolid != 0;
+}
+
 /* ---- in the save file ----------------------------------------------------------------------- */
 
 #define SAVE_MAGIC   0x4c48 /* "HL" */
@@ -591,12 +652,11 @@ int HEROLOOK_Save(uint8_t *p)
     return SAVE_HEADER + SAVE_DATA;
 }
 
-void HEROLOOK_Load(const uint8_t *p, int nSize)
+/* The styles and what follows them, or NULL */
+static const uint8_t *herolook_FindData(const uint8_t *p, int nSize)
 {
-    HEROLOOK_Initialize();
     for (int i = 0; i + SAVE_HEADER <= nSize; i++) {
         const uint8_t *q = p + i;
-        HEROLOOK look;
         int nData, nSum;
 
         if (MEM_ReadUint16_S(&q) != SAVE_MAGIC || MEM_ReadUint8_S(&q) < SAVE_VERSION) {
@@ -604,16 +664,36 @@ void HEROLOOK_Load(const uint8_t *p, int nSize)
         }
         nData = MEM_ReadUint8_S(&q) - 2;
         nSum = MEM_ReadUint16_S(&q);
-        if (nData < SAVE_DATA || i + SAVE_HEADER + nData > nSize || herolook_GetSum(q, nData) != nSum) {
-            continue;
+        if (nData >= SAVE_DATA && i + SAVE_HEADER + nData <= nSize && herolook_GetSum(q, nData) == nSum) {
+            return q;
         }
-        MEM_Read_S(look.aStyle, &q, HEROLOOK_STYLE_COUNT);
-        for (int k = 0; k < HEROLOOK_WEAR_COUNT; k++) {
-            look.anWear[k] = (int16_t)MEM_ReadUint16_S(&q);
-        }
-        MEM_Skip_S(&q, 5);
-        MEM_Read_S(s_aCollected, &q, sizeof s_aCollected);
-        HEROLOOK_Set(&look);
+    }
+    return NULL;
+}
+
+void HEROLOOK_Load(const uint8_t *p, int nSize)
+{
+    const uint8_t *q = herolook_FindData(p, nSize);
+    HEROLOOK look;
+
+    HEROLOOK_Initialize();
+    if (q == NULL) {
         return;
+    }
+    MEM_Read_S(look.aStyle, &q, HEROLOOK_STYLE_COUNT);
+    for (int i = 0; i < HEROLOOK_WEAR_COUNT; i++) {
+        look.anWear[i] = (int16_t)MEM_ReadUint16_S(&q);
+    }
+    MEM_Skip_S(&q, 5);
+    MEM_Read_S(s_aCollected, &q, sizeof s_aCollected);
+    HEROLOOK_Set(&look);
+}
+
+void HEROLOOK_LoadStyles(const uint8_t *p, int nSize, uint8_t *pStyle)
+{
+    const uint8_t *q = herolook_FindData(p, nSize);
+
+    for (int i = 0; i < HEROLOOK_STYLE_COUNT; i++) {
+        pStyle[i] = q != NULL && q[i] < HEROLOOK_GetStyleCount(i) ? q[i] : 0;
     }
 }

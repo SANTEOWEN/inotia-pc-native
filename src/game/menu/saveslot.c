@@ -9,6 +9,7 @@
 #include "game/core/save.h"
 #include "game/core/util.h"
 #include "game/data/tables.h"
+#include "game/menu/heroface.h"
 #include "game/menu/menu.h"
 #include "game/menu/menu_extern.h"
 #include "game/sgl/sgl.h"
@@ -24,6 +25,7 @@
 #include "game/ui/ui.h"
 #include "game/ui/uimainmenu.h"
 
+#define HERO_SIZE 122 /* PORT: the head in a slot */
 #define IMAGE IMGSYS_UI_TITLESLOT_01
 _Static_assert(IMAGE == 0x58, "IMGSYS_UI_TITLESLOT_01");
 
@@ -279,7 +281,10 @@ static void SaveSlot_DrawSlotButton(ControlObject *pControl)
             GRPX_FillRectRGBAlpha(nX + 6, nY + 6, nW - 12, nH - 12, 0x9b, 0, 0, 0x4b);
         SAVESLOT_DrawCharacter(SAVESLOT_GetMercenary(pSlot, 0), 0, nMidX, nY + nH - 9);
         SAVESLOT_DrawCharacter(SAVESLOT_GetMercenary(pSlot, 1), 1, nMidX, nY + nH - 9);
-        SAVESLOT_DrawCharacter(SAVESLOT_GetHero(pSlot), 2, nMidX, nY + nH - 9);
+        if (pSlot == NULL || SAVESLOT_GetHero(pSlot) == NULL ||
+            !HEROFACE_Draw(SAVESLOT_GetHero(pSlot), pSlot->aHeroStyle, nMidX - 0xdc + 38, nY + nH - 9 - HERO_SIZE,
+                           HERO_SIZE, 0, 0, 0)) /* PORT: the head as the player made it */
+            SAVESLOT_DrawCharacter(SAVESLOT_GetHero(pSlot), 2, nMidX, nY + nH - 9);
         SAVESLOT_DrawSlotText(nSlot, nMidX, nY + nH / 2 + 10, 0xffffffff, 0);
     }
     MENU_DrawLoc(IMAGE, LOC_PLATE_LEFT, nX - PLATE_BORDER, nY - PLATE_BORDER, GRPX_ALIGN_LEFT, 1);

@@ -5,7 +5,9 @@
 
 #include "game/char/char.h"
 #include "game/char/charsystem.h"
+#include "game/char/herolook.h"
 #include "game/data/tables.h"
+#include "game/menu/heroface.h"
 #include "game/menu/menu.h"
 
 /* 0x14e608 size 192: the last row that fits, as in the original; here
@@ -160,6 +162,8 @@ int UIPortrait_HasFace(const struct CHAR *pChar)
 {
     const int nImage = UIPortrait_GetPortChar(pChar, PORTRAIT_SMALL);
 
+    if (pChar != NULL && HEROLOOK_IsHero(pChar))
+        return 1;
     return nImage >= 0 && nImage < FACE_COUNT;
 }
 
@@ -168,6 +172,8 @@ void UIPortrait_DrawFace(const struct CHAR *pChar, int x, int y, int w, int h)
     const int nImage = UIPortrait_GetPortChar(pChar, PORTRAIT_SMALL);
     int nSrcX, nSrcY;
 
+    if (pChar != NULL && HEROLOOK_IsHero(pChar) && HEROFACE_Draw(pChar, NULL, x + (w - h) / 2, y, h, 0, 0, 0))
+        return;
     if (nImage < 0 || nImage >= FACE_COUNT)
         return;
     UIPortrait_LoadEvent(nImage);
@@ -227,6 +233,8 @@ void UIPortrait_DrawPort3(const struct CHAR *pChar, int x, int y, int nAlign)
     const int nRow = CHARSYSTEM_FindPortrait(pChar->nType, pChar->nID);
     int nImage, nLoc = 0;
 
+    if (HEROLOOK_IsHero(pChar) && HEROFACE_Draw(pChar, NULL, x + 14, y - 2, 200, 0, 0, 0)) /* PORT */
+        return;
     if (nRow < 0) {
         const unsigned nClass = (unsigned)(uint8_t)pChar->nClass - 1;
 
@@ -263,6 +271,8 @@ void UIPortrait_DrawPortPartyButton(const struct CHAR *pChar, int x, int y, int 
     const int bDead = pChar->nState == CHAR_STATE_DEAD;
     int nImage = IMGSYS_UI_004, nLoc;
 
+    if (HEROLOOK_IsHero(pChar) && HEROFACE_Draw(pChar, NULL, x, y + 9, 86, 0, bDead, nAlpha)) /* PORT */
+        return;
     if (nRow < 0) {
         const uint8_t nClass = (uint8_t)(pChar->nClass - 1);
 
@@ -298,6 +308,9 @@ void UIPortrait_DrawPortPlayUI(const struct CHAR *pChar, int x, int y, int64_t n
     const int bSmall = nLook == 5, bDead = pChar->nState == CHAR_STATE_DEAD;
     int nImage, nFace = 0, nLoc;
 
+    if (HEROLOOK_IsHero(pChar) && /* PORT */
+        HEROFACE_Draw(pChar, NULL, x - (bSmall ? 29 : 39), y - (bSmall ? 29 : 39), bSmall ? 58 : 78, 1, bDead, 0))
+        return;
     if (nRow < 0) {
         const unsigned nClass = (unsigned)(uint8_t)pChar->nClass - 1;
 

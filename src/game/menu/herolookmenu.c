@@ -11,7 +11,6 @@
 #include "game/char/char.h"
 #include "game/char/herolook.h"
 #include "game/core/util.h"
-#include "game/item/item.h"
 #include "game/menu/gamemenu.h"
 #include "game/menu/menu.h"
 #include "game/sgl/grp.h"
@@ -23,12 +22,10 @@
 #include "game/ui/touch.h"
 #include "game/ui/ui.h"
 
-#define TAB_COUNT     (HEROLOOK_STYLE_COUNT + HEROLOOK_WEAR_COUNT)
+#define TAB_COUNT     HEROLOOK_STYLE_COUNT
 #define COLUMNS       4
 #define ROWS          4
 #define CELL_COUNT    (COLUMNS * ROWS)
-#define CHOICE_MAX    128
-#define FIRST_ITEM    2 /* after "As worn" and "Hidden" */
 
 /* On the screen, from its middle */
 #define FRAME_Y   (-244)
@@ -74,8 +71,7 @@
 #define COLOR_TEXT   0xffffff
 #define COLOR_LABEL  0xa79c8a
 
-static const char *const s_aszTab[TAB_COUNT] = {"Hair",     "Hair color", "Skin",  "Eyes", "Clothes",
-                                                "Helmet",   "Armor",      "Cloak"};
+static const char *const s_aszTab[TAB_COUNT] = {"Hair", "Hair color", "Skin", "Eyes", "Clothes"};
 
 static ControlObject *s_pRoot;
 static ControlObject *s_pTabGroup;
@@ -94,70 +90,12 @@ static int               s_nPage;
 static int               s_bTabFocus; /* the arrow keys move between the tabs */
 static int               s_nTurn;
 static int               s_bWalk;
-static int16_t           s_anItem[CHOICE_MAX]; /* of the wardrobe */
-static int               s_nItemCount;
 
 /* ---- the choices ----------------------------------------------------------------- */
 
-static int herolookmenu_GetTabCount(void)
-{
-    return s_pfnDone != NULL ? HEROLOOK_STYLE_COUNT : TAB_COUNT; /* there is nothing to wear yet */
-}
-
-static int herolookmenu_IsWardrobe(void)
-{
-    return s_nTab >= HEROLOOK_STYLE_COUNT;
-}
-
-static int herolookmenu_GetChoiceCount(void)
-{
-    return herolookmenu_IsWardrobe() ? FIRST_ITEM + s_nItemCount : HEROLOOK_GetStyleCount(s_nTab);
-}
-
 static int herolookmenu_GetPageCount(void)
 {
-    return (herolookmenu_GetChoiceCount() + CELL_COUNT - 1) / CELL_COUNT;
-}
-
-static void herolookmenu_Apply(HEROLOOK *pLook, int nChoice)
-{
-    if (!herolookmenu_IsWardrobe()) {
-        pLook->aStyle[s_nTab] = (uint8_t)nChoice;
-    } else {
-        pLook->anWear[s_nTab - HEROLOOK_STYLE_COUNT] = nChoice == 0   ? HEROLOOK_AS_WORN
-                                                       : nChoice == 1 ? HEROLOOK_HIDDEN
-                                                                      : s_anItem[nChoice - FIRST_ITEM];
-    }
-}
-
-static int herolookmenu_GetChoice(void)
-{
-    int nItemID;
-
-    if (!herolookmenu_IsWardrobe()) {
-        return s_Look.aStyle[s_nTab];
-    }
-    nItemID = s_Look.anWear[s_nTab - HEROLOOK_STYLE_COUNT];
-    if (nItemID == HEROLOOK_AS_WORN || nItemID == HEROLOOK_HIDDEN) {
-        return nItemID == HEROLOOK_HIDDEN;
-    }
-    for (int i = 0; i < s_nItemCount; i++) {
-        if (s_anItem[i] == nItemID) {
-            return FIRST_ITEM + i;
-        }
-    }
-    return -1; /* the same look is there as another item */
-}
-
-static const char *herolookmenu_GetChoiceName(int nChoice)
-{
-    if (!herolookmenu_IsWardrobe()) {
-        return HEROLOOK_GetStyleName(s_nTab, nChoice);
-    }
-    return nChoice < 0                ? ""
-           : nChoice == 0             ? "As worn"
-           : nChoice == 1             ? "Hidden"
-                                      : ITEMSYSTEM_GetSimpleName(s_anItem[nChoice - FIRST_ITEM]);
+    return (HEROLOOK_GetStyleCount(s_nTab) + CELL_COUNT - 1) / CELL_COUNT;
 }
 
 static void herolookmenu_SetPage(int nPage)
@@ -167,7 +105,7 @@ static void herolookmenu_SetPage(int nPage)
     s_nPage = nPage < 0 ? 0 : nPage >= nCount ? nCount - 1 : nPage;
     for (int i = 0; i < CELL_COUNT; i++) {
         ControlObject *pCell = ControlObject_GetChild(s_pCellGroup, (unsigned)i);
-        const int bUsed = s_nPage * CELL_COUNT + i < herolookmenu_GetChoiceCount();
+        const int bUsed = s_nPage * CELL_COUNT + i < HEROLOOK_GetStyleCount(s_nTab);
 
         ControlObject_SetActive(pCell, bUsed);
         ControlObject_SetShow(pCell, bUsed);
@@ -181,20 +119,16 @@ static void herolookmenu_SetPage(int nPage)
 static void herolookmenu_SetTab(int nTab)
 {
     s_nTab = nTab;
-    s_nItemCount = 0;
-    if (herolookmenu_IsWardrobe()) {
-        s_nItemCount = HEROLOOK_GetWardrobe(nTab - HEROLOOK_STYLE_COUNT, s_anItem, CHOICE_MAX);
-    }
-    herolookmenu_SetPage(MATH_Max(0, herolookmenu_GetChoice()) / CELL_COUNT);
+    herolookmenu_SetPage(s_Look.aStyle[s_nTab] / CELL_COUNT);
 }
 
 static void herolookmenu_Choose(int nChoice)
 {
-    if (nChoice < 0 || nChoice >= herolookmenu_GetChoiceCount() || nChoice == herolookmenu_GetChoice()) {
+    if (nChoice < 0 || nChoice >= HEROLOOK_GetStyleCount(s_nTab) || nChoice == s_Look.aStyle[s_nTab]) {
         return;
     }
     SOUNDSYSTEM_Play(2);
-    herolookmenu_Apply(&s_Look, nChoice);
+    s_Look.aStyle[s_nTab] = (uint8_t)nChoice;
     herolookmenu_SetPage(nChoice / CELL_COUNT);
 }
 
@@ -255,7 +189,7 @@ static int64_t herolookmenu_RandomExe(ControlObject *pControl)
     for (int i = 0; i < HEROLOOK_STYLE_COUNT; i++) {
         s_Look.aStyle[i] = (uint8_t)MATH_GetRandom(0, HEROLOOK_GetStyleCount(i) - 1);
     }
-    herolookmenu_SetPage(MATH_Max(0, herolookmenu_GetChoice()) / CELL_COUNT);
+    herolookmenu_SetPage(s_Look.aStyle[s_nTab] / CELL_COUNT);
     return CONTROL_HANDLED;
 }
 
@@ -272,12 +206,8 @@ static int64_t herolookmenu_DoneExe(ControlObject *pControl)
     (void)pControl;
     SOUNDSYSTEM_Play(0);
     s_bOpen = 0;
-    if (s_pfnDone != NULL) {
-        HEROLOOK_SetForNewGame(&s_Look);
-        s_pfnDone();
-    } else {
-        HEROLOOK_Set(&s_Look);
-    }
+    HEROLOOK_SetForNewGame(&s_Look);
+    s_pfnDone();
     return CONTROL_HANDLED;
 }
 
@@ -341,16 +271,10 @@ static void herolookmenu_DrawCellHero(int nCell, int nChoice)
     const int bHead = s_nTab < HEROLOOK_CLOTHES;
     HEROLOOK look = s_Look;
 
-    herolookmenu_Apply(&look, nChoice);
-    if (s_nTab < HEROLOOK_CLOTHES) {
-        look.anWear[HEROLOOK_HEAD] = HEROLOOK_HIDDEN;
-    } else if (s_nTab == HEROLOOK_CLOTHES) {
-        look.anWear[HEROLOOK_BODY] = HEROLOOK_HIDDEN;
-        look.anWear[HEROLOOK_CLOAK] = HEROLOOK_HIDDEN;
-    }
+    look.aStyle[s_nTab] = (uint8_t)nChoice;
     herolookmenu_DrawHero(&look, (int)rect.nX + CELL_IN, (int)rect.nY + CELL_IN, (int)rect.nW - 2 * CELL_IN,
                           (int)rect.nH - 2 * CELL_IN, bHead ? 2 : 1, bHead ? (s_nTab == HEROLOOK_SKIN || s_nTab == HEROLOOK_EYES ? FACE_Y : HEAD_Y) : -4,
-                          s_nTab == HEROLOOK_STYLE_COUNT + HEROLOOK_CLOAK ? DIR_UP : DIR_DOWN, ACT_STAND_TOWN, 0);
+                          DIR_DOWN, ACT_STAND_TOWN, 0);
 }
 
 static void herolookmenu_DrawScene(void)
@@ -360,13 +284,11 @@ static void herolookmenu_DrawScene(void)
     const int nFirst = s_nPage * CELL_COUNT;
     const UIRECT rect = ControlObject_GetAbsoluteRect(s_pPreview);
 
-    if (s_pfnDone != NULL) { /* the game has darkened its scene already */
-        herolookmenu_Darken(-8, -8, SGL_GetScreenWidth() + 16, SGL_GetScreenHeight() + 16, 55);
-    }
+    herolookmenu_Darken(-8, -8, SGL_GetScreenWidth() + 16, SGL_GetScreenHeight() + 16, 55);
     herolookmenu_Darken(nMidX + TAB_X + 4, nMidY + FRAME_Y + 4, TAB_W - 8, FRAME_H - 8, 70);
     herolookmenu_Darken(nMidX + GRID_X + 4, nMidY + FRAME_Y + 4, GRID_W - 8, FRAME_H - 8, 70);
     herolookmenu_Darken(nMidX + PANEL_X + 4, nMidY + FRAME_Y + 4, PANEL_W - 8, FRAME_H - 8, 70);
-    for (int i = 0; i < CELL_COUNT && nFirst + i < herolookmenu_GetChoiceCount(); i++) {
+    for (int i = 0; i < CELL_COUNT && nFirst + i < HEROLOOK_GetStyleCount(s_nTab); i++) {
         herolookmenu_DrawCellHero(i, nFirst + i);
     }
     herolookmenu_DrawHero(&s_Look, (int)rect.nX, (int)rect.nY, (int)rect.nW, (int)rect.nH - 56, ZOOM, -4,
@@ -401,16 +323,8 @@ static void herolookmenu_DrawCell(int nCell)
     const UIRECT rect = herolookmenu_GetCellRect(nCell);
     const int nMidX = (int)(rect.nX + rect.nW / 2), nMidY = (int)(rect.nY + rect.nH / 2);
 
-    if (herolookmenu_IsWardrobe() && nChoice < FIRST_ITEM) { /* the two may look alike */
-        const int nHeight = (int)GRPX_GetFontHeight(0) + 4;
-        const int y = (int)(rect.nY + rect.nH) - CELL_IN - nHeight;
-
-        GRPX_FillRectRGBAlpha((int)rect.nX + CELL_IN, y, (int)rect.nW - 2 * CELL_IN, nHeight, 0, 0, 0, 75);
-        herolookmenu_SetColor(COLOR_GOLD);
-        GRPX_DrawStringWithFont(herolookmenu_GetChoiceName(nChoice), nMidX, y + 2, GRPX_ALIGN_CENTER, 0);
-    }
     GAMEMENU_DrawPicture(IMGSYS_UI_005, LOC_CELL, nMidX, nMidY, CELL_SCALE, 1, 0);
-    if (nChoice == herolookmenu_GetChoice()) {
+    if (nChoice == s_Look.aStyle[s_nTab]) {
         GAMEMENU_DrawPicture(IMGSYS_UI_005, LOC_CELL_ON, nMidX, nMidY, CELL_SCALE, 2, 0);
     }
 }
@@ -432,24 +346,20 @@ static void herolookmenu_DrawTexts(void)
     IMGSYS_UnitLoad(IMGSYS_UI_TITLESLOT_01); /* not there in the game */
     GAMEMENU_DrawPicture(IMGSYS_UI_TITLESLOT_01, LOC_TITLE, nMidX, nMidY + TITLE_Y, 100, 1, 0);
     herolookmenu_SetColor(COLOR_TEXT);
-    GRPX_DrawStringWithFont(s_pfnDone != NULL ? "Create your hero" : "Look and wardrobe", nMidX,
+    GRPX_DrawStringWithFont("Create your hero", nMidX,
                             GAMEMENU_GetTextTop(nMidY + TITLE_Y, 1), GRPX_ALIGN_CENTER, 1);
     herolookmenu_SetColor(COLOR_LABEL);
-    GRPX_DrawStringWithFont(s_pfnDone != NULL ? "You can change this later." : "Looks only. It changes no stats.",
+    GRPX_DrawStringWithFont(s_nTab == HEROLOOK_CLOTHES ? "Worn below the armor." : "Looks only. It changes no stats.",
                             nMidX + PANEL_X + PANEL_W, GAMEMENU_GetTextTop(nMidY + TITLE_Y, 0), GRPX_ALIGN_RIGHT, 0);
 
     herolookmenu_SetColor(COLOR_GOLD);
     if (herolookmenu_GetPageCount() > 1) {
-        snprintf(szText, sizeof szText, "%s  (%d/%d)", herolookmenu_GetChoiceName(herolookmenu_GetChoice()),
+        snprintf(szText, sizeof szText, "%s  (%d/%d)", HEROLOOK_GetStyleName(s_nTab, s_Look.aStyle[s_nTab]),
                  s_nPage + 1, herolookmenu_GetPageCount());
     } else {
-        snprintf(szText, sizeof szText, "%s", herolookmenu_GetChoiceName(herolookmenu_GetChoice()));
+        snprintf(szText, sizeof szText, "%s", HEROLOOK_GetStyleName(s_nTab, s_Look.aStyle[s_nTab]));
     }
     GRPX_DrawStringWithFont(szText, nGridMid, nMidY + NAME_Y, GRPX_ALIGN_CENTER, 1);
-    if (herolookmenu_IsWardrobe() && s_nItemCount == 0) {
-        herolookmenu_SetColor(COLOR_LABEL);
-        GRPX_DrawStringWithFont("Every piece you find is added here.", nGridMid, nMidY - 20, GRPX_ALIGN_CENTER, 0);
-    }
 }
 
 void HEROLOOKMENU_Draw(void)
@@ -462,10 +372,10 @@ void HEROLOOKMENU_Draw(void)
     herolookmenu_DrawFrame(nMidX + GRID_X, nMidY + FRAME_Y, GRID_W, FRAME_H);
     herolookmenu_DrawFrame(nMidX + PANEL_X, nMidY + FRAME_Y, PANEL_W, FRAME_H);
     herolookmenu_DrawTexts();
-    for (int i = 0; i < herolookmenu_GetTabCount(); i++) {
+    for (int i = 0; i < TAB_COUNT; i++) {
         herolookmenu_DrawTab(i);
     }
-    for (int i = 0; i < CELL_COUNT && s_nPage * CELL_COUNT + i < herolookmenu_GetChoiceCount(); i++) {
+    for (int i = 0; i < CELL_COUNT && s_nPage * CELL_COUNT + i < HEROLOOK_GetStyleCount(s_nTab); i++) {
         herolookmenu_DrawCell(i);
     }
     for (int i = 0; i < 2; i++) {
@@ -477,7 +387,7 @@ void HEROLOOKMENU_Draw(void)
     GAMEMENU_DrawPlate(s_pBack, "Back", BUTTON_SCALE, MENU_IsPressed(s_pBack), COLOR_GOLD);
     GAMEMENU_DrawPlate(s_pReset, "Reset", BUTTON_SCALE, MENU_IsPressed(s_pReset), COLOR_GOLD);
     GAMEMENU_DrawPlate(s_pRandom, "Random", BUTTON_SCALE, MENU_IsPressed(s_pRandom), COLOR_GOLD);
-    GAMEMENU_DrawPlate(s_pDone, s_pfnDone != NULL ? "Next" : "Done", DONE_SCALE, MENU_IsPressed(s_pDone), COLOR_TEXT);
+    GAMEMENU_DrawPlate(s_pDone, "Next", DONE_SCALE, MENU_IsPressed(s_pDone), COLOR_TEXT);
     GRPX_SetFontColorFromRGB(0xff, 0xff, 0xff);
     GRPX_End();
 }
@@ -553,19 +463,11 @@ void HEROLOOKMENU_Open(const struct CHAR *pChar, void (*pfnDone)(void))
     }
     s_pChar = pChar;
     s_pfnDone = pfnDone;
-    if (pfnDone != NULL) {
-        HEROLOOK_GetForNewGame(&s_Look);
-    } else {
-        HEROLOOK_CollectOwned();
-        s_Look = *HEROLOOK_Get();
-    }
+    HEROLOOK_GetForNewGame(&s_Look);
     s_nTurn = 0;
     s_bWalk = 0;
     s_bTabFocus = 0;
     ControlObject_SetActive(s_pRoot, 1);
-    for (int i = 0; i < TAB_COUNT; i++) {
-        ControlObject_SetActive(ControlObject_GetChild(s_pTabGroup, (unsigned)i), i < herolookmenu_GetTabCount());
-    }
     herolookmenu_SetTab(0);
     s_bOpen = 1;
 }
@@ -579,7 +481,7 @@ int HEROLOOKMENU_IsOpen(void)
 
 static void herolookmenu_MoveTab(int nStep)
 {
-    const int nCount = herolookmenu_GetTabCount();
+    const int nCount = TAB_COUNT;
 
     SOUNDSYSTEM_Play(2);
     herolookmenu_SetTab((s_nTab + nStep + nCount) % nCount);
@@ -587,7 +489,7 @@ static void herolookmenu_MoveTab(int nStep)
 
 static void herolookmenu_PressKey(void)
 {
-    const int nChoice = MATH_Max(0, herolookmenu_GetChoice());
+    const int nChoice = s_Look.aStyle[s_nTab];
 
     if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_OK)) {
         herolookmenu_DoneExe(NULL);
