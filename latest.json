@@ -1,8 +1,8 @@
 {
- "versionCode": 15,
- "versionName": "1.12.1",
- "notes": "Hero look screen in the game's own style, choose a portrait, HP numbers inside the bar",
- "apkSha256": "497803d604f035869c9f5962146050ac0bcddb250f8c14bb623ff6153479aed7",
+ "versionCode": 16,
+ "versionName": "1.12.2",
+ "notes": "Settings in the game's own style, name box in the middle, portraits as before",
+ "apkSha256": "5baa277640e66ef8b5dc88c2e03e75834ad14f4db414244ead257cf20ad2f380",
  "patches": [
   {
    "from": [
@@ -13,11 +13,12 @@
     11,
     12,
     13,
-    14
+    14,
+    15
    ],
-   "file": "inotia4-7-to-15.patch",
+   "file": "inotia4-7-to-16.patch",
    "size": 3139026,
-   "sha256": "26a7e810fc84a6ecfd8f24d9deb0e4a76f1956128d2dbe3713eb8b3890853f89"
+   "sha256": "20ddcf1d846562963920fe79dee5ac0bbc87eea0bfd3ce7a1735a2b29f4795a5"
   }
  ]
 }
