@@ -1,5 +1,5 @@
 /* The scene SELECT_CHARACTER and MAINMENU_*: the choice of a class for a new
- * game. There is no name to enter; the hero has the name of a SYMBOLBASE row.
+ * game. In the original the hero has the name of a SYMBOLBASE row.
  * PORT: START leads through more steps, s_aStep, before the game begins. */
 #include <stddef.h>
 #include <string.h>
