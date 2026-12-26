@@ -79,11 +79,11 @@ static void DrawTarget(const UIRECT *pRect, int x)
     GRPX_SetFontColor(nColor);
     GRPX_DrawStringWithFont(szText, x, y + 10, CENTER, 1);
     if (MONDATABASE_GET(pTarget->nID)->nFlags != 0) /* a boss */
-        MENU_DrawLoc(IMGSYS_UI_014, 6, x, y + 0x58, CENTER, 1); /* PORT: 0x50 in the original */
+        MENU_DrawLoc(IMGSYS_UI_014, 6, x, y + 0x50, CENTER, 1);
     if (MASTERMODE_IsBoss(pTarget)) { /* PORT: how near its guaranteed drop is */
         snprintf(szText, sizeof szText, "%s drop %d/%d", ITEMSYSTEM_HasFixedEquip(pTarget->nID) ? "Epic" : "Premium",
                  BOSSPITY_GetCount(pTarget->nID), BOSSPITY_KILLS);
-        FIGHTINFO_DrawNote(szText, x, y + 0x67);
+        FIGHTINFO_DrawNote(szText, x, y + 0x5f);
     }
 }
 

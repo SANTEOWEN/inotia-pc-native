@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "game/data/tables.h"
+#include "game/menu/gamemenu.h"
 #include "game/menu/menu.h"
 #include "game/menu/menu_extern.h"
 #include "game/menu/selectmode.h"
@@ -29,9 +30,9 @@
 #define FIELD_W       440
 #define FIELD_H       56
 #define FIELD_Y       70 /* in the card */
-#define BUTTON_W      220
-#define BUTTON_H      48
-#define BUTTON_Y      178
+#define BUTTON_W      230
+#define BUTTON_H      60
+#define BUTTON_Y      168
 #define HINT_Y        140
 #define OPEN_FRAMES   5
 #define TYPED_SIZE    256 /* what the platform may hand over */
@@ -43,7 +44,7 @@
 
 /* RGB */
 #define COLOR_TEXT  0xffffff
-#define COLOR_LABEL 0x9aa3b0
+#define COLOR_LABEL 0xa79c8a
 
 enum { PENDING_NONE, PENDING_DONE, PENDING_BACK }; /* from the platform, for the next frame */
 
@@ -175,20 +176,17 @@ static int64_t entername_DoneExe(ControlObject *pControl)
 
 /* ---- drawing ------------------------------------------------------------------------ */
 
-static void entername_DrawField(int nLift)
+static void entername_DrawField(void)
 {
-    static const uint8_t aField[3] = {0x0a, 0x0c, 0x10}, aLine[3] = {0x5c, 0x8f, 0xc9}, aMark[3] = {0x2c, 0x4a, 0x6e};
     const UIRECT rect = ControlObject_GetAbsoluteRect(s_pField);
     const int nFont = (int)GRPX_GetFontHeight(2);
-    const int x = (int)rect.nX, y = (int)rect.nY - nLift;
+    const int x = (int)rect.nX, y = (int)rect.nY;
     const int nMidX = x + FIELD_W / 2;
     const int w = s_szName[0] == '\0' ? 0 : SGL_grpGetStringWidthWithFont(GRPX_Font[2], s_szName, -1);
 
-    GRPX_FillRectRGBAlpha(x, y, FIELD_W, FIELD_H, aField[0], aField[1], aField[2], 80);
-    GRPX_FillRectRGBAlpha(x, y + FIELD_H - 2, FIELD_W, 2, aLine[0], aLine[1], aLine[2], 100);
+    UI_DrawTextBackground(x, y + (FIELD_H - 34) / 2, FIELD_W);
     if (s_bUntouched && s_szName[0] != '\0') { /* as a text that is selected */
-        GRPX_FillRectRGBAlpha(nMidX - w / 2 - 6, y + (FIELD_H - nFont) / 2 - 2, w + 12, nFont + 4, aMark[0], aMark[1],
-                              aMark[2], 100);
+        GRPX_FillRectRGBAlpha(nMidX - w / 2 - 6, y + (FIELD_H - 34) / 2, w + 12, 34, 0xb0, 0x84, 0x48, 100);
     }
     SELECTMODE_DrawText(s_szName, nMidX, y + (FIELD_H - nFont) / 2, GRPX_ALIGN_CENTER, 2, COLOR_TEXT);
     if (!s_bUntouched && g_nGlobalFrame % 16 < 9) {
@@ -196,36 +194,24 @@ static void entername_DrawField(int nLift)
     }
 }
 
-static void entername_DrawButton(int nLift)
-{
-    static const uint8_t aButton[3] = {0x3a, 0x6e, 0xa8}, aPressed[3] = {0x5c, 0x8f, 0xc9};
-    const UIRECT rect = ControlObject_GetAbsoluteRect(s_pButton);
-    const uint8_t *aColor = MENU_IsPressed(s_pButton) ? aPressed : aButton;
-    const int y = (int)rect.nY - nLift;
-
-    SELECTMODE_FillCard((int)rect.nX, y, BUTTON_W, BUTTON_H, aColor, aColor, 100);
-    SELECTMODE_DrawText("Continue", (int)rect.nX + BUTTON_W / 2, y + (BUTTON_H - (int)GRPX_GetFontHeight(1)) / 2,
-                        GRPX_ALIGN_CENTER, 1, COLOR_TEXT);
-}
-
 void ENTERNAME_Draw(void)
 {
-    static const uint8_t aTop[3] = {0x22, 0x27, 0x30}, aBottom[3] = {0x14, 0x17, 0x1d};
     const int nMidX = SGL_GetScreenWidth() / 2;
     const int nLeft = MATH_Max(0, OPEN_FRAMES - s_nFrame);
-    const int nLift = nLeft * nLeft * 2;
+    const int x = nMidX - CARD_W / 2;
 
     s_nFrame++;
     entername_Update();
     GRPX_FillRectRGBAlpha(0, 0, SGL_GetScreenWidth(), SGL_GetScreenHeight(), 0, 0, 0,
                           (unsigned)(70 - nLeft * 70 / (OPEN_FRAMES + 1)));
     ControlButton_Draw(s_pBack);
-    SELECTMODE_FillCard(nMidX - CARD_W / 2, CARD_Y - nLift, CARD_W, CARD_H, aTop, aBottom, 94);
-    SELECTMODE_DrawText("What is your name, hero?", nMidX, CARD_Y + 24 - nLift, GRPX_ALIGN_CENTER, 1, COLOR_TEXT);
-    entername_DrawField(nLift);
+    UI_DrawBorderRect(x, CARD_Y, CARD_W, CARD_H);
+    GAMEMENU_DrawCorners(x - 2, CARD_Y - 2, x + CARD_W - 39, CARD_Y + CARD_H - 39);
+    SELECTMODE_DrawText("What is your name, hero?", nMidX, CARD_Y + 24, GRPX_ALIGN_CENTER, 1, COLOR_TEXT);
+    entername_DrawField();
     SELECTMODE_DrawText(CS_uicHasScreenKeyboard() ? "Tap the name to change it" : "Type to change it", nMidX,
-                        CARD_Y + HINT_Y - nLift, GRPX_ALIGN_CENTER, 0, COLOR_LABEL);
-    entername_DrawButton(nLift);
+                        CARD_Y + HINT_Y, GRPX_ALIGN_CENTER, 0, COLOR_LABEL);
+    GAMEMENU_DrawPlate(s_pButton, "Continue", 80, MENU_IsPressed(s_pButton), COLOR_TEXT);
     GRPX_SetFontColorFromRGB(0xff, 0xff, 0xff);
 
     /* last, because the scene goes on with another step */

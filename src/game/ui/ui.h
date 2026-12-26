@@ -51,6 +51,7 @@ void UI_DrawScrollBar(int x, int64_t y, int64_t nLength, int64_t nPos, int64_t n
 void UI_DrawRect(const ControlObject *pControl, int nColor);
 void UI_FillRect(const ControlObject *pControl, int nColor);
 void UI_DrawBorderRect(int x, int y, int64_t w, int64_t h); /* window frame */
+void UI_DrawBorderFrame(int x, int y, int64_t w, int64_t h); /* PORT: without its dark filling */
 void UI_FillBorderRect(int x, int y, int w, int h);         /* filled blue-grey */
 void UI_FillRoundRect(int x, int y, int w, int h, int nAlpha);  /* grey */
 void UI_FillRoundRect2(int x, int y, int w, int h, int nAlpha); /* brown */

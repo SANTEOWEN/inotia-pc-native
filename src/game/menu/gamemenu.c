@@ -129,6 +129,42 @@ ControlObject *GAMEMENU_CreateButton(ControlObject *pParent, CONTROL_EXECUTEPROC
     return pButton;
 }
 
+void GAMEMENU_DrawPicture(int nImage, int nLoc, int nMidX, int nMidY, int nScale, int nMode, int bMirror)
+{
+    const GRPX_PART *pPart = IMGSYS_GetLoc(nImage, nLoc);
+    const intptr_t nOld = GRPX_Scale;
+    int w, h;
+
+    if (pPart == NULL) {
+        return;
+    }
+    w = pPart->nWidth * nScale / 100;
+    h = pPart->nHeight * nScale / 100;
+    GRPX_Scale = nScale;
+    if (bMirror) {
+        GRPX_DrawPartFlip(IMGSYS_GetGroup(nImage), nMidX + w / 2 - 1, nMidY - h / 2, pPart, GRPX_ALIGN_LEFT, nMode, 0,
+                          0);
+    } else {
+        GRPX_DrawPart(IMGSYS_GetGroup(nImage), nMidX - w / 2, nMidY - h / 2, pPart, GRPX_ALIGN_LEFT, nMode, 0);
+    }
+    GRPX_Scale = nOld;
+}
+
+#define LOC_PLATE 7 /* of IMGSYS_UI_007 */
+
+void GAMEMENU_DrawPlate(ControlObject *pControl, const char *szText, int nScale, int bLit, unsigned nRGB)
+{
+    const UIRECT rect = ControlObject_GetAbsoluteRect(pControl);
+    const int nMidX = (int)(rect.nX + rect.nW / 2), nMidY = (int)(rect.nY + rect.nH / 2);
+
+    GAMEMENU_DrawPicture(IMGSYS_UI_007, LOC_PLATE, nMidX, nMidY, nScale, 1, 0);
+    if (bLit) {
+        GAMEMENU_DrawPicture(IMGSYS_UI_007, LOC_PLATE, nMidX, nMidY, nScale, 2, 0);
+    }
+    GRPX_SetFontColorFromRGB(nRGB >> 16 & 0xff, nRGB >> 8 & 0xff, nRGB & 0xff);
+    GRPX_DrawStringWithFont(szText, nMidX, nMidY - (int)GRPX_GetFontHeight(1) / 2, GRPX_ALIGN_CENTER, 1);
+}
+
 void GAMEMENU_DrawTextButton(ControlObject *pButton, const char *szText, int bEnabled)
 {
     const UIRECT rect = ControlObject_GetAbsoluteRect(pButton);

@@ -593,6 +593,8 @@ static void CheckLook(CHAR *pHero)
     look.aStyle[HEROLOOK_HAIR] = 9;
     look.aStyle[HEROLOOK_HAIR_COLOR] = 3;
     look.aStyle[HEROLOOK_SKIN] = 5;
+    CHECK_EQ(HEROLOOK_GetPortraitClass(pHero), -1);
+    look.aStyle[HEROLOOK_PORTRAIT] = 1 + 3;
     look.anWear[HEROLOOK_HEAD] = HAT;
     look.anWear[HEROLOOK_BODY] = PLATE;
     look.anWear[HEROLOOK_CLOAK] = HEROLOOK_HIDDEN;
@@ -612,6 +614,10 @@ static void CheckLook(CHAR *pHero)
     HEROLOOK_Initialize();
     HEROLOOK_Load(aSave, (int)sizeof aSave);
     CHECK(IsLook(&look) && HEROLOOK_IsCollected(ROBE));
+    CHECK_EQ(HEROLOOK_GetPortraitClass(pHero), 3);
+    CHECK_EQ(HEROLOOK_GetPortraitClassInSave(aSave, (int)sizeof aSave), 3);
+    CHECK_EQ(HEROLOOK_GetPortraitClassInSave(aSave, 0), -1);
+    CHECK_EQ(HEROLOOK_GetPortraitClass(pNpc), -1);
     HEROLOOK_Load(aSave, (int)sizeof aSave - 1);
     CHECK(HEROLOOK_Get()->aStyle[HEROLOOK_HAIR] == 0 && !HEROLOOK_IsCollected(ROBE));
     aSave[60] ^= 1;

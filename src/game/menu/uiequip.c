@@ -1627,11 +1627,11 @@ static void Scene_Draw_POPUP_SC_EQUIP(void)
     CHAR  *pChar = PARTY_GetMenuCharacter();
     UIRECT rect = ControlObject_GetAbsoluteRect(s_pMain);
 
+    GAMEMENU_DrawBackground();
     if (HEROLOOKMENU_IsOpen()) { /* PORT */
         HEROLOOKMENU_Draw();
         return;
     }
-    GAMEMENU_DrawBackground();
     GRP_AddAlpha(60);
     GRP_nColor = 0;
     GRP_FillRect(SGL_UiToWorldPosX((int)rect.nX + 0xd6), SGL_UiToWorldPosY((int)rect.nY + 0x6e),

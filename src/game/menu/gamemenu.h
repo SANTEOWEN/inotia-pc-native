@@ -87,6 +87,10 @@ ControlObject *GAMEMENU_CreateButton(ControlObject *pParent, CONTROL_EXECUTEPROC
 /* PORT: a plain button with a text, for what the original has no picture of.
  * bEnabled 0: greyed out */
 void GAMEMENU_DrawTextButton(ControlObject *pButton, const char *szText, int bEnabled);
+/* A picture with its middle at a place, nScale percent; nMode 2 adds its light */
+void GAMEMENU_DrawPicture(int nImage, int nLoc, int nMidX, int nMidY, int nScale, int nMode, int bMirror);
+/* A button that is the plate of the names in a dialogue, 288x82 at 100 percent; bLit: brighter */
+void GAMEMENU_DrawPlate(ControlObject *pControl, const char *szText, int nScale, int bLit, unsigned nRGB);
 /* The rows of KEYSET that change the tab; pressed keys */
 void GAMEMENU_PressTabKeys(void);
 /* KEYSET_DESC_CLOSE, the B button. PORT: also KEYSET_BACK: that button is in both

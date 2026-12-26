@@ -71,7 +71,7 @@ void FIGHTINFO_DrawLifeBar(int64_t nLife, int64_t nMax, int nCenterX, int y, int
 
     FIGHTINFO_DrawBar(nLife, nMax, nCenterX - nWidth / 2, y, nWidth, FIGHTINFO_BAR_HEIGHT);
     snprintf(szText, sizeof szText, "%" PRId64 "/%" PRId64, nLife < 0 ? 0 : nLife, nMax);
-    FIGHTINFO_DrawOutlined(szText, nCenterX, y + FIGHTINFO_BAR_HEIGHT + 3, 0, 0xff, 0xff, 0xff);
+    FIGHTINFO_DrawOutlined(szText, nCenterX, y + (FIGHTINFO_BAR_HEIGHT - (int)GRPX_GetFontHeight(0)) / 2, 0, 0xff, 0xff, 0xff);
 }
 
 void FIGHTINFO_DrawNote(const char *szText, int nCenterX, int y)

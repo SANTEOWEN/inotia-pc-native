@@ -17,6 +17,7 @@
 #include "game/data/tables.h"
 #include "game/item/item.h"
 #include "game/sgl/grp.h"
+#include "game/sys/memorytext.h"
 
 #define PART_FACE       0
 #define PART_BODY       1
@@ -218,6 +219,8 @@ int HEROLOOK_GetStyleCount(int nStyle)
         return COUNT(s_aEyes);
     case HEROLOOK_CLOTHES:
         return COUNT(s_aClothes);
+    case HEROLOOK_PORTRAIT:
+        return 1 + CHAR_CLASS_COUNT;
     default:
         return 0;
     }
@@ -237,6 +240,8 @@ const char *HEROLOOK_GetStyleName(int nStyle, int nIndex)
         return s_aSkin[nIndex].szName;
     case HEROLOOK_EYES:
         return s_aEyes[nIndex].szName;
+    case HEROLOOK_PORTRAIT:
+        return nIndex == 0 ? "Original" : MEMORYTEXT_GetText(CHARCLASSBASE_GET(nIndex - 1)->nNameText);
     default:
         return s_aClothes[nIndex].szName;
     }
@@ -245,31 +250,6 @@ const char *HEROLOOK_GetStyleName(int nStyle, int nIndex)
 static int herolook_Clamp(int n)
 {
     return n < 0 ? 0 : n > 255 ? 255 : n;
-}
-
-int HEROLOOK_GetSwatch(int nStyle, int nIndex)
-{
-    const uint8_t *pColor;
-
-    if (nIndex < 0 || nIndex >= HEROLOOK_GetStyleCount(nStyle)) {
-        return -1;
-    }
-    switch (nStyle) {
-    case HEROLOOK_HAIR_COLOR:
-        pColor = s_aHairColor[nIndex].aStop[1];
-        return nIndex == 0 ? -1 : pColor[0] << 16 | pColor[1] << 8 | pColor[2];
-    case HEROLOOK_SKIN: {
-        const uint16_t *pRate = s_aSkin[nIndex].aRate;
-
-        return herolook_Clamp(255 * pRate[0] / 100) << 16 | herolook_Clamp(222 * pRate[1] / 100) << 8 |
-               herolook_Clamp(204 * pRate[2] / 100);
-    }
-    case HEROLOOK_EYES:
-        pColor = s_aEyes[nIndex].aStop[1];
-        return nIndex == 0 ? -1 : pColor[0] << 16 | pColor[1] << 8 | pColor[2];
-    default:
-        return -1;
-    }
 }
 
 /* ---- the wardrobe ------------------------------------------------------------------------ */
@@ -351,6 +331,17 @@ int HEROLOOK_IsHero(const struct CHAR *pChar)
     default:
         return 0;
     }
+}
+
+int HEROLOOK_GetPortraitClassOfStyle(int nIndex)
+{
+    return nIndex > 0 && nIndex <= CHAR_CLASS_COUNT ? nIndex - 1 : -1;
+}
+
+int HEROLOOK_GetPortraitClass(const struct CHAR *pChar)
+{
+    return pChar != NULL && HEROLOOK_IsHero(pChar) ? HEROLOOK_GetPortraitClassOfStyle(s_Look.aStyle[HEROLOOK_PORTRAIT])
+                                                   : -1;
 }
 
 static const HEROLOOK *herolook_GetFor(const struct CHAR *pChar)
@@ -581,7 +572,8 @@ void HEROLOOK_DrawPreview(const struct CHAR *pChar, const HEROLOOK *pLook, int x
 #define SAVE_MAGIC   0x4c48 /* "HL" */
 #define SAVE_VERSION 1
 #define SAVE_HEADER  6 /* magic, version, size of the rest, see save_FindExtra; then the sum of the data */
-#define SAVE_DATA    (HEROLOOK_STYLE_COUNT + 2 * HEROLOOK_WEAR_COUNT + 5 + ITEM_MAX / 8)
+#define SAVE_STYLES  5 /* the others stand behind the pieces, where version 1.12 has zeros */
+#define SAVE_DATA    (SAVE_STYLES + 2 * HEROLOOK_WEAR_COUNT + 5 + ITEM_MAX / 8)
 
 _Static_assert(SAVE_HEADER + SAVE_DATA == HEROLOOK_SAVE_SIZE, "HEROLOOK_SAVE_SIZE");
 _Static_assert(2 + SAVE_DATA <= UINT8_MAX, "the size of the block");
@@ -598,14 +590,15 @@ static uint16_t herolook_GetSum(const uint8_t *p, int nSize)
 
 int HEROLOOK_Save(uint8_t *p)
 {
-    static const uint8_t aReserved[5] = {0};
+    static const uint8_t aReserved[4] = {0};
     uint8_t *q = p + SAVE_HEADER;
 
     HEROLOOK_CollectOwned();
-    MEM_Write_S(&q, s_Look.aStyle, HEROLOOK_STYLE_COUNT);
+    MEM_Write_S(&q, s_Look.aStyle, SAVE_STYLES);
     for (int i = 0; i < HEROLOOK_WEAR_COUNT; i++) {
         MEM_WriteUint16_S(&q, (uint16_t)s_Look.anWear[i]);
     }
+    MEM_WriteUint8_S(&q, s_Look.aStyle[HEROLOOK_PORTRAIT]);
     MEM_Write_S(&q, aReserved, sizeof aReserved);
     MEM_Write_S(&q, s_aCollected, sizeof s_aCollected);
     q = p;
@@ -616,12 +609,11 @@ int HEROLOOK_Save(uint8_t *p)
     return SAVE_HEADER + SAVE_DATA;
 }
 
-void HEROLOOK_Load(const uint8_t *p, int nSize)
+/* The styles and what follows them, or NULL */
+static const uint8_t *herolook_FindData(const uint8_t *p, int nSize)
 {
-    HEROLOOK_Initialize();
     for (int i = 0; i + SAVE_HEADER <= nSize; i++) {
         const uint8_t *q = p + i;
-        HEROLOOK look;
         int nData, nSum;
 
         if (MEM_ReadUint16_S(&q) != SAVE_MAGIC || MEM_ReadUint8_S(&q) < SAVE_VERSION) {
@@ -629,16 +621,35 @@ void HEROLOOK_Load(const uint8_t *p, int nSize)
         }
         nData = MEM_ReadUint8_S(&q) - 2;
         nSum = MEM_ReadUint16_S(&q);
-        if (nData < SAVE_DATA || i + SAVE_HEADER + nData > nSize || herolook_GetSum(q, nData) != nSum) {
-            continue;
+        if (nData >= SAVE_DATA && i + SAVE_HEADER + nData <= nSize && herolook_GetSum(q, nData) == nSum) {
+            return q;
         }
-        MEM_Read_S(look.aStyle, &q, HEROLOOK_STYLE_COUNT);
-        for (int k = 0; k < HEROLOOK_WEAR_COUNT; k++) {
-            look.anWear[k] = (int16_t)MEM_ReadUint16_S(&q);
-        }
-        MEM_Skip_S(&q, 5);
-        MEM_Read_S(s_aCollected, &q, sizeof s_aCollected);
-        HEROLOOK_Set(&look);
+    }
+    return NULL;
+}
+
+void HEROLOOK_Load(const uint8_t *p, int nSize)
+{
+    const uint8_t *q = herolook_FindData(p, nSize);
+    HEROLOOK look;
+
+    HEROLOOK_Initialize();
+    if (q == NULL) {
         return;
     }
+    MEM_Read_S(look.aStyle, &q, SAVE_STYLES);
+    for (int i = 0; i < HEROLOOK_WEAR_COUNT; i++) {
+        look.anWear[i] = (int16_t)MEM_ReadUint16_S(&q);
+    }
+    look.aStyle[HEROLOOK_PORTRAIT] = MEM_ReadUint8_S(&q);
+    MEM_Skip_S(&q, 4);
+    MEM_Read_S(s_aCollected, &q, sizeof s_aCollected);
+    HEROLOOK_Set(&look);
+}
+
+int HEROLOOK_GetPortraitClassInSave(const uint8_t *p, int nSize)
+{
+    const uint8_t *q = herolook_FindData(p, nSize);
+
+    return q == NULL ? -1 : HEROLOOK_GetPortraitClassOfStyle(q[SAVE_STYLES + 2 * HEROLOOK_WEAR_COUNT]);
 }

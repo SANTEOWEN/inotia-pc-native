@@ -423,6 +423,13 @@ static void UI_DrawFrameStripFlip(int x, int y, int sx, int sy, int w, int h, in
  * are drawn in two pieces */
 void UI_DrawBorderRect(int x, int y, int64_t w, int64_t h)
 {
+    UI_DrawBorderFrame(x, y, w, h);
+    GRPX_FillRectAlpha(x + 24, y + 24, (int)w - 48, (int)h - 48, 0xff000000, 60);
+}
+
+/* PORT: the part of UI_DrawBorderRect that does not cover what the frame is around */
+void UI_DrawBorderFrame(int x, int y, int64_t w, int64_t h)
+{
     int nWidth = (int)w;
     int nHeight = (int)h;
     int nRight = x + nWidth - 1;
@@ -445,7 +452,6 @@ void UI_DrawBorderRect(int x, int y, int64_t w, int64_t h)
     UI_DrawFramePart(x + nWidth - 24, y, 16, 0);
     UI_DrawFramePart(x, y + nHeight - 24, 17, 0);
     UI_DrawFramePart(x + nWidth - 24, y + nHeight - 24, 18, 0);
-    GRPX_FillRectAlpha(x + 24, y + 24, nWidth - 48, nHeight - 48, 0xff000000, 60);
 }
 
 /* A rectangle with round corners of 15 pixels; aLoc: top left, top right,

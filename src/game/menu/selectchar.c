@@ -121,7 +121,7 @@ typedef struct NEWGAMESTEP {
     int  (*pfnIsOpen)(void);
     void (*pfnDraw)(void);
     void (*pfnEvent)(int64_t nType, intptr_t nParam);
-    int  bWholeScene; /* draws everything itself, outside of GRPX_Start and GRPX_End */
+    int  bWholeScene; /* draws characters too, so it is outside of GRPX_Start and GRPX_End */
 } NEWGAMESTEP;
 
 static void (*s_pfnLookDone)(void);
@@ -325,16 +325,16 @@ static void Scene_Draw_POPUP_SC_SELECT_CHARACTER(void)
 {
     struct CHAR *pChar = MAINMENU_GetCharSelectList(s_nClass);
 
-    if (s_nStep >= 0 && s_aStep[s_nStep].bWholeScene) { /* PORT */
-        s_aStep[s_nStep].pfnDraw();
-        return;
-    }
     MAP_nPaintType = 0;
     MAP_FitDisplay(); /* PORT */
     MAP_DrawBase();
     MAP_DrawLayer();
     MAP_DrawTopLayer();
     WEATHERSYSTEM_Draw();
+    if (s_nStep >= 0 && s_aStep[s_nStep].bWholeScene) { /* PORT */
+        s_aStep[s_nStep].pfnDraw();
+        return;
+    }
     if (pChar != NULL && s_nStep < 0) /* PORT: not behind a step */
         SelectCharacter_DrawPreview(pChar);
 

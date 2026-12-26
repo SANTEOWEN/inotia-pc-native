@@ -5,6 +5,7 @@
 
 #include "game/char/char.h"
 #include "game/char/charsystem.h"
+#include "game/char/herolook.h"
 #include "game/data/tables.h"
 #include "game/menu/menu.h"
 
@@ -64,6 +65,16 @@ int UIPortrait_GetPortClass(int nClass, int nMode)
     if (nMode == PORTRAIT_SLOT)
         return PORTRAITCLASSBASE_GET(nRow)->nImageMode3;
     return -1;
+}
+
+/* PORT: the PORTRAITBASE row of somebody, -1 for those with the portrait of a class, *pnClass. The
+ * hero may have one of these too. */
+static int UIPortrait_FindRow(const struct CHAR *pChar, int *pnClass)
+{
+    const int nClass = HEROLOOK_GetPortraitClass(pChar);
+
+    *pnClass = nClass >= 0 ? nClass : (uint8_t)pChar->nClass;
+    return nClass >= 0 ? -1 : CHARSYSTEM_FindPortrait(pChar->nType, pChar->nID);
 }
 
 /* The loc of a portrait, or NULL (part of the functions below, name invented) */
@@ -156,10 +167,32 @@ static const int16_t s_aFace[13][2] = {
 };
 #define FACE_COUNT ((int)(sizeof s_aFace / sizeof s_aFace[0]))
 
+/* PORT: a class has no large portrait; that of the save slots is enlarged a little */
+static void UIPortrait_DrawClassFace(int nClass, int x, int y, int w, int h)
+{
+    const GRPX_PART *pLoc = IMGSYS_GetLoc(IMGSYS_UI_TITLESLOT_01, UIPortrait_GetPortClass(nClass, PORTRAIT_SLOT));
+    const intptr_t nScale = GRPX_Scale;
+    int nSrcW;
+
+    if (pLoc == NULL) {
+        IMGSYS_UnitLoad(IMGSYS_UI_TITLESLOT_01);
+        pLoc = IMGSYS_GetLoc(IMGSYS_UI_TITLESLOT_01, UIPortrait_GetPortClass(nClass, PORTRAIT_SLOT));
+        if (pLoc == NULL)
+            return;
+    }
+    nSrcW = w * pLoc->nHeight / h;
+    GRPX_Scale = (h * 100 + pLoc->nHeight - 1) / pLoc->nHeight;
+    GRPX_DrawPartEx(IMGSYS_GetGroup(IMGSYS_UI_TITLESLOT_01), x, y, pLoc->nSrcX + (pLoc->nWidth - nSrcW) / 2, pLoc->nSrcY,
+                    nSrcW, pLoc->nHeight, 0, 0, GRPX_ALIGN_LEFT, 1, 0);
+    GRPX_Scale = nScale;
+}
+
 int UIPortrait_HasFace(const struct CHAR *pChar)
 {
     const int nImage = UIPortrait_GetPortChar(pChar, PORTRAIT_SMALL);
 
+    if (HEROLOOK_GetPortraitClass(pChar) >= 0)
+        return 1;
     return nImage >= 0 && nImage < FACE_COUNT;
 }
 
@@ -168,6 +201,10 @@ void UIPortrait_DrawFace(const struct CHAR *pChar, int x, int y, int w, int h)
     const int nImage = UIPortrait_GetPortChar(pChar, PORTRAIT_SMALL);
     int nSrcX, nSrcY;
 
+    if (HEROLOOK_GetPortraitClass(pChar) >= 0) {
+        UIPortrait_DrawClassFace(HEROLOOK_GetPortraitClass(pChar), x, y, w, h);
+        return;
+    }
     if (nImage < 0 || nImage >= FACE_COUNT)
         return;
     UIPortrait_LoadEvent(nImage);
@@ -224,11 +261,12 @@ void UIPortrait_DrawPort2(int x, int y, int64_t nRow, int nAlign)
 /* 0x14ea48 size 292 */
 void UIPortrait_DrawPort3(const struct CHAR *pChar, int x, int y, int nAlign)
 {
-    const int nRow = CHARSYSTEM_FindPortrait(pChar->nType, pChar->nID);
+    int nPortraitClass;
+    const int nRow = UIPortrait_FindRow(pChar, &nPortraitClass);
     int nImage, nLoc = 0;
 
     if (nRow < 0) {
-        const unsigned nClass = (unsigned)(uint8_t)pChar->nClass - 1;
+        const unsigned nClass = (unsigned)nPortraitClass - 1;
 
         nImage = IMGSYS_UI_PORTRAIT_STATUS_002;
         if (nClass < 5) {
@@ -259,15 +297,16 @@ void UIPortrait_DrawPortPartyButton(const struct CHAR *pChar, int x, int y, int 
 {
     static const uint8_t aCharDeadLoc[7] = { 9, 11, 9, 5, 5, 5, 11 };
     static const uint8_t aClassDeadLoc[5] = { 11, 9, 11, 9, 11 };
-    const int nRow = CHARSYSTEM_FindPortrait(pChar->nType, pChar->nID);
+    int nPortraitClass;
+    const int nRow = UIPortrait_FindRow(pChar, &nPortraitClass);
     const int bDead = pChar->nState == CHAR_STATE_DEAD;
     int nImage = IMGSYS_UI_004, nLoc;
 
     if (nRow < 0) {
-        const uint8_t nClass = (uint8_t)(pChar->nClass - 1);
+        const uint8_t nClass = (uint8_t)(nPortraitClass - 1);
 
         if (!bDead) {
-            nLoc = PORTRAITCLASSBASE_GET(pChar->nClass)->nImageMode1;
+            nLoc = PORTRAITCLASSBASE_GET(nPortraitClass)->nImageMode1;
         } else {
             nImage = nClass < 5 ? s_aClassFaceImage[nClass] : IMGSYS_UI_PORTRAIT_STATUS_002;
             nLoc = nClass < 5 ? aClassDeadLoc[nClass] : 9;
@@ -294,12 +333,13 @@ void UIPortrait_DrawPortPlayUI(const struct CHAR *pChar, int x, int y, int64_t n
 {
     /* 0xadba0: first or second face of the image; alive or dead, large or small */
     static const int8_t aLoc[2][4] = { { 1, 2, 8, 3 }, { 4, 5, 10, 6 } };
-    const int nRow = CHARSYSTEM_FindPortrait(pChar->nType, pChar->nID);
+    int nPortraitClass;
+    const int nRow = UIPortrait_FindRow(pChar, &nPortraitClass);
     const int bSmall = nLook == 5, bDead = pChar->nState == CHAR_STATE_DEAD;
     int nImage, nFace = 0, nLoc;
 
     if (nRow < 0) {
-        const unsigned nClass = (unsigned)(uint8_t)pChar->nClass - 1;
+        const unsigned nClass = (unsigned)nPortraitClass - 1;
 
         nImage = nClass < 5 ? s_aClassFaceImage[nClass] : IMGSYS_UI_PORTRAIT_STATUS_002;
         nFace = nClass < 5 && s_aClassFaceLoc[nClass] != 0; /* 0xb3160 */

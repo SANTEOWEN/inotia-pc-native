@@ -39,14 +39,16 @@ What is different from the normal version
     3 times the coins and 1.5 times the items. Games from older versions are Normal Mode.
   - A boss with its own purple gear drops a piece of it at the 10th kill at the latest. Other
     bosses do the same with the gear of the online shop.
-  - You type the name of the hero, and the whole story uses it. Hair, colors, skin, eyes and
-    clothes can be chosen too. In the equipment, "Look" (L) changes them later, hides the helmet,
+  - You type the name of the hero, and the whole story uses it. Hair, colors, skin, eyes,
+    clothes and the portrait can be chosen too. In the equipment, "Look" (L) changes them later, hides the helmet,
     armor or cloak, or shows any piece you have owned. That is only the look: no stats change.
   - There are 6 save slots.
   - The highest level is 120 instead of 105. Bosses of level 59 to 97 are now level 70 to 120,
     with up to twice the HP and 1.8 times the attack.
   - Ten quests also give gear that could not be found in the game. The quest texts show the
     rewards; tap one to see what it does.
+New in 1.12.1: the look and name screens use the pictures of the game, the hero can have one of
+the portraits of the game, and the HP of an enemy is written in its bar.
 New in 1.12: the last four points above, a slim HP bar for enemies, plainer settings and clearer
 HP, mana and XP bars. Master Mode gives 2 times the XP instead of 2.5 times.
 New in 1.11.1: Master Mode gives 1.5 times the items instead of twice as many.

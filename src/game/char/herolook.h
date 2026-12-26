@@ -21,6 +21,7 @@ enum { /* HEROLOOK.aStyle; 0 always is the look of the original */
     HEROLOOK_SKIN,
     HEROLOOK_EYES,
     HEROLOOK_CLOTHES,
+    HEROLOOK_PORTRAIT, /* the painted face */
     HEROLOOK_STYLE_COUNT
 };
 
@@ -49,13 +50,17 @@ void            HEROLOOK_StartNewGame(void);                   /* takes it over 
 /* What can be chosen */
 int         HEROLOOK_GetStyleCount(int nStyle);
 const char *HEROLOOK_GetStyleName(int nStyle, int nIndex);
-int         HEROLOOK_GetSwatch(int nStyle, int nIndex); /* RGB, or -1: no colour of its own */
 
 /* The wardrobe has every piece the hero has owned. */
 void HEROLOOK_Collect(int nItemID);  /* any item; others than these pieces are ignored */
 void HEROLOOK_CollectOwned(void);    /* what is in the bags and what the hero wears */
 int  HEROLOOK_IsCollected(int nItemID);
 int  HEROLOOK_GetWardrobe(int nWear, int16_t *pnItemID, int nMax); /* one item for each look; their number */
+
+/* The class whose painted portrait the hero has instead of his own, -1: none. It is one of the
+ * mercenaries' portraits, which stand for a class. */
+int HEROLOOK_GetPortraitClass(const struct CHAR *pChar);
+int HEROLOOK_GetPortraitClassOfStyle(int nIndex);
 
 /* Drawing: the hero, and the people of the story who are the hero */
 int         HEROLOOK_IsHero(const struct CHAR *pChar);
@@ -70,6 +75,7 @@ void        HEROLOOK_DrawPreview(const struct CHAR *pChar, const HEROLOOK *pLook
 #define HEROLOOK_SAVE_SIZE 150
 int  HEROLOOK_Save(uint8_t *p);
 void HEROLOOK_Load(const uint8_t *p, int nSize);
+int  HEROLOOK_GetPortraitClassInSave(const uint8_t *p, int nSize); /* as HEROLOOK_GetPortraitClass */
 
 #ifdef __cplusplus
 }
