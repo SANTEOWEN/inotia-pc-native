@@ -247,10 +247,13 @@ static int64_t UIStore_ButtonBuyExe(ControlObject *pControl)
     return CONTROL_HANDLED;
 }
 
+/* PORT: what the price was asked for; the original sells what the cursor is on */
+static ITEM *s_pSelling;
+
 /* 0x17cc04 size 232 */
 static void UIStore_SellItem(intptr_t nPrice)
 {
-    ITEM *pItem = UIStore_GetCursorItem(s_Inven.pItemGroup);
+    ITEM *pItem = s_pSelling == UIStore_GetCursorItem(s_Inven.pItemGroup) ? s_pSelling : NULL;
     int bSold = 0;
 
     if (pItem != NULL) {
@@ -281,12 +284,13 @@ static void UIStore_SellOKInputItemCount(ITEM *pItem, int64_t nCount)
 /* 0x17bcd8 size 276 */
 static int64_t UIStore_ButtonSellExe(ControlObject *pControl)
 {
-    ITEM *pItem = UIStore_GetCursorItem(s_Inven.pItemGroup);
+    ITEM *pItem = UIDesc_IsOn() ? UIStore_GetCursorItem(s_Inven.pItemGroup) : NULL;
 
     (void)pControl;
     UIDesc_SetOff();
-    if (pItem == NULL) /* PORT: no check in the original */
+    if (pItem == NULL || pItem != UIDesc_GetData()) /* PORT: no check in the original */
         return CONTROL_HANDLED;
+    s_pSelling = pItem;
     if (ITEMDATABASE_IsNoSell(ITEM_GetID(pItem)))
         UIPopupMsg_CreateOKFromTextData(TEXTDATA_NO_SELL, UIPOPUPMSG_BANNER, NULL, 0);
     else if ((ITEM_GetData(pItem)->nFlags & ITEMDATA_STACK) != 0 && ITEM_GetCount(pItem) > 1)
@@ -661,6 +665,7 @@ static int64_t UIStore_InvenBagControlEventProc(ControlObject *pControl, int64_t
     case CONTROL_EVENT_RELEASE:
         nBag = (int)INVENPANEL_GetBagIndex(&s_Inven, pControl);
         if (INVEN_GetBagSize(nBag) > 0 && nBag != INVEN_nBagSlotSelected) {
+            UIDesc_SetOff(); /* PORT: another finger may hold its button */
             INVEN_nBagSlotSelected = nBag;
             INVENPANEL_RefreshItems(&s_Inven);
         }

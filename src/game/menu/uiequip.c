@@ -127,10 +127,25 @@ static int CheckSave(void)
     return 0;
 }
 
+/* Name invented: what the buttons of the description are about, when it is in a bag, and where.
+ * PORT: the original's buttons took the cursor's place of the bag that is open. With more fingers
+ * another bag can be opened while a button is held; EQUIP then emptied a place there and left the
+ * bag it had put on in its old place as well, and DESTROY destroyed something else. Now it is the
+ * described item or, when the description is gone, nothing. */
+static ITEM *FindChosenItem(uint8_t *pnSlot)
+{
+    ITEM *pItem = UIDesc_GetData();
+
+    return UIDesc_IsOn() && s_nDescFrom == DESC_ITEM && pItem != NULL && INVEN_FindItemSlot(pItem, pnSlot) ? pItem
+                                                                                                           : NULL;
+}
+
 /* Name invented */
 static ITEM *GetChosenItem(void)
 {
-    return ControlItem_GetItem(ControlObject_GetCursor(s_pItemGroup));
+    uint8_t nSlot;
+
+    return FindChosenItem(&nSlot);
 }
 
 /* ---- groups ------------------------------------------------------------------------- */
@@ -305,8 +320,8 @@ void UIEquip_RefreshItemArea(void)
 
         ControlObject_SetActive(pSlot, i < nSize);
         ControlObject_SetShow(pSlot, i < nSize);
-        if (i < nSize)
-            ControlItem_SetItem(pSlot, INVEN_pItem[INVEN_nBagSlotSelected][i]);
+        /* PORT: the places a smaller bag does not have kept the items of the bag before */
+        ControlItem_SetItem(pSlot, i < nSize ? INVEN_pItem[INVEN_nBagSlotSelected][i] : NULL);
     }
 }
 
@@ -338,15 +353,13 @@ int UIEquip_GetBagSlotIndex(ControlObject *pControl)
     return nIndex >= 0 && nIndex < INVEN_BAG_COUNT ? (int)nIndex : INVEN_BAG_COUNT;
 }
 
-/* Name invented: writes a slot of the shown bag.
- * PORT: a control that is no slot of it is ignored; the original would write
- * into the next bag. */
-static void SetBagItem(ControlObject *pSlot, ITEM *pItem)
+/* Name invented: the item of a dragged slot and the place in the bags it leaves.
+ * PORT: the original does not look whether it is still there. */
+static ITEM *GetDragged(ControlObject *pFrom, uint8_t *pnSlot)
 {
-    int nSlot = UIEquip_GetItemSlotIndex(pSlot);
+    ITEM *pItem = ControlItem_GetItem(pFrom);
 
-    if (nSlot < INVEN_SLOT_COUNT)
-        INVEN_pItem[s_nBag][nSlot] = pItem;
+    return pItem != NULL && INVEN_FindItemSlot(pItem, pnSlot) ? pItem : NULL;
 }
 
 /* ---- the description ----------------------------------------------------------------------- */
@@ -368,13 +381,13 @@ void UIEquip_MakeDesc(ControlObject *pControl, int64_t nSide)
 /* Name invented: a slot was pressed: the description, unless one is there */
 static void ShowDesc(ControlObject *pControl, int nFrom, int64_t nSide)
 {
-    if (KEY_usingInputCategory == 0) {
-        if (s_pMoving != NULL)
-            return;
-        s_nDescFrom = (uint8_t)nFrom;
-    }
-    if (!UIDesc_IsOn())
-        UIEquip_MakeDesc(pControl, nSide);
+    if (KEY_usingInputCategory == 0 && s_pMoving != NULL)
+        return;
+    if (UIDesc_IsOn())
+        return;
+    if (KEY_usingInputCategory == 0)
+        s_nDescFrom = (uint8_t)nFrom; /* PORT: the original sets it also when another one stays */
+    UIEquip_MakeDesc(pControl, nSide);
 }
 
 /* Name invented: a slot was selected */
@@ -560,8 +573,9 @@ used:
 /* Name invented: the item of pFrom dropped on a worn one */
 static void DropOnEquip(ControlObject *pSlot, ControlObject *pFrom)
 {
-    ITEM *pStuff = ControlItem_GetItem(pFrom);
-    ITEM *pItem = ControlItem_GetItem(pSlot);
+    uint8_t nFrom;
+    ITEM   *pStuff = GetDragged(pFrom, &nFrom);
+    ITEM   *pItem = ControlItem_GetItem(pSlot);
 
     if (pStuff == NULL || pItem == NULL || !UIEquip_IsApplyStuff(pItem, pStuff) || !CheckSave())
         return;
@@ -575,26 +589,29 @@ static void DropOnEquip(ControlObject *pSlot, ControlObject *pFrom)
  * change places */
 static void DropOnItem(ControlObject *pSlot, ControlObject *pFrom)
 {
-    ITEM *pItem = ControlItem_GetItem(pFrom);
-    ITEM *pOther = ControlItem_GetItem(pSlot);
+    uint8_t nFrom;
+    ITEM   *pItem = GetDragged(pFrom, &nFrom);
+    int     nSlot = UIEquip_GetItemSlotIndex(pSlot);
+    ITEM   *pOther;
 
-    if (pItem == NULL)
+    if (pItem == NULL || nSlot >= INVEN_GetBagSize(s_nBag))
+        return;
+    pOther = INVEN_pItem[s_nBag][nSlot];
+    if (pOther == pItem)
         return;
     if (pOther != NULL && UIEquip_IsApplyStuff(pOther, pItem)) {
         if (!CheckSave())
             return;
         UIEquip_ApplyStuff(pOther, pItem);
     } else {
-        if (pOther != NULL)
-            SetBagItem(pSlot, NULL);
-        if (!INVEN_MoveItem(pItem, ITEM_GetCumulateCount(pItem), s_nBag,
-                            UIEquip_GetItemSlotIndex(pSlot))) {
-            SetBagItem(pSlot, pOther); /* PORT: the original loses pOther here */
+        INVEN_pItem[s_nBag][nSlot] = NULL;
+        if (!INVEN_MoveItem(pItem, ITEM_GetCumulateCount(pItem), s_nBag, nSlot)) {
+            INVEN_pItem[s_nBag][nSlot] = pOther; /* PORT: the original loses pOther here */
             return;
         }
         PlayItemSound(pItem);
         if (pOther != NULL)
-            SetBagItem(pFrom, pOther);
+            INVEN_pItem[INVEN_SLOT_BAG(nFrom)][INVEN_SLOT_POS(nFrom)] = pOther;
     }
     UIEquip_RefreshItemArea();
     TouchHandle_SetCursor(s_pItemGroup, pSlot);
@@ -604,7 +621,8 @@ static void DropOnItem(ControlObject *pSlot, ControlObject *pFrom)
  * bag there. */
 static void DropOnBag(int nBag, ControlObject *pFrom)
 {
-    ITEM *pItem = ControlItem_GetItem(pFrom);
+    uint8_t nFrom;
+    ITEM   *pItem = GetDragged(pFrom, &nFrom);
 
     if (nBag >= QUEST_BAG || nBag == s_nBag || pItem == NULL || !ControlItem_GetMoving(pFrom))
         return;
@@ -618,8 +636,7 @@ static void DropOnBag(int nBag, ControlObject *pFrom)
         PlayItemSound(pItem);
         INVEN_pBagSlot[nBag] = pItem;
     }
-    SetBagItem(pFrom, NULL);
-    ControlItem_SetItem(pFrom, NULL);
+    INVEN_pItem[INVEN_SLOT_BAG(nFrom)][INVEN_SLOT_POS(nFrom)] = NULL;
     UIEquip_RefreshBagArea();
     UIEquip_RefreshItemArea();
 }
@@ -627,10 +644,11 @@ static void DropOnBag(int nBag, ControlObject *pFrom)
 /* Name invented: ... on the character: puts it on */
 static void DropOnCharacter(ControlObject *pFrom)
 {
-    ITEM *pItem = ControlItem_GetItem(pFrom);
+    uint8_t nFrom;
+    ITEM   *pItem = GetDragged(pFrom, &nFrom);
 
-    if (pItem == NULL || !CHAR_EquipItemFromInven(PARTY_GetMenuCharacter(), s_nBag,
-                                                  UIEquip_GetItemSlotIndex(pFrom)))
+    if (pItem == NULL ||
+        !CHAR_EquipItemFromInven(PARTY_GetMenuCharacter(), INVEN_SLOT_BAG(nFrom), INVEN_SLOT_POS(nFrom)))
         return;
     PlayItemSound(pItem);
     UIEquip_UpdateCharEquip();
@@ -813,6 +831,9 @@ int64_t UIEquip_InvenBagControlEventProc(ControlObject *pControl, int64_t nEvent
             return CONTROL_HANDLED;
         SOUNDSYSTEM_Play(0x11);
         if (nBag != INVEN_nBagSlotSelected) {
+            /* PORT: what another finger or OK holds, and the description, belong to the old bag */
+            UIEquip_ResetSettingWhenUsingKey();
+            TouchHandle_ResetMovingControl();
             INVEN_nBagSlotSelected = nBag;
             s_nBag = (uint8_t)nBag;
             UIEquip_RefreshItemArea();
@@ -845,42 +866,42 @@ int64_t UIEquip_ButtonPartyExe(ControlObject *pButton)
     return CONTROL_HANDLED;
 }
 
-/* Name invented: the chosen bag goes back into the bags */
-static int UnequipBag(void)
+/* Name invented: a bag goes back into the bags.
+ * PORT: it is the described one, not the cursor's, and never the first or the one for quest items;
+ * the place for it is looked for in the other bags only, as it was lost when there was none. */
+static int UnequipBag(ITEM *pItem)
 {
-    int64_t        nBag = ControlObject_GetCursorIndex(s_pBagGroup);
-    ControlObject *pSlot = ControlObject_GetCursor(s_pBagGroup);
-    ITEM          *pItem = ControlItem_GetItem(pSlot);
-    uint8_t        nSlot;
+    int     nBag = 1;
+    uint8_t nSlot;
 
-    if (!INVEN_IsEmptyBag((int)nBag))
+    while (nBag < QUEST_BAG && INVEN_pBagSlot[nBag] != pItem)
+        nBag++;
+    if (nBag == QUEST_BAG)
+        return 0;
+    if (!INVEN_IsEmptyBag(nBag))
         return 7;
-    if (!INVEN_FindSaveSlot(pItem, &nSlot))
-        return 6;
-    PlayItemSound(pItem);
     INVEN_pBagSlot[nBag] = NULL;
+    if (!INVEN_FindSaveSlot(pItem, &nSlot)) {
+        INVEN_pBagSlot[nBag] = pItem;
+        return 6;
+    }
+    PlayItemSound(pItem);
     INVEN_SaveItem(pItem);
-    ControlItem_SetItem(pSlot, NULL);
-    s_nBag = nSlot >> 5;
+    s_nBag = INVEN_SLOT_BAG(nSlot);
     INVEN_nBagSlotSelected = s_nBag;
     UIEquip_RefreshItemArea();
     UIEquip_RefreshBagArea();
     return 0;
 }
 
-/* Name invented */
-static int UnequipItem(void)
+/* Name invented.
+ * PORT: the described item, not the cursor's */
+static int UnequipItem(ITEM *pItem)
 {
-    CHAR   *pChar = PARTY_GetMenuCharacter();
-    int64_t nIndex = ControlObject_GetCursorIndex(s_pEquipGroup);
-    int     nSlot;
-    ITEM   *pItem;
+    CHAR *pChar = PARTY_GetMenuCharacter();
+    int   nSlot = CHAR_FindSlotInEquip(pChar, pItem);
 
-    if (nIndex < 0 || nIndex >= CHAR_EQUIP_COUNT) /* PORT: check added */
-        return 0;
-    nSlot = s_aEquipSlot[nIndex].nSlot;
-    pItem = CHAR_GetEquipItem(pChar, nSlot);
-    if (pItem == NULL) /* PORT: check added */
+    if (nSlot < 0)
         return 0;
     if (CHAR_IsSpecialNPC(pChar))
         UnlockAchievement("CgkI18jg34wPEAIQGQ");
@@ -889,7 +910,7 @@ static int UnequipItem(void)
     if (!CHAR_UnequipItemToInven(pChar, nSlot))
         return 0x4d;
     PlayItemSound(pItem);
-    ControlItem_SetItem(ControlObject_GetCursor(s_pEquipGroup), NULL);
+    UIEquip_UpdateCharEquip();
     UIEquip_RefreshItemArea();
     return 0;
 }
@@ -897,57 +918,67 @@ static int UnequipItem(void)
 /* 0x15af84 size 652 */
 int64_t UIEquip_ButtonUnequipExe(ControlObject *pButton)
 {
-    int nText = 0; /* TEXTDATABASE: why not */
+    int   nText = 0; /* TEXTDATABASE: why not */
+    ITEM *pItem = UIDesc_GetData();
 
     (void)pButton;
+    if (!UIDesc_IsOn() || pItem == NULL) /* PORT: closed while the button was held */
+        return CONTROL_HANDLED;
     UIDesc_SetOff();
     if (s_nDescFrom == DESC_BAG)
-        nText = UnequipBag();
+        nText = UnequipBag(pItem);
     else if (s_nDescFrom == DESC_EQUIP)
-        nText = UnequipItem();
+        nText = UnequipItem(pItem);
     if (nText != 0)
         UIPopupMsg_CreateOKFromTextData(nText, 0, NULL, 0);
     return CONTROL_HANDLED;
 }
 
-/* 0x15b210 size 64 */
+/* 0x15b210 size 64.
+ * PORT: the question is about the described item, not about the cursor's place when it is answered */
 int64_t UIEquip_ButtonDestroyExe(ControlObject *pButton)
 {
+    void *pItem = UIDesc_GetData();
+
     (void)pButton;
+    if (!UIDesc_IsOn() || pItem == NULL)
+        return CONTROL_HANDLED;
     SOUNDSYSTEM_Play(2);
     UIDesc_SetOff();
-    UIPopupMsg_CreateYesNoFromTextData(0x7f, 0, 0, UIEquip_OKDestroyItem, NULL, 0);
+    UIPopupMsg_CreateYesNoFromTextData(0x7f, 0, 0, UIEquip_OKDestroyItem, NULL, (intptr_t)pItem);
     return CONTROL_HANDLED;
 }
 
 /* 0x15b8fc size 248 */
 void UIEquip_OKDestroyItem(intptr_t nParam)
 {
-    (void)nParam;
-    if (s_nDescFrom == DESC_ITEM) {
-        INVEN_RemoveItemDirect(s_nBag, (int)ControlObject_GetCursorIndex(s_pItemGroup));
+    ITEM   *pItem = (ITEM *)nParam;
+    CHAR   *pChar = PARTY_GetMenuCharacter();
+    uint8_t nFrom;
+    int     nSlot;
+
+    if (pItem == NULL)
+        return;
+    if (INVEN_FindItemSlot(pItem, &nFrom)) {
+        INVEN_RemoveItemDirect(INVEN_SLOT_BAG(nFrom), INVEN_SLOT_POS(nFrom));
         UIEquip_RefreshItemArea();
-    } else if (s_nDescFrom == DESC_EQUIP) {
-        int64_t nIndex = ControlObject_GetCursorIndex(s_pEquipGroup);
-        CHAR   *pChar = PARTY_GetMenuCharacter();
-
-        if (nIndex >= 0 && nIndex < CHAR_EQUIP_COUNT) {
-            ITEM *pItem = CHAR_GetEquipItem(pChar, s_aEquipSlot[nIndex].nSlot);
-
-            CHAR_ResetEquipItem(pChar, s_aEquipSlot[nIndex].nSlot);
-            ITEMPOOL_Free(pItem);
-            UIEquip_UpdateCharEquip();
-        }
+    } else if ((nSlot = CHAR_FindSlotInEquip(pChar, pItem)) >= 0) {
+        CHAR_ResetEquipItem(pChar, nSlot);
+        ITEMPOOL_Free(pItem);
+        UIEquip_UpdateCharEquip();
     }
 }
 
 /* 0x15b250 size 568 */
 int64_t UIEquip_ButtonEquipExe(ControlObject *pButton)
 {
-    ITEM *pItem = UIDesc_GetData();
+    uint8_t nFrom;
+    ITEM   *pItem = FindChosenItem(&nFrom);
 
     (void)pButton;
     UIDesc_SetOff();
+    if (pItem == NULL)
+        return CONTROL_HANDLED;
     if (ITEM_GetData(pItem)->nItemClass == ITEMCLASS_ID_BAG) {
         int nBag = 1;
 
@@ -959,11 +990,10 @@ int64_t UIEquip_ButtonEquipExe(ControlObject *pButton)
         }
         INVEN_pBagSlot[nBag] = pItem;
         PlayItemSound(pItem);
-        SetBagItem(ControlObject_GetCursor(s_pItemGroup), NULL);
+        INVEN_pItem[INVEN_SLOT_BAG(nFrom)][INVEN_SLOT_POS(nFrom)] = NULL;
         UIEquip_RefreshItemArea();
         UIEquip_RefreshBagArea();
-    } else if (CHAR_EquipItemFromInven(PARTY_GetMenuCharacter(), s_nBag,
-                                       (int)ControlObject_GetCursorIndex(s_pItemGroup))) {
+    } else if (CHAR_EquipItemFromInven(PARTY_GetMenuCharacter(), INVEN_SLOT_BAG(nFrom), INVEN_SLOT_POS(nFrom))) {
         PlayItemSound(pItem);
         UIEquip_RefreshItemArea();
         UIEquip_UpdateCharEquip();
@@ -980,6 +1010,8 @@ int64_t UIEquip_ButtonUseExe(ControlObject *pButton)
 
     (void)pButton;
     UIDesc_SetOff();
+    if (pItem == NULL)
+        return CONTROL_HANDLED;
     if (ITEM_GetID(pItem) == ITEMID_PARTYSKILL && !CheckSave())
         return CONTROL_HANDLED;
     if (CHAR_UseItemEx(PARTY_GetMenuCharacter(), pItem, 0))
@@ -990,21 +1022,28 @@ int64_t UIEquip_ButtonUseExe(ControlObject *pButton)
 /* 0x15b514 size 100 */
 int64_t UIEquip_ButtonRemoveShortCutExe(ControlObject *pButton)
 {
+    ITEM *pItem = GetChosenItem();
+
     (void)pButton;
+    if (pItem == NULL)
+        return CONTROL_HANDLED;
     SOUNDSYSTEM_Play(2);
     UIDesc_SetOff();
-    PLAYER_RemoveShortcutAll(PARTY_GetMenuCharacter(), CHAR_SHORTCUT_ITEM,
-                             ITEM_GetID(GetChosenItem()));
+    PLAYER_RemoveShortcutAll(PARTY_GetMenuCharacter(), CHAR_SHORTCUT_ITEM, ITEM_GetID(pItem));
     return CONTROL_HANDLED;
 }
 
 /* 0x15b578 size 60 */
 int64_t UIEquip_ButtonShortCutExe(ControlObject *pButton)
 {
+    ITEM *pItem = GetChosenItem();
+
     (void)pButton;
+    if (pItem == NULL)
+        return CONTROL_HANDLED;
     SOUNDSYSTEM_Play(2);
     UIDesc_SetOff();
-    UIShortcutMenu_Create(SHORTCUTMENU_ITEM, GetChosenItem());
+    UIShortcutMenu_Create(SHORTCUTMENU_ITEM, pItem);
     return CONTROL_HANDLED;
 }
 
@@ -1015,6 +1054,8 @@ int64_t UIEquip_ButtonUseMercenarySealExe(ControlObject *pButton)
     CHAR *pChar;
 
     (void)pButton;
+    if (pItem == NULL)
+        return CONTROL_HANDLED;
     SOUNDSYSTEM_Play(2);
     UIDesc_SetOff();
     if (!CheckSave())
@@ -1042,14 +1083,17 @@ int64_t UIEquip_ButtonUseMercenarySealExe(ControlObject *pButton)
 /* 0x15b6c4 size 172 */
 int64_t UIEquip_ButtonRollDiceExe(ControlObject *pButton)
 {
-    int nType;
+    ITEM *pItem = GetChosenItem();
+    int   nType;
 
     (void)pButton;
+    if (pItem == NULL)
+        return CONTROL_HANDLED;
     SOUNDSYSTEM_Play(2);
     UIDesc_SetOff();
     if (!CheckSave())
         return CONTROL_HANDLED;
-    nType = ITEM_GetID(GetChosenItem()) - ITEMID_DICE_FIRST;
+    nType = ITEM_GetID(pItem) - ITEMID_DICE_FIRST;
     if (nType >= 0 && nType < DICE_COUNT)
         STATUSDICE_nType = (uint8_t)nType;
     UIRollDice_Create();
@@ -1062,11 +1106,15 @@ int64_t UIEquip_ButtonRollDiceExe(ControlObject *pButton)
 /* 0x15b770 size 116 */
 int64_t UIEquip_ButtonUseAfterConfirmExe(ControlObject *pButton)
 {
+    ITEM *pItem = GetChosenItem();
+
     (void)pButton;
+    if (pItem == NULL)
+        return CONTROL_HANDLED;
     SOUNDSYSTEM_Play(2);
     UIDesc_SetOff();
     if (CheckSave())
-        UIEquip_ConfirmUseItem(PARTY_GetMenuCharacter(), GetChosenItem());
+        UIEquip_ConfirmUseItem(PARTY_GetMenuCharacter(), pItem);
     return CONTROL_HANDLED;
 }
 
@@ -1075,6 +1123,8 @@ static void ExchangeItem(int (*fpExchange)(int nItemID))
 {
     ITEM *pItem = GetChosenItem();
 
+    if (pItem == NULL)
+        return;
     SOUNDSYSTEM_Play(2);
     UIDesc_SetOff();
     if (CheckSave() && fpExchange(ITEM_GetID(pItem))) {

@@ -441,7 +441,8 @@ static int UIMix_FindJewelUpgradeStuff(const ITEM *pItem)
 static int64_t UIMix_ButtonInvenItemSelectExe(ControlObject *pControl)
 {
     const ControlObject *pCursor = ControlObject_GetCursor(s_Inven.pItemGroup);
-    ITEM *pItem = pCursor != NULL ? ControlItem_GetItem(pCursor) : NULL; /* PORT: no cursor is not checked */
+    /* PORT: no cursor is not checked, nor whether the description is still there */
+    ITEM *pItem = pCursor != NULL && UIDesc_IsOn() ? ControlItem_GetItem(pCursor) : NULL;
     int nText = 0;
     int nLevel;
 
@@ -806,6 +807,7 @@ static int64_t UIMix_InvenBagControlEventProc(ControlObject *pControl, int64_t n
     case CONTROL_EVENT_RELEASE:
         nBag = (int)INVENPANEL_GetBagIndex(&s_Inven, pControl);
         if (INVEN_GetBagSize(nBag) > 0 && nBag != INVEN_nBagSlotSelected) {
+            UIDesc_SetOff(); /* PORT: another finger may hold its button */
             INVEN_nBagSlotSelected = nBag;
             INVENPANEL_RefreshItems(&s_Inven);
         }

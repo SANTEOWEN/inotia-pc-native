@@ -200,8 +200,8 @@ void INVENPANEL_RefreshItems(INVENPANEL *pPanel)
 
         ControlObject_SetActive(pItem, i < nSize);
         ControlObject_SetShow(pItem, i < nSize);
-        if (i < nSize)
-            ControlItem_SetItem(pItem, INVEN_pItem[INVEN_nBagSlotSelected][i]);
+        /* PORT: the places a smaller bag does not have kept the items of the bag before */
+        ControlItem_SetItem(pItem, i < nSize ? INVEN_pItem[INVEN_nBagSlotSelected][i] : NULL);
     }
 }
 

@@ -294,8 +294,8 @@ ITEM *INVEN_SaveItemDirect(ITEM *pItem, int nBag, int nSlot)
             ITEMPOOL_Free(pItem);
         } else {
             ITEM_SetCount(pOld, ITEM_STACK_MAX);
-            /* Bug of the original: the rest should be nOld + nNew - 99. */
-            ITEM_SetCount(pItem, nOld == ITEM_STACK_MAX ? ITEM_STACK_MAX : 2 * nOld - ITEM_STACK_MAX);
+            /* PORT: the original leaves 2 * nOld - 99, which can be more than there was */
+            ITEM_SetCount(pItem, nOld + nNew - ITEM_STACK_MAX);
         }
         return pItem;
     }

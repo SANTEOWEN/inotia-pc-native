@@ -339,6 +339,248 @@ static void CheckEquipment(void)
     CHECK(FindItem(ControlObject_GetRoot(), UIEquip_InvenItemControlEventProc, pShield) == NULL);
 }
 
+
+/* ---- no item twice ------------------------------------------------------------------------ */
+
+#define FUZZ_EVENTS 4000
+
+/* Every ITEM the hero has, and how many pieces of each kind; 0 when one of them is in two places */
+static int CountItems(int *pnCount)
+{
+    const ITEM *apItem[INVEN_BAG_COUNT * (INVEN_SLOT_COUNT + 1) + CHAR_EQUIP_COUNT];
+    int nItems = 0;
+
+    memset(pnCount, 0, (size_t)ITEMDATABASE_nRecordCount * sizeof *pnCount);
+    for (int nBag = 0; nBag < INVEN_BAG_COUNT; nBag++) {
+        apItem[nItems++] = INVEN_pBagSlot[nBag];
+        for (int i = 0; i < INVEN_SLOT_COUNT; i++)
+            apItem[nItems++] = INVEN_pItem[nBag][i];
+    }
+    for (int i = 0; i < CHAR_EQUIP_COUNT; i++)
+        apItem[nItems++] = CHAR_GetEquipItem(PLAYER_pMainPlayer, i);
+    for (int i = 0; i < nItems; i++) {
+        if (apItem[i] == NULL)
+            continue;
+        pnCount[ITEM_GetID(apItem[i])] += ITEM_GetCumulateCount(apItem[i]);
+        for (int k = 0; k < i; k++) {
+            if (apItem[k] == apItem[i])
+                return 0;
+        }
+    }
+    return 1;
+}
+
+static void SendTouch(int nType, int64_t nX, int64_t nY)
+{
+    TOUCHPOINT point = {nX, nY, 0};
+
+    KEY_usingInputCategory = 1;
+    POPUPSTATE_Event(nType, (intptr_t)&point, 0);
+}
+
+static void SendKey(int bPress, int nCode)
+{
+    KEY_usingInputCategory = 0;
+    KEY_SetCode(nCode);
+    KEY_ResetReleased();
+    KEY_bPressed = bPress;
+    if (!bPress)
+        KEY_bReleased = 1;
+    POPUPSTATE_Event(bPress ? CONTROL_INPUT_KEYPRESS : CONTROL_INPUT_KEYRELEASE, nCode, 0);
+    KEY_bPressed = 0;
+    KEY_ResetReleased();
+    KEY_SetCode(KEY_CANCEL);
+}
+
+/* The middle of something in the equipment tab */
+static void PickTarget(int64_t *pnX, int64_t *pnY)
+{
+    static const CONTROL_CONTROLPROC s_afpProc[] = {UIEquip_InvenItemControlEventProc, UIEquip_InvenBagControlEventProc,
+                                                    UIEquip_EquipControlEventProc, UIEquip_CharacterControlEvent};
+    ControlObject *apFound[256];
+    int nFound = 0;
+    int nKind = MATH_GetRandom(0, 109);
+    const CONTROL_CONTROLPROC fpProc = s_afpProc[nKind < 50 ? 0 : nKind < 90 ? 1 : nKind < 95 ? 2 : 3];
+    ControlObject *apStack[512];
+    int nStack = 0;
+    UIRECT rect;
+
+    if (nKind >= 100) { /* beside the menu */
+        *pnX = *pnY = 5;
+        return;
+    }
+    apStack[nStack++] = ControlObject_GetRoot();
+    while (nStack > 0) {
+        ControlObject *pControl = apStack[--nStack];
+
+        if (ControlObject_GetControlProc(pControl) == fpProc && nFound < 256)
+            apFound[nFound++] = pControl;
+        for (int i = 0; i < ControlObject_GetCount(pControl) && nStack < 512; i++)
+            apStack[nStack++] = ControlObject_GetChild(pControl, (unsigned)i);
+    }
+    if (nFound == 0)
+        return;
+    rect = ControlObject_GetAbsoluteRect(apFound[MATH_GetRandom(0, nFound - 1)]);
+    *pnX = rect.nX + rect.nW / 2 + MATH_GetRandom(-30, 30);
+    *pnY = rect.nY + rect.nH / 2 + MATH_GetRandom(-30, 30);
+}
+
+static void SendTouchAt(int nType, ControlObject *pControl)
+{
+    const UIRECT rect = ControlObject_GetAbsoluteRect(pControl);
+
+    SendTouch(nType, rect.nX + rect.nW / 2, rect.nY + rect.nH / 2);
+}
+
+/* A finger beside the menu, one on a button of the description, and a third opens the quest bag
+ * before the second lets go: the button worked on the bag that was open then, and a bag that was
+ * put on stayed in its old place as well. */
+static void CheckThreeFingers(CONTROL_EXECUTEPROC fpExecute, int nItemID)
+{
+    static int anBefore[2048], anNow[2048];
+    ITEM *pItem = ITEMSYSTEM_CreateItem(nItemID);
+    ITEM *pOther = ITEMSYSTEM_CreateItem(507);
+    ControlObject *pButton, *pBag;
+
+    for (int nBag = 0; nBag < INVEN_BAG_COUNT; nBag++) {
+        for (int i = 0; i < INVEN_SLOT_COUNT; i++)
+            INVEN_RemoveItemDirect(nBag, i);
+        if (nBag != 0 && nBag != INVEN_BAG_QUEST)
+            INVEN_pBagSlot[nBag] = NULL;
+    }
+    CHECK(INVEN_SaveItemOnEmpty(pItem, 0) && INVEN_SaveItemOnEmpty(pOther, INVEN_BAG_QUEST));
+    TOUCH(UIGameMenu_ButtonMenuExe, GAMEMENU_CHARACTER);
+    Frame();
+    TOUCH(UIGameMenu_ButtonMenuExe, GAMEMENU_EQUIP);
+    Frame();
+    CHECK(CountItems(anBefore));
+    TouchAt(FindItem(ControlObject_GetRoot(), UIEquip_InvenItemControlEventProc, pItem));
+    pButton = Find(fpExecute, 0);
+    pBag = FindItem(ControlObject_GetRoot(), UIEquip_InvenBagControlEventProc, INVEN_pBagSlot[INVEN_BAG_QUEST]);
+    CHECK(pButton != NULL && pBag != NULL);
+    if (pButton == NULL || pBag == NULL)
+        return;
+    SendTouch(CONTROL_INPUT_PRESS, 5, 5);
+    SendTouchAt(CONTROL_INPUT_PRESS, pButton);
+    SendTouchAt(CONTROL_INPUT_PRESS, pBag);
+    SendTouchAt(CONTROL_INPUT_RELEASE, pBag);
+    Frame();
+    SendTouchAt(CONTROL_INPUT_RELEASE, pButton);
+    SendTouch(CONTROL_INPUT_RELEASE, 5, 5);
+    Frame();
+    if (UIPopupMsg_bOn) { /* destroy it? */
+        Confirm();
+        CHECK(CountItems(anNow));
+        CHECK_EQ(anNow[nItemID], anBefore[nItemID] - 1);
+        CHECK_EQ(anNow[507], anBefore[507]);
+        return;
+    }
+    CHECK(CountItems(anNow) && memcmp(anNow, anBefore, sizeof anNow) == 0);
+}
+
+/* Fingers and the keys (bKeys) do anything in the equipment tab: nothing may appear or go */
+static void CheckNoCopies(int nSeed, int nFingers, int bKeys)
+{
+    static const int s_anKey[] = {19, 20, 21, 22, 19, 20, 21, 22, 23, 23, 66, 46};
+    static const int s_anItem[] = {28, 28, 29, 507, 507, 508, 530, 545, 5, 5, 6, 16, 42, 372, 390, 280, 3, 4};
+    static const CONTROL_EXECUTEPROC s_afpButton[] = {UIEquip_ButtonEquipExe, UIEquip_ButtonEquipExe,
+                                                      UIEquip_ButtonUnequipExe, UIEquip_ButtonUnequipExe,
+                                                      UIEquip_ButtonDestroyExe};
+    static int anBefore[2048], anNow[2048];
+    struct { int bDown; int64_t nX, nY; } aFinger[3] = {{0, 0, 0}, {0, 0, 0}, {0, 0, 0}};
+    char aszLog[24][80];
+    int nLog = 0;
+
+    memset(aszLog, 0, sizeof aszLog);
+    CHECK(ITEMDATABASE_nRecordCount <= 2048);
+    TOUCH(UIGameMenu_ButtonMenuExe, GAMEMENU_EQUIP);
+    Frame();
+    MATH_SetRandom(nSeed);
+    for (int nBag = 0; nBag < INVEN_BAG_COUNT; nBag++) {
+        for (int i = 0; i < INVEN_SLOT_COUNT; i++)
+            INVEN_RemoveItemDirect(nBag, i);
+        if (nBag == 1 || nBag == 2) { /* 16 places, and as few as the first */
+            INVEN_pBagSlot[nBag] = ITEMSYSTEM_CreateItem(nBag == 1 ? 1 : 4);
+            ITEM_SetValueBits(INVEN_pBagSlot[nBag], 24, 0, nBag == 1 ? 16 : 8);
+        }
+    }
+    for (size_t i = 0; i < sizeof s_anItem / sizeof s_anItem[0]; i++) {
+        ITEM *pItem = ITEMSYSTEM_CreateItem(s_anItem[i]);
+
+        if (ITEMDATABASE_GET(s_anItem[i])->nFlags & ITEMDATA_STACK)
+            ITEM_SetCount(pItem, MATH_GetRandom(1, 99));
+        if (!INVEN_SaveItemOnEmpty(pItem, ITEM_GetClass(pItem)->nFlags & ITEMCLASS_QUEST ? INVEN_BAG_QUEST : i % 2) &&
+            !INVEN_SaveItem(pItem))
+            ITEMPOOL_Free(pItem);
+    }
+    TOUCH(UIGameMenu_ButtonMenuExe, GAMEMENU_CHARACTER);
+    Frame();
+    TOUCH(UIGameMenu_ButtonMenuExe, GAMEMENU_EQUIP);
+    Frame();
+    CHECK(CountItems(anBefore));
+    for (int n = 0; n < FUZZ_EVENTS; n++) {
+        const int i = MATH_GetRandom(0, nFingers - 1);
+        char *pszLog = aszLog[nLog++ % 24];
+
+        if (UIPopupMsg_bOn) { /* also "destroy?" */
+            for (int k = 0; k < 5; k++)
+                Frame();
+            if (UIPopupMsg_bOn)
+                TouchAt(UIPopupMsg_GetCancelButtonControl() != NULL ? UIPopupMsg_GetCancelButtonControl()
+                                                                   : UIPopupMsg_GetOKButtonControl());
+            snprintf(pszLog, 80, "popup");
+        } else if (bKeys && MATH_GetRandom(0, 2) == 0) {
+            const int nCode = s_anKey[MATH_GetRandom(0, (int)(sizeof s_anKey / sizeof s_anKey[0]) - 1)];
+            const int bPress = MATH_GetRandom(0, 1);
+
+            SendKey(bPress, nCode);
+            snprintf(pszLog, 80, "key %d %d", nCode, bPress);
+        } else if (!aFinger[i].bDown) {
+            PickTarget(&aFinger[i].nX, &aFinger[i].nY);
+            if (UIDesc_IsOn() && MATH_GetRandom(0, 3) == 0) {
+                ControlObject *pButton = Find(s_afpButton[MATH_GetRandom(0, 4)], 0);
+
+                if (pButton != NULL) {
+                    const UIRECT rect = ControlObject_GetAbsoluteRect(pButton);
+
+                    aFinger[i].nX = rect.nX + rect.nW / 2;
+                    aFinger[i].nY = rect.nY + rect.nH / 2;
+                }
+            }
+            aFinger[i].bDown = 1;
+            SendTouch(CONTROL_INPUT_PRESS, aFinger[i].nX, aFinger[i].nY);
+            snprintf(pszLog, 80, "f%d press %d,%d", i, (int)aFinger[i].nX, (int)aFinger[i].nY);
+        } else if (MATH_GetRandom(0, 1) == 0) {
+            if (MATH_GetRandom(0, 3) != 0)
+                PickTarget(&aFinger[i].nX, &aFinger[i].nY);
+            SendTouch(CONTROL_INPUT_MOVE, aFinger[i].nX, aFinger[i].nY);
+            snprintf(pszLog, 80, "f%d move %d,%d", i, (int)aFinger[i].nX, (int)aFinger[i].nY);
+        } else {
+            aFinger[i].bDown = 0;
+            SendTouch(CONTROL_INPUT_RELEASE, aFinger[i].nX, aFinger[i].nY);
+            snprintf(pszLog, 80, "f%d release %d,%d", i, (int)aFinger[i].nX, (int)aFinger[i].nY);
+        }
+        if (n % 32 == 0)
+            Frame();
+        if (!POPUPSTATE_Exist() || POPUPSTATE_GetCurrentID() != POPUP_SC_EQUIP) {
+            fprintf(stderr, "seed %d event %d: left the tab\n", nSeed, n);
+            s_nFailed++;
+            return;
+        }
+        if (!CountItems(anNow) || memcmp(anNow, anBefore, sizeof anNow) != 0) {
+            fprintf(stderr, "seed %d fingers %d keys %d event %d: an item was %s\n", nSeed, nFingers, bKeys, n,
+                    CountItems(anNow) ? "lost or made" : "copied");
+            for (int k = 0; k < 2048; k++)
+                if (anNow[k] != anBefore[k])
+                    fprintf(stderr, "  item %d: %d -> %d\n", k, anBefore[k], anNow[k]);
+            for (int k = nLog; k < nLog + 24; k++)
+                fprintf(stderr, "  %s\n", aszLog[k % 24]);
+            s_nFailed++;
+            return;
+        }
+    }
+}
+
 /* The first skills of the class from SKILLTRAINBASE, a point spent on one */
 static void CheckSkills(void)
 {
@@ -494,6 +736,11 @@ static int Scene_Init(void *user)
     CheckStats();
     CheckSkills();
     CheckSkillPages();
+    CheckThreeFingers(UIEquip_ButtonEquipExe, 3);
+    CheckThreeFingers(UIEquip_ButtonEquipExe, 372);
+    CheckThreeFingers(UIEquip_ButtonDestroyExe, 372);
+    for (int nFingers = 1; nFingers <= 3; nFingers++)
+        CheckNoCopies(nFingers, nFingers, nFingers != 2);
     return s_nFailed != 0 ? -1 : 0;
 }
 
