@@ -33,8 +33,8 @@ What is different from the normal version
     The unique (purple) drops of the bosses are not changed.
   - The settings (gear on the start screen) have a resolution, which also changes the window,
     and a font: Silver or the default one.
-  - "Edit controls" in the settings and in the system menu of the game (X): drag the direction
-    pad and the buttons to other places and change their size.
+  - "Edit controls" in the settings of the start screen: drag the direction pad and the buttons
+    to other places and change their size.
   - Merchandise dealers sell the Infinity Bag (16 slots), scrolls and potions of the online
     shop. Drag the goods up to see them all.
   - A new game is Normal or Master Mode, chosen after the class, the name
@@ -59,6 +59,8 @@ What is different from the normal version
   - 34 achievements for all heroes together. The star on the start screen shows them.
   - Ten quests also give gear that could not be found in the game. The quest texts show the
     rewards; tap one to see what it does.
+New in 1.14.1: "Edit controls" is only in the settings of the start screen, no longer in the menu of
+the game. "Light Effect" now really turns the glow of the weapons off.
 New in 1.14: glowing weapons, "Edit controls", 34 achievements (the star on the start screen) and skill level 8 with
 skill points. The kills for the guaranteed drop of a boss are kept without saving too, and a
 message tells after each kill where the count is. Bosses that never drop anything show no count.

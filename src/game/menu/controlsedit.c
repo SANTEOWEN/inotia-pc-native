@@ -175,7 +175,7 @@ int64_t CONTROLSEDIT_ButtonDoneExe(ControlObject *pControl)
         CONTROLLAYOUT_Set(i, s_aPlace[i]);
     }
     CONTROLLAYOUT_Save();
-    UIPlay_ApplyLayout(); /* the game may be running behind this */
+    UIPlay_ApplyLayout(); /* the play screen is there from the start of the program */
     return controlsedit_Close();
 }
 

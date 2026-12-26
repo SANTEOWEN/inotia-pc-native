@@ -1,6 +1,6 @@
 /* controlsedit.h - PORT: "Edit controls": the player moves the controls of the play screen and
- * changes their size (hud/controllayout.h). Opened from the settings and from the system tab of the
- * game's menu, whose scenes draw what is behind it. Nothing of it is in the original. */
+ * changes their size (hud/controllayout.h). Opened from the settings, whose scene draws what is
+ * behind it. Nothing of it is in the original. */
 #ifndef INOTIA_GAME_MENU_CONTROLSEDIT_H
 #define INOTIA_GAME_MENU_CONTROLSEDIT_H
 

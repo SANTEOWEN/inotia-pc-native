@@ -41,6 +41,8 @@ static inline int MENU_IsPressed(const ControlObject *pButton)
 #define UIOPTION_ROW_HEIGHT 75
 #endif
 #define UIOPTION_HEIGHT (UIOPTION_ROWS * UIOPTION_ROW_HEIGHT)
+#define UIOPTION_BUTTON_CONTROLS 9 /* PORT: "Edit controls" */
+int64_t UIOption_ButtonListExe(ControlObject *pControl);
 void UIOption_CreateMainControl(ControlObject *pParent);
 void UIOption_Enter(void);
 void UIOption_Exit(void); /* loads the language when it was changed */

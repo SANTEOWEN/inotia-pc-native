@@ -53,7 +53,7 @@ enum {
     OPTION_RESOLUTION_NEXT = 6,
     OPTION_FONT_PREV = 7,
     OPTION_FONT_NEXT = 8,
-    OPTION_CONTROLS = 9, /* alone in its row */
+    OPTION_CONTROLS = UIOPTION_BUTTON_CONTROLS, /* alone in its row */
 #ifdef __ANDROID__
     OPTION_UPDATE = 10, /* this one too */
     OPTION_COUNT = 11
@@ -97,7 +97,7 @@ static ControlObject *s_pOptionGroup;            /* 0x3042a8 */
 /* ---- UIOption ------------------------------------------------------------------ */
 
 /* 0x16c478 size 412 */
-static int64_t UIOption_ButtonListExe(ControlObject *pControl)
+int64_t UIOption_ButtonListExe(ControlObject *pControl)
 {
     const int64_t nButton = UI_GetChildIndex(pControl, s_pButtonGroup);
 

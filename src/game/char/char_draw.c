@@ -422,7 +422,7 @@ static void CHAR_DrawWeaponGlow(CHAR *pChar, const SNAFRAMELAYER *pLayer, const 
     unsigned nColor;
     int nSize, nX, nY, nW, nH, nMidX, nMidY;
 
-    if (GRP_nFilterCount > 0 || !APPINFO_GetCriticalEffect()) { /* nothing around who is half transparent */
+    if (GRP_nFilterCount > 0 || !APPINFO_GetWeather()) { /* nothing around who is half transparent */
         return;
     }
     if (pSpr == NULL || GRP_nBPP != 2 || (nSlot != CHAR_EQUIP_WEAPON && nSlot != CHAR_EQUIP_OFFHAND) ||

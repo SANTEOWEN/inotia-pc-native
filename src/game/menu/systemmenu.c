@@ -1,6 +1,5 @@
 /* systemmenu.c - the last tab of the menu: save, help, back to the main menu.
- * (The settings are only reached from the main menu. PORT: but the places of the controls
- * can be changed here too.) */
+ * (The settings are only reached from the main menu.) */
 #include <stddef.h>
 #include <string.h>
 
@@ -8,7 +7,6 @@
 #include "game/core/autosave.h"
 #include "game/core/save.h"
 #include "game/hud/hud_extern.h"
-#include "game/menu/controlsedit.h"
 #include "game/menu/gamemenu.h"
 #include "game/menu/menu.h"
 #include "game/sgl/sgl.h"
@@ -22,9 +20,8 @@
 enum { /* the list (names invented) */
     LIST_SAVE  = 0,
     LIST_HELP  = 1,
-    LIST_CONTROLS = 2, /* PORT */
-    LIST_EXIT  = 3,
-    LIST_COUNT = 4
+    LIST_EXIT  = 2,
+    LIST_COUNT = 3
 };
 
 /* PORT: with auto-save the button for saving is not there: this one is the first */
@@ -91,15 +88,6 @@ int64_t SystemMenu_ButtonHelpExe(ControlObject *pButton)
     return CONTROL_HANDLED;
 }
 
-/* PORT */
-int64_t SystemMenu_ButtonControlsExe(ControlObject *pButton)
-{
-    (void)pButton;
-    SOUNDSYSTEM_Play(2);
-    CONTROLSEDIT_Open();
-    return CONTROL_HANDLED;
-}
-
 /* 0x207e80 size 64 */
 int64_t SystemMenu_ButtonExitExe(ControlObject *pButton)
 {
@@ -136,15 +124,6 @@ void SystemMenu_ButtonListDraw(ControlObject *pButton)
     MENU_DrawLoc(nImage, (int)pData->nDrawID, x, y, GRPX_ALIGN_LEFT, 1);
     if (pData->nState == CONTROLBUTTON_PRESSED)
         MENU_DrawLoc(nImage, 0, x, y, GRPX_ALIGN_LEFT, 2);
-}
-
-/* PORT: the pictures have their texts in them, and there is none for this */
-static void SystemMenu_ButtonControlsDraw(ControlObject *pButton)
-{
-    const int bLit = MENU_IsPressed(pButton) ||
-                     (KEY_usingInputCategory == 0 && ControlObject_GetCursor(s_pListGroup) == pButton);
-
-    GAMEMENU_DrawPlate(pButton, "Edit controls", 110, bLit, 0xe2cb9e);
 }
 
 /* ---- keys -------------------------------------------------------------------------- */
@@ -224,8 +203,7 @@ void UISystemMenu_Terminate(void)
 void Scene_Init_POPUP_SC_SYSTEMMENU(void)
 {
     static const CONTROL_EXECUTEPROC s_apExe[LIST_COUNT] = {
-        SystemMenu_ButtonSaveExe, SystemMenu_ButtonHelpExe, SystemMenu_ButtonControlsExe,
-        SystemMenu_ButtonExitExe};
+        SystemMenu_ButtonSaveExe, SystemMenu_ButtonHelpExe, SystemMenu_ButtonExitExe};
     ControlObject *pMain;
 
     UI_SetRefreshLCDFlag(1);
@@ -237,11 +215,9 @@ void Scene_Init_POPUP_SC_SYSTEMMENU(void)
     s_pListGroup = UI_CreateGroupBaseControl(
         pMain, (SGL_GetScreenWidth() - 400) / 2 - CalcResolutionWidth(), 0x3c, 400, 0);
     for (int i = LIST_FIRST; i < LIST_COUNT; i++) {
-        s_apList[i] = GAMEMENU_CreateButton(s_pListGroup, s_apExe[i],
-                                            i == LIST_CONTROLS ? SystemMenu_ButtonControlsDraw
-                                                               : SystemMenu_ButtonListDraw,
+        s_apList[i] = GAMEMENU_CreateButton(s_pListGroup, s_apExe[i], SystemMenu_ButtonListDraw,
                                             CONTROL_CALL_ON_RELEASE, 0, (i - LIST_FIRST) * 0x71, 400, 0x49);
-        ControlButton_SetDrawID(s_apList[i], i < LIST_CONTROLS ? i + 1 : i); /* PORT */
+        ControlButton_SetDrawID(s_apList[i], i + 1);
         s_aNode[i].pControl = s_apList[i];
     }
     s_pHelp = UIHelp_CreateMainControl(pMain);
@@ -249,7 +225,6 @@ void Scene_Init_POPUP_SC_SYSTEMMENU(void)
     SystemMenu_SetControlState();
     UIGameMenu_SetCurrentMenu(s_pMenuGroup, GAMEMENU_SYSTEM);
     UISystemMenu_InitGraph();
-    CONTROLSEDIT_Create();
 }
 
 /* 0x2081f0 size 564 */
@@ -259,13 +234,6 @@ static void Scene_Draw_POPUP_SC_SYSTEMMENU(void)
 
     GAMEMENU_DrawBackground();
     GRPX_Start();
-    if (CONTROLSEDIT_IsOpen()) { /* PORT */
-        CONTROLSEDIT_Draw();
-        if (UIPopupMsg_bOn)
-            UIPopupMsg_Draw();
-        GRPX_End();
-        return;
-    }
     GAMEMENU_DrawTabs(s_pBack, s_pMenuGroup);
     if (s_bHelp) {
         UIHelp_Draw();
@@ -273,7 +241,7 @@ static void Scene_Draw_POPUP_SC_SYSTEMMENU(void)
         for (int i = LIST_FIRST; i < LIST_COUNT; i++)
             ControlButton_Draw(s_apList[i]);
         pCursor = ControlObject_GetCursor(s_pListGroup);
-        if (KEY_usingInputCategory == 0 && pCursor != NULL && pCursor != s_apList[LIST_CONTROLS]) {
+        if (KEY_usingInputCategory == 0 && pCursor != NULL) {
             UIRECT rect = ControlObject_GetAbsoluteRect(pCursor);
 
             GAMEMENU_DrawAlpha((int)UI_GetButtonImgGroup(2), 0, (int)rect.nX - 0x23,
@@ -300,7 +268,6 @@ void Scene_Terminate_POPUP_SC_SYSTEMMENU(void)
 {
     UISystemMenu_Terminate();
     UIHelp_Terminate();
-    CONTROLSEDIT_Destroy(); /* PORT */
     TouchHandle_DeleteControl(s_pBase);
     UIHelp_Exit();
     UI_SetRefreshLCDFlag(1);
@@ -343,9 +310,7 @@ static void Scene_Event_KeyRelease_POPUP_SC_SYSTEMMENU(void)
 int64_t Scene_Event_POPUP_SC_SYSTEMMENU(int64_t nType, intptr_t nParam, int64_t nParam2)
 {
     (void)nParam2;
-    if (CONTROLSEDIT_IsOpen()) /* PORT */
-        CONTROLSEDIT_Event(nType, nParam);
-    else if (nType >= CONTROL_INPUT_PRESS && nType <= CONTROL_INPUT_MOVE)
+    if (nType >= CONTROL_INPUT_PRESS && nType <= CONTROL_INPUT_MOVE)
         TouchHandle_Event(s_pBase, nType, (const void *)nParam, NULL);
     else if (nType == CONTROL_INPUT_KEYRELEASE)
         Scene_Event_KeyRelease_POPUP_SC_SYSTEMMENU();

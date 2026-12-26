@@ -809,19 +809,17 @@ static void DragControl(UIRECT rect, int nToX, int nToY)
 static void OpenEditor(void)
 {
     KEY_usingInputCategory = 1;
-    UIPlay_CallMenu(NULL);
+    UI_SetPopupProcessInfo(UIPOPUPPROCESS_PUSH, POPUP_SC_OPTION_MMENU);
     Frame();
-    TOUCH(UIGameMenu_ButtonMenuExe, GAMEMENU_SYSTEM);
-    Frame();
-    TOUCH(SystemMenu_ButtonControlsExe, 0);
+    TOUCH(UIOption_ButtonListExe, UIOPTION_BUTTON_CONTROLS);
     CHECK(CONTROLSEDIT_IsOpen());
 }
 
-/* From the menu back into the game */
+/* From the settings back into the game */
 static void LeaveMenu(void)
 {
     CHECK(!CONTROLSEDIT_IsOpen());
-    TOUCH(SystemMenu_ButtonBackExe, 0);
+    UI_SetPopupProcessInfo(UIPOPUPPROCESS_POP, 0); /* its button wants the start screen behind it */
     Frame();
     CHECK(!POPUPSTATE_Exist());
 }
