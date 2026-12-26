@@ -34,11 +34,11 @@
 #define FRAME_Y   (-244)
 #define FRAME_H   440
 #define TAB_X     (-470)
-#define TAB_W     188
-#define TAB_H     46
-#define TAB_Y     (FRAME_Y + 13)
-#define GRID_X    (-276)
-#define GRID_W    456
+#define TAB_W     196
+#define TAB_H     52
+#define TAB_Y     (FRAME_Y + 12)
+#define GRID_X    (-268)
+#define GRID_W    448
 #define CELL_W    108
 #define CELL_H    103
 #define CELL_X    (GRID_X + (GRID_W - COLUMNS * CELL_W) / 2)
@@ -64,11 +64,10 @@
 #define LOC_ARROW_ON    0x25
 #define LOC_CELL        0    /* of IMGSYS_UI_005 */
 #define LOC_CELL_ON     1
-#define LOC_FACE_FRAME  0x13 /* of IMGSYS_UI_004 */
-#define LOC_FACE        0    /* the original hero's */
 #define CELL_SCALE      76   /* percent */
-#define TAB_SCALE       60
-#define BUTTON_SCALE    75
+#define TAB_SCALE       61
+#define BUTTON_SCALE    73
+#define DONE_SCALE      90
 
 /* RGB */
 #define COLOR_GOLD   0xe2cb9e
@@ -76,7 +75,7 @@
 #define COLOR_LABEL  0xa79c8a
 
 static const char *const s_aszTab[TAB_COUNT] = {"Hair",     "Hair color", "Skin",  "Eyes", "Clothes",
-                                                "Portrait", "Helmet",     "Armor", "Cloak"};
+                                                "Helmet",   "Armor",      "Cloak"};
 
 static ControlObject *s_pRoot;
 static ControlObject *s_pTabGroup;
@@ -367,12 +366,10 @@ static void herolookmenu_DrawScene(void)
     herolookmenu_Darken(nMidX + TAB_X + 4, nMidY + FRAME_Y + 4, TAB_W - 8, FRAME_H - 8, 70);
     herolookmenu_Darken(nMidX + GRID_X + 4, nMidY + FRAME_Y + 4, GRID_W - 8, FRAME_H - 8, 70);
     herolookmenu_Darken(nMidX + PANEL_X + 4, nMidY + FRAME_Y + 4, PANEL_W - 8, FRAME_H - 8, 70);
-    if (s_nTab != HEROLOOK_PORTRAIT) {
-        for (int i = 0; i < CELL_COUNT && nFirst + i < herolookmenu_GetChoiceCount(); i++) {
-            herolookmenu_DrawCellHero(i, nFirst + i);
-        }
+    for (int i = 0; i < CELL_COUNT && nFirst + i < herolookmenu_GetChoiceCount(); i++) {
+        herolookmenu_DrawCellHero(i, nFirst + i);
     }
-    herolookmenu_DrawHero(&s_Look, (int)rect.nX, (int)rect.nY, (int)rect.nW, (int)rect.nH, ZOOM, -4,
+    herolookmenu_DrawHero(&s_Look, (int)rect.nX, (int)rect.nY, (int)rect.nW, (int)rect.nH - 56, ZOOM, -4,
                           aDirection[s_nTurn], s_bWalk ? ACT_WALK_TOWN : ACT_STAND_TOWN,
                           (int)((s_bWalk ? g_nGlobalFrame : g_nGlobalFrame >> 1) & 0xffff));
 }
@@ -390,15 +387,6 @@ static void herolookmenu_DrawFrame(int x, int y, int w, int h)
     GAMEMENU_DrawCorners(x - 2, y - 2, x + w - 39, y + h - 39);
 }
 
-/* The face of a choice of HEROLOOK_PORTRAIT */
-static void herolookmenu_DrawFace(int nChoice, int nMidX, int nMidY, int nScale)
-{
-    const int nClass = HEROLOOK_GetPortraitClassOfStyle(nChoice);
-
-    GAMEMENU_DrawPicture(IMGSYS_UI_004, nClass < 0 ? LOC_FACE : UIPortrait_GetPortClass(nClass, PORTRAIT_MEDIUM),
-                             nMidX, nMidY, nScale, 1, 0);
-}
-
 static void herolookmenu_DrawTab(int nTab)
 {
     const int bChosen = nTab == s_nTab;
@@ -413,9 +401,6 @@ static void herolookmenu_DrawCell(int nCell)
     const UIRECT rect = herolookmenu_GetCellRect(nCell);
     const int nMidX = (int)(rect.nX + rect.nW / 2), nMidY = (int)(rect.nY + rect.nH / 2);
 
-    if (s_nTab == HEROLOOK_PORTRAIT) {
-        herolookmenu_DrawFace(nChoice, nMidX, nMidY, 84);
-    }
     if (herolookmenu_IsWardrobe() && nChoice < FIRST_ITEM) { /* the two may look alike */
         const int nHeight = (int)GRPX_GetFontHeight(0) + 4;
         const int y = (int)(rect.nY + rect.nH) - CELL_IN - nHeight;
@@ -448,10 +433,10 @@ static void herolookmenu_DrawTexts(void)
     GAMEMENU_DrawPicture(IMGSYS_UI_TITLESLOT_01, LOC_TITLE, nMidX, nMidY + TITLE_Y, 100, 1, 0);
     herolookmenu_SetColor(COLOR_TEXT);
     GRPX_DrawStringWithFont(s_pfnDone != NULL ? "Create your hero" : "Look and wardrobe", nMidX,
-                            nMidY + TITLE_Y - (int)GRPX_GetFontHeight(1) / 2 - 2, GRPX_ALIGN_CENTER, 1);
+                            GAMEMENU_GetTextTop(nMidY + TITLE_Y, 1), GRPX_ALIGN_CENTER, 1);
     herolookmenu_SetColor(COLOR_LABEL);
     GRPX_DrawStringWithFont(s_pfnDone != NULL ? "You can change this later." : "Looks only. It changes no stats.",
-                            nMidX + PANEL_X + PANEL_W, nMidY + TITLE_Y - 2, GRPX_ALIGN_RIGHT, 0);
+                            nMidX + PANEL_X + PANEL_W, GAMEMENU_GetTextTop(nMidY + TITLE_Y, 0), GRPX_ALIGN_RIGHT, 0);
 
     herolookmenu_SetColor(COLOR_GOLD);
     if (herolookmenu_GetPageCount() > 1) {
@@ -483,8 +468,6 @@ void HEROLOOKMENU_Draw(void)
     for (int i = 0; i < CELL_COUNT && s_nPage * CELL_COUNT + i < herolookmenu_GetChoiceCount(); i++) {
         herolookmenu_DrawCell(i);
     }
-    GAMEMENU_DrawPicture(IMGSYS_UI_004, LOC_FACE_FRAME, nMidX + PANEL_X + 58, nMidY + FRAME_Y + 62, 76, 1, 0);
-    herolookmenu_DrawFace(s_Look.aStyle[HEROLOOK_PORTRAIT], nMidX + PANEL_X + 58, nMidY + FRAME_Y + 62, 76);
     for (int i = 0; i < 2; i++) {
         herolookmenu_DrawArrow(s_pTurn[i], i);
         if (herolookmenu_GetPageCount() > 1) {
@@ -494,7 +477,7 @@ void HEROLOOKMENU_Draw(void)
     GAMEMENU_DrawPlate(s_pBack, "Back", BUTTON_SCALE, MENU_IsPressed(s_pBack), COLOR_GOLD);
     GAMEMENU_DrawPlate(s_pReset, "Reset", BUTTON_SCALE, MENU_IsPressed(s_pReset), COLOR_GOLD);
     GAMEMENU_DrawPlate(s_pRandom, "Random", BUTTON_SCALE, MENU_IsPressed(s_pRandom), COLOR_GOLD);
-    GAMEMENU_DrawPlate(s_pDone, s_pfnDone != NULL ? "Next" : "Done", 100, MENU_IsPressed(s_pDone), COLOR_TEXT);
+    GAMEMENU_DrawPlate(s_pDone, s_pfnDone != NULL ? "Next" : "Done", DONE_SCALE, MENU_IsPressed(s_pDone), COLOR_TEXT);
     GRPX_SetFontColorFromRGB(0xff, 0xff, 0xff);
     GRPX_End();
 }
@@ -540,7 +523,7 @@ void HEROLOOKMENU_Create(void)
             TURN_SIZE, 36);
     }
     s_pPreview = herolookmenu_CreateButton(s_pRoot, herolookmenu_PreviewExe, CONTROL_CALL_ON_PRESS, nMidX + PANEL_X + 12,
-                                           nMidY + FRAME_Y + 90, PANEL_W - 24, FRAME_H - TURN_SIZE - 100);
+                                           nMidY + FRAME_Y + 12, PANEL_W - 24, FRAME_H - TURN_SIZE - 24);
     s_pBack = herolookmenu_CreateButton(s_pRoot, herolookmenu_BackExe, CONTROL_CALL_ON_RELEASE, nMidX + TAB_X,
                                         nMidY + BUTTON_Y, BUTTON_W, BUTTON_H);
     s_pReset = herolookmenu_CreateButton(s_pRoot, herolookmenu_ResetExe, CONTROL_CALL_ON_RELEASE, nMidX + TAB_X + BUTTON_W + 6,

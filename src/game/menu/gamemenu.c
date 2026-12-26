@@ -152,17 +152,28 @@ void GAMEMENU_DrawPicture(int nImage, int nLoc, int nMidX, int nMidY, int nScale
 
 #define LOC_PLATE 7 /* of IMGSYS_UI_007 */
 
-void GAMEMENU_DrawPlate(ControlObject *pControl, const char *szText, int nScale, int bLit, unsigned nRGB)
+int GAMEMENU_GetTextTop(int nMidY, int nFont)
 {
-    const UIRECT rect = ControlObject_GetAbsoluteRect(pControl);
-    const int nMidX = (int)(rect.nX + rect.nW / 2), nMidY = (int)(rect.nY + rect.nH / 2);
+    const int nHeight = (int)GRPX_GetFontHeight(nFont);
 
+    return nMidY - nHeight / 2 + nHeight / 8; /* the letters stand high in their line */
+}
+
+void GAMEMENU_DrawPlateAt(int nMidX, int nMidY, const char *szText, int nScale, int bLit, unsigned nRGB)
+{
     GAMEMENU_DrawPicture(IMGSYS_UI_007, LOC_PLATE, nMidX, nMidY, nScale, 1, 0);
     if (bLit) {
         GAMEMENU_DrawPicture(IMGSYS_UI_007, LOC_PLATE, nMidX, nMidY, nScale, 2, 0);
     }
     GRPX_SetFontColorFromRGB(nRGB >> 16 & 0xff, nRGB >> 8 & 0xff, nRGB & 0xff);
-    GRPX_DrawStringWithFont(szText, nMidX, nMidY - (int)GRPX_GetFontHeight(1) / 2, GRPX_ALIGN_CENTER, 1);
+    GRPX_DrawStringWithFont(szText, nMidX, GAMEMENU_GetTextTop(nMidY, 1), GRPX_ALIGN_CENTER, 1);
+}
+
+void GAMEMENU_DrawPlate(ControlObject *pControl, const char *szText, int nScale, int bLit, unsigned nRGB)
+{
+    const UIRECT rect = ControlObject_GetAbsoluteRect(pControl);
+
+    GAMEMENU_DrawPlateAt((int)(rect.nX + rect.nW / 2), (int)(rect.nY + rect.nH / 2), szText, nScale, bLit, nRGB);
 }
 
 void GAMEMENU_DrawTextButton(ControlObject *pButton, const char *szText, int bEnabled)
@@ -178,7 +189,7 @@ void GAMEMENU_DrawTextButton(ControlObject *pButton, const char *szText, int bEn
         GRPX_SetFontColorFromRGB(0xe2, 0xcb, 0x9e);
     else
         GRPX_SetFontColorFromRGB(0x75, 0x6a, 0x55);
-    GRPX_DrawStringWithFont(szText, x + w / 2, y + (h - (int)GRPX_GetFontHeight(1)) / 2, GRPX_ALIGN_CENTER, 1);
+    GRPX_DrawStringWithFont(szText, x + w / 2, GAMEMENU_GetTextTop(y + h / 2, 1), GRPX_ALIGN_CENTER, 1);
 }
 
 void GAMEMENU_PressTabKeys(void)

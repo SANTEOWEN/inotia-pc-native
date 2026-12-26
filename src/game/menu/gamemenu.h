@@ -91,6 +91,9 @@ void GAMEMENU_DrawTextButton(ControlObject *pButton, const char *szText, int bEn
 void GAMEMENU_DrawPicture(int nImage, int nLoc, int nMidX, int nMidY, int nScale, int nMode, int bMirror);
 /* A button that is the plate of the names in a dialogue, 288x82 at 100 percent; bLit: brighter */
 void GAMEMENU_DrawPlate(ControlObject *pControl, const char *szText, int nScale, int bLit, unsigned nRGB);
+void GAMEMENU_DrawPlateAt(int nMidX, int nMidY, const char *szText, int nScale, int bLit, unsigned nRGB);
+/* Where a line of text has to begin so that its capitals are in the middle */
+int GAMEMENU_GetTextTop(int nMidY, int nFont);
 /* The rows of KEYSET that change the tab; pressed keys */
 void GAMEMENU_PressTabKeys(void);
 /* KEYSET_DESC_CLOSE, the B button. PORT: also KEYSET_BACK: that button is in both

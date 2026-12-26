@@ -670,7 +670,7 @@ int SAVE_LoadETC(const uint8_t *p, int nBlockSize)
 
 /* ---- the slot list ---------------------------------------------------------------------- */
 
-/* PORT: the mode of a game, the hero's name and portrait, for the list of the slots */
+/* PORT: the mode of a game and the hero's name, for the list of the slots */
 static void save_ReadExtra(const uint8_t *pData, SAVESLOT *pSlot)
 {
     int nBlockSize = SAVE_GetBlockSize(pData, SAVE_BLOCK_ETC);
@@ -685,7 +685,6 @@ static void save_ReadExtra(const uint8_t *pData, SAVESLOT *pSlot)
     nBlockSize -= (int)(p - pBegin);
     pSlot->bMaster = (uint8_t)MASTERMODE_IsOnInSave(p, nBlockSize);
     HERONAME_Read(pSlot->szHeroName, save_FindExtra(p, nBlockSize, SAVE_EXTRA_NAME));
-    pSlot->nHeroPortrait = (int8_t)HEROLOOK_GetPortraitClassInSave(p, nBlockSize);
 }
 
 /* 0x1ddb44 size 28 */
@@ -698,7 +697,6 @@ void SAVESLOT_Initialize(SAVESLOT *pSlot)
     pSlot->nHero = 0;
     pSlot->bMaster = 0;
     pSlot->szHeroName[0] = '\0';
-    pSlot->nHeroPortrait = -1;
     pSlot->nState = SAVESLOT_ERROR;
 }
 

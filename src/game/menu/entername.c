@@ -1,5 +1,5 @@
-/* entername.c - see entername.h. One card in the upper half of the screen, because the
- * keyboard of a phone covers the lower one. The name that is there already goes with the first
+/* entername.c - see entername.h. One card in the middle of the screen; it goes up while the
+ * keyboard of a phone covers the lower half. The name that is there already goes with the first
  * letter that is typed, or stays with a tap on the button. */
 #include "game/menu/entername.h"
 
@@ -26,7 +26,7 @@
 
 #define CARD_W        560
 #define CARD_H        248
-#define CARD_Y        28
+#define CARD_TOP      28 /* above the keyboard of a phone */
 #define FIELD_W       440
 #define FIELD_H       56
 #define FIELD_Y       70 /* in the card */
@@ -58,6 +58,7 @@ static void         (*s_pfnDone)(void);
 static intptr_t       s_nInput; /* CS_uicCreateTextInput, 0: none */
 static int            s_bOpen;
 static int            s_nFrame; /* since it was opened */
+static int            s_nCardY;
 static int            s_nPending;
 static int            s_bOwnFocus;  /* the change of the focus is ours */
 static int            s_bUntouched; /* the name is still the one from the start */
@@ -174,6 +175,19 @@ static int64_t entername_DoneExe(ControlObject *pControl)
     return CONTROL_HANDLED;
 }
 
+/* ---- the place of the card ------------------------------------------------------------ */
+
+static void entername_PlaceCard(int bAtOnce)
+{
+    const int bKeyboard = CS_uicHasScreenKeyboard() && CS_uicIsScreenKeyboardShown();
+    const int nWay = (bKeyboard ? CARD_TOP : (SGL_GetScreenHeight() - CARD_H) / 2) - s_nCardY;
+    const int nX = SGL_GetScreenWidth() / 2;
+
+    s_nCardY += bAtOnce || (nWay > -4 && nWay < 4) ? nWay : nWay / 2;
+    ControlObject_SetRect(s_pField, nX - FIELD_W / 2, s_nCardY + FIELD_Y, FIELD_W, FIELD_H);
+    ControlObject_SetRect(s_pButton, nX - BUTTON_W / 2, s_nCardY + BUTTON_Y, BUTTON_W, BUTTON_H);
+}
+
 /* ---- drawing ------------------------------------------------------------------------ */
 
 static void entername_DrawField(void)
@@ -188,7 +202,7 @@ static void entername_DrawField(void)
     if (s_bUntouched && s_szName[0] != '\0') { /* as a text that is selected */
         GRPX_FillRectRGBAlpha(nMidX - w / 2 - 6, y + (FIELD_H - 34) / 2, w + 12, 34, 0xb0, 0x84, 0x48, 100);
     }
-    SELECTMODE_DrawText(s_szName, nMidX, y + (FIELD_H - nFont) / 2, GRPX_ALIGN_CENTER, 2, COLOR_TEXT);
+    SELECTMODE_DrawText(s_szName, nMidX, GAMEMENU_GetTextTop(y + FIELD_H / 2, 2), GRPX_ALIGN_CENTER, 2, COLOR_TEXT);
     if (!s_bUntouched && g_nGlobalFrame % 16 < 9) {
         GRPX_FillRectRGBAlpha(nMidX + w / 2 + 3, y + (FIELD_H - nFont) / 2 + 2, 2, nFont - 4, 0xff, 0xff, 0xff, 90);
     }
@@ -202,15 +216,16 @@ void ENTERNAME_Draw(void)
 
     s_nFrame++;
     entername_Update();
+    entername_PlaceCard(0);
     GRPX_FillRectRGBAlpha(0, 0, SGL_GetScreenWidth(), SGL_GetScreenHeight(), 0, 0, 0,
                           (unsigned)(70 - nLeft * 70 / (OPEN_FRAMES + 1)));
     ControlButton_Draw(s_pBack);
-    UI_DrawBorderRect(x, CARD_Y, CARD_W, CARD_H);
-    GAMEMENU_DrawCorners(x - 2, CARD_Y - 2, x + CARD_W - 39, CARD_Y + CARD_H - 39);
-    SELECTMODE_DrawText("What is your name, hero?", nMidX, CARD_Y + 24, GRPX_ALIGN_CENTER, 1, COLOR_TEXT);
+    UI_DrawBorderRect(x, s_nCardY, CARD_W, CARD_H);
+    GAMEMENU_DrawCorners(x - 2, s_nCardY - 2, x + CARD_W - 39, s_nCardY + CARD_H - 39);
+    SELECTMODE_DrawText("What is your name, hero?", nMidX, s_nCardY + 24, GRPX_ALIGN_CENTER, 1, COLOR_TEXT);
     entername_DrawField();
     SELECTMODE_DrawText(CS_uicHasScreenKeyboard() ? "Tap the name to change it" : "Type to change it", nMidX,
-                        CARD_Y + HINT_Y, GRPX_ALIGN_CENTER, 0, COLOR_LABEL);
+                        s_nCardY + HINT_Y, GRPX_ALIGN_CENTER, 0, COLOR_LABEL);
     GAMEMENU_DrawPlate(s_pButton, "Continue", 80, MENU_IsPressed(s_pButton), COLOR_TEXT);
     GRPX_SetFontColorFromRGB(0xff, 0xff, 0xff);
 
@@ -238,11 +253,10 @@ void ENTERNAME_Create(void (*pfnDone)(void))
     UIMainMenu_InitBackButton(s_pBack);
     s_pField = ControlButton_Create(s_pRoot, entername_FieldExe);
     ControlObject_SetControlEventCallType(s_pField, CONTROL_CALL_ON_RELEASE);
-    ControlObject_SetRect(s_pField, nX, CARD_Y + FIELD_Y, FIELD_W, FIELD_H);
     s_pButton = ControlButton_Create(s_pRoot, entername_DoneExe);
     ControlObject_SetControlEventCallType(s_pButton, CONTROL_CALL_ON_RELEASE);
-    ControlObject_SetRect(s_pButton, nWidth / 2 - BUTTON_W / 2, CARD_Y + BUTTON_Y, BUTTON_W, BUTTON_H);
-    if (CS_uicCreateTextInput(&s_nInput, nX, CARD_Y + FIELD_Y, FIELD_W, FIELD_H, 0, entername_OnInput, NULL) != 0) {
+    entername_PlaceCard(1);
+    if (CS_uicCreateTextInput(&s_nInput, nX, s_nCardY + FIELD_Y, FIELD_W, FIELD_H, 0, entername_OnInput, NULL) != 0) {
         s_nInput = 0;
     }
 }
@@ -265,6 +279,7 @@ void ENTERNAME_Open(void)
 {
     s_bOpen = 1;
     s_nFrame = 0;
+    entername_PlaceCard(1);
     s_nPending = PENDING_NONE;
     s_bUntouched = 1;
     HERONAME_Clean(s_szStart,

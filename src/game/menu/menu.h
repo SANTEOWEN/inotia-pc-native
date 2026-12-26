@@ -32,9 +32,9 @@ static inline int MENU_IsPressed(const ControlObject *pButton)
 /* pParent: a group of UIOPTION_WIDTH x UIOPTION_HEIGHT */
 #define UIOPTION_WIDTH  0x2d2
 #ifdef __ANDROID__
-#define UIOPTION_HEIGHT 532 /* PORT: 0x1ad in the original, with fewer rows */
+#define UIOPTION_HEIGHT 525 /* PORT: 0x1ad in the original, with fewer rows */
 #else
-#define UIOPTION_HEIGHT 456 /* without the update */
+#define UIOPTION_HEIGHT 450 /* without the update */
 #endif
 void UIOption_CreateMainControl(ControlObject *pParent);
 void UIOption_Enter(void);

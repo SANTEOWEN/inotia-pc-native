@@ -191,16 +191,15 @@ static struct CHAR *SAVESLOT_GetHero(const SAVESLOT *pSlot)
 }
 
 /* 0x205b1c size 292: nPlace 0 left, 1 right of the hero, 2 the hero */
-static void SAVESLOT_DrawCharacter(const struct CHAR *pChar, int nPortraitClass, int nPlace, int x, int y)
+static void SAVESLOT_DrawCharacter(const struct CHAR *pChar, int nPlace, int x, int y)
 {
     int nPortrait, nWidth;
 
     if (pChar == NULL)
         return;
-    /* PORT: nPortraitClass, HEROLOOK_GetPortraitClass of the hero */
-    nPortrait = nPortraitClass >= 0 ? -1 : UIPortrait_GetPortChar(pChar, PORTRAIT_SLOT);
+    nPortrait = UIPortrait_GetPortChar(pChar, PORTRAIT_SLOT);
     if (nPortrait == -1)
-        nPortrait = UIPortrait_GetPortClass(nPortraitClass >= 0 ? nPortraitClass : pChar->nClass, PORTRAIT_SLOT);
+        nPortrait = UIPortrait_GetPortClass(pChar->nClass, PORTRAIT_SLOT);
     if (nPortrait == -1)
         return;
     nWidth = UIPortrait_GetWidth(nPortrait, PORTRAIT_SLOT);
@@ -208,7 +207,10 @@ static void SAVESLOT_DrawCharacter(const struct CHAR *pChar, int nPortraitClass,
         x += nWidth / 2 - 200;
     else
         x -= 0xdc + (nPlace == 0 ? nWidth / 2 : 0);
-    MENU_DrawLoc(IMAGE, nPortrait, x, y + 3, GRPX_ALIGN_LEFT, 1);
+    if (UIPortrait_GetNpcPortraitIndex(pChar) < 0)
+        UIPortrait_DrawPortClass(pChar->nClass, x, y + 3, PORTRAIT_SLOT, GRPX_ALIGN_LEFT);
+    else
+        UIPortrait_DrawPortChar(pChar, x, y + 3, PORTRAIT_SLOT, GRPX_ALIGN_LEFT);
 }
 
 /* 0x205cc0 size 672: nTransparency in percent */
@@ -275,9 +277,9 @@ static void SaveSlot_DrawSlotButton(ControlObject *pControl)
     if (g_bSaveSlot_DrawOk) {
         if (MENU_IsPressed(pControl))
             GRPX_FillRectRGBAlpha(nX + 6, nY + 6, nW - 12, nH - 12, 0x9b, 0, 0, 0x4b);
-        SAVESLOT_DrawCharacter(SAVESLOT_GetMercenary(pSlot, 0), -1, 0, nMidX, nY + nH - 9);
-        SAVESLOT_DrawCharacter(SAVESLOT_GetMercenary(pSlot, 1), -1, 1, nMidX, nY + nH - 9);
-        SAVESLOT_DrawCharacter(SAVESLOT_GetHero(pSlot), pSlot->nHeroPortrait, 2, nMidX, nY + nH - 9);
+        SAVESLOT_DrawCharacter(SAVESLOT_GetMercenary(pSlot, 0), 0, nMidX, nY + nH - 9);
+        SAVESLOT_DrawCharacter(SAVESLOT_GetMercenary(pSlot, 1), 1, nMidX, nY + nH - 9);
+        SAVESLOT_DrawCharacter(SAVESLOT_GetHero(pSlot), 2, nMidX, nY + nH - 9);
         SAVESLOT_DrawSlotText(nSlot, nMidX, nY + nH / 2 + 10, 0xffffffff, 0);
     }
     MENU_DrawLoc(IMAGE, LOC_PLATE_LEFT, nX - PLATE_BORDER, nY - PLATE_BORDER, GRPX_ALIGN_LEFT, 1);

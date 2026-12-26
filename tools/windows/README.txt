@@ -47,8 +47,10 @@ What is different from the normal version
     with up to twice the HP and 1.8 times the attack.
   - Ten quests also give gear that could not be found in the game. The quest texts show the
     rewards; tap one to see what it does.
-New in 1.12.1: the look and name screens use the pictures of the game, the hero can have one of
-the portraits of the game, and the HP of an enemy is written in its bar.
+New in 1.12.2: the settings use the pictures of the game too, the name box is in the middle, and
+the hero always has his own portrait again.
+New in 1.12.1: the look and name screens use the pictures of the game, and the HP of an enemy is
+written in its bar.
 New in 1.12: the last four points above, a slim HP bar for enemies, plainer settings and clearer
 HP, mana and XP bars. Master Mode gives 2 times the XP instead of 2.5 times.
 New in 1.11.1: Master Mode gives 1.5 times the items instead of twice as many.
