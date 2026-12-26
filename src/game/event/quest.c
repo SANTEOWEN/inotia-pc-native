@@ -26,6 +26,7 @@
 #include "game/item/item.h"
 #include "game/state/clet.h"
 #include "game/state/state.h"
+#include "game/sys/achievements.h"
 #include "game/sys/flurry.h"
 #include "game/sys/math.h"
 #include "game/sys/memorytext.h"
@@ -497,6 +498,7 @@ static int quest_End(int nQuestID)
     Flurry_EventPlayInfiniteDungeonQuest();
     quest_SetState(nQuestID,
                    QUESTINFOBASE_GET(nQuestID)->nFlags & QUESTFLAG_REPEAT ? QUESTSTATE_NONE : QUESTSTATE_ENDED);
+    ACHIEVEMENTS_OnQuestEnd(nQuestID); /* PORT */
     return 0;
 }
 

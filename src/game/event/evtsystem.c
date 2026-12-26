@@ -29,6 +29,7 @@
 #include "game/sgl/grp.h"
 #include "game/sgl/grpx.h"
 #include "game/state/state.h"
+#include "game/sys/achievements.h"
 #include "game/sys/color.h"
 #include "game/sys/flurry.h"
 #include "game/sys/key.h"
@@ -274,6 +275,7 @@ void EVTSYSTEM_UnloadEvent(void)
     EVTSYSTEM_pText = NULL;
     if (!(EVTINFOBASE_GET(EVTSYSTEM_nID)->nFlags & EVTINFO_REPEAT))
         EVTSYSTEM_SetEventState(EVTSYSTEM_nID, 1);
+    ACHIEVEMENTS_OnEventEnd(EVTSYSTEM_nID); /* PORT */
 }
 
 /* 0x001ab280 size 88 */

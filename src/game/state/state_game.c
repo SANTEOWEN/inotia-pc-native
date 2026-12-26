@@ -16,6 +16,7 @@
 #include "game/draw/map_draw.h"
 #include "game/hud/hud.h"
 #include "game/hud/fightinfo.h"
+#include "game/menu/achievementmenu.h"
 #include "game/menu/menu.h"
 #include "game/menu/menu_extern.h"
 #include "game/state/devoptions.h"
@@ -337,6 +338,8 @@ void GAMESTATE_DrawPlay(void)
     UIPlay_Draw();
     GRPX_Start();
     UIPlayPorting_Draw();
+    if (GAMESTATE_nState == GAMESTATE_PLAY) /* PORT: not in the dark between two maps */
+        ACHIEVEMENTMENU_DrawNotice();
     if (UIPopupMsg_bOn)
         UIPopupMsg_Draw();
     GRPX_End();

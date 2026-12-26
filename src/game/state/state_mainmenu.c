@@ -1,10 +1,11 @@
 /* STATE_MAINMENU: the title screen: the picture with six turning lights and
- * the buttons (start, settings, more games, Mercury, Hub, achievements). */
+ * the buttons (start, settings, achievements; once also more games, Mercury and Hub). */
 #include "game/state/state.h"
 
 #include <stddef.h>
 #include <string.h>
 
+#include "game/menu/achievementmenu.h"
 #include "game/menu/gamemenu.h"
 #include "game/sgl/grp.h"
 #include "game/sgl/grpx.h"
@@ -40,18 +41,20 @@ enum {
 
 unsigned char UIMainMenu_bDrawFull;
 
-/* PORT: offline. "More games" on the right and the small buttons for news, the hub
- * and the achievements are left out. */
+/* PORT: offline. "More games" on the right and the small buttons for news and the hub
+ * are left out; the one for the achievements is in the top right corner. */
 
 /* Left/right key navigation between the large buttons */
 static UI_BUTTON_GRAPH mainMenuButtonGraph; /* 0x306058 */
 static UI_BUTTON_NODE settingButtonNode;    /* 0x306070 */
 static UI_BUTTON_NODE gameStartButtonNode;  /* 0x3060c0 */
+static UI_BUTTON_NODE s_AchievementsNode;   /* PORT */
 
 static int64_t s_nFrame;                /* 0x3060e8 */
 static ControlObject *s_pGroup;         /* 0x3060f0 */
 static ControlObject *s_pStart;         /* 0x3060f8 */
 static ControlObject *s_pSettings;      /* 0x306100 */
+static ControlObject *s_pAchievements;  /* PORT */
 
 /* ---- the buttons --------------------------------------------------------------- */
 
@@ -93,6 +96,15 @@ static int64_t MainMenu_SettingsExe(ControlObject *pButton)
     (void)pButton;
     SOUNDSYSTEM_Play(0);
     UI_SetPopupProcessInfo(UIPOPUPPROCESS_PUSH, 2);
+    return 1;
+}
+
+/* PORT: went to Google Play */
+static int64_t MainMenu_AchievementsExe(ControlObject *pButton)
+{
+    (void)pButton;
+    SOUNDSYSTEM_Play(0);
+    ShowAchievements();
     return 1;
 }
 
@@ -164,6 +176,11 @@ void STATE_EnterMainMenu(void)
     ControlObject_SetAnchor(s_pSettings, CONTROL_ANCHOR(CONTROL_ANCHOR_NEAR, CONTROL_ANCHOR_NEAR));
     settingButtonNode.pControl = s_pSettings;
 
+    /* PORT: the same in the other corner */
+    s_pAchievements = MainMenu_CreateButton(MainMenu_AchievementsExe, nScreenW - 96, 6, 88, 88);
+    ControlObject_SetAnchor(s_pAchievements, CONTROL_ANCHOR(CONTROL_ANCHOR_FAR, CONTROL_ANCHOR_NEAR));
+    s_AchievementsNode.pControl = s_pAchievements;
+
     IMGSYS_UnLoadTitleImg();
     IMGSYS_LoadTitleImg();
     UIMainMenu_bDrawFull = 1;
@@ -176,8 +193,10 @@ void STATE_EnterMainMenu(void)
     mainMenuButtonGraph.fpOnSelect = STATE_OnEnterSelectButtonNodeChangeMainMenu;
     mainMenuButtonGraph.fpOnDeselect = STATE_OnExitSelectButtonNodeChangeMainMenu;
     gameStartButtonNode.pLeft = &settingButtonNode;
-    gameStartButtonNode.pRight = &settingButtonNode;
-    settingButtonNode.pLeft = &gameStartButtonNode;
+    gameStartButtonNode.pRight = &s_AchievementsNode; /* PORT: a ring of three */
+    s_AchievementsNode.pLeft = &gameStartButtonNode;
+    s_AchievementsNode.pRight = &settingButtonNode;
+    settingButtonNode.pLeft = &s_AchievementsNode;
     settingButtonNode.pRight = &gameStartButtonNode;
     if (KEY_usingInputCategory == 0)
         ControlButton_GetData(gameStartButtonNode.pControl)->nState = CONTROLBUTTON_PRESSED;
@@ -189,6 +208,7 @@ void STATE_ExitMainMenu(void)
     memset(&mainMenuButtonGraph, 0, sizeof mainMenuButtonGraph);
     memset(&settingButtonNode, 0, sizeof settingButtonNode);
     memset(&gameStartButtonNode, 0, sizeof gameStartButtonNode);
+    memset(&s_AchievementsNode, 0, sizeof s_AchievementsNode);
     TouchHandle_DeleteControl(s_pGroup);
     InputLayer_Destroy();
     IMGSYS_UnLoadTitleImg();
@@ -425,6 +445,18 @@ static void MainMenu_DrawSettings(void)
     }
 }
 
+/* PORT: as the gear */
+static void MainMenu_DrawAchievements(void)
+{
+    UIRECT rect = ControlObject_GetAbsoluteRect(s_pAchievements);
+    int x = (int)(rect.nX + rect.nW / 2);
+    int y = (int)(rect.nY + rect.nH / 2);
+
+    ACHIEVEMENTMENU_DrawEmblem(x, y);
+    if (ControlButton_GetData(s_pAchievements)->nState == CONTROLBUTTON_PRESSED)
+        MainMenu_DrawImagePart(IMGSYS_UI_015, HUD_GLOW, x, y, GRPX_ALIGN_CENTER, 2, 0);
+}
+
 /* 0x20b73c size 3008 */
 void STATE_DrawMainMenu(void)
 {
@@ -448,4 +480,5 @@ void STATE_DrawMainMenu(void)
 
     MainMenu_DrawStart();
     MainMenu_DrawSettings();
+    MainMenu_DrawAchievements();
 }

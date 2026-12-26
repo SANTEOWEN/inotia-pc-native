@@ -15,6 +15,7 @@
 #include "game/char/player.h"
 #include "game/core/core_extern.h"
 #include "game/core/util.h"
+#include "game/sys/achievements.h"
 #include "game/sys/flurry.h"
 #include "game/sys/math.h"
 #include "game/sys/securevar.h"
@@ -1135,6 +1136,7 @@ int CHAR_SetLevel(CHAR *pChar, int nLevel)
         if (nLevel >= 105) { /* once the highest */
             UnlockAchievement("CgkI18jg34wPEAIQBQ");
         }
+        ACHIEVEMENTS_OnLevel(nLevel); /* PORT: the levels between them */
     }
     pChar->nLife = CHAR_GetAttr(pChar, CHAR_ATTR_MAX_HP);
     pChar->nMana = CHAR_GetAttr(pChar, CHAR_ATTR_MAX_MP);

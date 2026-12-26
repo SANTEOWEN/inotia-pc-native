@@ -5,6 +5,7 @@
 #include "game/char/herolook.h"
 #include "game/event/quest.h"
 #include "game/item/item_extern.h"
+#include "game/sys/achievements.h"
 #include "game/sys/securevar.h"
 #include "platform/cs/cs.h"
 
@@ -267,6 +268,7 @@ void INVEN_SetMoney(int64_t nMoney)
     CheckMoney();
     INVEN_nMoney = nMoney;
     SV_GoldSet(nMoney);
+    ACHIEVEMENTS_OnMoney(nMoney); /* PORT */
 }
 
 /* 0x1b6730 size 120 */
@@ -319,9 +321,15 @@ int INVEN_SaveItem(ITEM *pItem)
     if (!INVEN_FindSaveSlot(pItem, &nSlot))
         return 0;
     nCount = ITEM_GetCumulateCount(pItem);
+    ACHIEVEMENTS_OnItem(pItem); /* PORT */
     INVEN_SaveItemDirect(pItem, INVEN_SLOT_BAG(nSlot), INVEN_SLOT_POS(nSlot));
     PLAYER_UpdateShortcut(nItemID);
-    HEROLOOK_Collect(nItemID); /* PORT: for the wardrobe */
+    if (!HEROLOOK_IsCollected(nItemID)) { /* PORT: for the wardrobe */
+        HEROLOOK_Collect(nItemID);
+        if (HEROLOOK_IsCollected(nItemID)) {
+            ACHIEVEMENTS_OnLook();
+        }
+    }
     QUESTSYSTEM_OnEvent(QUESTEVENT_ITEM, nItemID, nCount);
     return 1;
 }

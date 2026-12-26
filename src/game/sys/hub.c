@@ -13,6 +13,8 @@
 #include "game/state/state_extern.h"
 #include "game/sys/language.h"
 #include "game/todo.h"
+#include "game/ui/popup.h"
+#include "game/ui/ui.h"
 #include "platform/cs/jni.h"
 
 #define HUB_APP_ID "com.com2us.inotia4.normal.freefull.google.global.android.common"
@@ -617,9 +619,10 @@ void GotoShowMoreGames(void)
 }
 
 /* 0x13a2e0 size 128: opened the Google Play achievements screen
- * (WrapperUserDefined.ShowAchievements); there is none on PC. */
+ * (WrapperUserDefined.ShowAchievements). PORT: a screen of our own */
 void ShowAchievements(void)
 {
+    UI_SetPopupProcessInfo(UIPOPUPPROCESS_PUSH, POPUP_SC_ACHIEVEMENTS);
 }
 
 /* 0x12c658 size 24 */
