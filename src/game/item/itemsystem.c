@@ -7,6 +7,7 @@
 #include "game/item/item.h"
 #include "game/item/item_extern.h"
 #include "game/item/mixsystem.h"
+#include "game/sys/achievements.h"
 #include "game/sys/cal.h"
 #include "game/sys/color.h"
 #include "game/sys/math.h"
@@ -435,6 +436,7 @@ int ITEMSYSTEM_PutJewel(ITEM *pItem, const ITEM *pJewel)
                           ITEM_GetValueBits(pJewel, 10, 0)))
         return ITEMJEWEL_ERROR;
     pItem->nSocket = (uint8_t)UTIL_SetBitValue(pItem->nSocket, 3, 0, nJewels + 1);
+    ACHIEVEMENTS_Unlock(ACHIEVEMENT_JEWEL); /* PORT */
     return ITEMJEWEL_OK;
 }
 

@@ -19,6 +19,7 @@
 #include "game/draw/map_draw.h"
 #include "game/item/item.h"
 #include "game/menu/menu_extern.h"
+#include "game/sys/achievements.h"
 #include "game/sys/heroname.h"
 #include "game/sys/key.h"
 #include "game/sys/securevar.h"
@@ -896,6 +897,7 @@ int SAVE_Save(void)
         if (SAVE_SaveData(GAMEINFO_nActiveSlot, pData, nSize)) {
             MEM_Free(pData);
             CHARSYSTEM_RemoveAsSave();
+            ACHIEVEMENTS_Check(); /* PORT: also writes what was counted */
             KEY_SetActive();
             return 1;
         }
@@ -1106,5 +1108,6 @@ int SAVE_Load(void)
     APPINFO_nEtcInfo = (uint8_t)UTIL_SetBitValue(APPINFO_nEtcInfo, 7, 5, GAMEINFO_nActiveSlot);
     APPINFO_Save();
     MERCENARYGROUPSKILLSYSTEM_UpdateLearnBit();
+    ACHIEVEMENTS_Check(); /* PORT: what was reached before there were achievements */
     return 1;
 }

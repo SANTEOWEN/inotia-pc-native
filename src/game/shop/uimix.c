@@ -18,6 +18,7 @@
 #include "game/shop/shop_extern.h"
 #include "game/shop/shopui.h"
 #include "game/state/state_extern.h"
+#include "game/sys/achievements.h"
 #include "game/sys/cal.h"
 #include "game/sys/key.h"
 #include "game/sys/memorytext.h"
@@ -605,6 +606,7 @@ static void UIMix_StartMix(intptr_t nParam)
     default:
         return;
     }
+    ACHIEVEMENTS_OnCraft(); /* PORT */
     INVENPANEL_RefreshItems(&s_Inven);
     SOUNDSYSTEM_Play(9);
     ShowMessage(TEXTDATA_DONE);

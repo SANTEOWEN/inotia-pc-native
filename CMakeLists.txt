@@ -362,6 +362,22 @@ if(BUILD_TESTING)
            --frames 3 --screenshot ${CMAKE_CURRENT_BINARY_DIR}/hud.png)
   set_tests_properties(hud PROPERTIES SKIP_RETURN_CODE 77)
 
+  # The achievements (src/game/sys/achievements.c), their screen and the notice in play.
+  add_executable(test_achievements tests/test_achievements.c)
+  target_include_directories(test_achievements PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/cs ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
+  target_link_libraries(test_achievements PRIVATE inotia_game)
+  if(TARGET SDL2::SDL2main)
+    target_link_libraries(test_achievements PRIVATE SDL2::SDL2main)
+  endif()
+  if(MINGW)
+    target_link_options(test_achievements PRIVATE -static -static-libgcc -static-libstdc++)
+  endif()
+  inotia_target_flags(test_achievements)
+  add_test(NAME achievements COMMAND test_achievements --data ${INOTIA_TEST_RAW_DATA}
+           --save ${CMAKE_CURRENT_BINARY_DIR}/test_achievements_save
+           --frames 3 --screenshot ${CMAKE_CURRENT_BINARY_DIR}/achievements.png)
+  set_tests_properties(achievements PROPERTIES SKIP_RETURN_CODE 77)
+
   # Monsters (src/game/monster): appearing, all of their skills, every boss.
   add_executable(test_monster tests/test_monster.c)
   target_include_directories(test_monster PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/cs ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
