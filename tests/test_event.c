@@ -546,7 +546,7 @@ static void test_tutorial(void)
           t_dealersaveinfo == 1 && t_inappmarketinfo == 0);
     tutorialsaveslot = 2;
     CHECK(!Tutorialcheckload());
-    tutorialsaveslot = 4; /* there are four */
+    tutorialsaveslot = SAVE_SLOT_COUNT; /* one too many */
     CHECK(!Tutorialchecksave());
     TutorialAllfiledelete();
     tutorialsaveslot = 1;
