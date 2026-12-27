@@ -1,9 +1,9 @@
 {
- "versionCode": 26,
- "versionName": "1.16.1",
- "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- Every fairy now picks up items and uses a healing potion when someone in the party falls below 50% of the HP. Auto loot and auto potions have no settings of their own any more: call a fairy to have them.\n- The settings are simpler and fit on one screen.\n- New font \"Original\": the one that the original game uses.\n- The guaranteed drop of a boss is called just that.\n- The fairy stays with your own hero when you play a mercenary, and no longer jumps when you switch back. Only when your hero has fallen does it fly to the one you play.\n- The fairy moves in the same steps and pictures as the characters.",
- "news": "- Every fairy now picks up items and uses a healing potion when someone in the party falls below 50% of the HP. Auto loot and auto potions have no settings of their own any more: call a fairy to have them.\n- The settings are simpler and fit on one screen.\n- New font \"Original\": the one that the original game uses.\n- The guaranteed drop of a boss is called just that.\n- The fairy stays with your own hero when you play a mercenary, and no longer jumps when you switch back. Only when your hero has fallen does it fly to the one you play.\n- The fairy moves in the same steps and pictures as the characters.",
- "apkSha256": "6cca56a22fbee427e284a1880dca999da5ac87e69104b67ff4ed98e65d01512a",
+ "versionCode": 27,
+ "versionName": "1.16.2",
+ "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- The fairy floats and trails behind your hero again, as in 1.16, but in the steps of the pixel art instead of smoothly. It still stays with your own hero and does not jump.",
+ "news": "- The fairy floats and trails behind your hero again, as in 1.16, but in the steps of the pixel art instead of smoothly. It still stays with your own hero and does not jump.",
+ "apkSha256": "fa5d0a8c958432af7e8befed4fce76fdab2637aaebbb83b5c106585e084a5402",
  "patches": [
   {
    "from": [
@@ -25,11 +25,12 @@
     22,
     23,
     24,
-    25
+    25,
+    26
    ],
-   "file": "inotia4-7-to-26.patch",
+   "file": "inotia4-7-to-27.patch",
    "size": 3241426,
-   "sha256": "2934a3839b433c652c71fb2632ee5e55023bc1a633ace6b040f6bd189b2a00b3"
+   "sha256": "50dcea5673037326edf819fb309c4d6dfdd60d8234c9d97e6895fe795b011f4b"
   }
  ]
 }
