@@ -1,8 +1,8 @@
 {
- "versionCode": 22,
- "versionName": "1.14.2",
- "notes": "Skill levels 5 to 8 add half as much damage to attack skills, so maxed crits are closer to the original game.",
- "apkSha256": "527b2cbaa42ab3c3485f92e52079454b72a35a232b413469ee78499dcce99ea2",
+ "versionCode": 23,
+ "versionName": "1.14.3",
+ "notes": "The kill count of a boss is no longer reset by a lucky drop. Every 10th kill drops its best gear for certain.",
+ "apkSha256": "cda91c335353c2ada9aba67be5dd15d74fdfb3afd324e1bd7dcf190ef2c0ede3",
  "patches": [
   {
    "from": [
@@ -20,11 +20,12 @@
     18,
     19,
     20,
-    21
+    21,
+    22
    ],
-   "file": "inotia4-7-to-22.patch",
+   "file": "inotia4-7-to-23.patch",
    "size": 3204562,
-   "sha256": "b26daf4466db3eb8f2423b11c4fcead639d0aa1cb3dfc2aa02d3d771a1d7fd77"
+   "sha256": "24582bb82a60ab2889100c253d200621844feded3d89b026f5319701efaf70bd"
   }
  ]
 }
