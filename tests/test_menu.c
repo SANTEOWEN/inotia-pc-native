@@ -137,12 +137,16 @@ static void test_blocks(void)
     INVEN_nMoney = 987654;
     INVEN_pBagSlot[0] = make_item(4, 16);
     INVEN_pItem[0][15] = make_item(5, 7 << 25);
+    INVEN_pItem[0][13] = make_item(48, 3); /* an emblem of a save from before they stacked */
+    INVEN_pItem[0][14] = make_item(48, 99 << 25 | 5);
     nSize = SAVE_SaveInventory(s_aBuffer);
     INVEN_Initialize();
     CHECK(SAVE_LoadInventory(s_aBuffer));
     CHECK(INVEN_GetMoney() == 987654 && INVEN_pBagSlot[1] == NULL && INVEN_pItem[0][0] == NULL);
     pItem = INVEN_pItem[0][15];
     CHECK(pItem != NULL && ITEM_GetID(pItem) == 5 && pItem->nValue == 7 << 25);
+    CHECK(ITEM_GetCumulateCount(INVEN_pItem[0][13]) == 1 && ITEM_GetValueBits(INVEN_pItem[0][13], 7, 0) == 3);
+    CHECK(ITEM_GetCumulateCount(INVEN_pItem[0][14]) == 99 && INVEN_GetItemCount(48) == 100);
     CHECK(SAVE_SaveInventory(s_aBuffer) == nSize);
 
     /* events: a flag, a moved NPC, a hidden name */

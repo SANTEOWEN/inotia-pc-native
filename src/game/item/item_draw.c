@@ -67,7 +67,7 @@ void ITEM_DrawEx(const ITEM *pItem, int x, int y, int bCount)
     if (pItem == NULL)
         return;
     ITEMDATA_Draw(ITEM_GetData(pItem), x, y);
-    if (!bCount || !(ITEM_GetData(pItem)->nFlags & ITEMDATA_STACK) || ITEM_GetCount(pItem) < 2)
+    if (!bCount || !ITEMDATABASE_IsStack(ITEM_GetID(pItem)) || ITEM_GetCount(pItem) < 2)
         return;
     /* the number on a dark ground */
     GRP_AddAlpha(50);
@@ -132,7 +132,7 @@ void ITEM_DrawPorting(const ITEM *pItem, int x, int y, int nAlpha, int bCount)
     if (!GetIconCell(nIcon, &nSheet, &nCell))
         return;
     DrawIcon(nSheet, nCell, x + 5, y + 5, GRPX_ALIGN_LEFT, nAlpha);
-    if (pItem != NULL && bCount && (ITEM_GetData(pItem)->nFlags & ITEMDATA_STACK) &&
+    if (pItem != NULL && bCount && ITEMDATABASE_IsStack(ITEM_GetID(pItem)) &&
         ITEM_GetCount(pItem) > 1) {
         GRPX_SetFontColorFromRGB(0xff, 0xff, 0xff);
         UIPorting_DrawNumber(ITEM_GetCount(pItem), x + 67, y + 47, 1, 0);

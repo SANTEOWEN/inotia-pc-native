@@ -77,6 +77,16 @@ int ITEMDATABASE_IsNoSell(int nItemID)
     return ITEMDATA_IsNoSell(ITEMDATABASE_GET(nItemID));
 }
 
+/* PORT: besides what the table lets stack also mercenary emblems, lamps and boxes. They
+ * are all alike: the class that is rolled for an emblem (ITEM.nValue bits 0-7) is never
+ * looked at, MERCENARYSYSTEM_MakeMercenary goes by the item id. Not so jewels, skill
+ * books and bags. */
+int ITEMDATABASE_IsStack(int nItemID)
+{
+    return (ITEMDATABASE_GET(nItemID)->nFlags & ITEMDATA_STACK) != 0 || ITEMSYSTEM_IsMercenarySeal(nItemID) ||
+           nItemID == ITEMID_LAMP || ITEMSYSTEM_IsItemBox(nItemID);
+}
+
 /* 0x1b7698 size 72 */
 int ITEMDATABASE_IsAccessory(int nItemID)
 {
@@ -282,7 +292,7 @@ int ITEM_GetCumulateCount(const ITEM *pItem)
 {
     if (pItem == NULL)
         return 0;
-    return ITEM_GetData(pItem)->nFlags & ITEMDATA_STACK ? ITEM_GetCount(pItem) : 1;
+    return ITEMDATABASE_IsStack(ITEM_GetID(pItem)) ? ITEM_GetCount(pItem) : 1;
 }
 
 /* 0x1b87e4 size 284 */

@@ -84,6 +84,10 @@ int SAVE_LoadItem(const uint8_t *p, struct ITEM **ppItem, int *pnSize)
             }
         }
     }
+    /* PORT: one of the things that did not stack when the game was saved */
+    if (pItem != NULL && ITEM_GetID(pItem) < ITEMDATABASE_nRecordCount &&
+        ITEMDATABASE_IsStack(ITEM_GetID(pItem)) && ITEM_GetCount(pItem) == 0)
+        ITEM_SetCount(pItem, 1);
     *ppItem = pItem;
     if (pnSize != NULL)
         *pnSize = nSize + 1;

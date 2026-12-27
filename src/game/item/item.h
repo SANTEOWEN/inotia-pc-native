@@ -274,7 +274,7 @@ enum { /* ITEMCLASSBASE_Record.nFlags */
     ITEMCLASS_TWOHANDED = 0x10  /* options are worth 180% */
 };
 enum { /* ITEMDATABASE_Record.nFlags */
-    ITEMDATA_STACK       = 1,
+    ITEMDATA_STACK       = 1,    /* ask ITEMDATABASE_IsStack */
     ITEMDATA_FIXEDOPTION = 2,    /* options from ITEMSTATICOPTBASE, none rolled */
     ITEMDATA_PRECIOUS    = 4,    /* eight times the price; fixed number of enchants */
     ITEMDATA_NOSELL      = 8,
@@ -341,6 +341,7 @@ int  ITEMDATA_IsNoSell(const ITEMDATABASE_Record *pData);
 int  ITEMDATA_IsAccessory(const ITEMDATABASE_Record *pData);
 int  ITEMDATA_IsUse(const ITEMDATABASE_Record *pData); /* recovery or buff item */
 int  ITEMDATABASE_IsNoSell(int nItemID);
+int  ITEMDATABASE_IsStack(int nItemID); /* PORT: ITEMDATA_STACK, and more that stacks here */
 int  ITEMDATABASE_IsAccessory(int nItemID);
 int  ITEMDATABASE_IsUse(int nItemID); /* the revive scrolls too */
 int  ITEMSTATICBASE_FindValue(int nItemID); /* 0 when it has none */
@@ -390,6 +391,7 @@ enum { /* fixed item ids */
     ITEMID_ENCHANT_WEAPON_EXTRA = 0x14,
     ITEMID_ENCHANT_ARMOUR_FIRST = 0x15, /* ..0x19 */
     ITEMID_ENCHANT_ARMOUR_EXTRA = 0x19,
+    ITEMID_LAMP                 = 0x3e, /* a merchant comes (name invented) */
     ITEMID_REVIVE_FIRST         = 0x1a, /* ..0x1b */
     ITEMID_JEWEL_FIRST          = 0x1c, /* ..0x20 */
     ITEMID_SEAL_FIRST           = 0x2a, /* ..0x32 */

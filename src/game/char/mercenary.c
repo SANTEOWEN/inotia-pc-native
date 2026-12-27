@@ -651,6 +651,7 @@ CHAR *MERCENARYSYSTEM_MakeMercenary(ITEM *pItem)
     int nSlot;
     int nLevel = 1;
     int nRoll;
+    uint8_t nInvSlot;
     const CHAR *pHero;
     CHAR *pChar;
 
@@ -720,7 +721,8 @@ CHAR *MERCENARYSYSTEM_MakeMercenary(ITEM *pItem)
         CHAR_SetStatBase(pChar, i, STATUSDICE_nStatus[i]);
     }
 
-    if (INVEN_RemoveItem(pItem)) {
+    if (INVEN_FindItemSlot(pItem, &nInvSlot)) {
+        INVEN_ConsumeItem(pItem); /* PORT: emblems stack, the original removes the item */
         QUESTSYSTEM_ExceptionalQuestByItem(nItemID);
         pChar->nLife = CHAR_GetAttr(pChar, CHAR_ATTR_MAX_HP);
         pChar->nMana = CHAR_GetAttr(pChar, CHAR_ATTR_MAX_MP);

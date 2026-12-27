@@ -709,11 +709,6 @@ int ITEMSYSTEM_OpenItemBox(int nItemID)
     return 1;
 }
 
-static int IsStackItem(int nItemID)
-{
-    return (ITEMDATABASE_GET(nItemID)->nFlags & ITEMDATA_STACK) != 0;
-}
-
 #define PACK_ITEM_MAX 20 /* single items in one pack */
 
 /* 0x1bf15c size 1120 */
@@ -728,7 +723,7 @@ int ITEMSYSTEM_ProcessUnpack(int nItemID)
         const ITEMPACKBASE_Record *pPack = ITEMPACKBASE_GET(i);
 
         if (pPack->nPackItemID == nItemID)
-            nSlots += IsStackItem(pPack->nItemID) ? 1 : pPack->nCount;
+            nSlots += ITEMDATABASE_IsStack(pPack->nItemID) ? 1 : pPack->nCount;
     }
     if (!INVEN_IsHavingEmptySlot(nSlots, (ITEMDATA_GetClass(ITEMDATABASE_GET(nItemID))->nFlags &
                                           ITEMCLASS_QUEST) != 0)) {
@@ -741,7 +736,7 @@ int ITEMSYSTEM_ProcessUnpack(int nItemID)
 
         if (pPack->nPackItemID != nItemID)
             continue;
-        bStack = IsStackItem(pPack->nItemID);
+        bStack = ITEMDATABASE_IsStack(pPack->nItemID);
         for (n = 0; n < (bStack ? 1 : pPack->nCount); n++) {
             ITEM *pItem = ITEMSYSTEM_CreatePerfectItem(pPack->nItemID);
 
@@ -764,7 +759,7 @@ int ITEMSYSTEM_ProcessUnpack(int nItemID)
     for (n = 0; n < i - 1; n++) {
         const ITEMPACKBASE_Record *pPack = ITEMPACKBASE_GET(n);
 
-        if (pPack->nPackItemID == nItemID && IsStackItem(pPack->nItemID))
+        if (pPack->nPackItemID == nItemID && ITEMDATABASE_IsStack(pPack->nItemID))
             INVEN_RemoveItemData(pPack->nItemID, pPack->nCount);
     }
     for (n = 0; n < nItems; n++)

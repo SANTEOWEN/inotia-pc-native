@@ -216,7 +216,7 @@ void MAPITEMSYSTEM_CreateItem(int nItemID, int nCount, int x, int y)
 
     if (nCount < 1)
         return;
-    if (ITEMDATABASE_GET(nItemID)->nFlags & ITEMDATA_STACK) {
+    if (ITEMDATABASE_IsStack(nItemID)) {
         ITEM *pItem = ITEMSYSTEM_CreateItem(nItemID);
 
         if (pItem != NULL) {

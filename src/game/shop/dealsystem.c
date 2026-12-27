@@ -270,8 +270,9 @@ static int DEALSYSTEM_MakeSaleBroken(const DEALINFOBASE_Record *pDeal, int nNPCI
 }
 
 /* PORT: offline. What merchandise dealers have besides the rows of DEALINFOBASE: the
- * largest bag, and the scrolls and potions that were sold for gems. nPrice 0: that of
- * ITEMDATABASE; two have none there, and the elixir, a skill point, would be cheap. */
+ * largest bag, the scrolls and potions that were sold for gems, and the emblem that only
+ * fell from monsters. nPrice 0: that of ITEMDATABASE; two have none there, and the elixir,
+ * a skill point, and the emblem, a mercenary, would be cheap. */
 typedef struct OFFLINEGOODS {
     uint16_t nItemID;
     uint16_t nPrice;
@@ -287,7 +288,8 @@ static const OFFLINEGOODS s_aOfflineGoods[] = {
     { 20, 0 },      /* chaos weapon scroll */
     { 25, 0 },      /* chaos armour scroll */
     { 1010, 3000 }, /* potential boost scroll */
-    { 1011, 5000 }  /* EXP amplification scroll */
+    { 1011, 5000 }, /* EXP amplification scroll */
+    { 48, 5000 }    /* divine mercenary emblem */
 };
 #define OFFLINEGOODS_COUNT ((int)(sizeof s_aOfflineGoods / sizeof s_aOfflineGoods[0]))
 

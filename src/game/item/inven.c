@@ -38,11 +38,6 @@ static int IsItemID(int nItemID)
     return nItemID >= 0 && nItemID < ITEMDATABASE_nRecordCount;
 }
 
-static int IsStack(int nItemID)
-{
-    return (ITEMDATABASE_GET(nItemID)->nFlags & ITEMDATA_STACK) != 0;
-}
-
 /* Does pItem have this id, NULL allowed? */
 static int IsItem(const ITEM *pItem, int nItemID)
 {
@@ -163,7 +158,7 @@ int INVEN_FindSaveSlot(const ITEM *pItem, uint8_t *pnSlot)
                 if (pnSlot != NULL && !bFound)
                     *pnSlot = INVEN_SLOT(nBag, nSlot);
                 bFound = 1;
-            } else if (IsItem(pSlot, nItemID) && IsStack(nItemID) &&
+            } else if (IsItem(pSlot, nItemID) && ITEMDATABASE_IsStack(nItemID) &&
                        ITEM_GetCumulateCount(pSlot) + ITEM_GetCumulateCount(pItem) <= ITEM_STACK_MAX) {
                 if (pnSlot != NULL)
                     *pnSlot = INVEN_SLOT(nBag, nSlot);
@@ -287,7 +282,7 @@ ITEM *INVEN_SaveItemDirect(ITEM *pItem, int nBag, int nSlot)
 {
     ITEM *pOld = INVEN_pItem[nBag][nSlot];
 
-    if (pOld != NULL && IsItem(pItem, ITEM_GetID(pOld)) && IsStack(ITEM_GetID(pOld))) {
+    if (pOld != NULL && IsItem(pItem, ITEM_GetID(pOld)) && ITEMDATABASE_IsStack(ITEM_GetID(pOld))) {
         int nOld = ITEM_GetCumulateCount(pOld);
         int nNew = ITEM_GetCumulateCount(pItem);
 
@@ -356,7 +351,7 @@ int INVEN_CheckSaveInNotEmptySlot(int nItemID, int nCount)
 
     if (nItemID == ITEM_MONEY)
         return 1;
-    if (!IsItemID(nItemID) || nCount < 1 || !IsStack(nItemID))
+    if (!IsItemID(nItemID) || nCount < 1 || !ITEMDATABASE_IsStack(nItemID))
         return 0;
     bQuest = IsQuestItem(nItemID);
     for (nBag = FirstBag(bQuest); nBag < EndBag(bQuest); nBag++) {
@@ -380,7 +375,7 @@ int INVEN_CalculateEmptySlotCountForSave(int nItemID, int nCount)
 
     if (nItemID <= 0 || nCount < 1 || !IsItemID(nItemID))
         return 0;
-    if (!IsStack(nItemID))
+    if (!ITEMDATABASE_IsStack(nItemID))
         return nCount;
     nSlots = nCount / ITEM_STACK_MAX;
     nRest = nCount % ITEM_STACK_MAX;
@@ -405,7 +400,7 @@ int INVEN_SaveItemData(int nItemID, int nCount)
 
         if (pItem == NULL)
             break;
-        if (IsStack(nItemID)) {
+        if (ITEMDATABASE_IsStack(nItemID)) {
             nSaved = nLeft < ITEM_STACK_MAX ? nLeft : ITEM_STACK_MAX;
             ITEM_SetCount(pItem, nSaved);
         }
@@ -469,7 +464,7 @@ void INVEN_RemoveItemData(int nItemID, int nCount)
                 continue;
             }
             nHere = ITEM_GetCumulateCount(pItem);
-            if (IsStack(nItemID) && nRemoved + nHere > nCount) {
+            if (ITEMDATABASE_IsStack(nItemID) && nRemoved + nHere > nCount) {
                 ITEM_SetCount(pItem, nRemoved + nHere - nCount);
                 return;
             }
@@ -484,7 +479,7 @@ void INVEN_RemoveItemData(int nItemID, int nCount)
 /* 0x1b67a8 size 312 */
 void INVEN_ConsumeItem(ITEM *pItem)
 {
-    if (IsStack(ITEM_GetID(pItem)) && ITEM_GetCount(pItem) > 1)
+    if (ITEMDATABASE_IsStack(ITEM_GetID(pItem)) && ITEM_GetCount(pItem) > 1)
         ITEM_SetCount(pItem, ITEM_GetCount(pItem) - 1);
     else
         INVEN_RemoveItem(pItem);
@@ -508,7 +503,7 @@ int INVEN_MoveItem(ITEM *pItem, int nCount, int nBag, int nSlot)
     if (pTarget == NULL) {
         ITEM *pCopy;
 
-        if (!IsStack(ITEM_GetID(pItem)) || nHave == nCount) {
+        if (!ITEMDATABASE_IsStack(ITEM_GetID(pItem)) || nHave == nCount) {
             INVEN_pItem[nFromBag][nFromSlot] = NULL;
             INVEN_pItem[nBag][nSlot] = pItem;
             return 1;
@@ -523,7 +518,7 @@ int INVEN_MoveItem(ITEM *pItem, int nCount, int nBag, int nSlot)
         INVEN_SaveItemDirect(pCopy, nBag, nSlot);
         return 1;
     }
-    if (IsStack(ITEM_GetID(pItem)) && IsItem(pTarget, ITEM_GetID(pItem))) {
+    if (ITEMDATABASE_IsStack(ITEM_GetID(pItem)) && IsItem(pTarget, ITEM_GetID(pItem))) {
         int nThere = ITEM_GetCumulateCount(pTarget);
 
         if (nThere + nCount > ITEM_STACK_MAX)
@@ -603,11 +598,11 @@ static void inven_SortBags(int bQuest)
             if (pItem == NULL)
                 continue;
             INVEN_pItem[nBag][nSlot] = NULL;
-            for (i = 0; IsStack(ITEM_GetID(pItem)) && i < nCount; i++) {
+            for (i = 0; ITEMDATABASE_IsStack(ITEM_GetID(pItem)) && i < nCount; i++) {
                 if (IsItem(apItem[i], ITEM_GetID(pItem)) && inven_JoinStacks(apItem[i], pItem))
                     break;
             }
-            if (IsStack(ITEM_GetID(pItem)) && i < nCount) {
+            if (ITEMDATABASE_IsStack(ITEM_GetID(pItem)) && i < nCount) {
                 ITEMPOOL_Free(pItem);
                 continue;
             }
@@ -743,7 +738,7 @@ int INVEN_GetNeededSaveSlotEx(int nItemID, int nCount, uint8_t *pSlot, int nMax,
 
     if (nItemID == ITEM_MONEY)
         return 1;
-    bStack = IsStack(nItemID);
+    bStack = ITEMDATABASE_IsStack(nItemID);
     if (bStack)
         nSlots = (nCount + ITEM_STACK_MAX - 1) / ITEM_STACK_MAX;
     if (nSlots < 1)

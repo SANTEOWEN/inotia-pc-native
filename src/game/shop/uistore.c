@@ -198,7 +198,7 @@ static void UIStore_BuyItem(intptr_t nPrice)
 
         if (!bStatic) {
             pItem = ITEMSYSTEM_CopyAsNewUID(pItem);
-            if (pItem != NULL && (ITEM_GetData(pItem)->nFlags & ITEMDATA_STACK) != 0)
+            if (pItem != NULL && ITEMDATABASE_IsStack(ITEM_GetID(pItem)))
                 ITEM_SetCount(pItem, (int)UIInputItemCount_i32InputCount);
         }
         if (pItem != NULL && !INVEN_FindSaveSlot(pItem, NULL)) {
@@ -239,7 +239,7 @@ static int64_t UIStore_ButtonBuyExe(ControlObject *pControl)
     UIDesc_SetOff();
     if (pItem == NULL)
         return CONTROL_HANDLED;
-    if (DEALSYSTEM_FindStatic(pItem) == NULL && (ITEM_GetData(pItem)->nFlags & ITEMDATA_STACK) != 0)
+    if (DEALSYSTEM_FindStatic(pItem) == NULL && ITEMDATABASE_IsStack(ITEM_GetID(pItem)))
         UIInputItemCount_Create(UIINPUTITEMCOUNT_BUY, pItem, 1, BUY_COUNT_MAX, UIStore_BuyOKInputItemCount);
     else
         UIPopupMsg_CreateYesNoFromTextData(TEXTDATA_BUY, 0, UIPOPUPMSG_BANNER_MONEY, UIStore_BuyItem, NULL,
@@ -257,7 +257,7 @@ static void UIStore_SellItem(intptr_t nPrice)
     int bSold = 0;
 
     if (pItem != NULL) {
-        if ((ITEM_GetData(pItem)->nFlags & ITEMDATA_STACK) != 0 && ITEM_GetCount(pItem) > 1) {
+        if (ITEMDATABASE_IsStack(ITEM_GetID(pItem)) && ITEM_GetCount(pItem) > 1) {
             ITEM *pSold = ITEMSYSTEM_Divide(pItem, (int)UIInputItemCount_i32InputCount);
 
             bSold = pSold != NULL && pSold != pItem;
@@ -293,7 +293,7 @@ static int64_t UIStore_ButtonSellExe(ControlObject *pControl)
     s_pSelling = pItem;
     if (ITEMDATABASE_IsNoSell(ITEM_GetID(pItem)))
         UIPopupMsg_CreateOKFromTextData(TEXTDATA_NO_SELL, UIPOPUPMSG_BANNER, NULL, 0);
-    else if ((ITEM_GetData(pItem)->nFlags & ITEMDATA_STACK) != 0 && ITEM_GetCount(pItem) > 1)
+    else if (ITEMDATABASE_IsStack(ITEM_GetID(pItem)) && ITEM_GetCount(pItem) > 1)
         UIInputItemCount_Create(UIINPUTITEMCOUNT_SELL, pItem, 1, ITEM_GetCount(pItem),
                                 UIStore_SellOKInputItemCount);
     else

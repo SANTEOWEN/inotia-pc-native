@@ -591,7 +591,7 @@ static void UIMix_StartMix(intptr_t nParam)
     case UIMIX_BOOK:
         if (MIXSYSTEM_MakeItem((int)s_nRecipe, &pItem) != 0)
             return;
-        if ((ITEMDATABASE_GET(ITEM_GetID(pItem))->nFlags & ITEMDATA_STACK) && s_nCount > 1)
+        if (ITEMDATABASE_IsStack(ITEM_GetID(pItem)) && s_nCount > 1)
             ITEM_SetCount(pItem, (int)s_nCount);
         if (!INVEN_SaveItem(pItem)) {
             ITEMPOOL_Free(pItem);

@@ -104,7 +104,7 @@ ITEM *ITEMSYSTEM_CreateItem(int nItemID)
     }
     if (pData->nFlags & ITEMDATA_FIXEDOPTION)
         AddStaticOptions(pItem, nItemID);
-    if (pData->nFlags & ITEMDATA_STACK)
+    if (ITEMDATABASE_IsStack(nItemID))
         ITEM_SetCount(pItem, 1);
     return pItem;
 }
@@ -316,7 +316,7 @@ ITEM *ITEMSYSTEM_Divide(ITEM *pItem, int nCount)
 {
     ITEM *pCopy;
 
-    if (pItem == NULL || nCount < 0 || !(ITEM_GetData(pItem)->nFlags & ITEMDATA_STACK) ||
+    if (pItem == NULL || nCount < 0 || !ITEMDATABASE_IsStack(ITEM_GetID(pItem)) ||
         ITEM_GetCount(pItem) <= nCount)
         return NULL;
     pCopy = ITEMSYSTEM_CopyAsNewUID(pItem);
@@ -727,7 +727,7 @@ ITEM *ITEMSYSTEM_MakeItem(int nDropInfo, int nKind, int nLevel)
             return NULL;
         pItem = ITEMSYSTEM_CreatePerfectItem(pDetail->nItemID);
         if (pItem != NULL && (pDetail->nFlags & DROPDETAIL_COUNT) &&
-            (ITEM_GetData(pItem)->nFlags & ITEMDATA_STACK)) {
+            ITEMDATABASE_IsStack(ITEM_GetID(pItem))) {
             int anParam[2];
 
             anParam[0] = nLevel;

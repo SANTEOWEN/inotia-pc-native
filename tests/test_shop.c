@@ -220,7 +220,7 @@ static void DragGoods(int nDistance)
 /* offline: the bag, scrolls and potions that were for sale outside of the game */
 static void TestOfflineGoods(void)
 {
-    static const int aGoods[] = { 4, 13, 14, 15, 946, 947, 20, 25, 1010, 1011 };
+    static const int aGoods[] = { 4, 13, 14, 15, 946, 947, 20, 25, 1010, 1011, 48 };
     static const int aDealer[] = { 2, 357, 378, 589, 612 };
     int64_t nMoney;
     ITEM *pItem;
@@ -238,7 +238,7 @@ static void TestOfflineGoods(void)
             Key(AKEY_BACK);
         CHECK(!POPUPSTATE_Exist());
     }
-    OpenStore(2, NPCTASK_GOODS); /* 21 goods in 6 rows, 4.4 of them to be seen */
+    OpenStore(2, NPCTASK_GOODS); /* 22 goods in 6 rows, 4.4 of them to be seen */
     Shot("offline_top");
     for (int i = 0; i < 5; i++) /* the last row, with the keys; one more is the first again */
         Key(AKEY_DPAD_DOWN);
@@ -276,6 +276,22 @@ static void TestOfflineGoods(void)
     nMoney -= 2 * 5000;
     CHECK_EQ(INVEN_GetMoney(), nMoney);
     CHECK_EQ(INVEN_GetItemCount(1011), 2);
+    /* three divine emblems at once, all in one place */
+    Key(AKEY_ENTER);
+    TapGoods(21, GOODS_END);
+    Shot("offline_emblem");
+    TapBuy();
+    CHECK(UIInputItemCount_IsOn());
+    CHECK_EQ(UIInputItemCount_i32Price, 5000);
+    Tap(479, 168);
+    Tap(479, 168);
+    Tap(311, 335);
+    TapYes();
+    nMoney -= 3 * 5000;
+    CHECK_EQ(INVEN_GetMoney(), nMoney);
+    pItem = INVEN_FindItem(48);
+    CHECK(pItem != NULL && ITEM_GetCumulateCount(pItem) == 3);
+    CHECK(ITEM_GetSellPrice(pItem) < ITEM_GetBuyPrice(DEALSYSTEM_pSaleList[11 + 10].pItem));
     Key(AKEY_ENTER);
     DragGoods(200); /* and back */
     TapGoods(0, 0);
@@ -293,7 +309,7 @@ static void TestStore(void)
     nMoney = INVEN_GetMoney();
     /* seven small potions of 15 (ITEMDATABASE row 5), with touches */
     OpenStore(2, NPCTASK_GOODS);
-    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 11 + 10); /* DEALINFOBASE rows 0-10, offline: ten more */
+    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 11 + 11); /* DEALINFOBASE rows 0-10, offline: eleven more */
     TapGoods(0, 0);
     Shot("goods");
     TapBuy();

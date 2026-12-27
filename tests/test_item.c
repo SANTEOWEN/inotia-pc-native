@@ -323,7 +323,7 @@ static void test_all_items(void)
                 check_equip(pItem);
             else
                 CHECK_ITEM(ITEM_GetGrade(pItem) == ITEM_GRADE_NORMAL);
-            if (pData->nFlags & ITEMDATA_STACK)
+            if (ITEMDATABASE_IsStack(s_nItem))
                 CHECK_ITEM(ITEM_GetCumulateCount(pItem) == 1 && ITEM_GetCount(pItem) == 1);
             if (ITEMSYSTEM_IsMercenarySeal(s_nItem))
                 CHECK_ITEM(ITEM_GetValueBits(pItem, 7, 0) < CHARCLASSBASE_nRecordCount);
@@ -435,7 +435,7 @@ static void test_random_items(void)
                 nDrops++;
                 CHECK(ITEM_GetData(pItem)->nDropLevel <= nLevel);
                 CHECK(ITEM_GetCount(pItem) <= ITEM_STACK_MAX ||
-                      !(ITEM_GetData(pItem)->nFlags & ITEMDATA_STACK));
+                      !ITEMDATABASE_IsStack(ITEM_GetID(pItem)));
                 ITEMPOOL_Free(pItem);
             }
         }
@@ -816,6 +816,57 @@ static void test_sort(void)
     memcpy(apBefore, INVEN_pItem, sizeof apBefore);
     INVEN_SortAll();
     CHECK(memcmp(apBefore, INVEN_pItem, sizeof apBefore) == 0);
+    clear_inventory();
+    CHECK_POOLS_FULL();
+}
+
+/* PORT: what stacks here though the table does not say so, and what must not */
+static void test_more_stacks(void)
+{
+    static const int aAlone[] = { 1, 2, 3, 4, 28, 29, 30, 31, 32, ITEMID_SKILLBOOK }; /* bags, jewels */
+    int nMore = 0;
+
+    INVEN_Initialize();
+    for (int nBag = 0; nBag < INVEN_BAG_COUNT; nBag++)
+        INVEN_pBagSlot[nBag] = ITEMSYSTEM_CreateItem(find_bag());
+    for (size_t i = 0; i < sizeof aAlone / sizeof aAlone[0]; i++)
+        CHECK(!ITEMDATABASE_IsStack(aAlone[i]));
+    for (s_nItem = 0; s_nItem < ITEMDATABASE_nRecordCount; s_nItem++) {
+        const ITEMDATABASE_Record *pData = ITEMDATABASE_GET(s_nItem);
+        ITEM *pItem, *pPart;
+
+        if ((ITEMDATA_GetClass(pData)->nFlags & (ITEMCLASS_EQUIP | ITEMCLASS_QUEST)) || (pData->nFlags & ITEMDATA_STACK)) {
+            CHECK_ITEM(ITEMDATABASE_IsStack(s_nItem) == (pData->nFlags & ITEMDATA_STACK));
+            continue;
+        }
+        if (!ITEMDATABASE_IsStack(s_nItem))
+            continue;
+        nMore++;
+        /* picked up one by one: one place, 99 at most */
+        for (int n = 0; n < 100; n++)
+            CHECK_ITEM(INVEN_SaveItem(ITEMSYSTEM_CreatePerfectItem(s_nItem)));
+        CHECK_ITEM(ITEM_GetCount(INVEN_pItem[0][0]) == 99 && ITEM_GetCount(INVEN_pItem[0][1]) == 1);
+        CHECK_ITEM(INVEN_pItem[0][2] == NULL && INVEN_GetItemCount(s_nItem) == 100);
+        INVEN_RemoveItemData(s_nItem, 90); /* the first place is what goes first */
+        CHECK_ITEM(INVEN_GetItemCount(s_nItem) == 10);
+        /* split for the shop, move, use, sort */
+        pItem = INVEN_FindItem(s_nItem);
+        pPart = ITEMSYSTEM_Divide(pItem, 4);
+        CHECK_ITEM(pPart != NULL && ITEM_GetCount(pPart) == 4 && INVEN_GetItemCount(s_nItem) == 6);
+        ITEMPOOL_Free(pPart);
+        CHECK_ITEM(INVEN_MoveItem(pItem, 2, 2, 7) && INVEN_GetItemCount(s_nItem) == 6);
+        INVEN_ConsumeItem(INVEN_pItem[2][7]);
+        CHECK_ITEM(ITEM_GetCount(INVEN_pItem[2][7]) == 1 && INVEN_GetItemCount(s_nItem) == 5);
+        INVEN_pItem[1][3] = ITEMSYSTEM_CreateItem(s_nItem); /* single ones, as in an old save */
+        INVEN_pItem[1][5] = ITEMSYSTEM_CreateItem(s_nItem);
+        INVEN_SortAll();
+        CHECK_ITEM(ITEM_GetCount(INVEN_pItem[0][0]) == 7 && INVEN_GetItemCount(s_nItem) == 7);
+        INVEN_RemoveItemData(s_nItem, -1);
+        CHECK_ITEM(INVEN_IsEmptyBag(0) && INVEN_IsEmptyBag(1) && INVEN_IsEmptyBag(2));
+    }
+    CHECK(nMore == 15 + 1 + 3); /* emblems, the lamp, the chests */
+    CHECK(INVEN_SaveItem(ITEMSYSTEM_CreatePerfectItem(28)) && INVEN_SaveItem(ITEMSYSTEM_CreatePerfectItem(28)));
+    CHECK(INVEN_pItem[0][0] != NULL && INVEN_pItem[0][1] != NULL);
     clear_inventory();
     CHECK_POOLS_FULL();
 }
@@ -1232,6 +1283,7 @@ static int Test_Init(void *user)
     test_jewel_chaos();
     test_inventory();
     test_sort();
+    test_more_stacks();
     test_comparison();
     test_recipe_scrolls();
     test_packs();

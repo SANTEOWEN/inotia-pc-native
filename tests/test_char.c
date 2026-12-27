@@ -580,6 +580,19 @@ static void CheckMercenaries(void)
         }
     }
     CHECK(MERCENARYSYSTEM_MakeMercenary(INVEN_FindItem(5)) == NULL); /* a potion */
+    { /* one of a stack of emblems is used up */
+        CHAR *p;
+        ITEM *pStack;
+
+        CHECK(INVEN_SaveItemData(0x30, 3));
+        pStack = INVEN_FindItem(0x30);
+        CHECK(pStack != NULL && ITEM_GetCumulateCount(pStack) == 3);
+        p = MERCENARYSYSTEM_MakeMercenary(pStack);
+        CHECK(p != NULL && INVEN_FindItem(0x30) == pStack && INVEN_GetItemCount(0x30) == 2);
+        INVEN_RemoveItemData(0x30, -1);
+        if (p != NULL)
+            CHARSYSTEM_Free(p);
+    }
     for (int i = 0; i < MERCENARYINFOBASE_nRecordCount; i++) {
         CHAR *p;
 
