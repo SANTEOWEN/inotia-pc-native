@@ -16,7 +16,7 @@ typedef struct APPENV {
     uint8_t nVolume;
     uint8_t bVibration;
     uint8_t nSound;
-    uint8_t bAutoSave;
+    uint8_t bAutoSave; /* PORT: bit 0; above it APPENV_PLAY_* */
     uint8_t nGraphic;  /* APPENV_GRAPHIC_* bits */
     uint8_t nLang;     /* 100 = not chosen yet */
     char    szKey[APPINFO_KEY_SIZE]; /* install key: MD5 hex, see APPINFO_SetKey */
@@ -30,6 +30,9 @@ typedef struct APPENV {
 #define APPENV_GRAPHIC_DEFAULT_FONT    0x40 /* PORT: not Silver */
 #define APPENV_GRAPHIC_AUTO_SAVE       0x80 /* PORT: bAutoSave is 1 in every older file */
 #define APPENV_LANG_UNSET              100
+/* PORT: in bAutoSave, which is 1 in every older file */
+#define APPENV_PLAY_NO_AUTO_LOOT       0x02
+#define APPENV_PLAY_AUTO_POTION        0x0c /* AUTOASSIST_POTION_* */
 
 /* PORT: the lines of the picture */
 enum {

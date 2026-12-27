@@ -240,6 +240,7 @@ typedef struct PICKUPEVENT {
     int   nX; /* where it stood */
     int   nY;
     ITEM *pItem;
+    int   bAuto; /* PORT: no message when the bags are full */
 } PICKUPEVENT;
 
 static uint8_t s_bInvenFullShown; /* 0x2eacb4: the message comes once for each CHAR_PickItemAll */
@@ -274,13 +275,31 @@ void CHAR_ActivePickupEvent(struct NOTIFIER *pNotifier)
         MAPITEMPICKUPMSG_IncCount();
     } else {
         pMapItem->nFlags &= (uint8_t)~MAPITEM_FLAG_PICKED;
-        if (!s_bInvenFullShown) {
+        if (!s_bInvenFullShown && !pEvent->bAuto) {
             s_bInvenFullShown = 1;
             INSTANTMSGSYSTEM_Add(0, char_GetTextData(6), 0, 0, 0, 30, 0, NULL);
             MAPITEMSYSTEM_bCheck = 1;
         }
     }
     MEM_Free(pEvent);
+}
+
+/* The item comes nDelay frames later; 0: no memory (inline in the original, name invented) */
+static int char_PickItemLater(CHAR *pChar, MAPITEM *pMapItem, int nDelay, int bAuto)
+{
+    PICKUPEVENT *pEvent = MEM_Malloc(sizeof *pEvent);
+
+    if (pEvent == NULL) {
+        return 0;
+    }
+    pEvent->pChar = pChar;
+    pEvent->nX = pChar->nX;
+    pEvent->nY = pChar->nY;
+    pEvent->pItem = pMapItem->pItem;
+    pEvent->bAuto = bAuto;
+    NOTIFIER_Add(1, nDelay, CHAR_ActivePickupEvent, pEvent);
+    pMapItem->nFlags |= MAPITEM_FLAG_PICKED;
+    return 1;
 }
 
 /* 0x001a10a0 size 724 : one after the other, two frames apart */
@@ -295,7 +314,6 @@ int CHAR_PickItemAll(CHAR *pChar, int nRange)
     s_bInvenFullShown = 0;
     for (int i = 0; i < MAPITEMSYSTEM_nCount; i++) {
         MAPITEM *pMapItem = &MAPITEMSYSTEM_pPool[i];
-        PICKUPEVENT *pEvent;
 
         if (!char_IsMapItemNear(pChar, pMapItem, nRange)) {
             continue;
@@ -315,22 +333,53 @@ int CHAR_PickItemAll(CHAR *pChar, int nRange)
         if ((pMapItem->nFlags & MAPITEM_FLAG_PICKED) || ITEM_GetID(pMapItem->pItem) == ITEM_ID_MANA_GEM) {
             continue;
         }
-        pEvent = MEM_Malloc(sizeof *pEvent);
-        if (pEvent == NULL) {
+        if (!char_PickItemLater(pChar, pMapItem, nDelay, 0)) {
             return 0;
         }
-        pEvent->pChar = pChar;
-        pEvent->nX = pChar->nX;
-        pEvent->nY = pChar->nY;
-        pEvent->pItem = pMapItem->pItem;
-        NOTIFIER_Add(1, nDelay, CHAR_ActivePickupEvent, pEvent);
         nDelay += 2;
-        pMapItem->nFlags |= MAPITEM_FLAG_PICKED;
     }
     if (bGem) {
         SOUNDSYSTEM_Play(6);
     }
     return 1;
+}
+
+/* PORT: for autoassist.c. What has lain there for nMinTime frames and fits into the bags; the
+ * rest stays without a message. bGems: the mana gems too, which are used at once. */
+void CHAR_PickItemAuto(CHAR *pChar, int nRange, int nMinTime, int bGems)
+{
+    const uint64_t nTime = (uint64_t)g_nGlobalCoolTimeCount;
+    const int bIdle = NOTIFIER_IsEmpty();
+    int bGem = 0;
+    int nDelay = 0;
+
+    for (int i = 0; i < MAPITEMSYSTEM_nCount; i++) {
+        MAPITEM *pMapItem = &MAPITEMSYSTEM_pPool[i];
+
+        if (!char_IsMapItemNear(pChar, pMapItem, nRange) || nTime < pMapItem->nTime + (uint64_t)nMinTime) {
+            continue;
+        }
+        if (bIdle) {
+            pMapItem->nFlags &= (uint8_t)~MAPITEM_FLAG_PICKED; /* nothing is on its way */
+        }
+        if (ITEM_GetID(pMapItem->pItem) == ITEM_ID_MANA_GEM) {
+            if (bGems && !bGem && char_UseManaGemAt(pChar, i, nRange) > 0) {
+                bGem = 1;
+                i--; /* another one is in the slot now */
+            }
+            continue;
+        }
+        if ((pMapItem->nFlags & MAPITEM_FLAG_PICKED) || !INVEN_FindSaveSlot(pMapItem->pItem, NULL)) {
+            continue;
+        }
+        if (!char_PickItemLater(pChar, pMapItem, nDelay, 1)) {
+            break;
+        }
+        nDelay += 2;
+    }
+    if (bGem) {
+        SOUNDSYSTEM_Play(6);
+    }
 }
 
 /* ---- using items ------------------------------------------------------------------------ */
@@ -534,6 +583,33 @@ static int char_UseManaGem(CHAR *pChar)
         CHAR_AddActEffect(pChar, pChar, pRecover->nEffectID);
     }
     return 1;
+}
+
+/* PORT: for autoassist.c. The smallest healing potion that gives nLife, else the biggest. An
+ * elixir gives everything, is dear and stays for the player to use. */
+ITEM *CHAR_FindHealingPotion(CHAR *pChar, int nLife)
+{
+    ITEM *pBest = NULL;
+    int nBest = 0;
+
+    for (int i = 0; i < ITEMRECOVERBASE_nRecordCount; i++) {
+        const ITEMRECOVERBASE_Record *pRecover = ITEMRECOVERBASE_GET(i);
+        ITEM *pItem;
+        int aValue[2];
+        int nValue;
+
+        if (pRecover->nType != ITEMRECOVER_HP || (pItem = INVEN_FindItem(pRecover->nItemID)) == NULL) {
+            continue;
+        }
+        aValue[0] = CHAR_GetAttr(pChar, CHAR_ATTR_MAX_HP);
+        aValue[1] = CHAR_GetAttr(pChar, CHAR_ATTR_MAX_MP);
+        nValue = CAL_Calculate(MEMORYTEXT_GetText_E(pRecover->nExpr), aValue, 2);
+        if (pBest == NULL || (nBest < nLife ? nValue > nBest : nValue >= nLife && nValue < nBest)) {
+            pBest = pItem;
+            nBest = nValue;
+        }
+    }
+    return pBest;
 }
 
 /* Potions, for the whole party (name invented) */

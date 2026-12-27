@@ -31,17 +31,12 @@ static inline int MENU_IsPressed(const ControlObject *pButton)
 
 /* pParent: a group of UIOPTION_WIDTH x UIOPTION_HEIGHT */
 #define UIOPTION_WIDTH  0x2d2
-/* PORT: 0x1ad high in the original, with fewer rows of 110 each. With the title and the frame it
- * has to fit into the 640 of the screen. */
-#ifdef __ANDROID__
-#define UIOPTION_ROWS       8
-#define UIOPTION_ROW_HEIGHT 66
-#else
-#define UIOPTION_ROWS       7 /* without the update */
-#define UIOPTION_ROW_HEIGHT 75
-#endif
-#define UIOPTION_HEIGHT (UIOPTION_ROWS * UIOPTION_ROW_HEIGHT)
-#define UIOPTION_BUTTON_CONTROLS 9 /* PORT: "Edit controls" */
+/* PORT: 0x1ad high in the original, with fewer rows. With the title and the frame it has to fit
+ * into the 640 of the screen; the rows scroll, and the last one shown is cut to tell so. */
+#define UIOPTION_HEIGHT 504
+#define UIOPTION_BUTTON_AUTO_LOOT 3 /* PORT */
+#define UIOPTION_BUTTON_POTION    5 /* PORT: the next choice of the auto potions */
+#define UIOPTION_BUTTON_CONTROLS  12 /* PORT: "Edit controls" */
 int64_t UIOption_ButtonListExe(ControlObject *pControl);
 void UIOption_CreateMainControl(ControlObject *pParent);
 void UIOption_Enter(void);

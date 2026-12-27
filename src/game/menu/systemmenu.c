@@ -1,9 +1,13 @@
 /* systemmenu.c - the last tab of the menu: save, help, back to the main menu.
- * (The settings are only reached from the main menu.) */
+ * (The settings are only reached from the main menu. PORT: but auto loot and auto potions, which
+ * one wants to change while playing, are here as well.) */
 #include <stddef.h>
+#include <stdio.h>
 #include <string.h>
 
+#include "game/char/autoassist.h"
 #include "game/char/char_extern.h"
+#include "game/core/appinfo.h"
 #include "game/core/autosave.h"
 #include "game/core/save.h"
 #include "game/hud/hud_extern.h"
@@ -23,6 +27,15 @@ enum { /* the list (names invented) */
     LIST_EXIT  = 2,
     LIST_COUNT = 3
 };
+enum { /* PORT: side by side below the list */
+    ASSIST_LOOT   = 0,
+    ASSIST_POTION = 1,
+    ASSIST_COUNT  = 2
+};
+#define LIST_STEP    0x71
+#define ASSIST_WIDTH 290
+#define ASSIST_SCALE 100   /* percent, of the plate */
+#define COLOR_ASSIST 0xffffff
 
 /* PORT: with auto-save the button for saving is not there: this one is the first */
 #define LIST_FIRST (AUTOSAVE_IsOn() ? LIST_HELP : LIST_SAVE)
@@ -38,6 +51,8 @@ static ControlObject  *s_pHelp;               /* 0x304678 */
 static uint8_t         s_bHelp;               /* 0x304680 the help is shown */
 static UI_BUTTON_NODE  s_aNode[LIST_COUNT];   /* 0x304688 */
 static UI_BUTTON_GRAPH s_Graph;               /* 0x304700 */
+static ControlObject  *s_apAssist[ASSIST_COUNT]; /* PORT */
+static UI_BUTTON_NODE  s_aAssistNode[ASSIST_COUNT];
 
 /* 0x208464 size 60 */
 void SystemMenu_SetControlState(void)
@@ -96,6 +111,31 @@ int64_t SystemMenu_ButtonExitExe(ControlObject *pButton)
     UIPopupMsg_CreateYesNoFromTextData(TEXTDATA_REALLY_EXIT, 0, 0, SystemMenu_ConfirmExitOK,
                                        SystemMenu_ConfirmExitNo, 0);
     return CONTROL_HANDLED;
+}
+
+/* PORT */
+int64_t SystemMenu_ButtonAssistExe(ControlObject *pButton)
+{
+    SOUNDSYSTEM_Play(2);
+    if (pButton == s_apAssist[ASSIST_LOOT])
+        AUTOASSIST_SetLoot(!AUTOASSIST_IsLootOn());
+    else
+        AUTOASSIST_StepPotion(1);
+    APPINFO_SaveEnv();
+    return CONTROL_HANDLED;
+}
+
+/* PORT */
+static void SystemMenu_ButtonAssistDraw(ControlObject *pButton)
+{
+    const int bSelected = KEY_usingInputCategory == 0 && ControlObject_GetCursor(s_pListGroup) == pButton;
+    char szText[32];
+
+    if (pButton == s_apAssist[ASSIST_LOOT])
+        snprintf(szText, sizeof szText, "Auto loot: %s", AUTOASSIST_IsLootOn() ? "On" : "Off");
+    else
+        snprintf(szText, sizeof szText, "Auto potions: %s", AUTOASSIST_GetPotionText());
+    GAMEMENU_DrawPlate(pButton, szText, ASSIST_SCALE, bSelected || MENU_IsPressed(pButton), COLOR_ASSIST);
 }
 
 /* 0x208440 size 32 */
@@ -165,8 +205,13 @@ void UISystemMenu_InitGraph(void)
     s_Graph.pCurrent = &s_aNode[nFirst];
     s_Graph.fpOnSelect = UISystemMenu_OnEnterNode;
     s_Graph.fpOnDeselect = UISystemMenu_OnExitNode;
-    for (int i = 0; i < nCount; i++)
-        UI_BUTTON_NODE_LinkNodeUpDown(&s_aNode[nFirst + i], &s_aNode[nFirst + (i + 1) % nCount]);
+    for (int i = 0; i + 1 < nCount; i++)
+        UI_BUTTON_NODE_LinkNodeUpDown(&s_aNode[nFirst + i], &s_aNode[nFirst + i + 1]);
+    for (int i = ASSIST_COUNT - 1; i >= 0; i--) { /* the left one last: the list leads to it */
+        UI_BUTTON_NODE_LinkNodeUpDown(&s_aNode[LIST_EXIT], &s_aAssistNode[i]);
+        UI_BUTTON_NODE_LinkNodeUpDown(&s_aAssistNode[i], &s_aNode[nFirst]);
+        UI_BUTTON_NODE_LinkNodeLeftRight(&s_aAssistNode[i], &s_aAssistNode[(i + 1) % ASSIST_COUNT]);
+    }
     UISystemMenu_OnEnterNode(s_Graph.pCurrent);
 }
 
@@ -179,6 +224,10 @@ void UISystemMenu_PressButtonEvent(void)
         UI_BUTTON_GRAPH_MoveUp(&s_Graph);
     if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_DOWN))
         UI_BUTTON_GRAPH_MoveDown(&s_Graph);
+    if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_LEFT)) /* PORT */
+        UI_BUTTON_GRAPH_MoveLeft(&s_Graph);
+    if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_RIGHT))
+        UI_BUTTON_GRAPH_MoveRight(&s_Graph);
     if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_OK))
         UI_BUTTON_GRAPH_PressSelectedObject(&s_Graph);
 }
@@ -195,6 +244,7 @@ void UISystemMenu_Terminate(void)
 {
     memset(&s_Graph, 0, sizeof s_Graph);
     memset(s_aNode, 0, sizeof s_aNode);
+    memset(s_aAssistNode, 0, sizeof s_aAssistNode);
 }
 
 /* ---- the scene ---------------------------------------------------------------------- */
@@ -216,9 +266,15 @@ void Scene_Init_POPUP_SC_SYSTEMMENU(void)
         pMain, (SGL_GetScreenWidth() - 400) / 2 - CalcResolutionWidth(), 0x3c, 400, 0);
     for (int i = LIST_FIRST; i < LIST_COUNT; i++) {
         s_apList[i] = GAMEMENU_CreateButton(s_pListGroup, s_apExe[i], SystemMenu_ButtonListDraw,
-                                            CONTROL_CALL_ON_RELEASE, 0, (i - LIST_FIRST) * 0x71, 400, 0x49);
+                                            CONTROL_CALL_ON_RELEASE, 0, (i - LIST_FIRST) * LIST_STEP, 400, 0x49);
         ControlButton_SetDrawID(s_apList[i], i + 1);
         s_aNode[i].pControl = s_apList[i];
+    }
+    for (int i = 0; i < ASSIST_COUNT; i++) {
+        s_apAssist[i] = GAMEMENU_CreateButton(s_pListGroup, SystemMenu_ButtonAssistExe, SystemMenu_ButtonAssistDraw,
+                                              CONTROL_CALL_ON_RELEASE, 200 - ASSIST_WIDTH + i * ASSIST_WIDTH,
+                                              (LIST_COUNT - LIST_FIRST) * LIST_STEP, ASSIST_WIDTH, 0x49);
+        s_aAssistNode[i].pControl = s_apAssist[i];
     }
     s_pHelp = UIHelp_CreateMainControl(pMain);
     s_bHelp = 0;
@@ -240,8 +296,11 @@ static void Scene_Draw_POPUP_SC_SYSTEMMENU(void)
     } else {
         for (int i = LIST_FIRST; i < LIST_COUNT; i++)
             ControlButton_Draw(s_apList[i]);
+        for (int i = 0; i < ASSIST_COUNT; i++)
+            ControlButton_Draw(s_apAssist[i]);
         pCursor = ControlObject_GetCursor(s_pListGroup);
-        if (KEY_usingInputCategory == 0 && pCursor != NULL) {
+        if (KEY_usingInputCategory == 0 && pCursor != NULL && pCursor != s_apAssist[ASSIST_LOOT] &&
+            pCursor != s_apAssist[ASSIST_POTION]) {
             UIRECT rect = ControlObject_GetAbsoluteRect(pCursor);
 
             GAMEMENU_DrawAlpha((int)UI_GetButtonImgGroup(2), 0, (int)rect.nX - 0x23,

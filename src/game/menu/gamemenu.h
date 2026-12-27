@@ -288,6 +288,7 @@ int64_t Skill_ButtonBackExe(ControlObject *pButton);
 int64_t SystemMenu_ButtonBackExe(ControlObject *pButton);
 int64_t SystemMenu_ButtonSaveExe(ControlObject *pButton);
 int64_t SystemMenu_ButtonHelpExe(ControlObject *pButton);
+int64_t SystemMenu_ButtonAssistExe(ControlObject *pButton); /* PORT: auto loot, auto potions */
 int64_t SystemMenu_ButtonExitExe(ControlObject *pButton);
 void    SystemMenu_ButtonListDraw(ControlObject *pButton);
 void    SystemMenu_ConfirmExitOK(intptr_t nParam);
