@@ -1,9 +1,9 @@
 {
- "versionCode": 27,
- "versionName": "1.16.2",
- "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- The fairy floats and trails behind your hero again, as in 1.16, but in the steps of the pixel art instead of smoothly. It still stays with your own hero and does not jump.",
- "news": "- The fairy floats and trails behind your hero again, as in 1.16, but in the steps of the pixel art instead of smoothly. It still stays with your own hero and does not jump.",
- "apkSha256": "fa5d0a8c958432af7e8befed4fce76fdab2637aaebbb83b5c106585e084a5402",
+ "versionCode": 28,
+ "versionName": "1.17",
+ "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- New world map: pixel art on old parchment, with colored regions, an icon for every town and dungeon, names that can be read, and the real roads between the areas. It is larger on the screen, too.\n- A blue, round mark with spreading rings shows where you are on the world map, instead of the yellow arrow.\n- The fairies have a new shape: a small ball of light with one long and one short wing. They are a little smaller, too.",
+ "news": "- New world map: pixel art on old parchment, with colored regions, an icon for every town and dungeon, names that can be read, and the real roads between the areas. It is larger on the screen, too.\n- A blue, round mark with spreading rings shows where you are on the world map, instead of the yellow arrow.\n- The fairies have a new shape: a small ball of light with one long and one short wing. They are a little smaller, too.",
+ "apkSha256": "6b4faf7c16fe2f709162b95ec080e6b6b0a991edfa11b125591146a5a2c341e7",
  "patches": [
   {
    "from": [
@@ -26,11 +26,12 @@
     23,
     24,
     25,
-    26
+    26,
+    27
    ],
-   "file": "inotia4-7-to-27.patch",
-   "size": 3241426,
-   "sha256": "50dcea5673037326edf819fb309c4d6dfdd60d8234c9d97e6895fe795b011f4b"
+   "file": "inotia4-7-to-28.patch",
+   "size": 3454418,
+   "sha256": "e7e053a146a999652c4bf5cdf3094bde0567f2c58d66b0bf17e2826af33fe0e8"
   }
  ]
 }
