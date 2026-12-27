@@ -47,7 +47,7 @@
 
 #define TEXT_FONT 1
 #define TEXT_MAX  4096
-#define LINE_MAX  256
+#define NOTE_LINES  256
 
 typedef struct {
     int16_t nStart, nLen; /* in s_szText */
@@ -65,7 +65,7 @@ static int s_bOffer;
 static int64_t s_nScreenW, s_nScreenH;
 static char s_szTitle[48];
 static char s_szText[TEXT_MAX];
-static NOTELINE s_aLine[LINE_MAX];
+static NOTELINE s_aLine[NOTE_LINES];
 static int s_nLines;
 
 /* ---- the text --------------------------------------------------------------------------------- */
@@ -111,7 +111,7 @@ static int patchnotes_Break(int nWidth)
             nAt += 2;
             nLen -= 2;
         }
-        while (nLen > 0 && s_nLines < LINE_MAX) {
+        while (nLen > 0 && s_nLines < NOTE_LINES) {
             const int nFit = patchnotes_Fit(s_szText + nAt, nLen, nWidth - (bPoint ? POINT_LEFT : 0));
             NOTELINE *pLine = &s_aLine[s_nLines++];
 

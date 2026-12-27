@@ -596,7 +596,7 @@ static void CheckAutoAssist(void)
     Place(p, s_nX, s_nY);
 
     /* ---- room for one of two; the other stays without a word */
-    for (nSword = 40; ITEMDATABASE_GET(nSword)->nFlags & ITEMDATA_STACK; nSword++)
+    for (nSword = 40; ITEMDATABASE_IsStack(nSword); nSword++)
         ;
     while (INVEN_IsHavingEmptySlot(2, 0) && INVEN_SaveItemData(nSword, 1))
         nFilled++;
