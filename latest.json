@@ -1,8 +1,9 @@
 {
- "versionCode": 23,
- "versionName": "1.14.3",
- "notes": "The kill count of a boss is no longer reset by a lucky drop. Every 10th kill drops its best gear for certain.",
- "apkSha256": "cda91c335353c2ada9aba67be5dd15d74fdfb3afd324e1bd7dcf190ef2c0ede3",
+ "versionCode": 24,
+ "versionName": "1.15",
+ "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- New: auto loot. Items near you are picked up without walking over them. You can turn it off in the settings.\n- New: auto potions. The hero drinks a healing potion when someone in the party falls below 30%, 50% or 70% of the HP. Turn it on in the settings.\n- Mercenary emblems, lamps and sealed chests now stack up to 99 in one slot.\n- The merchandise store sells the Divine Mercenary Emblem.\n- The patch notes have their own window in the settings.\n- Android: when the question of the phone does not appear during an update, a button opens the installer in another way.",
+ "news": "- New: auto loot. Items near you are picked up without walking over them. You can turn it off in the settings.\n- New: auto potions. The hero drinks a healing potion when someone in the party falls below 30%, 50% or 70% of the HP. Turn it on in the settings.\n- Mercenary emblems, lamps and sealed chests now stack up to 99 in one slot.\n- The merchandise store sells the Divine Mercenary Emblem.\n- The patch notes have their own window in the settings.\n- Android: when the question of the phone does not appear during an update, a button opens the installer in another way.",
+ "apkSha256": "4cb434f8e38d2f3adf8bdf9f657b0ec282d0c13f08e5027631d1700aee82b47e",
  "patches": [
   {
    "from": [
@@ -21,11 +22,12 @@
     19,
     20,
     21,
-    22
+    22,
+    23
    ],
-   "file": "inotia4-7-to-23.patch",
-   "size": 3204562,
-   "sha256": "24582bb82a60ab2889100c253d200621844feded3d89b026f5319701efaf70bd"
+   "file": "inotia4-7-to-24.patch",
+   "size": 3220946,
+   "sha256": "bab697db54621b422e5c4473bdf71dc974038738754269dff22cdec036f62bc0"
   }
  ]
 }
