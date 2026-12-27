@@ -1,9 +1,9 @@
 {
- "versionCode": 25,
- "versionName": "1.16",
- "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- New: fairies. A small fairy flies beside your hero and gives a small bonus. There are six colors, and one can be out at a time. Call them in the last tab of the menu, with the button \"Fairies\".\n- With auto loot on, your fairy flies to the items and picks them up. Auto loot works without a fairy too.\n- Blue: restores 2% MP every 5 seconds. Finish the new quest of Busybody Luna in Berkel Capital.\n- Pink: restores 2% HP every 5 seconds. Finish the main story.\n- Green: items drop 5% more often. Defeat 2,000 monsters.\n- Gold: 5% more gold from monsters. Buy it from a merchandise dealer for 30 gold.\n- Violet: 5% more EXP from monsters. Unlock 15 achievements.\n- Red: your party deals 5% more damage. Any boss in Master Mode can bring it, and the 20th brings it for certain.\n- What you have already done counts: the fairies you have earned join you when you load your game.",
- "news": "- New: fairies. A small fairy flies beside your hero and gives a small bonus. There are six colors, and one can be out at a time. Call them in the last tab of the menu, with the button \"Fairies\".\n- With auto loot on, your fairy flies to the items and picks them up. Auto loot works without a fairy too.\n- Blue: restores 2% MP every 5 seconds. Finish the new quest of Busybody Luna in Berkel Capital.\n- Pink: restores 2% HP every 5 seconds. Finish the main story.\n- Green: items drop 5% more often. Defeat 2,000 monsters.\n- Gold: 5% more gold from monsters. Buy it from a merchandise dealer for 30 gold.\n- Violet: 5% more EXP from monsters. Unlock 15 achievements.\n- Red: your party deals 5% more damage. Any boss in Master Mode can bring it, and the 20th brings it for certain.\n- What you have already done counts: the fairies you have earned join you when you load your game.",
- "apkSha256": "559893894603f977a4eedf2f8669fcef985f4e1cbdb2f502738639d7fd573964",
+ "versionCode": 26,
+ "versionName": "1.16.1",
+ "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- Every fairy now picks up items and uses a healing potion when someone in the party falls below 50% of the HP. Auto loot and auto potions have no settings of their own any more: call a fairy to have them.\n- The settings are simpler and fit on one screen.\n- New font \"Original\": the one that the original game uses.\n- The guaranteed drop of a boss is called just that.\n- The fairy stays with your own hero when you play a mercenary, and no longer jumps when you switch back. Only when your hero has fallen does it fly to the one you play.\n- The fairy moves in the same steps and pictures as the characters.",
+ "news": "- Every fairy now picks up items and uses a healing potion when someone in the party falls below 50% of the HP. Auto loot and auto potions have no settings of their own any more: call a fairy to have them.\n- The settings are simpler and fit on one screen.\n- New font \"Original\": the one that the original game uses.\n- The guaranteed drop of a boss is called just that.\n- The fairy stays with your own hero when you play a mercenary, and no longer jumps when you switch back. Only when your hero has fallen does it fly to the one you play.\n- The fairy moves in the same steps and pictures as the characters.",
+ "apkSha256": "6cca56a22fbee427e284a1880dca999da5ac87e69104b67ff4ed98e65d01512a",
  "patches": [
   {
    "from": [
@@ -24,11 +24,12 @@
     21,
     22,
     23,
-    24
+    24,
+    25
    ],
-   "file": "inotia4-7-to-25.patch",
-   "size": 3245522,
-   "sha256": "8b4918c63caa32fe69b1b3300d78045065954918f5a76f5a0d3e311bfd9194c4"
+   "file": "inotia4-7-to-26.patch",
+   "size": 3241426,
+   "sha256": "2934a3839b433c652c71fb2632ee5e55023bc1a633ace6b040f6bd189b2a00b3"
   }
  ]
 }
