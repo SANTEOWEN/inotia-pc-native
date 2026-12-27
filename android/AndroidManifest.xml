@@ -49,6 +49,12 @@
             android:name=".UpdateTest"
             android:exported="false"
             android:process=":updatetest" />
+        <!-- Gives the new APK to the installer of the phone, when its question does not come up -->
+        <provider
+            android:name=".UpdateFile"
+            android:authorities="com.inotia4.offline.update"
+            android:exported="false"
+            android:grantUriPermissions="true" />
         <receiver
             android:name=".Updater$InstallResult"
             android:exported="false" />

@@ -13,6 +13,16 @@ file(STRINGS game-name.txt GAME_NAME LIMIT_COUNT 1 ENCODING UTF-8)
 string(REGEX REPLACE "([\\\"])" "\\\\\\1" GAME_NAME "${GAME_NAME}")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS game-name.txt)
 
+# The patch notes, as a string for src/game/menu/patchnotes.c
+file(READ patch-notes.txt PATCH_NOTES)
+string(REPLACE "\r" "" PATCH_NOTES "${PATCH_NOTES}")
+string(REPLACE "\\" "\\\\" PATCH_NOTES "${PATCH_NOTES}")
+string(REPLACE "\"" "\\\"" PATCH_NOTES "${PATCH_NOTES}")
+string(REPLACE "\n" "\\n\"\n    \"" PATCH_NOTES "${PATCH_NOTES}")
+file(CONFIGURE OUTPUT generated/patchnotes_text.h @ONLY
+  CONTENT "static const char PATCHNOTES_TEXT[] =\n    \"@PATCH_NOTES@\";\n")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS patch-notes.txt)
+
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING "Build type" FORCE)
 endif()
@@ -168,7 +178,7 @@ file(GLOB_RECURSE INOTIA_GAME_SOURCES CONFIGURE_DEPENDS
 # The CS layer calls back into the game, so the two static libraries depend on
 # each other; CMake repeats them on the link line.
 add_library(inotia_game STATIC ${INOTIA_GAME_SOURCES})
-target_include_directories(inotia_game PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
+target_include_directories(inotia_game PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party ${CMAKE_CURRENT_BINARY_DIR}/generated)
 target_link_libraries(inotia_game PUBLIC inotia_cs inotia_platform)
 target_link_libraries(inotia_cs PUBLIC inotia_game)
 inotia_target_flags(inotia_game)

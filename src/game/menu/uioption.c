@@ -9,6 +9,7 @@
 #include "game/menu/controlsedit.h"
 #include "game/menu/gamemenu.h"
 #include "game/menu/menu.h"
+#include "game/menu/patchnotes.h"
 #include "game/sgl/sgl.h"
 #include "game/shop/shopui.h"
 #include "game/state/gameloader.h"
@@ -44,7 +45,7 @@ enum {
 
 /* The buttons (names invented). PORT: "on" and "off" were two buttons each; offline,
  * the rows "Data Backup" and "HIVE Withdrawal" and the logout button are left out;
- * auto-save, auto loot, auto potions, resolution, font and controls are new. */
+ * auto-save, auto loot, auto potions, resolution, font, controls and the patch notes are new. */
 enum {
     OPTION_SOUND = 0, /* the switches, alone in their rows */
     OPTION_EFFECT = 1,
@@ -58,12 +59,13 @@ enum {
     OPTION_RESOLUTION_NEXT = 9,
     OPTION_FONT_PREV = 10,
     OPTION_FONT_NEXT = 11,
-    OPTION_CONTROLS = UIOPTION_BUTTON_CONTROLS, /* alone in its row */
+    OPTION_CONTROLS = UIOPTION_BUTTON_CONTROLS, /* alone in their rows */
+    OPTION_NOTES = UIOPTION_BUTTON_NOTES,
 #ifdef __ANDROID__
-    OPTION_UPDATE = 13, /* this one too */
-    OPTION_COUNT = 14
+    OPTION_UPDATE = 14,
+    OPTION_COUNT = 15
 #else
-    OPTION_COUNT = 13
+    OPTION_COUNT = 14
 #endif
 };
 #define OPTION_SWITCHES 4 /* rows */
@@ -147,6 +149,10 @@ int64_t UIOption_ButtonListExe(ControlObject *pControl)
         SOUNDSYSTEM_Play(2);
         CONTROLSEDIT_Open();
         break;
+    case OPTION_NOTES:
+        SOUNDSYSTEM_Play(2);
+        PATCHNOTES_Open();
+        break;
 #ifdef __ANDROID__
     case OPTION_UPDATE:
         APPINFO_SaveEnv(); /* the installer ends the game */
@@ -217,6 +223,9 @@ static void UIOption_ButtonListDraw(ControlObject *pControl)
     case OPTION_CONTROLS:
         GAMEMENU_DrawPlateAt(nMidX, nMidY, "Edit controls", PLATE_SIZE, bPressed, COLOR_VALUE);
         break;
+    case OPTION_NOTES:
+        GAMEMENU_DrawPlateAt(nMidX, nMidY, "Read", PLATE_SIZE, bPressed, COLOR_VALUE);
+        break;
 #ifdef __ANDROID__
     case OPTION_UPDATE:
         GAMEMENU_DrawPlateAt(nMidX, nMidY, "Check for update", PLATE_SIZE, bPressed, COLOR_VALUE);
@@ -241,7 +250,7 @@ static void UIOption_UIButtonListDraw(ControlObject *pControl)
 {
     static const char *const aName[OPTION_ROWS] = {
         "Sound", "Light Effect", "Auto Save", "Auto Loot", "Auto Potions", "Language", "Resolution", "Font",
-        "Controls",
+        "Controls", "Patch Notes",
 #ifdef __ANDROID__
         "Version"
 #endif
@@ -513,6 +522,7 @@ void Scene_Init_POPUP_SC_OPTION_MMENU(void)
     UIOption_CreateMainControl(s_pOptionGroup);
     UIOption_Enter();
     CONTROLSEDIT_Create();
+    PATCHNOTES_Create();
     IMGSYS_UnitLoad(IMGSYS_UI_TITLE_SETTINGS_01);
     IMGSYS_UnitLoad(IMGSYS_UI_TITLESLOT_01);
     SOUNDSYSTEM_StopAll();
@@ -527,6 +537,8 @@ static void Scene_Draw_POPUP_SC_OPTION_MMENU(void)
     if (CONTROLSEDIT_IsOpen()) {
         GRPX_FillRectRGBAlpha(0, 0, SGL_GetScreenWidth(), SGL_GetScreenHeight(), 0, 0, 0, 40);
         CONTROLSEDIT_Draw();
+    } else if (PATCHNOTES_IsOpen()) {
+        PATCHNOTES_Draw();
     } else {
         ControlButton_Draw(s_pBack);
         UIOption_Draw();
@@ -540,6 +552,7 @@ static void Scene_Draw_POPUP_SC_OPTION_MMENU(void)
 void Scene_Process_POPUP_SC_OPTION_MMENU(void)
 {
     UIOption_Process();
+    PATCHNOTES_Process();
     Scene_Draw_POPUP_SC_OPTION_MMENU();
 }
 
@@ -550,6 +563,7 @@ void Scene_Terminate_POPUP_SC_OPTION_MMENU(void)
     APPINFO_SaveEnv();
     IMGSYS_UnitUnload(IMGSYS_UI_TITLE_SETTINGS_01);
     CONTROLSEDIT_Destroy();
+    PATCHNOTES_Destroy();
     TouchHandle_DeleteControl(s_pSceneGroup);
     if (!SOUNDSYSTEM_bBGM)
         SOUNDPLAY_MainMenu();
@@ -578,6 +592,8 @@ int64_t Scene_Event_POPUP_SC_OPTION_MMENU(int64_t nType, intptr_t nParam, int64_
     (void)nParam2;
     if (CONTROLSEDIT_IsOpen())
         CONTROLSEDIT_Event(nType, nParam);
+    else if (PATCHNOTES_IsOpen())
+        PATCHNOTES_Event(nType, nParam);
     else if (nType >= CONTROL_INPUT_PRESS && nType <= CONTROL_INPUT_MOVE) {
         if (!OptionMMenu_IsTouchLost(nType, (const TOUCHPOINT *)nParam)) /* PORT */
             TouchHandle_Event(s_pSceneGroup, nType, (const void *)nParam, NULL);

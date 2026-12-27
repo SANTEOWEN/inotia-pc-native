@@ -25,6 +25,8 @@ static struct {
 } P;
 
 static SDL_atomic_t s_update_ready;
+static SDL_atomic_t s_update_offer; /* 1: the texts are there, for the game thread only */
+static char s_offer_title[48], s_offer_notes[4096];
 
 void plat_config_defaults(plat_config *c)
 {
@@ -94,6 +96,23 @@ int plat_parse_args(plat_config *c, int argc, char **argv)
 void plat_request_quit(void) { P.quit = 1; }
 int  plat_update_ready(void) { return SDL_AtomicGet(&s_update_ready); }
 void plat_set_update_ready(int ready) { SDL_AtomicSet(&s_update_ready, ready); }
+
+void plat_set_update_offer(const char *title, const char *notes)
+{
+    if (SDL_AtomicGet(&s_update_offer)) return; /* one is waiting */
+    SDL_strlcpy(s_offer_title, title, sizeof s_offer_title);
+    SDL_utf8strlcpy(s_offer_notes, notes, sizeof s_offer_notes);
+    SDL_AtomicSet(&s_update_offer, 1);
+}
+
+int plat_take_update_offer(char *title, size_t title_size, char *notes, size_t notes_size)
+{
+    if (!SDL_AtomicGet(&s_update_offer)) return 0;
+    SDL_strlcpy(title, s_offer_title, title_size);
+    SDL_utf8strlcpy(notes, s_offer_notes, notes_size);
+    SDL_AtomicSet(&s_update_offer, 0);
+    return 1;
+}
 double plat_time(void)
 {
     return (double)(SDL_GetPerformanceCounter() - P.t0) / (double)SDL_GetPerformanceFrequency();

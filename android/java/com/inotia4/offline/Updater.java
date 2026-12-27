@@ -17,6 +17,8 @@ import android.net.Network;
 import android.net.NetworkInfo;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.Log;
@@ -64,6 +66,7 @@ final class Updater {
     private static final int TIMEOUT_MS = 20 * 1000;
     private static final int TRIES = 4;
     private static final int LOOK_AGAIN_MS = 15 * 1000;
+    private static final int ANSWER_MS = 8 * 1000; /* Android asks within a second or two */
 
     /** Something that the player can be told as it is. */
     private static final class UpdateException extends Exception {
@@ -208,6 +211,7 @@ final class Updater {
             @Override
             public void onClick(DialogInterface d, int which) {
                 mCancelled = true;
+                abandon();
             }
         }).show();
     }
@@ -313,26 +317,28 @@ final class Updater {
         if (mPatch == null)
             throw new UpdateException("Version " + mIndex.getString("versionName") + " is out, but your version "
                 + info.versionName + " is too old for the update button. Please install the new APK by hand.");
-        final String text = "Version " + mIndex.getString("versionName") + " is ready. You have "
-            + info.versionName + ".\nDownload: " + megabytes(mPatch.getLong("size")) + " MB\n\n"
-            + mIndex.optString("notes");
+        final String title = "Version " + mIndex.getString("versionName");
+        final String text = "You have version " + info.versionName + ". The download has "
+            + megabytes(mPatch.getLong("size")) + " MB.\n\n" + mIndex.optString("news", mIndex.optString("notes"));
 
         mActivity.runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                if (mActivity.isFinishing())
+                if (mActivity.isFinishing() || mCancelled)
                     return;
-                mDialog = dialog("New version", text)
-                    .setPositiveButton("Update", new DialogInterface.OnClickListener() {
-                        @Override
-                        public void onClick(DialogInterface d, int which) {
-                            askPermission();
-                        }
-                    })
-                    .setNegativeButton("Later", null)
-                    .show();
+                mDialog.dismiss();
+                nativeOffer(title, text);
             }
         });
+    }
+
+    /** Shows the notes in the game's own window; src/platform/android/update.c. */
+    private static native void nativeOffer(String title, String notes);
+
+    /** "Update" was pressed there. */
+    static void accept() {
+        if (sRunning != null && sRunning.mPatch != null && !sRunning.mActivity.isFinishing())
+            sRunning.askPermission();
     }
 
     private JSONObject findPatch(int installed) throws JSONException {
@@ -384,7 +390,7 @@ final class Updater {
             @Override
             void work() throws Exception {
                 File patch = new File(mFolder, "update.patch");
-                File apk = new File(mFolder, "update.apk");
+                File apk = UpdateFile.file(mContext);
                 String wrong;
 
                 GameActivity.delete(mFolder);
@@ -403,10 +409,76 @@ final class Updater {
                     return;
                 progress("Copying your saves...");
                 backUpSaves();
-                progress("Android will now ask you to confirm the update. The game closes for it; just open it again.");
+                progress("Your phone will now ask you to confirm the update. The game closes for it; just open it again.");
                 commit(apk);
+                mMain.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (!mAnswered && !mCancelled)
+                            waitForAnswer();
+                    }
+                }, ANSWER_MS);
             }
         }.start();
+    }
+
+    /* ---- when the phone does not ask ---- */
+
+    private final Handler mMain = new Handler(Looper.getMainLooper());
+    private boolean mAnswered;   /* Android has answered; main thread */
+    private volatile int mSession = -1;   /* of the installer; -1: given up */
+
+    /**
+     * Some phones never show the question of an installer session, or close it at once, and tell nothing
+     * (seen on HyperOS). This stays behind the question, and offers to open the APK as a file manager would.
+     */
+    private void waitForAnswer() {
+        if (mActivity.isFinishing())
+            return;
+        mAnswered = true;
+        if (Build.VERSION.SDK_INT < 24) { /* its installer reads no content:// */
+            mDialog = dialog("Confirm the update", "Please confirm the update in the window of your phone.")
+                .setNegativeButton("Close", null).show();
+            return;
+        }
+        mDialog = dialog("Confirm the update",
+                "Please confirm the update in the window of your phone.\n\nNo window? Tap Open installer.")
+            .setPositiveButton("Open installer", new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface d, int which) {
+                    openInstaller();
+                }
+            })
+            .setNegativeButton("Close", null)
+            .show();
+    }
+
+    private void openInstaller() {
+        Intent intent = new Intent(Intent.ACTION_VIEW).setDataAndType(UpdateFile.URI, UpdateFile.TYPE)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+        abandon();
+        try {
+            mActivity.startActivity(intent);
+            waitForAnswer(); /* to try again */
+        } catch (RuntimeException e) { /* there is none, or it is locked */
+            Log.w(TAG, e);
+            tell("Not updated", "Your phone did not open its installer. Your game is unchanged. Please install "
+                + "the new APK by hand, over this game: your saves are kept.\n\n" + e.getMessage());
+        }
+    }
+
+    private void abandon() {
+        int id = mSession;
+
+        mSession = -1;
+        if (id == -1)
+            return;
+        try {
+            mContext.getPackageManager().getPackageInstaller().abandonSession(id);
+        } catch (RuntimeException e) { /* it is over already */
+            Log.w(TAG, e);
+        }
     }
 
     private interface Listener {
@@ -605,6 +677,7 @@ final class Updater {
             }
             mContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putInt(PREF_INSTALLING, mIndex.getInt("versionCode")).commit();
+            mSession = id;
             session.commit(PendingIntent.getBroadcast(mContext, id, intent, flags).getIntentSender());
         } catch (IOException | RuntimeException e) {
             installer.abandonSession(id);
@@ -621,25 +694,51 @@ final class Updater {
             String message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
             Updater updater = sRunning;
 
+            if (updater != null && updater.mSession != intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1))
+                return; /* given up for the other way, or of an earlier try */
             if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 Intent confirm = (Intent) intent.getParcelableExtra(Intent.EXTRA_INTENT);
 
-                if (updater != null && updater.mDialog != null)
-                    updater.mDialog.dismiss();
-                if (updater != null && confirm != null)
-                    updater.mActivity.startActivity(confirm);
+                if (updater == null || updater.mCancelled)
+                    return;
+                updater.waitForAnswer(); /* first: the question comes over it */
+                try {
+                    if (confirm != null)
+                        updater.mActivity.startActivity(confirm);
+                } catch (RuntimeException e) {
+                    Log.w(TAG, e);
+                }
                 return;
             }
             if (status == PackageInstaller.STATUS_SUCCESS)
                 return;
+            Log.w(TAG, "installer: " + status + " " + message);
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(PREF_INSTALLING).apply();
             if (updater == null)
                 return;
+            updater.mAnswered = true;
             if (status == PackageInstaller.STATUS_FAILURE_ABORTED)
-                updater.tell("Not updated", "The update was not confirmed. Your game is unchanged.");
+                updater.failed("The update was not confirmed. Your game is unchanged.");
             else
-                updater.tell("Not updated", "Android did not install the update. Your game is unchanged.\n\n" + message);
+                updater.failed("Android did not install the update. Your game is unchanged.\n\n" + message);
         }
+    }
+
+    /** HyperOS says "aborted" too when it refuses the session itself, so the other way is always offered. */
+    private void failed(String text) {
+        mSession = -1;
+        if (mActivity.isFinishing())
+            return;
+        AlertDialog.Builder builder = dialog("Not updated", text).setNegativeButton("Close", null);
+
+        if (Build.VERSION.SDK_INT >= 24)
+            builder.setPositiveButton("Open installer", new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface d, int which) {
+                    openInstaller();
+                }
+            });
+        mDialog = builder.show();
     }
 
     /* ---- */

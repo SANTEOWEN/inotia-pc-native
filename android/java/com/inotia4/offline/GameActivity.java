@@ -78,6 +78,17 @@ public class GameActivity extends SDLActivity {
         });
     }
 
+    /** The same way: the player wants the version that was found. */
+    @SuppressWarnings("unused")
+    public void installUpdate() {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                Updater.accept();
+            }
+        });
+    }
+
     @SuppressWarnings("unused")
     public String versionName() {
         try {

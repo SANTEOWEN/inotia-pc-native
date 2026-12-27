@@ -8,6 +8,8 @@
 #ifndef INOTIA_PLATFORM_H
 #define INOTIA_PLATFORM_H
 
+#include <stddef.h>
+
 #include "input.h"
 
 #ifdef __cplusplus
@@ -56,12 +58,17 @@ void plat_set_resolution(int lines, int window);
 #ifdef __ANDROID__
 const char *plat_android_version(void);   /* of the app */
 void plat_android_check_update(void);     /* opens the dialogs of Updater.java */
+void plat_android_install_update(void);   /* the version of the last offer */
 int inotia_engine_test(const char *data_dir, const char *save_dir);   /* main.c */
 #endif
 /* A newer version of the game can be downloaded; Android looks for one when it is online
  * (Updater.java), a PC never does. Set on any thread. */
 int  plat_update_ready(void);
 void plat_set_update_ready(int ready);
+/* The version that the player looked for, until the game takes it: the title and the notes of its
+ * window (game/menu/patchnotes.h). take returns 0 when there is none. */
+void plat_set_update_offer(const char *title, const char *notes);
+int  plat_take_update_offer(char *title, size_t title_size, char *notes, size_t notes_size);
 int  plat_get_screen_lines(void); /* of the whole screen */
 int  plat_has_resolutions(void);  /* 0: the driver can only draw as many lines as the screen has */
 

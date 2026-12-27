@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Makes an update for the button "Check for update" of the Android app (Updater.java).
 
-usage: make-update.py NEW.apk FOLDER --notes TEXT --from OLD.apk [OLD.apk ...] [--also CODE ...]
+usage: make-update.py NEW.apk FOLDER [--notes TEXT] --from OLD.apk [OLD.apk ...] [--also CODE ...]
+
+The notes are those of the version in patch-notes.txt, unless TEXT is given.
 
 Writes FOLDER/latest.json and one patch for all the old versions that have the same data. The
 folder's content goes to the address in android/res/values/strings.xml, as it is.
@@ -115,11 +117,23 @@ def badging(apk, aapt2):
     return int(m[1]), m[2]
 
 
+# The versions up to 1.14.3 show "notes" and can get stuck when the phone does not ask; later ones show "news"
+HELP = ('If your phone stays at "Android will now ask you to confirm the update" and nothing comes up, tap Cancel '
+        "and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n")
+
+
+def notes_of(name):
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "patch-notes.txt")
+    text = open(path, encoding="utf-8").read()
+    m = re.search(rf"^Version {re.escape(name)}\n(.*?)(?=^Version |\Z)", text, re.M | re.S)
+    return m[1].strip() if m else f"Version {name}."
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("new")
     p.add_argument("folder")
-    p.add_argument("--notes", required=True)
+    p.add_argument("--notes")
     p.add_argument("--from", dest="old", nargs="*", default=[])
     p.add_argument("--also", nargs="*", type=int, default=[],
                    help="version codes with the same data as the first OLD.apk, which gets their patch too")
@@ -127,7 +141,8 @@ def main():
     a = p.parse_args()
     code, name = badging(a.new, a.aapt2)
     new = open(a.new, "rb").read()
-    index = {"versionCode": code, "versionName": name, "notes": a.notes,
+    notes = a.notes or notes_of(name)
+    index = {"versionCode": code, "versionName": name, "notes": HELP + notes, "news": notes,
              "apkSha256": hashlib.sha256(new).hexdigest(), "patches": []}
     os.makedirs(a.folder, exist_ok=True)
     patches = {}  # content -> old version codes

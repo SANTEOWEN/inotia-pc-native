@@ -1,6 +1,6 @@
-/* update.c - Android: the way from the settings to GameActivity.checkForUpdate, and the
- * way back for the mark on the title screen, and the
- * trial of a new libmain.so before it is installed (UpdateTest.java).
+/* update.c - Android: the way from the settings to GameActivity.checkForUpdate, the
+ * way back for the mark on the title screen and for the notes of the new version, and
+ * the trial of a new libmain.so before it is installed (UpdateTest.java).
  *
  * In a folder of its own because it needs the jni.h of the NDK, not that of
  * src/platform/cs. */
@@ -30,16 +30,39 @@ const char *plat_android_version(void)
     return s_version;
 }
 
-void plat_android_check_update(void)
+static void call_activity(const char *name)
 {
     JNIEnv *env = (JNIEnv *)SDL_AndroidGetJNIEnv();
     jobject activity = (jobject)SDL_AndroidGetActivity();
     jclass type = (*env)->GetObjectClass(env, activity);
-    jmethodID method = (*env)->GetMethodID(env, type, "checkForUpdate", "()V");
+    jmethodID method = (*env)->GetMethodID(env, type, name, "()V");
 
     (*env)->CallVoidMethod(env, activity, method);
     (*env)->DeleteLocalRef(env, type);
     (*env)->DeleteLocalRef(env, activity);
+}
+
+void plat_android_check_update(void)
+{
+    call_activity("checkForUpdate");
+}
+
+void plat_android_install_update(void)
+{
+    call_activity("installUpdate");
+}
+
+/* From Updater.offer, on the main thread of the app */
+JNIEXPORT void JNICALL Java_com_inotia4_offline_Updater_nativeOffer(JNIEnv *env, jclass type, jstring title,
+                                                                    jstring notes)
+{
+    const char *title_chars = (*env)->GetStringUTFChars(env, title, NULL);
+    const char *notes_chars = (*env)->GetStringUTFChars(env, notes, NULL);
+
+    (void)type;
+    plat_set_update_offer(title_chars, notes_chars);
+    (*env)->ReleaseStringUTFChars(env, title, title_chars);
+    (*env)->ReleaseStringUTFChars(env, notes, notes_chars);
 }
 
 /* From Updater.look, on a thread of its own */

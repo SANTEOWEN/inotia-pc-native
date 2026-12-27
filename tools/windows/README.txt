@@ -59,6 +59,10 @@ What is different from the normal version
   - 34 achievements for all heroes together. The star on the start screen shows them.
   - Ten quests also give gear that could not be found in the game. The quest texts show the
     rewards; tap one to see what it does.
+New in 1.15: auto loot picks up what lies near the hero (settings, on at first), and auto potions drink a healing
+potion when someone in the party has less HP than you choose (settings, off at first). Mercenary emblems, lamps
+and sealed chests stack up to 99. The merchandise store sells the Divine Mercenary Emblem. The settings have
+the patch notes. On Android, an update can be installed in a second way when the phone does not ask.
 New in 1.14.3: the kill count of a boss only goes back to 0 at the guaranteed drop of the 10th kill. Before,
 a lucky drop also set it to 0, which looked like the count was lost.
 New in 1.14.2: the skill levels 5 to 8 add half as much damage to attack skills as before, and so do the

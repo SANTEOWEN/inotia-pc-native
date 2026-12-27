@@ -408,7 +408,7 @@ def make_pc(tools, root, name, notes, out):
     with open(os.path.join(SRC, "tools", "windows", "README.txt"), encoding="utf-8") as f:
         readme = f.read().replace("@GAME_NAME@", game_name())
     if f"New in {name}:" not in readme:
-        readme = readme.replace("\nNew in ", f"\nNew in {name}: {notes}\nNew in ", 1)
+        readme = readme.replace("\nNew in ", f"\nNew in {name}:\n{notes}\nNew in ", 1)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for program in ("inotia4.exe", "assetx.exe"):
             made = [f for f in glob.glob(os.path.join(glob.escape(folder), "**", program), recursive=True)]
@@ -419,6 +419,20 @@ def make_pc(tools, root, name, notes, out):
             z.writestr(f"{inside}/play.bat", f.read().replace("\n", "\r\n"))
         z.writestr(f"{inside}/README.txt", readme.replace("\n", "\r\n"))
         z.write(os.path.join(SRC, "third_party", "silver", "Silver.ttf"), f"{inside}/fonts/Silver.ttf")
+
+
+def patch_notes(name, new=None):
+    """What patch-notes.txt says about a version, or None. The game shows that file in its settings.
+    With `new` it is written there first."""
+    path = os.path.join(SRC, "patch-notes.txt")
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    if new:
+        text = f"Version {name}\n- {new}\n\n{text}"
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+    m = re.search(rf"^Version {re.escape(name)}\n(.*?)(?=^Version |\Z)", text, re.M | re.S)
+    return m[1].strip() if m else None
 
 
 def make_update(tools, apk, base, also, notes, folder):
@@ -497,7 +511,14 @@ def main():
                          ask(f"Name of the new version [{next_name(base_name)}]: ", next_name(base_name)))
     if not re.fullmatch(r"[0-9A-Za-z][0-9A-Za-z._-]*", name):
         raise Stop("A version name has only letters, digits, dots and dashes, such as 1.12")
-    notes = a.notes or ("" if a.yes else ask("What is new, in one line: ")) or f"Version {name}."
+    notes = patch_notes(name)
+    if notes is None:
+        notes = patch_notes(name, a.notes or ("" if a.yes else ask("What is new, in one line: "))
+                            or f"Version {name}.")
+    elif a.notes:
+        notes = a.notes
+    else:
+        print("The notes for players are those in patch-notes.txt.")
 
     os.makedirs(RELEASES, exist_ok=True)
     apk = os.path.join(RELEASES, f"{file_name()}-{name}.apk")

@@ -37,6 +37,7 @@ static inline int MENU_IsPressed(const ControlObject *pButton)
 #define UIOPTION_BUTTON_AUTO_LOOT 3 /* PORT */
 #define UIOPTION_BUTTON_POTION    5 /* PORT: the next choice of the auto potions */
 #define UIOPTION_BUTTON_CONTROLS  12 /* PORT: "Edit controls" */
+#define UIOPTION_BUTTON_NOTES     13 /* PORT: the patch notes */
 int64_t UIOption_ButtonListExe(ControlObject *pControl);
 void UIOption_CreateMainControl(ControlObject *pParent);
 void UIOption_Enter(void);

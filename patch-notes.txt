@@ -1,0 +1,28 @@
+Version 1.15
+- New: auto loot. Items near you are picked up without walking over them. You can turn it off in the settings.
+- New: auto potions. The hero drinks a healing potion when someone in the party falls below 30%, 50% or 70% of the HP. Turn it on in the settings.
+- Mercenary emblems, lamps and sealed chests now stack up to 99 in one slot.
+- The merchandise store sells the Divine Mercenary Emblem.
+- The patch notes have their own window in the settings.
+- Android: when the question of the phone does not appear during an update, a button opens the installer in another way.
+
+Version 1.14.3
+- The kill count of a boss only goes back to 0 at the guaranteed drop of the 10th kill. A lucky drop no longer resets it.
+
+Version 1.14.2
+- Skill levels 5 to 8 add half as much damage to attack skills as before. So do the critical damage of Twin Blade and the arrows of Multiple Shot.
+
+Version 1.14.1
+- "Edit controls" is only in the settings of the start screen.
+- "Light Effect" now really turns the glow of the weapons off.
+
+Version 1.14
+- Weapons of the better grades glow in the color of their grade.
+- Move and resize the controls of the play screen in the settings.
+- 34 achievements, behind the star on the start screen.
+- Every skill goes up to level 8.
+- The kills for the guaranteed drop of a boss are kept, and the kills of your mercenaries count too.
+
+Version 1.13.2
+- Items can no longer be copied with the quest bag.
+- An exclamation mark on the settings button tells when there is an update.

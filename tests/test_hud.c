@@ -29,6 +29,7 @@
 #include "game/menu/controlsedit.h"
 #include "game/menu/gamemenu.h"
 #include "game/menu/menu.h"
+#include "game/menu/patchnotes.h"
 #include "game/sgl/grp.h"
 #include "game/sgl/grpx.h"
 #include "game/sgl/sgl.h"
@@ -1037,6 +1038,22 @@ static void CheckAssistSettings(void)
     ScrollSettings(200);
     CHECK_EQ(ControlObject_GetAbsoluteRect(Find(UIOption_ButtonListExe, UIOPTION_BUTTON_CONTROLS)).nY, rect.nY);
     CHECK(!AUTOASSIST_IsLootOn() && AUTOASSIST_GetPotion() == AUTOASSIST_POTION_70 && !AUTOSAVE_IsOn());
+    /* the patch notes */
+    ScrollSettings(-300);
+    TOUCH(UIOption_ButtonListExe, UIOPTION_BUTTON_NOTES);
+    CHECK(PATCHNOTES_IsOpen() && !PATCHNOTES_IsOffer());
+    Frame();
+    SendKey(1, KEYSET_nData[KEYSET_BACK][0]);
+    CHECK(!PATCHNOTES_IsOpen() && POPUPSTATE_Exist());
+    KEY_usingInputCategory = 1;
+    /* a version to install opens them by itself, once */
+    plat_set_update_offer("Version 9.9", "You have version 1.\n\n- One.\n- Two.");
+    Frame();
+    CHECK(PATCHNOTES_IsOffer());
+    TOUCH(PATCHNOTES_ButtonUpdateExe, 0);
+    Frame();
+    CHECK(!PATCHNOTES_IsOpen());
+    ScrollSettings(300);
     /* with the keys the selected row comes into view */
     KEY_usingInputCategory = 0;
     for (int i = 0; i < 8; i++)
