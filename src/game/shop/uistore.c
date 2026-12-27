@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "game/char/fairy.h"
 #include "game/char/player.h"
 #include "game/core/mem.h"
 #include "game/core/save.h"
@@ -193,7 +194,13 @@ static void UIStore_BuyItem(intptr_t nPrice)
         return;
     }
     pItem = UIStore_GetCursorItem(s_pBuyItemGroup);
-    if (pItem != NULL) {
+    if (DEALSYSTEM_IsFairy(pItem)) { /* PORT: not into the bags */
+        INVEN_MinusMoney(nPrice);
+        DEALSYSTEM_SellFairy();
+        UIStore_UpdateBuyItemGroupControl();
+        UIPopupMsg_CreateOK("The Gold Fairy joins you!", UTIL_TEXT_COPY, UIPOPUPMSG_BANNER, NULL, 0);
+        return;
+    } else if (pItem != NULL) {
         const int bStatic = DEALSYSTEM_FindStatic(pItem) != NULL;
 
         if (!bStatic) {

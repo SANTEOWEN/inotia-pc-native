@@ -1,6 +1,7 @@
 /* dealsystem.c - DEALSYSTEM: the goods of the shops (dealsystem.h). */
 #include "game/shop/dealsystem.h"
 
+#include "game/char/fairy.h"
 #include "game/char/player.h"
 #include "game/core/map.h"
 #include "game/core/util.h"
@@ -293,10 +294,45 @@ static const OFFLINEGOODS s_aOfflineGoods[] = {
 };
 #define OFFLINEGOODS_COUNT ((int)(sizeof s_aOfflineGoods / sizeof s_aOfflineGoods[0]))
 
+#define ITEM_OF_FAIRY 4 /* any that does not stack and is no equipment */
+
+static const ITEM *s_pFairy; /* the one in the list */
+
+int DEALSYSTEM_IsFairy(const ITEM *pItem)
+{
+    return pItem != NULL && pItem == s_pFairy;
+}
+
+/* The last one, so that no gap is left */
+static void DEALSYSTEM_AddFairy(void)
+{
+    int nSale;
+
+    s_pFairy = NULL;
+    if (FAIRY_Has(FAIRY_GOLD))
+        return;
+    nSale = DEALSYSTEM_AddSaleAsItemID(ITEM_OF_FAIRY);
+    if (nSale >= 0)
+        s_pFairy = DEALSYSTEM_pSaleList[nSale].pItem;
+}
+
+void DEALSYSTEM_SellFairy(void)
+{
+    DEALSALE *pSale = DEALSYSTEM_FindSale(s_pFairy);
+
+    if (pSale != NULL) {
+        ITEMPOOL_Free(pSale->pItem);
+        DEALSALE_Initialize(pSale);
+    }
+    s_pFairy = NULL;
+    FAIRY_Give(FAIRY_GOLD);
+}
+
 static void DEALSYSTEM_AddOfflineGoods(void)
 {
     for (int i = 0; i < OFFLINEGOODS_COUNT; i++)
         DEALSYSTEM_AddSaleAsItemID(s_aOfflineGoods[i].nItemID);
+    DEALSYSTEM_AddFairy();
 }
 
 int64_t DEALSYSTEM_GetOfflinePrice(int nItemID)
@@ -383,6 +419,7 @@ void DEALSYSTEM_UnloadSale(void)
 {
     int i;
 
+    s_pFairy = NULL; /* PORT */
     for (i = 0; i < DEALSYSTEM_SALE_MAX; i++) {
         DEALSALE *pSale = &DEALSYSTEM_pSaleList[i];
 

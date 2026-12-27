@@ -10,6 +10,7 @@
  * when RAW_DIR has no packs. */
 #include "game/char/char.h"
 #include "game/char/charsystem.h"
+#include "game/char/fairy.h"
 #include "game/char/mercenary.h"
 #include "game/char/player.h"
 #include "game/char/char_extern.h"
@@ -299,6 +300,69 @@ static void TestOfflineGoods(void)
     CHECK_EQ(UIInputItemCount_i32Price, 15);
 }
 
+static int CountBagItems(void)
+{
+    int nCount = 0;
+
+    for (int nBag = 0; nBag < INVEN_BAG_COUNT; nBag++) {
+        for (int i = 0; i < INVEN_SLOT_COUNT; i++)
+            nCount += INVEN_pItem[nBag][i] != NULL;
+    }
+    return nCount;
+}
+
+/* offline: the gold fairy, the last of the goods, which is no item for the bags */
+static void TestGoldFairy(void)
+{
+    char szName[256];
+    int64_t nMoney;
+    ITEM *pItem;
+    int nItems;
+
+    CHECK(!FAIRY_Has(FAIRY_GOLD));
+    CHECK(!DEALSYSTEM_IsFairy(NULL));
+    while ((pItem = ITEMSYSTEM_CreatePerfectItem(4)) != NULL) { /* no place is left */
+        if (!INVEN_SaveItem(pItem)) {
+            ITEMPOOL_Free(pItem);
+            break;
+        }
+    }
+    nItems = CountBagItems();
+    INVEN_AddMoney(FAIRY_PRICE - 1 - INVEN_GetMoney());
+    OpenStore(2, NPCTASK_GOODS);
+    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 23);
+    pItem = DEALSYSTEM_pSaleList[22].pItem;
+    CHECK(DEALSYSTEM_IsFairy(pItem) && !DEALSYSTEM_IsFairy(DEALSYSTEM_pSaleList[11].pItem));
+    CHECK_EQ(ITEM_GetBuyPrice(pItem), FAIRY_PRICE);
+    CHECK(strcmp(ITEM_GetName(pItem, szName), "Gold Fairy") == 0);
+    DragGoods(-200);
+    TapGoods(22, GOODS_END);
+    CHECK(UIDesc_IsOn());
+    Shot("fairy_desc");
+    TapBuy();
+    TapYes();
+    CHECK(!FAIRY_Has(FAIRY_GOLD));
+    CHECK_EQ(INVEN_GetMoney(), FAIRY_PRICE - 1);
+    Key(AKEY_ENTER);
+
+    INVEN_AddMoney(8);
+    nMoney = INVEN_GetMoney();
+    TapGoods(22, GOODS_END);
+    TapBuy();
+    TapYes();
+    CHECK(FAIRY_Has(FAIRY_GOLD));
+    CHECK_EQ(INVEN_GetMoney(), nMoney - FAIRY_PRICE);
+    CHECK_EQ(CountBagItems(), nItems);
+    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 22);
+    Shot("fairy_bought");
+    Key(AKEY_ENTER);
+    for (int i = 0; i < 3 && POPUPSTATE_Exist(); i++)
+        Key(AKEY_BACK);
+    CHECK(!POPUPSTATE_Exist());
+    OpenStore(2, NPCTASK_GOODS);
+    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 22);
+}
+
 static void TestStore(void)
 {
     int64_t nMoney;
@@ -309,7 +373,7 @@ static void TestStore(void)
     nMoney = INVEN_GetMoney();
     /* seven small potions of 15 (ITEMDATABASE row 5), with touches */
     OpenStore(2, NPCTASK_GOODS);
-    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 11 + 11); /* DEALINFOBASE rows 0-10, offline: eleven more */
+    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 11 + 12); /* DEALINFOBASE rows 0-10, offline: twelve more */
     TapGoods(0, 0);
     Shot("goods");
     TapBuy();
@@ -1262,6 +1326,7 @@ static const struct {
 } s_aPart[] = {
     { "store", TestStore },
     { "goods", TestOfflineGoods },
+    { "fairy", TestGoldFairy },
     { "mercenary", TestMercenary },
     { "mix", TestMix },
     { "service", TestService },
