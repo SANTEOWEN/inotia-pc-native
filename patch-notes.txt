@@ -1,3 +1,7 @@
+Version 1.17
+- New world map: pixel art on old parchment, with colored regions, an icon for every town and dungeon, names that can be read, and the real roads between the areas. It is larger on the screen, too.
+- A blue, round mark with spreading rings shows where you are on the world map, instead of the yellow arrow.
+
 Version 1.16.2
 - The fairy floats and trails behind your hero again, as in 1.16, but in the steps of the pixel art instead of smoothly. It still stays with your own hero and does not jump.
 

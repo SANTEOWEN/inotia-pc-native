@@ -59,6 +59,8 @@ What is different from the normal version
   - 34 achievements for all heroes together. The star on the start screen shows them.
   - Ten quests also give gear that could not be found in the game. The quest texts show the
     rewards; tap one to see what it does.
+New in 1.17: a new world map in pixel art, with colored regions, an icon for every town and dungeon, and the roads between
+  the areas. A round, blue mark shows where you are.
 New in 1.16.2: the fairy floats and trails behind the hero again, in the steps of the characters.
 New in 1.16.1: every fairy that is out picks up items and uses a healing potion below 50% HP, so auto loot and auto
 potions are no longer in the settings. The settings are simpler. The font "Original" is that of the original game

@@ -5,14 +5,12 @@
  * original draws it with GRP into the software frame buffer, which it never shows after
  * that (no GRPX_Start), at places of the 960 pixel wide user interface, partly outside
  * that buffer, and through a window of 220 x 198 pixels that moves over the picture.
- * One saw the play screen standing still. Here the picture is a texture, shown whole, and
- * everything is drawn with GRPX. What the keys and arrows do is as in the original. */
+ * One saw the play screen standing still. Here a new picture is shown whole, and everything
+ * is drawn with GRPX (worldmap_picture.h). What the keys and arrows do is as in the original. */
 #include <stddef.h>
 #include <stdio.h>
 
 #include "game/core/map.h"
-#include "game/core/snasys.h"
-#include "game/core/util.h"
 #include "game/data/tables.h"
 #include "game/draw/imgsys.h"
 #include "game/menu/gamemenu.h"
@@ -36,7 +34,7 @@
 #define TEXTDATA_NO_WORLDMAP 0x5d
 
 /* PORT: places, in pixels of the 640 high user interface */
-#define MAP_MARGIN_Y 33  /* above and below the picture */
+#define MAP_MARGIN_Y 7  /* above and below the picture */
 #define MAP_FRAME    5
 #define PAD_SIZE     252 /* the pad of the play screen: UIPLAY_ID_DIRECTION */
 #define PANEL_MARGIN 16
@@ -45,17 +43,13 @@
 #define HERE_FONT    0
 #define PANEL_INSET  18
 
-/* Locs of IMGSYS_UI_015 and _002, as on the play screen */
-#define LOC_PAD  0x13
-#define LOC_HERE 7 /* the player on the small map */
-#define HERE_SCALE 200
+#define LOC_PAD 0x13 /* of IMGSYS_UI_015, as on the play screen */
 
 WORLDMAPNODE *g_psWorldmapBuilder;
 
 static ControlObject *s_pMain;                              /* 0x2ea858 */
 static ControlObject *s_apDirection[WORLDMAP_LINK_COUNT];   /* 0x2ea860 */
 static ControlObject *s_pMap;                               /* PORT: the picture */
-static SPR           *s_pSprite;                            /* 0x2ea888 */
 static int            s_nMapScale;                          /* PORT: percent */
 
 static ControlObject *s_pSceneBase;                         /* 0x305fc0 */
@@ -64,8 +58,8 @@ static ControlObject *s_pSceneMain;                         /* 0x305fd0 */
 
 /* ---- UIWorldMap ------------------------------------------------------------------ */
 
-/* PORT: chooses the area under a point of the screen. Of areas that lie over each other
- * the one with the nearer middle counts, of its maps the first in the table. */
+/* PORT: chooses the area whose place is next to a point of the screen, of its maps the first in
+ * the table */
 static void UIWorldMap_ChooseAt(int64_t nScreenX, int64_t nScreenY)
 {
     const UIRECT  rect = ControlObject_GetAbsoluteRect(s_pMap);
@@ -82,8 +76,7 @@ static void UIWorldMap_ChooseAt(int64_t nScreenX, int64_t nScreenY)
         WORLDMAPNODE *pNode = WORLDMAPBUILDER_Find((uint64_t)i);
         int           nX, nY, nDistance;
 
-        if (!WORLDMAPPICTURE_HasPixel(pNode->nSprite, x, y) ||
-            !WORLDMAPPICTURE_GetCenter(pNode->nSprite, &nX, &nY)) {
+        if (!WORLDMAPPICTURE_GetPlace(pNode->nSprite, &nX, &nY)) {
             continue;
         }
         nDistance = (nX - x) * (nX - x) + (nY - y) * (nY - y);
@@ -126,6 +119,7 @@ static void UIWorldMap_Layout(void)
     int       nW, nH, nRight, nPadX;
 
     s_nMapScale = nPicH != 0 ? (nScreenH - 2 * MAP_MARGIN_Y) * 100 / nPicH : 0;
+    s_nMapScale -= s_nMapScale % WORLDMAPPICTURE_TEXELS;
     nW = nPicW * s_nMapScale / 100;
     nH = nPicH * s_nMapScale / 100;
     ControlObject_SetRect(s_pMap, (nScreenW - nW) / 2, (nScreenH - nH) / 2, nW, nH);
@@ -176,15 +170,13 @@ void UIWorldMap_CreateMainControl(ControlObject *pParent)
     UIWorldMap_Layout();
 }
 
-/* 0x17da44 size 268 */
+/* 0x17da44 size 268. PORT: the original loads the sprites of i_worldmap.dat. */
 void UIWorldMap_Enter(void)
 {
-    s_pSprite = NULL;
-    if (!UTIL_LoadSpriteListFromResource("i_worldmap.dat", &s_pSprite, 0, WORLDMAP_SPRITE_COUNT)) {
+    if (!WORLDMAPPICTURE_Create()) {
         g_psWorldmapBuilder = NULL; /* PORT: the original keeps the freed node of last time */
         return;
     }
-    WORLDMAPPICTURE_Create(s_pSprite, WORLDMAP_SPRITE_COUNT);
     UIWorldMap_Layout();
     WORLDMAPBUILDER_Maker();
     g_psWorldmapBuilder = WORLDMAPBUILDER_FindByMapID(MAP_nID);
@@ -198,10 +190,6 @@ void UIWorldMap_Enter(void)
 void UIWorldMap_Exit(void)
 {
     WORLDMAPPICTURE_Destroy();
-    if (s_pSprite != NULL) {
-        SNASYS_UnloadSpriteList(&s_pSprite, WORLDMAP_SPRITE_COUNT);
-        s_pSprite = NULL;
-    }
     WORLDMAPBUILDER_Destroy();
     g_psWorldmapBuilder = NULL; /* PORT: points to a freed node in the original */
 }
@@ -218,18 +206,6 @@ static const char *UIWorldMap_GetName(int nMapID)
     return MEMORYTEXT_GetText(MAPINFOBASE_GET(nMapID)->nNameText);
 }
 
-/* PORT: the mark of the player, twice as large as on the small map; its tip is at (x, y) */
-static void UIWorldMap_DrawHere(int x, int y)
-{
-    const GRPX_PART *pPart = IMGSYS_GetLoc(IMGSYS_UI_002, LOC_HERE);
-    const intptr_t   nOldScale = GRPX_Scale;
-
-    GRPX_Scale = HERE_SCALE;
-    MENU_DrawLoc(IMGSYS_UI_002, LOC_HERE, x - pPart->nWidth * HERE_SCALE / 200,
-                 y - pPart->nHeight * HERE_SCALE / 100, GRPX_ALIGN_LEFT, 1);
-    GRPX_Scale = nOldScale;
-}
-
 /* PORT: the chosen area and, if it is another one, where the player is */
 static void UIWorldMap_DrawNames(int nMapLeft)
 {
@@ -241,14 +217,14 @@ static void UIWorldMap_DrawNames(int nMapLeft)
     char        szHere[128];
     int         y = PANEL_Y + PANEL_INSET + nLine / 2;
 
-    UI_DrawBorderRect(PANEL_MARGIN, PANEL_Y, nW, 2 * PANEL_INSET + nLine * (bAway ? 11 : 6) / 2);
+    UI_DrawBorderRect(PANEL_MARGIN, PANEL_Y, nW, 2 * PANEL_INSET + nLine * (bAway ? 13 : 6) / 2);
     if (g_psWorldmapBuilder != NULL) {
         UI_DrawStringInWidthWithFont(UIWorldMap_GetName(g_psWorldmapBuilder->nMapID), x, y + nLine / 2,
                                      nTextW, PANEL_FONT, PANEL_FONT, GRPX_ALIGN_CENTER, 0xffffffff);
     }
     if (bAway) {
-        y += nLine * 3;
-        UIWorldMap_DrawHere(PANEL_MARGIN + nW / 2, y);
+        y += nLine * 7 / 2; /* a name can take two lines */
+        WORLDMAPPICTURE_DrawMark(PANEL_MARGIN + nW / 2, y - nLine / 2, s_nMapScale, WORLDMAPPICTURE_MARK_ALONE);
         snprintf(szHere, sizeof szHere, "<%s>", UIWorldMap_GetName(MAP_nID)); /* "<%s>" is the original's */
         UI_DrawStringInWidthWithFont(szHere, x, y + nLine * 3 / 4, nTextW, HERE_FONT, HERE_FONT,
                                      GRPX_ALIGN_CENTER, 0xff9ecbe2);
@@ -293,11 +269,9 @@ void UIWorldMap_Draw(void)
         WORLDMAPPICTURE_DrawGlow(g_psWorldmapBuilder->nSprite, x, y, s_nMapScale,
                                  anAlpha[((uint64_t)g_nGlobalFrame >> 1) % 7]);
     }
-    if (pHere != NULL && WORLDMAPPICTURE_GetCenter(pHere->nSprite, &nX, &nY)) {
-        const int nHop = (int)(((uint64_t)g_nGlobalFrame >> 1) % 4);
-
-        UIWorldMap_DrawHere(x + nX * s_nMapScale / 100,
-                            y + nY * s_nMapScale / 100 - (nHop == 3 ? 1 : nHop) * 3);
+    if (pHere != NULL && WORLDMAPPICTURE_GetPlace(pHere->nSprite, &nX, &nY)) {
+        WORLDMAPPICTURE_DrawMark(x + (2 * nX + 1) * s_nMapScale / 200, y + (2 * nY + 1) * s_nMapScale / 200,
+                                 s_nMapScale, (int)(((uint64_t)g_nGlobalFrame >> 1) % 1024));
     }
 
     UIWorldMap_DrawNames(x);

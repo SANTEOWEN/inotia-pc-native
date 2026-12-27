@@ -23,6 +23,14 @@ file(CONFIGURE OUTPUT generated/patchnotes_text.h @ONLY
   CONTENT "static const char PATCHNOTES_TEXT[] =\n    \"@PATCH_NOTES@\";\n")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS patch-notes.txt)
 
+# The picture of the world map, as bytes for src/game/worldmap/worldmap_picture.c
+file(READ src/game/worldmap/worldmap.png WORLDMAP_PNG HEX)
+string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," WORLDMAP_PNG "${WORLDMAP_PNG}")
+string(REGEX REPLACE "(................................................................................)" "\\1\n    " WORLDMAP_PNG "${WORLDMAP_PNG}")
+file(CONFIGURE OUTPUT generated/worldmap_png.h @ONLY
+  CONTENT "static const unsigned char WORLDMAP_PNG[] = {\n    @WORLDMAP_PNG@\n};\n")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS src/game/worldmap/worldmap.png)
+
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING "Build type" FORCE)
 endif()
