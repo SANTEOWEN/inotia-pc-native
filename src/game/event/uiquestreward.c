@@ -5,8 +5,10 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "game/char/fairy.h"
 #include "game/char/player.h"
 #include "game/data/tables.h"
+#include "game/event/extraquest.h"
 #include "game/event/quest.h"
 #include "game/event/questreward.h"
 #include "game/item/item.h"
@@ -209,9 +211,15 @@ static void uiquestreward_DrawHeader(const UIRECT *pRect)
 {
     const int nExp = QUESTINFOBASE_GET(s_UI.nQuestID)->nRewardExp;
     const int y = (int)pRect->nY + 4;
+    const int nFairy = EXTRAQUEST_GetFairy(s_UI.nQuestID);
     int nRight = uiquestreward_DrawMoney((int)(pRect->nX + pRect->nW) - 6, y);
+    char szHead[48];
 
-    uiquestreward_DrawText("Reward", (int)pRect->nX + 6, y, 1, 0xff9ecbe2);
+    if (nFairy == FAIRY_NONE)
+        snprintf(szHead, sizeof szHead, "Reward");
+    else
+        snprintf(szHead, sizeof szHead, "Reward: %s", FAIRY_GetInfo(nFairy)->szName);
+    uiquestreward_DrawText(szHead, (int)pRect->nX + 6, y, 1, 0xff9ecbe2);
     if (nExp != 0) {
         char szText[64];
 
