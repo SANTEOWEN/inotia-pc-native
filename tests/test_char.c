@@ -552,7 +552,7 @@ static void Assist(int nFrames)
     }
 }
 
-/* The settings auto loot and auto potions. The warrior is in the party since CheckItems. */
+/* What a fairy does by itself: loot and potions. The warrior is in the party since CheckItems. */
 static void CheckAutoAssist(void)
 {
     enum { SMALL = 5, MEDIUM = 6, LARGE = 7, ELIXIR = 14, GEM = 9 };
@@ -568,7 +568,9 @@ static void CheckAutoAssist(void)
     tutorialstate = TUTORIAL_NONE;
     PLAYER_pActivePlayer = p;
     Place(p, s_nX, s_nY);
-    CHECK(AUTOASSIST_IsLootOn() && AUTOASSIST_GetPotion() == AUTOASSIST_POTION_OFF);
+    FAIRY_Initialize();
+    CHECK(FAIRY_Give(FAIRY_GREEN));
+    Assist(1);
 
     /* ---- loot: four cells around, after a moment, without a step */
     MAPITEMSYSTEM_Unload();
@@ -581,7 +583,7 @@ static void CheckAutoAssist(void)
     MAPITEMSYSTEM_Add(ITEMSYSTEM_MakeMoney(12), s_nX, s_nY + 40);
     Assist(5);
     CHECK_EQ(MAPITEMSYSTEM_nCount, 4);
-    Assist(15);
+    Assist(30);
     CHECK_EQ(MAPITEMSYSTEM_nCount, 2); /* too far; a gem that nobody needs */
     CHECK_EQ(INVEN_GetItemCount(SMALL), nSmall + 1);
     CHECK_EQ(INVEN_GetMoney(), nMoney + 12);
@@ -594,11 +596,11 @@ static void CheckAutoAssist(void)
     Assist(15);
     CHECK_EQ(MAPITEMSYSTEM_nCount, 1);
     GAMESTATE_nState = GAMESTATE_PLAY;
-    AUTOASSIST_SetLoot(0);
+    FAIRY_SetActive(FAIRY_NONE);
     Assist(15);
     CHECK_EQ(MAPITEMSYSTEM_nCount, 1);
-    AUTOASSIST_SetLoot(1);
-    Assist(5);
+    FAIRY_SetActive(FAIRY_GREEN);
+    Assist(15);
     CHECK_EQ(MAPITEMSYSTEM_nCount, 0);
     Place(p, s_nX, s_nY);
 
@@ -633,11 +635,14 @@ static void CheckAutoAssist(void)
     p->nLife = CHAR_GetAttr(p, CHAR_ATTR_MAX_HP);
     pWarrior->nLife = nMax * 40 / 100;
     g_nGlobalCoolTimeCount = CHECKTIME_nPotionTick + 1;
-    AUTOASSIST_Process(); /* off */
-    AUTOASSIST_StepPotion(1);
-    AUTOASSIST_Process(); /* 30% */
+    FAIRY_SetActive(FAIRY_NONE);
+    AUTOASSIST_Process();
     CHECK_EQ(pWarrior->nLife, nMax * 40 / 100);
-    AUTOASSIST_StepPotion(1);
+    FAIRY_SetActive(FAIRY_GREEN);
+    pWarrior->nLife = nMax * 60 / 100;
+    AUTOASSIST_Process(); /* enough life */
+    CHECK_EQ(pWarrior->nLife, nMax * 60 / 100);
+    pWarrior->nLife = nMax * 40 / 100;
     GAMESTATE_nState = GAMESTATE_EVENT;
     AUTOASSIST_Process();
     GAMESTATE_nState = GAMESTATE_PLAY;
@@ -648,7 +653,7 @@ static void CheckAutoAssist(void)
     AUTOASSIST_Process();
     p->nLife = CHAR_GetAttr(p, CHAR_ATTR_MAX_HP);
     CHECK_EQ(pWarrior->nLife, nMax * 40 / 100);
-    AUTOASSIST_Process(); /* 50% */
+    AUTOASSIST_Process();
     CHECK(pWarrior->nLife > nMax * 40 / 100);
     CHECK_EQ(INVEN_GetItemCount(SMALL) + INVEN_GetItemCount(MEDIUM) + INVEN_GetItemCount(LARGE), nSmall + 2 + 3 - 1);
     printf("the warrior drank: %d of %d -> %d\n", nMax * 40 / 100, nMax, pWarrior->nLife);
@@ -665,7 +670,7 @@ static void CheckAutoAssist(void)
     INVEN_RemoveItemData(ELIXIR, 1);
     INVEN_SaveItemData(SMALL, nSmall);
     pWarrior->nLife = nMax;
-    AUTOASSIST_StepPotion(2);
+    FAIRY_Initialize();
     GAMESTATE_nState = nOldState;
     tutorialstate = nOldTutorial;
 }
@@ -718,14 +723,15 @@ static void CheckFairies(void)
     CHECK_EQ(FAIRY_GetActive(), FAIRY_NONE);
     CHECK_EQ(FAIRY_Fetch(s_nX, s_nY), 0);
     CHECK_EQ(GetSum(FAIRY_GetMoney, 100), 200000);
-    nPlain = CountLootFrames(s_nX + 50, s_nY);
 
     /* ---- the first one comes out, the next ones wait; it takes a moment to fetch things */
     CHECK(FAIRY_Give(FAIRY_BLUE) && !FAIRY_Give(FAIRY_BLUE) && FAIRY_Give(FAIRY_GOLD));
     CHECK_EQ(FAIRY_GetActive(), FAIRY_BLUE);
     CHECK_EQ(FAIRY_GetCount(), 2);
     Assist(1);
-    CHECK(CountLootFrames(s_nX + 50, s_nY) > nPlain);
+    nPlain = CountLootFrames(s_nX, s_nY - 40);
+    Assist(30);
+    CHECK(CountLootFrames(s_nX + 60, s_nY) > nPlain); /* it flies there */
     Assist(30);
 
     /* ---- the bonuses */

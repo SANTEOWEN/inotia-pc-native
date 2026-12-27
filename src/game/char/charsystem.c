@@ -730,14 +730,14 @@ static void charsystem_DropPity(CHAR *pChar, int bEpic, int bGear)
     const int nID = pChar->nID;
     const int bHasEpic = MASTERMODE_IsBoss(pChar) && ITEMSYSTEM_HasFixedEquip(nID);
     const int bDropped = bHasEpic ? bEpic : bGear;
-    const char *szKind = bHasEpic ? "epic" : "premium";
+    const char *szKind = bHasEpic ? "epic " : "";
     char szText[128];
 
     if (!MASTERMODE_IsBoss(pChar)) {
         return;
     }
     if (bDropped) {
-        snprintf(szText, sizeof szText, "Lucky %s drop!", szKind);
+        snprintf(szText, sizeof szText, "Lucky %sdrop!", szKind);
         INSTANTMSGSYSTEM_Add(INSTANTMSG_NOTICE, szText, 0, 0, 0, 45, UTIL_TEXT_COPY, NULL);
     }
     if (BOSSPITY_Count(nID, bDropped)) {
@@ -746,10 +746,10 @@ static void charsystem_DropPity(CHAR *pChar, int bEpic, int bGear)
         if (pItem != NULL) {
             MAPITEMSYSTEM_Add(pItem, pChar->nX, pChar->nY);
         }
-        INSTANTMSGSYSTEM_Add(INSTANTMSG_NOTICE, bHasEpic ? "Guaranteed epic drop!" : "Guaranteed premium drop!", 0, 0,
+        INSTANTMSGSYSTEM_Add(INSTANTMSG_NOTICE, bHasEpic ? "Guaranteed epic drop!" : "Guaranteed drop!", 0, 0,
                              0, 45, UTIL_TEXT_COPY, NULL);
     } else if (BOSSPITY_GetCount(nID) > 0) {
-        snprintf(szText, sizeof szText, "%s: %d/%d kills to a guaranteed %s drop",
+        snprintf(szText, sizeof szText, "%s: %d/%d kills to a guaranteed %sdrop",
                  MEMORYTEXT_GetText(MONDATABASE_GET(nID)->nNameText), BOSSPITY_GetCount(nID), BOSSPITY_KILLS, szKind);
         INSTANTMSGSYSTEM_Add(INSTANTMSG_NOTICE, szText, 0, 0, 0, 45, UTIL_TEXT_COPY, NULL);
     }

@@ -174,7 +174,9 @@ intptr_t jDrawTextInRect(const char *text, int len, int size, int style, int ali
 /* PC: font file selection (see docs/platform-cs.md). */
 int  cs_font_init(const char *font_path);
 void cs_font_shutdown(void);
-void cs_font_use_silver(int on); /* 0: the default font */
+enum { CS_FONT_SILVER, CS_FONT_ORIGINAL, CS_FONT_SYSTEM };
+void cs_font_choose(int kind);
+int cs_font_has(int kind); /* 0: there is no such file */
 int  cs_font_has_glyph(uint32_t c); /* in one of the fonts */
 
 /* ---- sound (CSoundManager replacement, SDL audio + stb_vorbis) ----------- */

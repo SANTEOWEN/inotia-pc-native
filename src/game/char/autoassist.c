@@ -5,8 +5,8 @@
 #include <stdint.h>
 
 #include "game/char/char.h"
+#include "game/char/fairy.h"
 #include "game/char/player.h"
-#include "game/core/appinfo.h"
 #include "game/data/tables.h"
 #include "game/event/tutorial.h"
 #include "game/item/item.h"
@@ -18,36 +18,6 @@
 #define LOOT_RANGE   64 /* pixels, four cells to every side; walking over things has 12 */
 #define LOOT_TIME    10 /* frames that a thing can be seen before it is taken */
 #define GEM_MANA     80 /* percent: a mana gem gives 20 */
-#define POTION_SHIFT 2  /* of APPENV_PLAY_AUTO_POTION */
-
-int AUTOASSIST_IsLootOn(void)
-{
-    return !(g_sEnv.bAutoSave & APPENV_PLAY_NO_AUTO_LOOT);
-}
-
-void AUTOASSIST_SetLoot(int bOn)
-{
-    g_sEnv.bAutoSave = (uint8_t)((g_sEnv.bAutoSave & ~APPENV_PLAY_NO_AUTO_LOOT) | (bOn ? 0 : APPENV_PLAY_NO_AUTO_LOOT));
-}
-
-int AUTOASSIST_GetPotion(void)
-{
-    return (g_sEnv.bAutoSave & APPENV_PLAY_AUTO_POTION) >> POTION_SHIFT;
-}
-
-void AUTOASSIST_StepPotion(int nStep)
-{
-    const int nPotion = (AUTOASSIST_GetPotion() + nStep + AUTOASSIST_POTION_COUNT) % AUTOASSIST_POTION_COUNT;
-
-    g_sEnv.bAutoSave = (uint8_t)((g_sEnv.bAutoSave & ~APPENV_PLAY_AUTO_POTION) | nPotion << POTION_SHIFT);
-}
-
-const char *AUTOASSIST_GetPotionText(void)
-{
-    static const char *const aText[AUTOASSIST_POTION_COUNT] = {"Off", "30%", "50%", "70%"};
-
-    return aText[AUTOASSIST_GetPotion()];
-}
 
 /* Somebody in the party has less mana than a gem fills up */
 static int autoassist_NeedsMana(void)
@@ -85,15 +55,13 @@ static int autoassist_GetMissingLife(int nPercent)
 
 static void autoassist_DrinkPotion(CHAR *pHero)
 {
-    static const uint8_t aPercent[AUTOASSIST_POTION_COUNT] = {0, 30, 50, 70};
-    const int nPercent = aPercent[AUTOASSIST_GetPotion()];
     ITEM *pPotion;
     int nMissing, nItemID;
 
-    if (nPercent == 0 || g_nGlobalCoolTimeCount <= CHECKTIME_nPotionTick || tutorialstate == TUTORIAL_POTION) {
+    if (g_nGlobalCoolTimeCount <= CHECKTIME_nPotionTick || tutorialstate == TUTORIAL_POTION) {
         return;
     }
-    nMissing = autoassist_GetMissingLife(nPercent);
+    nMissing = autoassist_GetMissingLife(AUTOASSIST_POTION_PERCENT);
     if (nMissing == 0) {
         return;
     }
@@ -111,12 +79,12 @@ void AUTOASSIST_Process(void)
 {
     CHAR *pHero = PLAYER_pActivePlayer;
 
-    if (GAMESTATE_nState != GAMESTATE_PLAY || POPUPSTATE_Exist() || pHero == NULL ||
+    if (FAIRY_GetActive() == FAIRY_NONE || GAMESTATE_nState != GAMESTATE_PLAY || POPUPSTATE_Exist() || pHero == NULL ||
         pHero->nState != CHAR_STATE_NORMAL || pHero->nLife <= 0) {
         return;
     }
     autoassist_DrinkPotion(pHero);
-    if (AUTOASSIST_IsLootOn() && MAPITEMSYSTEM_nCount > 0) {
+    if (MAPITEMSYSTEM_nCount > 0) {
         CHAR_PickItemAuto(pHero, LOOT_RANGE, LOOT_TIME, autoassist_NeedsMana());
     }
 }

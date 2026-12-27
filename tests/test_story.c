@@ -9,9 +9,9 @@
 #include "game/char/char.h"
 #include "game/char/char_extern.h"
 #include "game/char/charsystem.h"
+#include "game/char/fairy.h"
 #include "game/char/mercenary.h"
 #include "game/char/player.h"
-#include "game/char/autoassist.h"
 #include "game/core/appinfo.h"
 #include "game/core/map.h"
 #include "game/core/save.h"
@@ -69,8 +69,14 @@ int64_t __wrap_CS_knlCurrentTime(void)
     return s_nClock;
 }
 
+static int s_bLoot; /* a fairy is out: more things than the scripts give */
+
 static void Frame(void)
 {
+    if (!s_bLoot)
+        FAIRY_SetActive(FAIRY_NONE);
+    else if (FAIRY_GetCount() == 0)
+        FAIRY_Give(FAIRY_BLUE);
     s_nClock += FRAME_MS;
     APPINFO_nTimer = 1;
     MainProcess(&s_Timer, NULL);
@@ -274,7 +280,6 @@ typedef struct MODEL {
     int     anRun[64];
 } MODEL;
 static MODEL s_Model;
-static int s_bLoot; /* auto loot is on: more things than the scripts give */
 
 static void CountItems(int aItem[ITEM_COUNT])
 {
@@ -1245,7 +1250,6 @@ static void StartGame(void)
         SlowFrame();
     CHECK(STATE_nState == STATE_MAINMENU);
     s_bLoot = getenv("INOTIA_TEST_STORY_LOOT") != NULL;
-    AUTOASSIST_SetLoot(s_bLoot);
     MATH_SetRandom(getenv("INOTIA_TEST_STORY_SEED") != NULL ? atoi(getenv("INOTIA_TEST_STORY_SEED")) : 1);
     GAMEINFO_nActiveSlot = 0;
     GAMESTATE_bNewGame = 1;

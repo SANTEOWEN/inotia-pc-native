@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdio.h>
 
+#include "game/char/autoassist.h"
 #include "game/char/fairy.h"
 #include "game/menu/fairyicon.h"
 #include "game/menu/gamemenu.h"
@@ -25,6 +26,7 @@
 #define TITLE_Y     46
 #define PAD         14
 #define GAP         10
+#define NOTE_SPACE  32 /* below the cards */
 #define COLUMNS     2
 #define ROWS        ((FAIRY_COUNT + COLUMNS - 1) / COLUMNS)
 
@@ -134,7 +136,7 @@ static void fairymenu_DrawCard(ControlObject *pControl)
     SELECTMODE_DrawText(pInfo->szBonus, nLeft, GAMEMENU_GetTextTop(nLineY + LINE_STEP, 0), GRPX_ALIGN_LEFT, 0,
                         bHas ? COLOR_BONUS : COLOR_DIM);
     if (bHas) {
-        SELECTMODE_DrawText(bOut ? "It is out. Tap to send it away." : "Tap to call it.", nLeft,
+        SELECTMODE_DrawText(bOut ? "Out. Tap to send it away." : "Tap to call it.", nLeft,
                             GAMEMENU_GetTextTop(nLineY + 2 * LINE_STEP, 0), GRPX_ALIGN_LEFT, 0, COLOR_TEXT);
     } else {
         SELECTMODE_DrawText(pInfo->szSource, nLeft, GAMEMENU_GetTextTop(nLineY + 2 * LINE_STEP, 0), GRPX_ALIGN_LEFT, 0,
@@ -149,7 +151,7 @@ static void fairymenu_Draw(void)
     const int nMidX = (int)(s_nScreenW / 2);
     const int x = (int)first.nX - PAD, y = (int)first.nY - PAD;
     const int w = (int)(s_nScreenW - 2 * x), h = (int)s_nScreenH - FRAME_END - y;
-    char szCount[16];
+    char szCount[16], szNote[96];
 
     GRPX_FillRectRGBAlpha(x + 4, y + 4, w - 8, h - 8, 0, 0, 0, 50);
     UI_DrawBorderFrame(x, y, w, h);
@@ -161,6 +163,10 @@ static void fairymenu_Draw(void)
     for (int i = 0; i < FAIRY_COUNT; i++) {
         ControlButton_Draw(s_apCard[i]);
     }
+    snprintf(szNote, sizeof szNote, "Every fairy picks up items for you and uses a potion below %d%% HP.",
+             AUTOASSIST_POTION_PERCENT);
+    SELECTMODE_DrawText(szNote, nMidX, GAMEMENU_GetTextTop(y + h - 12 - NOTE_SPACE / 2, 0), GRPX_ALIGN_CENTER, 0,
+                        COLOR_GOLD);
 }
 
 /* ---- the scene ------------------------------------------------------------------------------ */
@@ -174,7 +180,7 @@ static void fairymenu_Layout(void)
     s_nScreenH = SGL_GetScreenHeight();
     nFrameW = s_nScreenW - 2 * SIDE_MIN < FRAME_W_MAX ? s_nScreenW - 2 * SIDE_MIN : FRAME_W_MAX;
     nCardW = (nFrameW - 2 * PAD - (COLUMNS - 1) * GAP) / COLUMNS;
-    nCardH = (s_nScreenH - FRAME_TOP - FRAME_END - 2 * PAD - (ROWS - 1) * GAP) / ROWS;
+    nCardH = (s_nScreenH - FRAME_TOP - FRAME_END - 2 * PAD - NOTE_SPACE - (ROWS - 1) * GAP) / ROWS / 2 * 2; /* FillCard draws steps of 2 */
     ControlObject_SetRect(s_pScene, 0, 0, s_nScreenW, s_nScreenH);
     for (int i = 0; i < FAIRY_COUNT; i++) {
         ControlObject_SetRect(s_apCard[i], (s_nScreenW - nFrameW) / 2 + PAD + i % COLUMNS * (nCardW + GAP),

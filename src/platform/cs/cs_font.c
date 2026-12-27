@@ -12,9 +12,10 @@
  * Fonts (see docs/platform-cs.md "Fonts"): the primary font is
  *   1. cs_config.font_path (--font), else
  *   2. $INOTIA_FONT, else
- *   3. Silver, <data>/fonts/Silver.ttf or <data>/../fonts/Silver.ttf
- *      (third_party/silver), unless the player chose the default font
- *      (cs_font_use_silver), else
+ *   3. what the player chose (cs_font_choose): Silver, <data>/fonts/Silver.ttf or
+ *      <data>/../fonts/Silver.ttf (third_party/silver), or the font of the original,
+ *      which is the serif font of the phone, on a PC <data>/fonts/NotoSerif-Regular.ttf or
+ *      <data>/../fonts/NotoSerif-Regular.ttf (third_party/noto-serif), else
  *   4. the first existing file of <data>/fonts/{font.ttf,font.otf,font.ttc},
  *      then a list of common CJK-capable system fonts (Noto CJK, Droid
  *      Fallback, Microsoft YaHei/Malgun/MS Gothic, ...).
@@ -37,19 +38,20 @@
  * and a line of a wide phone is then more than 2048 pixels long */
 #define FONT_W 4096
 #define FONT_H 4096
-#define MAX_FONTS 6
+#define MAX_FONTS 8
 
 typedef struct {
     unsigned char *data;
     stbtt_fontinfo info;
     char path[256];
     float pixel;  /* a pixel font: its pixel in font units, else 0 */
+    int kind;     /* CS_FONT_* */
 } cs_face;
 
 static cs_face g_faces[MAX_FONTS];
 static int g_nfaces;
 static int g_forced;              /* faces that --font and $INOTIA_FONT gave: they stay first */
-static int g_silver = 1;
+static int g_choice = CS_FONT_SILVER;
 static uint32_t *g_pixels;        /* the pinned int[] (ARGB) */
 static unsigned char *g_canvas;   /* the Bitmap, alpha only */
 static int g_textW = FONT_W, g_textH = FONT_H, g_scale = 1;
@@ -83,7 +85,7 @@ static float find_pixel(const stbtt_fontinfo *info)
     return fabsf(y1 - 9 * px) < 0.5f && fabsf(xy1 - 6 * px) < 0.5f && fabsf(x1 - 5 * px) < 0.5f ? px : 0;
 }
 
-static int add_face(const char *path)
+static int add_face(const char *path, int kind)
 {
     if (g_nfaces >= MAX_FONTS) return -1;
     for (int i = 0; i < g_nfaces; i++)
@@ -99,6 +101,7 @@ static int add_face(const char *path)
     }
     f->data = d;
     f->pixel = find_pixel(&f->info);
+    f->kind = kind;
     snprintf(f->path, sizeof f->path, "%s", path);
     g_nfaces++;
     plat_log_info(TAG, "%s font: %s", g_nfaces == 1 ? "primary" : "fallback", path);
@@ -132,31 +135,53 @@ static const char *const kSystemFonts[] = {
 #endif
 };
 
-/* Silver before or after the others */
+/* What Typeface.SERIF is, for the font of the original */
+static const char *const kSerifFonts[] = {
+#ifdef __ANDROID__
+    "/system/fonts/NotoSerif-Regular.ttf", "/system/fonts/DroidSerif-Regular.ttf",
+#else
+    "/usr/share/fonts/truetype/noto/NotoSerif-Regular.ttf",
+#endif
+};
+
+static int has_kind(int kind)
+{
+    for (int i = g_forced; i < g_nfaces; i++)
+        if (g_faces[i].kind == kind) return 1;
+    return 0;
+}
+
+/* The chosen kind first, then the system's, which have the most characters */
+static int face_rank(const cs_face *f)
+{
+    return f->kind == g_choice ? 0 : f->kind == CS_FONT_SYSTEM ? 1 : 2 + f->kind;
+}
+
 static void order_faces(void)
 {
-    for (int i = g_forced; i < g_nfaces; i++) {
-        if (g_faces[i].pixel <= 0) continue;
+    for (int i = g_forced + 1; i < g_nfaces; i++) {
         const cs_face f = g_faces[i];
-        const int to = g_silver ? g_forced : g_nfaces - 1;
-        for (; i > to; i--) g_faces[i] = g_faces[i - 1];
-        for (; i < to; i++) g_faces[i] = g_faces[i + 1];
+        int to = i;
+        for (; to > g_forced && face_rank(&g_faces[to - 1]) > face_rank(&f); to--) g_faces[to] = g_faces[to - 1];
         g_faces[to] = f;
-        return;
     }
 }
 
-void cs_font_use_silver(int on)
+void cs_font_choose(int kind)
 {
-    g_silver = on != 0;
+    g_choice = kind;
+    /* the faces of one kind keep the order in which they were found */
     order_faces();
 }
 
 int cs_font_init(const char *font_path)
 {
     char path[CS_PATH_MAX];
-    static const char *const kDataFonts[] = { "fonts/Silver.ttf", "../fonts/Silver.ttf",
-                                             "fonts/font.ttf", "fonts/font.otf", "fonts/font.ttc" };
+    static const struct { const char *name; int kind; } kDataFonts[] = {
+        { "fonts/Silver.ttf", CS_FONT_SILVER }, { "../fonts/Silver.ttf", CS_FONT_SILVER },
+        { "fonts/NotoSerif-Regular.ttf", CS_FONT_ORIGINAL }, { "../fonts/NotoSerif-Regular.ttf", CS_FONT_ORIGINAL },
+        { "fonts/font.ttf", CS_FONT_SYSTEM }, { "fonts/font.otf", CS_FONT_SYSTEM }, { "fonts/font.ttc", CS_FONT_SYSTEM },
+    };
 
     if (!g_pixels) {
         g_pixels = (uint32_t *)calloc((size_t)g_textW * g_textH, sizeof *g_pixels);
@@ -164,16 +189,18 @@ int cs_font_init(const char *font_path)
         if (!g_pixels || !g_canvas) return -1;
     }
     if (g_nfaces) return 0;
-    if (font_path && *font_path) add_face(font_path);
+    if (font_path && *font_path) add_face(font_path, CS_FONT_SYSTEM);
     const char *env = getenv("INOTIA_FONT");
-    if (env && *env) add_face(env);
+    if (env && *env) add_face(env, CS_FONT_SYSTEM);
     g_forced = g_nfaces;
     for (size_t i = 0; i < sizeof kDataFonts / sizeof kDataFonts[0]; i++) {
-        snprintf(path, sizeof path, "%s/%s", vfs_data_dir() ? vfs_data_dir() : ".", kDataFonts[i]);
-        add_face(path);
+        snprintf(path, sizeof path, "%s/%s", vfs_data_dir() ? vfs_data_dir() : ".", kDataFonts[i].name);
+        if (!has_kind(kDataFonts[i].kind) || kDataFonts[i].kind == CS_FONT_SYSTEM) add_face(path, kDataFonts[i].kind);
     }
+    for (size_t i = 0; i < sizeof kSerifFonts / sizeof kSerifFonts[0] && !has_kind(CS_FONT_ORIGINAL); i++)
+        add_face(kSerifFonts[i], CS_FONT_ORIGINAL);
     for (size_t i = 0; i < sizeof kSystemFonts / sizeof kSystemFonts[0]; i++)
-        add_face(kSystemFonts[i]);
+        add_face(kSystemFonts[i], CS_FONT_SYSTEM);
     if (!g_nfaces) {
         plat_log_error(TAG, "no font found: pass --font FILE or set INOTIA_FONT (a CJK-capable TTF/OTF/TTC)");
         return -1;
@@ -197,6 +224,11 @@ static int ensure_init(void)
 {
     if (!g_pixels || !g_nfaces) return cs_font_init(cs_get_config() ? cs_get_config()->font_path : NULL);
     return 0;
+}
+
+int cs_font_has(int kind)
+{
+    return ensure_init() == 0 && has_kind(kind);
 }
 
 /* ---- text model -------------------------------------------------------------- */

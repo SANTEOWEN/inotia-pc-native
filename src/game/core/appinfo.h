@@ -27,12 +27,20 @@ typedef struct APPENV {
 #define APPENV_GRAPHIC_WEATHER         0x02
 #define APPENV_GRAPHIC_SHADOW          0x04
 #define APPENV_GRAPHIC_RESOLUTION      0x38 /* PORT: APPENV_RESOLUTION_*, 0 in older files */
-#define APPENV_GRAPHIC_DEFAULT_FONT    0x40 /* PORT: not Silver */
+#define APPENV_GRAPHIC_SYSTEM_FONT     0x40 /* PORT: APPENV_FONT_SYSTEM */
 #define APPENV_GRAPHIC_AUTO_SAVE       0x80 /* PORT: bAutoSave is 1 in every older file */
 #define APPENV_LANG_UNSET              100
 /* PORT: in bAutoSave, which is 1 in every older file */
-#define APPENV_PLAY_NO_AUTO_LOOT       0x02
-#define APPENV_PLAY_AUTO_POTION        0x0c /* AUTOASSIST_POTION_* */
+#define APPENV_PLAY_UNUSED             0x0e /* settings of versions 1.15 and 1.16 */
+#define APPENV_PLAY_ORIGINAL_FONT      0x10 /* APPENV_FONT_ORIGINAL */
+
+/* PORT: the fonts, as CS_FONT_* */
+enum {
+    APPENV_FONT_SILVER   = 0,
+    APPENV_FONT_ORIGINAL = 1, /* the serif font, with which the original draws */
+    APPENV_FONT_SYSTEM   = 2,
+    APPENV_FONT_COUNT    = 3
+};
 
 /* PORT: the lines of the picture */
 enum {
@@ -91,7 +99,8 @@ int      APPINFO_GetCriticalEffect(void);
 int      APPINFO_GetResolution(void); /* one that the screen has, never APPENV_RESOLUTION_UNSET */
 int      APPINFO_GetResolutionLines(int nResolution);
 void     APPINFO_StepResolution(int nStep); /* 1 or -1: the next one that the screen has */
-int      APPINFO_IsDefaultFont(void);
+int      APPINFO_GetFont(void);       /* APPENV_FONT_* */
+void     APPINFO_StepFont(int nStep); /* 1 or -1, over those that are not there */
 void     APPINFO_ApplyDisplay(void); /* resolution and font */
 char    *APPINFO_GetKey(void);
 char    *APPINFO_EnsureKey(void);

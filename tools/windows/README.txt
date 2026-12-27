@@ -32,7 +32,7 @@ What is different from the normal version
     from bosses, and only from bosses. Their level follows the boss and their stats are random.
     The unique (purple) drops of the bosses are not changed.
   - The settings (gear on the start screen) have a resolution, which also changes the window,
-    and a font: Silver or the default one.
+    and a font: Silver, the one of the original game, or that of the system.
   - "Edit controls" in the settings of the start screen: drag the direction pad and the buttons
     to other places and change their size.
   - Merchandise dealers sell the Infinity Bag (16 slots), scrolls and potions of the online
@@ -59,6 +59,9 @@ What is different from the normal version
   - 34 achievements for all heroes together. The star on the start screen shows them.
   - Ten quests also give gear that could not be found in the game. The quest texts show the
     rewards; tap one to see what it does.
+New in 1.16.1: every fairy that is out picks up items and uses a healing potion below 50% HP, so auto loot and auto
+potions are no longer in the settings. The settings are simpler. The font "Original" is that of the original game
+(Noto Serif, SIL Open Font License, see fonts).
 New in 1.16: fairies. One of six small fairies flies beside the hero, picks up what auto loot finds, and gives a
 bonus of its color. The button "Fairies" in the last tab of the menu shows how to get each of them.
 New in 1.15: auto loot picks up what lies near the hero (settings, on at first), and auto potions drink a healing
@@ -105,3 +108,4 @@ To go on with a game from the normal version, copy its "save" folder into this f
 Keep a copy of it: do not take a save from this version back to the normal one.
 
 The font is "Silver" by Poppy Works, https://poppyworks.itch.io/silver
+The font "Original" is Noto Serif by Google, https://fonts.google.com/noto, SIL Open Font License 1.1

@@ -7,7 +7,6 @@
  * new game and then uses the menu by touches: buttons are found by what they
  * do, touched in their middle, and the hero is looked at. The picture shows the
  * skills over the game. Exits 77 (skipped) when RAW_DIR has no packs. */
-#include "game/char/autoassist.h"
 #include "game/char/char.h"
 #include "game/char/charsystem.h"
 #include "game/char/player.h"
@@ -38,6 +37,7 @@
 #include "game/state/state.h"
 #include "game/sys/color.h"
 #include "game/sys/key.h"
+#include "game/sys/language.h"
 #include "game/sys/math.h"
 #include "game/sys/securevar.h"
 #include "game/ui/popup.h"
@@ -809,28 +809,11 @@ static void DragControl(UIRECT rect, int nToX, int nToY)
     Drag(rect.nX + rect.nW / 2, rect.nY + rect.nH / 2, nToX, nToY);
 }
 
-/* The rows of the settings scroll */
-static void ScrollSettings(int nDistance)
-{
-    const UIRECT rect = ControlObject_GetAbsoluteRect(Find(UIOption_ButtonListExe, UIOPTION_BUTTON_AUTO_LOOT));
-    const int64_t nX = rect.nX + 40, nY = 330;
-
-    SendTouch(CONTROL_INPUT_PRESS, nX, nY);
-    for (int i = 1; i <= 4; i++) {
-        SendTouch(CONTROL_INPUT_MOVE, nX, nY + nDistance * i / 4);
-        Frame();
-    }
-    SendTouch(CONTROL_INPUT_RELEASE, nX, nY + nDistance);
-    for (int i = 0; i < 60; i++)
-        Frame();
-}
-
 static void OpenEditor(void)
 {
     KEY_usingInputCategory = 1;
     UI_SetPopupProcessInfo(UIPOPUPPROCESS_PUSH, POPUP_SC_OPTION_MMENU);
     Frame();
-    ScrollSettings(-200);
     TOUCH(UIOption_ButtonListExe, UIOPTION_BUTTON_CONTROLS);
     CHECK(CONTROLSEDIT_IsOpen());
 }
@@ -1011,35 +994,39 @@ static void CheckControlLayout(void)
     CS_fsRemove(CONTROLLAYOUT_FILE, 1);
 }
 
-/* Auto loot and auto potions in the settings and in the menu of the game */
-static void CheckAssistSettings(void)
+/* The settings: every row turns round to where it was; the buttons below; the fairies in the menu */
+static void CheckSettings(void)
 {
+    static const int s_aChoices[4] = { 2, 2, 2, LANGUAGE_COUNT }; /* sound, light effect, auto save, language */
+    const APPENV old = g_sEnv;
+    const int nFont = APPINFO_GetFont();
+    int nFonts = 0;
     UIRECT rect;
 
     KEY_usingInputCategory = 1;
     UI_SetPopupProcessInfo(UIPOPUPPROCESS_PUSH, POPUP_SC_OPTION_MMENU);
     Frame();
-    CHECK(AUTOASSIST_IsLootOn());
-    TOUCH(UIOption_ButtonListExe, UIOPTION_BUTTON_AUTO_LOOT);
-    CHECK(!AUTOASSIST_IsLootOn());
-    TOUCH(UIOption_ButtonListExe, UIOPTION_BUTTON_POTION);
-    CHECK_EQ(AUTOASSIST_GetPotion(), AUTOASSIST_POTION_30);
-    TOUCH(UIOption_ButtonListExe, UIOPTION_BUTTON_POTION - 1);
-    TOUCH(UIOption_ButtonListExe, UIOPTION_BUTTON_POTION - 1);
-    CHECK_EQ(AUTOASSIST_GetPotion(), AUTOASSIST_POTION_70);
-    /* scrolling presses nothing, and rows below the frame cannot be touched */
-    rect = ControlObject_GetAbsoluteRect(Find(UIOption_ButtonListExe, UIOPTION_BUTTON_CONTROLS));
-    SendTouch(CONTROL_INPUT_PRESS, rect.nX + 300, rect.nY + 30);
-    SendTouch(CONTROL_INPUT_RELEASE, rect.nX + 300, rect.nY + 30);
-    Frame();
-    CHECK(!CONTROLSEDIT_IsOpen());
-    ScrollSettings(-200);
-    CHECK(ControlObject_GetAbsoluteRect(Find(UIOption_ButtonListExe, UIOPTION_BUTTON_CONTROLS)).nY < rect.nY - 60);
-    ScrollSettings(200);
-    CHECK_EQ(ControlObject_GetAbsoluteRect(Find(UIOption_ButtonListExe, UIOPTION_BUTTON_CONTROLS)).nY, rect.nY);
-    CHECK(!AUTOASSIST_IsLootOn() && AUTOASSIST_GetPotion() == AUTOASSIST_POTION_70 && !AUTOSAVE_IsOn());
+    for (int i = 0; i < 4; i++) {
+        TOUCH(UIOption_ButtonListExe, 2 * i + 1);
+        if (i < 3)
+            CHECK(memcmp(&g_sEnv, &old, sizeof old) != 0);
+        for (int k = 1; k < s_aChoices[i]; k++)
+            TOUCH(UIOption_ButtonListExe, 2 * i + 1);
+        TOUCH(UIOption_ButtonListExe, 2 * i);
+        TOUCH(UIOption_ButtonListExe, 2 * i + 1);
+        CHECK(memcmp(&g_sEnv, &old, sizeof old) == 0);
+    }
+    do {
+        TOUCH(UIOption_ButtonListExe, 11);
+        Frame();
+        nFonts++;
+    } while (APPINFO_GetFont() != nFont && nFonts < 5);
+    CHECK(nFonts >= 1 && nFonts <= APPENV_FONT_COUNT);
+    printf("%d fonts\n", nFonts);
+    rect = ControlObject_GetAbsoluteRect(Find(UIOption_ButtonListExe, UIOPTION_BUTTON_NOTES));
+    CHECK(rect.nY + rect.nH <= SGL_GetScreenHeight());
+
     /* the patch notes */
-    ScrollSettings(-300);
     TOUCH(UIOption_ButtonListExe, UIOPTION_BUTTON_NOTES);
     CHECK(PATCHNOTES_IsOpen() && !PATCHNOTES_IsOffer());
     Frame();
@@ -1053,13 +1040,15 @@ static void CheckAssistSettings(void)
     TOUCH(PATCHNOTES_ButtonUpdateExe, 0);
     Frame();
     CHECK(!PATCHNOTES_IsOpen());
-    ScrollSettings(300);
-    /* with the keys the selected row comes into view */
+    /* with the keys down to the buttons, and to the right */
     KEY_usingInputCategory = 0;
-    for (int i = 0; i < 8; i++)
+    for (int i = 0; i < 6; i++)
         SendKey(1, KEYSET_nData[KEYSET_DOWN][0]);
-    rect = ControlObject_GetAbsoluteRect(Find(UIOption_ButtonListExe, UIOPTION_BUTTON_CONTROLS));
-    CHECK(rect.nY + rect.nH <= 620);
+    CHECK(MENU_IsPressed(Find(UIOption_ButtonListExe, UIOPTION_BUTTON_CONTROLS)));
+    SendKey(1, KEYSET_nData[KEYSET_RIGHT][0]);
+    CHECK(MENU_IsPressed(Find(UIOption_ButtonListExe, UIOPTION_BUTTON_NOTES)));
+    SendKey(1, KEYSET_nData[KEYSET_DOWN][0]);
+    CHECK(MENU_IsPressed(Find(UIOption_ButtonListExe, 1)));
     KEY_usingInputCategory = 1;
     LeaveMenu();
 
@@ -1067,12 +1056,11 @@ static void CheckAssistSettings(void)
     Frame();
     TOUCH(UIGameMenu_ButtonMenuExe, GAMEMENU_SYSTEM);
     Frame();
-    TOUCH(SystemMenu_ButtonAssistExe, 0);
-    TOUCH(SystemMenu_ButtonAssistExe, 1);
-    CHECK(AUTOASSIST_IsLootOn() && AUTOASSIST_GetPotion() == AUTOASSIST_POTION_OFF);
-    memset(&g_sEnv, 0, sizeof g_sEnv); /* kept at once */
-    CHECK(APPINFO_LoadEnv());
-    CHECK(AUTOASSIST_IsLootOn() && AUTOASSIST_GetPotion() == AUTOASSIST_POTION_OFF && APPINFO_GetVolume() == 6);
+    TOUCH(SystemMenu_ButtonFairyExe, 0);
+    Frame();
+    CHECK_EQ(POPUPSTATE_GetCurrentID(), POPUP_SC_FAIRIES);
+    UI_SetPopupProcessInfo(UIPOPUPPROCESS_POP, 0);
+    Frame();
     TOUCH(SystemMenu_ButtonBackExe, 0);
     Frame();
     CHECK(!POPUPSTATE_Exist());
@@ -1091,7 +1079,7 @@ static int Scene_Init(void *user)
     CheckTables();
     CheckMessages();
     CheckControlLayout();
-    CheckAssistSettings();
+    CheckSettings();
     KEY_usingInputCategory = 1;
     UIPlay_CallMenu(NULL);
     Frame();

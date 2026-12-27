@@ -1,3 +1,9 @@
+Version 1.16.1
+- Every fairy now picks up items and uses a healing potion when someone in the party falls below 50% of the HP. Auto loot and auto potions have no settings of their own any more: call a fairy to have them.
+- The settings are simpler and fit on one screen.
+- New font "Original": the one that the original game uses.
+- The guaranteed drop of a boss is called just that.
+
 Version 1.16
 - New: fairies. A small fairy flies beside your hero and gives a small bonus. There are six colors, and one can be out at a time. Call them in the last tab of the menu, with the button "Fairies".
 - With auto loot on, your fairy flies to the items and picks them up. Auto loot works without a fairy too.

@@ -402,9 +402,26 @@ void APPINFO_StepResolution(int nStep)
     g_sEnv.nGraphic = (uint8_t)((g_sEnv.nGraphic & ~APPENV_GRAPHIC_RESOLUTION) | nResolution << RESOLUTION_SHIFT);
 }
 
-int APPINFO_IsDefaultFont(void)
+int APPINFO_GetFont(void)
 {
-    return APPINFO_GetGraphicValue(APPENV_GRAPHIC_DEFAULT_FONT) != 0;
+    if (g_sEnv.bAutoSave & APPENV_PLAY_ORIGINAL_FONT)
+        return APPENV_FONT_ORIGINAL;
+    return APPINFO_GetGraphicValue(APPENV_GRAPHIC_SYSTEM_FONT) ? APPENV_FONT_SYSTEM : APPENV_FONT_SILVER;
+}
+
+void APPINFO_StepFont(int nStep)
+{
+    int nFont = APPINFO_GetFont();
+    int i;
+
+    for (i = 0; i < APPENV_FONT_COUNT; i++) {
+        nFont = (nFont + nStep + APPENV_FONT_COUNT) % APPENV_FONT_COUNT;
+        if (cs_font_has(nFont))
+            break;
+    }
+    APPINFO_SetGraphicValue(APPENV_GRAPHIC_SYSTEM_FONT, nFont == APPENV_FONT_SYSTEM);
+    g_sEnv.bAutoSave = (uint8_t)((g_sEnv.bAutoSave & ~APPENV_PLAY_ORIGINAL_FONT) |
+                                 (nFont == APPENV_FONT_ORIGINAL ? APPENV_PLAY_ORIGINAL_FONT : 0));
 }
 
 void APPINFO_ApplyDisplay(void)
@@ -414,7 +431,7 @@ void APPINFO_ApplyDisplay(void)
     /* until the player chooses one the window stays as it was opened */
     plat_set_resolution(nResolution == APPENV_RESOLUTION_FULL ? 0 : APPINFO_GetResolutionLines(nResolution),
                         (g_sEnv.nGraphic & APPENV_GRAPHIC_RESOLUTION) != 0);
-    cs_font_use_silver(!APPINFO_IsDefaultFont());
+    cs_font_choose(APPINFO_GetFont());
     SGL_clearStringCache();
 }
 

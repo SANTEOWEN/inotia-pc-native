@@ -44,12 +44,12 @@ typedef struct FETCH {
 } FETCH;
 
 static const FAIRYINFO s_aInfo[FAIRY_COUNT] = {
-    [FAIRY_BLUE] = {"Blue Fairy", "Restores 2% MP every 5 seconds", "Quest of Luna in Berkel Capital"},
+    [FAIRY_BLUE] = {"Blue Fairy", "2% MP every 5 seconds", "Luna in Berkel Capital"},
     [FAIRY_GREEN] = {"Green Fairy", "Items drop 5% more often", "Defeat 2,000 monsters"},
-    [FAIRY_GOLD] = {"Gold Fairy", "5% more gold from monsters", "Sold by merchandise dealers"},
-    [FAIRY_PINK] = {"Pink Fairy", "Restores 2% HP every 5 seconds", "Finish the main story"},
-    [FAIRY_VIOLET] = {"Violet Fairy", "5% more EXP from monsters", "Unlock 15 achievements"},
-    [FAIRY_RED] = {"Red Fairy", "The party deals 5% more damage", "Defeat bosses in Master Mode"},
+    [FAIRY_GOLD] = {"Gold Fairy", "5% more gold", "Sold by merchandise dealers"},
+    [FAIRY_PINK] = {"Pink Fairy", "2% HP every 5 seconds", "Finish the main story"},
+    [FAIRY_VIOLET] = {"Violet Fairy", "5% more EXP", "Unlock 15 achievements"},
+    [FAIRY_RED] = {"Red Fairy", "5% more party damage", "Defeat bosses in Master Mode"},
 };
 
 static uint8_t s_nOwned; /* a bit for each */

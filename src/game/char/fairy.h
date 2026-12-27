@@ -2,7 +2,7 @@
  * the original.
  *
  * There are six, each earned in another way and each with one small bonus while it is out. One at
- * most is out. It also flies to what auto loot picks up (autoassist.h). What a hero has is in
+ * most is out. All of them collect things and give potions as well (autoassist.h). What a hero has is in
  * the save file; what the green, pink, violet and red one ask for is counted for all heroes
  * together (achievements.h), so all of them get these four. */
 #ifndef INOTIA_GAME_CHAR_FAIRY_H

@@ -8,7 +8,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "game/char/autoassist.h"
 #include "game/core/appinfo.h"
 #include "game/core/autosave.h"
 #include "game/core/base64.h"
@@ -80,22 +79,18 @@ static void test_appinfo(void)
     APPINFO_SetLang(2);
     CHECK(APPINFO_SetShadow(0) == APPENV_GRAPHIC_SHADOW);
     CHECK(!AUTOSAVE_IsOn()); /* PORT: off unless the player turns it on */
-    CHECK(AUTOASSIST_IsLootOn() && AUTOASSIST_GetPotion() == AUTOASSIST_POTION_OFF); /* as in older files */
-    CHECK(g_sEnv.bAutoSave == 1);
-    AUTOASSIST_StepPotion(-1);
-    CHECK(AUTOASSIST_GetPotion() == AUTOASSIST_POTION_70 && strcmp(AUTOASSIST_GetPotionText(), "70%") == 0);
-    AUTOASSIST_StepPotion(1);
-    CHECK(AUTOASSIST_GetPotion() == AUTOASSIST_POTION_OFF);
-    AUTOASSIST_StepPotion(1);
-    AUTOASSIST_StepPotion(1);
-    AUTOASSIST_SetLoot(0);
+    CHECK(g_sEnv.bAutoSave == 1 && APPINFO_GetFont() == APPENV_FONT_SILVER); /* as in older files */
+    g_sEnv.bAutoSave |= APPENV_PLAY_ORIGINAL_FONT;
+    CHECK(APPINFO_GetFont() == APPENV_FONT_ORIGINAL);
     AUTOSAVE_Set(1);
     CHECK(APPINFO_SaveEnv());
     memset(&g_sEnv, 0, sizeof g_sEnv);
     CHECK(APPINFO_LoadEnv());
     CHECK(APPINFO_GetVolume() == 3 && APPINFO_GetLang() == 2 && !APPINFO_GetShadow());
     CHECK(AUTOSAVE_IsOn());
-    CHECK(!AUTOASSIST_IsLootOn() && AUTOASSIST_GetPotion() == AUTOASSIST_POTION_50);
+    CHECK(APPINFO_GetFont() == APPENV_FONT_ORIGINAL);
+    g_sEnv.bAutoSave = APPENV_PLAY_UNUSED | 1; /* the settings that versions 1.15 and 1.16 had */
+    CHECK(APPINFO_GetFont() == APPENV_FONT_SILVER);
     CHECK(strcmp(APPINFO_GetKey(), szKey) == 0);
 
     APPINFO_nEtcInfo = 0xa5;
