@@ -88,6 +88,8 @@ static void InitGame(void)
     MEM_Create();
     SGL_grpInitialize(NULL, NULL, NULL);
     CHECK(GRP_Initialize());
+    CS_fsRemove(ACHIEVEMENTS_FILE, 1); /* or the fairies of the last run are there */
+    ACHIEVEMENTS_Load();
     COLOR_Initialize();
     CHECK(EXCELDATA_Create());
     MEMORYTEXT_Create_E("memorytext_e.dat");
