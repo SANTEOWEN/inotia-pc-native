@@ -59,6 +59,8 @@ What is different from the normal version
   - 34 achievements for all heroes together. The star on the start screen shows them.
   - Ten quests also give gear that could not be found in the game. The quest texts show the
     rewards; tap one to see what it does.
+New in 1.16: fairies. One of six small fairies flies beside the hero, picks up what auto loot finds, and gives a
+bonus of its color. The button "Fairies" in the last tab of the menu shows how to get each of them.
 New in 1.15: auto loot picks up what lies near the hero (settings, on at first), and auto potions drink a healing
 potion when someone in the party has less HP than you choose (settings, off at first). Mercenary emblems, lamps
 and sealed chests stack up to 99. The merchandise store sells the Divine Mercenary Emblem. The settings have
