@@ -6,9 +6,11 @@
  * and stick to a target; they give more experience and money and drop half as many
  * things again. Bosses are a little faster, and their blows may stun, burn or poison.
  *
- * In both modes, a boss that has not dropped its best kind of thing (one of its own
- * epic pieces if it has any, else a piece of the premium equipment) for
- * BOSSPITY_KILLS - 1 kills drops one at the next. The count is in the save file. Kills since
+ * In both modes, every BOSSPITY_KILLS-th kill of a boss drops its best kind of thing for
+ * certain (one of its own epic pieces if it has any, else a piece of the premium equipment).
+ * What drops by luck before does not touch the count: most bosses drop premium equipment at
+ * every second to fourth kill, and a count that went back to 0 then looked like a bug. The
+ * count is in the save file. Kills since
  * the last save are also in a small file of their own: many bosses live where the game
  * cannot be saved, and who went back to the title from there lost the kill. */
 #ifndef INOTIA_GAME_CHAR_MASTERMODE_H

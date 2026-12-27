@@ -851,11 +851,13 @@ static void CheckBossPity(void)
                             MONSTERDROPBASE_GET(d)->nItemID == ITEM_GetID(pItem);
             }
             MAPITEMSYSTEM_Unload();
-            CHECK(nSince <= BOSSPITY_KILLS && (nSince < BOSSPITY_KILLS || bOwn));
-            CHECK_EQ(BOSSPITY_GetCount(nID), bOwn ? 0 : nSince);
-            if (bOwn) {
-                nSince == BOSSPITY_KILLS ? nByCount++ : nByLuck++;
+            CHECK(nSince < BOSSPITY_KILLS || bOwn);
+            CHECK_EQ(BOSSPITY_GetCount(nID), nSince % BOSSPITY_KILLS); /* luck does not touch it */
+            if (nSince == BOSSPITY_KILLS) {
+                nByCount++;
                 nSince = 0;
+            } else {
+                nByLuck += bOwn;
             }
         }
         CHARSYSTEM_Remove(p);
@@ -878,7 +880,7 @@ static void CheckBossPity(void)
     CHECK(!MASTERMODE_IsOn() && BOSSPITY_GetCount(273) == 0);
     MASTERMODE_Load(aSave, nSize);
     CHECK(MASTERMODE_IsOn() && BOSSPITY_GetCount(273) == 4 && BOSSPITY_GetCount(305) == 1);
-    CHECK(!BOSSPITY_Count(273, 1) && BOSSPITY_GetCount(273) == 0);
+    CHECK(!BOSSPITY_Count(273, 1) && BOSSPITY_GetCount(273) == 5);
     MASTERMODE_Load(aSave, nSize - 1); /* cut */
     CHECK(BOSSPITY_GetCount(273) == 4 && BOSSPITY_GetCount(305) == 0);
     MASTERMODE_Initialize();
@@ -942,11 +944,11 @@ static void CheckBosses(void)
 }
 
 /* Whoever of the party kills it, and also when the hero stands beside it: a kill of a boss
- * counts, unless it dropped its best by itself. */
+ * counts, also if it dropped its best by itself. */
 static void CheckWhoKills(void)
 {
     CHAR *pMercenary = CHARSYSTEM_Produce(CHAR_TYPE_PLAYER, 1);
-    int nKills = 0, nOwn = 0, nNone = 0;
+    int nKills = 0, nNone = 0;
 
     CHECK(pMercenary != NULL && MERCENARYSYSTEM_AddCharacter(pMercenary));
     if (pMercenary == NULL)
@@ -992,14 +994,14 @@ static void CheckWhoKills(void)
             CHECK_EQ(nCount, 2);
             nNone++;
         } else {
-            CHECK(nCount == 3 || nCount == 0);
-            nCount == 3 ? nKills++ : nOwn++;
+            CHECK_EQ(nCount, 3);
+            nKills++;
         }
         RemoveMonsters();
         MAPITEMSYSTEM_Unload();
     }
-    printf("bosses killed by a mercenary: %d counted, %d dropped by luck, %d never drop\n", nKills, nOwn, nNone);
-    CHECK_EQ(nKills + nOwn, 125);
+    printf("bosses killed by a mercenary: %d counted, %d never drop\n", nKills, nNone);
+    CHECK_EQ(nKills, 125);
     CHECK_EQ(nNone, 13);
     MASTERMODE_Initialize();
     CHECK(PARTY_Exclude(pMercenary, 1));
@@ -1024,16 +1026,18 @@ static void CheckUnsavedKills(void)
     BOSSPITY_Restore();
     CHECK(BOSSPITY_GetCount(273) == 3 && BOSSPITY_GetCount(142) == 1);
     CHECK(!BOSSPITY_Count(273, 0)); /* and on from there */
-    CHECK(!BOSSPITY_Count(142, 1)); /* dropped by luck, but the thing is lost without a save */
+    CHECK(!BOSSPITY_Count(142, 1)); /* a lucky one counts too */
     MASTERMODE_Load(aSave, nSize);
     BOSSPITY_Restore();
-    CHECK(BOSSPITY_GetCount(273) == 4 && BOSSPITY_GetCount(142) == 1);
+    CHECK(BOSSPITY_GetCount(273) == 4 && BOSSPITY_GetCount(142) == 2);
     GAMEINFO_nCreateTime++; /* a new game in the slot */
     MASTERMODE_Load(aSave, nSize);
     BOSSPITY_Restore();
     CHECK(BOSSPITY_GetCount(273) == 2 && BOSSPITY_GetCount(142) == 0);
     GAMEINFO_nCreateTime--;
-    CHECK(!BOSSPITY_Count(273, 1)); /* a drop that is saved stays */
+    while (BOSSPITY_GetCount(273) < BOSSPITY_KILLS - 1)
+        CHECK(!BOSSPITY_Count(273, 0));
+    CHECK(!BOSSPITY_Count(273, 1)); /* the last kill dropped it by itself: no second one */
     BOSSPITY_OnSave();
     nSize = MASTERMODE_Save(aSave);
     MASTERMODE_Load(aSave, nSize);

@@ -41,10 +41,10 @@ What is different from the normal version
     and the look. In Master Mode enemies have twice the HP and damage, notice you from twice as
     far, chase longer and keep their target. Bosses are 6 to 12% faster and may stun, burn or poison. Kills give twice the XP,
     3 times the coins and 1.5 times the items. Games from older versions are Normal Mode.
-  - A boss with its own purple gear drops a piece of it at the 10th kill at the latest. Other
+  - Every 10th kill of a boss with its own purple gear drops a piece of it for certain. Other
     bosses do the same with the gear of the online shop.
     The kill counts no matter who of the party makes it, and stays when you leave without
-    saving. A drop by luck sets the count back to 0, and the game says so.
+    saving. A drop by luck does not change the count.
   - You type the name of the hero, and the whole story uses it. Hair, colors, skin, eyes,
     and 43 clothes can be chosen too, and the head of your hero is the portrait in the whole game.
     In the equipment, "Wardrobe" (L) shows any helmet, armor or cloak you have owned, or hides
@@ -59,6 +59,8 @@ What is different from the normal version
   - 34 achievements for all heroes together. The star on the start screen shows them.
   - Ten quests also give gear that could not be found in the game. The quest texts show the
     rewards; tap one to see what it does.
+New in 1.14.3: the kill count of a boss only goes back to 0 at the guaranteed drop of the 10th kill. Before,
+a lucky drop also set it to 0, which looked like the count was lost.
 New in 1.14.2: the skill levels 5 to 8 add half as much damage to attack skills as before, and so do the
 critical damage of Twin Blade and the arrows of Multiple Shot. Levels up to 4 (or 3), healing, buffs
 and burns are not changed. The skill descriptions show the new numbers.

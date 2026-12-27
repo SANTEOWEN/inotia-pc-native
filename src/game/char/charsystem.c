@@ -721,7 +721,7 @@ static int charsystem_DropPremium(CHAR *pChar)
     return bGear;
 }
 
-/* PORT: counts the kills of a boss that has not dropped the best of what it has, see
+/* PORT: counts the kills of a boss; the last one drops the best of what it has, see
  * mastermode.h. bEpic, bGear: it dropped epic or premium equipment by itself. */
 static void charsystem_DropPity(CHAR *pChar, int bEpic, int bGear)
 {
@@ -735,7 +735,7 @@ static void charsystem_DropPity(CHAR *pChar, int bEpic, int bGear)
         return;
     }
     if (bDropped) {
-        snprintf(szText, sizeof szText, "Lucky %s drop! The kill count starts at 0 again.", szKind);
+        snprintf(szText, sizeof szText, "Lucky %s drop!", szKind);
         INSTANTMSGSYSTEM_Add(INSTANTMSG_NOTICE, szText, 0, 0, 0, 45, UTIL_TEXT_COPY, NULL);
     }
     if (BOSSPITY_Count(nID, bDropped)) {
@@ -746,7 +746,7 @@ static void charsystem_DropPity(CHAR *pChar, int bEpic, int bGear)
         }
         INSTANTMSGSYSTEM_Add(INSTANTMSG_NOTICE, bHasEpic ? "Guaranteed epic drop!" : "Guaranteed premium drop!", 0, 0,
                              0, 45, UTIL_TEXT_COPY, NULL);
-    } else if (!bDropped) {
+    } else if (BOSSPITY_GetCount(nID) > 0) {
         snprintf(szText, sizeof szText, "%s: %d/%d kills to a guaranteed %s drop",
                  MEMORYTEXT_GetText(MONDATABASE_GET(nID)->nNameText), BOSSPITY_GetCount(nID), BOSSPITY_KILLS, szKind);
         INSTANTMSGSYSTEM_Add(INSTANTMSG_NOTICE, szText, 0, 0, 0, 45, UTIL_TEXT_COPY, NULL);

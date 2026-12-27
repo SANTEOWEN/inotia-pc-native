@@ -275,8 +275,9 @@ int BOSSPITY_IsCounted(const CHAR *pChar)
 }
 
 /* ---- the kills since the last save. One file for each slot: magic, the time the game was
- * begun, which tells it from another one in the same slot, and for each boss row and kills. A
- * drop is not entered: without a save the thing is lost too, and the old count is right. */
+ * begun, which tells it from another one in the same slot, and for each boss row and kills. The
+ * guaranteed drop is not entered: without a save the thing is lost too, and the old count is
+ * right. */
 
 #define UNSAVED_MAGIC    0x5042 /* "BP" */
 #define UNSAVED_HEADER   10
@@ -369,14 +370,10 @@ int BOSSPITY_GetCount(int nMonsterID)
 
 int BOSSPITY_Count(int nMonsterID, int bDropped)
 {
-    BOSSKILLS *pBoss = bDropped ? bosspity_Find(nMonsterID) : bosspity_Get(s_aBoss, &s_nBossCount, nMonsterID);
+    BOSSKILLS *pBoss = bosspity_Get(s_aBoss, &s_nBossCount, nMonsterID);
     BOSSKILLS *pUnsaved;
 
     if (pBoss == NULL) {
-        return 0;
-    }
-    if (bDropped) {
-        pBoss->nCount = 0;
         return 0;
     }
     if (++pBoss->nCount < BOSSPITY_KILLS) {
@@ -388,7 +385,7 @@ int BOSSPITY_Count(int nMonsterID, int bDropped)
         return 0;
     }
     pBoss->nCount = 0;
-    return 1;
+    return !bDropped;
 }
 
 /* ---- in the save file ----------------------------------------------------------- */
