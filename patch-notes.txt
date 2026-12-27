@@ -1,3 +1,6 @@
+Version 1.16.2
+- The fairy floats and trails behind your hero again, as in 1.16, but in the steps of the pixel art instead of smoothly. It still stays with your own hero and does not jump.
+
 Version 1.16.1
 - Every fairy now picks up items and uses a healing potion when someone in the party falls below 50% of the HP. Auto loot and auto potions have no settings of their own any more: call a fairy to have them.
 - The settings are simpler and fit on one screen.

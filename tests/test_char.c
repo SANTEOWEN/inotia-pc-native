@@ -563,14 +563,14 @@ static int FlyOnce(void)
     return MATH_Max(abs(nNewX - nX), abs(nNewY - nY));
 }
 
-/* It stays with the own hero when a mercenary is played, walks along in the same steps and never jumps */
+/* It stays with the own hero when a mercenary is played, never jumps, and is seen anew in every second frame */
 static void CheckFairyFlight(void)
 {
     CHAR *p = s_apHero[0];
     CHAR *pWarrior = s_apHero[CHAR_CLASS_WARRIOR];
     CHAR *pOldMain = PLAYER_pMainPlayer;
     const int nOldState = p->nState;
-    int nX, nY, nNewX, nNewY, nFrames = 0;
+    int nX, nY, nNewX, nNewY, nFrames = 0, nStill = 0;
 
     PLAYER_pMainPlayer = p;
     PLAYER_pActivePlayer = p;
@@ -581,36 +581,36 @@ static void CheckFairyFlight(void)
     FAIRY_Initialize();
     CHECK(FAIRY_Give(FAIRY_GREEN));
     FAIRY_Process();
-    CHECK(FAIRY_GetPosition(&nX, &nY));
 
     PLAYER_pActivePlayer = pWarrior;
-    for (int i = 0; i < 20; i++)
-        CHECK_EQ(FlyOnce(), 0);
-    PLAYER_pActivePlayer = p;
-    CHECK_EQ(FlyOnce(), 0);
-
-    for (int i = 1; i <= 10; i++) {
-        p->nX = (int16_t)(s_nX + 8 * i);
-        CHECK_EQ(FlyOnce(), 8);
-    }
-    FAIRY_GetPosition(&nNewX, &nNewY);
-    CHECK_EQ(nNewX, nX + 80);
-    CHECK_EQ(nNewY, nY);
-
-    p->nState = CHAR_STATE_DEAD; /* fallen: over to the one who is played */
-    PLAYER_pActivePlayer = pWarrior;
-    while (nFrames < 100) {
+    for (int i = 0; i < 40; i++) {
         const int nStep = FlyOnce();
 
-        CHECK(nStep <= 12);
-        if (nStep == 0)
-            break;
-        nFrames++;
+        CHECK(nStep <= 3); /* only the swaying */
+        nStill += nStep == 0;
     }
-    FAIRY_GetPosition(&nNewX, &nNewY);
-    CHECK(abs(nNewX - pWarrior->nX) <= 20);
-    CHECK(nFrames > 10 && nFrames < 40);
-    printf("the fairy flies 220 pixels in %d frames\n", nFrames);
+    CHECK(nStill >= 20 && nStill < 40);
+    PLAYER_pActivePlayer = p;
+    CHECK(FlyOnce() <= 3);
+
+    for (int i = 1; i <= 30; i++) { /* it falls behind a little and comes along */
+        p->nX = (int16_t)(s_nX + 8 * i);
+        CHECK(FlyOnce() <= 16);
+        FAIRY_GetPosition(&nX, &nY);
+        CHECK(nX <= p->nX && nX >= p->nX - 80);
+    }
+
+    Place(p, s_nX, s_nY);
+    p->nState = CHAR_STATE_DEAD; /* fallen: over to the one who is played */
+    for (int i = 0; i < 40; i++)
+        FlyOnce();
+    PLAYER_pActivePlayer = pWarrior;
+    do {
+        CHECK(FlyOnce() <= 24);
+        FAIRY_GetPosition(&nNewX, &nNewY);
+    } while (abs(nNewX - pWarrior->nX) > 26 && ++nFrames < 100);
+    CHECK(nFrames < 60);
+    printf("the fairy flies to the warrior in %d frames\n", nFrames);
 
     p->nState = (uint8_t)nOldState;
     PLAYER_pMainPlayer = pOldMain;

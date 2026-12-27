@@ -28,17 +28,19 @@
 #define SIDE_X      20
 #define SIDE_Y      40
 
-/* What it flies in one frame, map pixels. A hero walks 8. */
-#define CATCH_UP    4  /* faster than the hero */
-#define FLY_FAR     12
-#define FAR_AWAY    64
+#define SWAY        3
+#define FOLLOW_PART 6   /* of the way in one frame */
+#define FLY_MOST    12  /* pixels in one frame, more than the hero has moved */
+#define TOO_FAR     220 /* when the hero is suddenly so far away, it is there too */
 
 #define FETCH_SPEED 12
 #define FETCH_MIN   3  /* frames for one thing */
 #define FETCH_MAX   20
 #define FETCH_COUNT 8
 
-#define FRAME_TIME 2 /* game frames for each picture, as the characters have it */
+/* Game frames for each picture and place that is seen, as the characters have it: about 8 in a second. The
+ * game has 16, and with all of them it flies much smoother than anything else moves. */
+#define FRAME_TIME 2
 
 typedef struct FETCH {
     int nX, nY;
@@ -57,8 +59,9 @@ static const FAIRYINFO s_aInfo[FAIRY_COUNT] = {
 static uint8_t s_nOwned; /* a bit for each */
 static int8_t  s_nActive = FAIRY_NONE;
 
-/* Where it is, in whole pixels as the characters; not saved */
-static int         s_nX, s_nY;
+/* Where it is; not saved */
+static double      s_dX, s_dY;
+static int         s_nSeenX, s_nSeenY; /* from the hero, for FRAME_TIME frames */
 static int         s_nMapID = -1;
 static const CHAR *s_pHero; /* whom it is with, and where that one was in the last frame */
 static int         s_nHeroX, s_nHeroY;
@@ -67,7 +70,7 @@ static unsigned s_nTime;
 static FETCH    s_aFetch[FETCH_COUNT];
 static int      s_nFetches;
 static int      s_nFetchFrame; /* of the first one */
-static int      s_nFromX, s_nFromY;
+static double   s_dFromX, s_dFromY;
 
 const FAIRYINFO *FAIRY_GetInfo(int nFairy)
 {
@@ -273,59 +276,62 @@ static const CHAR *fairy_GetHero(void)
 }
 
 /* Beside the head, behind the back when the hero looks to a side */
-static void fairy_GetPlace(const CHAR *pHero, int *pnX, int *pnY)
+static void fairy_GetPlace(const CHAR *pHero, double *pdX, double *pdY)
 {
     if (pHero->nDirection == DIR_LEFT) {
         s_nSide = 1;
     } else if (pHero->nDirection == DIR_RIGHT) {
         s_nSide = -1;
     }
-    *pnX = pHero->nX + s_nSide * SIDE_X;
-    *pnY = pHero->nY - SIDE_Y;
+    *pdX = pHero->nX + s_nSide * SIDE_X + sin(s_nTime * 0.09) * SWAY;
+    *pdY = pHero->nY - SIDE_Y + sin(s_nTime * 0.21) * SWAY;
 }
 
-/* As fast as the hero and a little more: beside a walking hero it moves in the same steps, and it is
- * never suddenly somewhere else unless the hero is */
-static void fairy_Follow(const CHAR *pHero)
+/* A part of the way, but not faster than one can see: it is never suddenly somewhere else */
+static void fairy_Follow(double dX, double dY, double dHeroMoved)
 {
-    double dDistance, dStep = 0;
-    int nX, nY;
+    const double dDistance = hypot(dX - s_dX, dY - s_dY);
+    double dPart = 1.0 / FOLLOW_PART;
 
-    fairy_GetPlace(pHero, &nX, &nY);
-    dDistance = hypot(nX - s_nX, nY - s_nY);
-    if (pHero == s_pHero) {
-        dStep = hypot(pHero->nX - s_nHeroX, pHero->nY - s_nHeroY);
+    if (dDistance * dPart > dHeroMoved + FLY_MOST) {
+        dPart = (dHeroMoved + FLY_MOST) / dDistance;
     }
-    dStep += dDistance > FAR_AWAY ? FLY_FAR : CATCH_UP;
-    if (dDistance <= dStep) {
-        s_nX = nX;
-        s_nY = nY;
-    } else {
-        s_nX += (int)lround((nX - s_nX) * dStep / dDistance);
-        s_nY += (int)lround((nY - s_nY) * dStep / dDistance);
-    }
+    s_dX += (dX - s_dX) * dPart;
+    s_dY += (dY - s_dY) * dPart;
 }
 
 static void fairy_Fly(const CHAR *pHero)
 {
-    if (s_nMapID != MAP_nID) {
+    const int bSameHero = pHero == s_pHero;
+    const double dHeroMoved = bSameHero ? hypot(pHero->nX - s_nHeroX, pHero->nY - s_nHeroY) : 0;
+    int bSeen = !bSameHero || s_nTime % FRAME_TIME == 0;
+    double dX, dY;
+
+    fairy_GetPlace(pHero, &dX, &dY);
+    if (s_nMapID != MAP_nID || dHeroMoved > TOO_FAR) {
         s_nMapID = MAP_nID;
         s_nFetches = 0;
-        fairy_GetPlace(pHero, &s_nX, &s_nY);
+        s_dX = dX;
+        s_dY = dY;
+        bSeen = 1;
     } else if (s_nFetches > 0) {
         const FETCH *pFetch = &s_aFetch[0];
 
         s_nFetchFrame++;
-        s_nX = s_nFromX + (pFetch->nX - s_nFromX) * s_nFetchFrame / pFetch->nFrames;
-        s_nY = s_nFromY + (pFetch->nY - s_nFromY) * s_nFetchFrame / pFetch->nFrames;
+        s_dX = s_dFromX + (pFetch->nX - s_dFromX) * s_nFetchFrame / pFetch->nFrames;
+        s_dY = s_dFromY + (pFetch->nY - s_dFromY) * s_nFetchFrame / pFetch->nFrames;
         if (s_nFetchFrame >= pFetch->nFrames) {
             s_nFetchFrame = 0;
-            s_nFromX = s_nX;
-            s_nFromY = s_nY;
+            s_dFromX = s_dX;
+            s_dFromY = s_dY;
             memmove(&s_aFetch[0], &s_aFetch[1], (size_t)--s_nFetches * sizeof s_aFetch[0]);
         }
     } else {
-        fairy_Follow(pHero);
+        fairy_Follow(dX, dY, dHeroMoved);
+    }
+    if (bSeen) { /* from the hero, or it would tremble while the map moves */
+        s_nSeenX = (int)lround(s_dX) - pHero->nX;
+        s_nSeenY = (int)lround(s_dY) - pHero->nY;
     }
     s_pHero = pHero;
     s_nHeroX = pHero->nX;
@@ -349,14 +355,14 @@ void FAIRY_Process(void)
 
 int FAIRY_GetPosition(int *pnX, int *pnY)
 {
-    *pnX = s_nX;
-    *pnY = s_nY;
+    *pnX = s_nHeroX + s_nSeenX;
+    *pnY = s_nHeroY + s_nSeenY;
     return s_nActive != FAIRY_NONE && s_nMapID == MAP_nID;
 }
 
 int FAIRY_Fetch(int nX, int nY)
 {
-    int nFromX = s_nX, nFromY = s_nY;
+    double dX = s_dX, dY = s_dY;
     int nTotal = -s_nFetchFrame;
     FETCH *pFetch;
 
@@ -364,14 +370,14 @@ int FAIRY_Fetch(int nX, int nY)
         return 0;
     }
     if (s_nFetches == 0) {
-        s_nFromX = s_nX;
-        s_nFromY = s_nY;
+        s_dFromX = s_dX;
+        s_dFromY = s_dY;
         s_nFetchFrame = nTotal = 0;
     }
     for (int i = 0; i < s_nFetches; i++) {
         nTotal += s_aFetch[i].nFrames;
-        nFromX = s_aFetch[i].nX;
-        nFromY = s_aFetch[i].nY;
+        dX = s_aFetch[i].nX;
+        dY = s_aFetch[i].nY;
     }
     if (s_nFetches == FETCH_COUNT) {
         return nTotal; /* with the last one */
@@ -379,7 +385,7 @@ int FAIRY_Fetch(int nX, int nY)
     pFetch = &s_aFetch[s_nFetches++];
     pFetch->nX = nX;
     pFetch->nY = nY;
-    pFetch->nFrames = (int)hypot(nX - nFromX, nY - nFromY) / FETCH_SPEED;
+    pFetch->nFrames = (int)hypot(nX - dX, nY - dY) / FETCH_SPEED;
     pFetch->nFrames = MATH_Max(FETCH_MIN, MATH_Min(pFetch->nFrames, FETCH_MAX));
     return nTotal + pFetch->nFrames;
 }
@@ -408,18 +414,16 @@ static void fairy_DrawPicture(const FAIRYPICTURE *pPicture, int nLeft, int nTop)
     }
 }
 
-/* It floats up and down once while a standing character breathes once, 7 pictures of FRAME_TIME */
 void FAIRY_Draw(void)
 {
-    static const int8_t s_aFloat[7] = {0, -1, -2, -3, -3, -2, -1};
-    const unsigned nPicture = s_nTime / FRAME_TIME;
+    int nX, nY;
 
-    if (s_nActive == FAIRY_NONE || s_nMapID != MAP_nID || GRP_nBPP != 2) {
+    if (!FAIRY_GetPosition(&nX, &nY) || GRP_nBPP != 2) {
         return;
     }
-    fairy_DrawPicture(FAIRYART_Get(s_nActive, (int)(nPicture % FAIRYART_FRAMES)),
-                      GRP_nDisplayBX + MAP_SCREEN_X(s_nX) - FAIRYART_MID_X,
-                      GRP_nDisplayBY + MAP_SCREEN_Y(s_nY) + s_aFloat[nPicture % 7] - FAIRYART_MID_Y);
+    fairy_DrawPicture(FAIRYART_Get(s_nActive, (int)(s_nTime / FRAME_TIME % FAIRYART_FRAMES)),
+                      GRP_nDisplayBX + MAP_SCREEN_X(nX) - FAIRYART_MID_X,
+                      GRP_nDisplayBY + MAP_SCREEN_Y(nY) - FAIRYART_MID_Y);
 }
 
 /* ---- in the save file ------------------------------------------------------------------------ */
