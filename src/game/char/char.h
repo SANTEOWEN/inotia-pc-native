@@ -629,6 +629,7 @@ int      CHAR_GetActionState(CHAR *pChar, ACT *pAct, int bCheckMana);
 int      CHAR_GetActDistance(CHAR *pChar, const ACT *pAct);
 int      CHAR_ProcessShortcut(CHAR *pChar, int nKeyCode);
 int      CHAR_UseItemEx(CHAR *pChar, struct ITEM *pItem, int bCheck);
+struct ITEM *CHAR_FindHealingPotion(CHAR *pChar, int nLife); /* PORT: in the bags, for so much life; or NULL */
 void     CHAR_Process(CHAR *pChar);
 void     CHAR_ProcessAction(CHAR *pChar);
 int      CHAR_ProcessActionDirect(CHAR *pChar, CHAR *pTarget, int nX, int nY, int nActID, int nLevel);
@@ -804,6 +805,7 @@ int      CHAR_UnequipItemToInven(CHAR *pChar, int nSlot);
 int      CHAR_UnequipItemToInvenSlot(CHAR *pChar, int nSlot, int nBag, int nIndex);
 int      CHAR_PickManaGem(CHAR *pChar, int nRange);
 int      CHAR_PickItemAll(CHAR *pChar, int nRange);
+void     CHAR_PickItemAuto(CHAR *pChar, int nRange, int nMinTime, int bGems); /* PORT: what fits, silently */
 struct NOTIFIER;
 void     CHAR_ActivePickupEvent(struct NOTIFIER *pNotifier);
 int      CHAR_FindReviveStateInParty(CHAR *pChar);

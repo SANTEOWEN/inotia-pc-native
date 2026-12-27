@@ -7,6 +7,7 @@
 #include "game/char/char.h"
 #include "game/char/charsystem.h"
 #include "game/char/player.h"
+#include "game/char/autoassist.h"
 #include "game/core/autosave.h"
 #include "game/core/map.h"
 #include "game/core/save.h"
@@ -225,6 +226,7 @@ static void GAMESTATE_ProcessPlay(void)
         MAP_ProcessShake();
     WEATHERSYSTEM_Process();
     AUTOSAVE_Process(); /* PORT */
+    AUTOASSIST_Process(); /* PORT */
     NOTIFIER_Process(1);
     g_nGlobalCoolTimeCount++;
 }

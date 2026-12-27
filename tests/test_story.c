@@ -5,12 +5,13 @@
  *
  * RAW_DIR is the output of "assetx --raw". Starts the game as main.c does and
  * then runs MainProcess frame by frame without waiting. INOTIA_TEST_STORY names
- * the part to run. Exits 77 (skipped) when RAW_DIR has no packs. */
+ * the part to run; with INOTIA_TEST_STORY_LOOT auto loot is on. Exits 77 (skipped) when RAW_DIR has no packs. */
 #include "game/char/char.h"
 #include "game/char/char_extern.h"
 #include "game/char/charsystem.h"
 #include "game/char/mercenary.h"
 #include "game/char/player.h"
+#include "game/char/autoassist.h"
 #include "game/core/appinfo.h"
 #include "game/core/map.h"
 #include "game/core/save.h"
@@ -273,6 +274,7 @@ typedef struct MODEL {
     int     anRun[64];
 } MODEL;
 static MODEL s_Model;
+static int s_bLoot; /* auto loot is on: more things than the scripts give */
 
 static void CountItems(int aItem[ITEM_COUNT])
 {
@@ -504,10 +506,10 @@ static void CheckModel(void)
     }
     CountItems(aItem);
     for (int i = 1; i < ITEM_COUNT; i++) {
-        if (aItem[i] != s_Model.aItem[i])
+        if (s_bLoot ? aItem[i] < s_Model.aItem[i] : aItem[i] != s_Model.aItem[i])
             BAD("there are %d of item %d, not %d", aItem[i], i, s_Model.aItem[i]);
     }
-    if (INVEN_GetMoney() != s_Model.nMoney)
+    if (s_bLoot ? INVEN_GetMoney() < s_Model.nMoney : INVEN_GetMoney() != s_Model.nMoney)
         BAD("money %lld, not %lld", (long long)INVEN_GetMoney(), (long long)s_Model.nMoney);
     if (MAP_nID != s_Model.nMap)
         BAD("on map %d, not %d", MAP_nID, s_Model.nMap);
@@ -1242,6 +1244,8 @@ static void StartGame(void)
     for (i = 0; i < 6000 && STATE_nState != STATE_MAINMENU; i++)
         SlowFrame();
     CHECK(STATE_nState == STATE_MAINMENU);
+    s_bLoot = getenv("INOTIA_TEST_STORY_LOOT") != NULL;
+    AUTOASSIST_SetLoot(s_bLoot);
     MATH_SetRandom(getenv("INOTIA_TEST_STORY_SEED") != NULL ? atoi(getenv("INOTIA_TEST_STORY_SEED")) : 1);
     GAMEINFO_nActiveSlot = 0;
     GAMESTATE_bNewGame = 1;

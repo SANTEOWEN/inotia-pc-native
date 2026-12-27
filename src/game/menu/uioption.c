@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdio.h>
 
+#include "game/char/autoassist.h"
 #include "game/core/appinfo.h"
 #include "game/core/autosave.h"
 #include "game/core/util.h"
@@ -9,6 +10,7 @@
 #include "game/menu/gamemenu.h"
 #include "game/menu/menu.h"
 #include "game/sgl/sgl.h"
+#include "game/shop/shopui.h"
 #include "game/state/gameloader.h"
 #include "game/state/state.h"
 #include "game/state/state_extern.h"
@@ -17,7 +19,7 @@
 #include "game/sys/soundsystem.h"
 #include "platform/platform.h"
 
-#define ROW_HEIGHT UIOPTION_ROW_HEIGHT
+#define ROW_HEIGHT 66
 #define ROW_TOUCH  (ROW_HEIGHT - 4) /* of it are the button */
 
 /* PORT: the original's pictures, and around them the frame and the title of the other menus */
@@ -42,29 +44,32 @@ enum {
 
 /* The buttons (names invented). PORT: "on" and "off" were two buttons each; offline,
  * the rows "Data Backup" and "HIVE Withdrawal" and the logout button are left out;
- * auto-save, resolution, font and controls are new. */
+ * auto-save, auto loot, auto potions, resolution, font and controls are new. */
 enum {
     OPTION_SOUND = 0, /* the switches, alone in their rows */
     OPTION_EFFECT = 1,
     OPTION_AUTO_SAVE = 2,
-    OPTION_LANGUAGE_PREV = 3, /* two in a row */
-    OPTION_LANGUAGE_NEXT = 4,
-    OPTION_RESOLUTION_PREV = 5,
-    OPTION_RESOLUTION_NEXT = 6,
-    OPTION_FONT_PREV = 7,
-    OPTION_FONT_NEXT = 8,
+    OPTION_AUTO_LOOT = UIOPTION_BUTTON_AUTO_LOOT,
+    OPTION_POTION_PREV = 4, /* two in a row */
+    OPTION_POTION_NEXT = UIOPTION_BUTTON_POTION,
+    OPTION_LANGUAGE_PREV = 6,
+    OPTION_LANGUAGE_NEXT = 7,
+    OPTION_RESOLUTION_PREV = 8,
+    OPTION_RESOLUTION_NEXT = 9,
+    OPTION_FONT_PREV = 10,
+    OPTION_FONT_NEXT = 11,
     OPTION_CONTROLS = UIOPTION_BUTTON_CONTROLS, /* alone in its row */
 #ifdef __ANDROID__
-    OPTION_UPDATE = 10, /* this one too */
-    OPTION_COUNT = 11
+    OPTION_UPDATE = 13, /* this one too */
+    OPTION_COUNT = 14
 #else
-    OPTION_COUNT = 10
+    OPTION_COUNT = 13
 #endif
 };
-#define OPTION_SWITCHES 3 /* rows */
-#define OPTION_ARROWS   3 /* rows below them */
+#define OPTION_SWITCHES 4 /* rows */
+#define OPTION_ARROWS   4 /* rows below them */
 #define OPTION_ROWS     (OPTION_COUNT - OPTION_ARROWS)
-_Static_assert(OPTION_ROWS == UIOPTION_ROWS, "the height of the settings");
+#define ROWS_HEIGHT     (OPTION_ROWS * ROW_HEIGHT)
 
 /* Places in a row */
 #define ROW_PAD    20
@@ -73,7 +78,8 @@ _Static_assert(OPTION_ROWS == UIOPTION_ROWS, "the height of the settings");
 #define VALUE_MID  (VALUE_LEFT + VALUE_HALF)
 #define ARROW_EDGE 196 /* from the middle of the value to an arrow */
 #define SWITCH_MID 114 /* from there to the middle of "on" and "off" */
-#define PLATE_SIZE (ROW_HEIGHT < 75 ? 86 : 92) /* percent; of the buttons with a text */
+#define PLATE_SIZE 92  /* percent; of the buttons with a text */
+#define BAR_X      (UIOPTION_WIDTH + 1) /* the scroll bar, between the rows and the frame */
 
 /* The frame around the rows, and the title above it */
 #define FRAME_PAD_X 20
@@ -83,6 +89,7 @@ _Static_assert(OPTION_ROWS == UIOPTION_ROWS, "the height of the settings");
 static int s_nLanguage;                          /* 0x2d72c8 */
 static ControlObject *s_pOptionParent;           /* 0x2e8360 */
 static ControlObject *s_pOptionBase;             /* 0x2e8368 */
+static ControlObject *s_pScroll;                 /* PORT */
 static ControlObject *s_pButtonGroup;            /* 0x2e8370 */
 static ControlObject *s_apButton[OPTION_COUNT];  /* 0x2e8378 */
 static ControlObject *s_pLabelGroup;             /* 0x2e83c0 */
@@ -93,6 +100,8 @@ static UI_BUTTON_NODE s_aOptionNode[OPTION_COUNT]; /* 0x2e8408 */
 static ControlObject *s_pSceneGroup;             /* 0x304290 */
 static ControlObject *s_pBack;                   /* 0x304298 */
 static ControlObject *s_pOptionGroup;            /* 0x3042a8 */
+
+static void UIOption_DrawRows(ControlObject *pControl, int64_t nPosition);
 
 /* ---- UIOption ------------------------------------------------------------------ */
 
@@ -110,6 +119,13 @@ int64_t UIOption_ButtonListExe(ControlObject *pControl)
         break;
     case OPTION_AUTO_SAVE:
         AUTOSAVE_Set(!AUTOSAVE_IsOn());
+        break;
+    case OPTION_AUTO_LOOT:
+        AUTOASSIST_SetLoot(!AUTOASSIST_IsLootOn());
+        break;
+    case OPTION_POTION_PREV:
+    case OPTION_POTION_NEXT:
+        AUTOASSIST_StepPotion(nButton == OPTION_POTION_NEXT ? 1 : -1);
         break;
     case OPTION_LANGUAGE_PREV:
         s_nLanguage = (s_nLanguage + LANGUAGE_COUNT - 1) % LANGUAGE_COUNT;
@@ -160,7 +176,7 @@ static void UIOption_SetFontColor(unsigned nRGB)
 
 static int UIOption_IsArrow(int64_t nButton)
 {
-    return nButton >= OPTION_LANGUAGE_PREV && nButton < OPTION_LANGUAGE_PREV + 2 * OPTION_ARROWS;
+    return nButton >= OPTION_POTION_PREV && nButton < OPTION_POTION_PREV + 2 * OPTION_ARROWS;
 }
 
 /* 0x16c614 size 1048 */
@@ -173,7 +189,7 @@ static void UIOption_ButtonListDraw(ControlObject *pControl)
     const int nMidY = (int)(rect.nY + rect.nH / 2);
 
     if (UIOption_IsArrow(nButton)) {
-        const int bNext = (nButton - OPTION_LANGUAGE_PREV) & 1;
+        const int bNext = (nButton - OPTION_POTION_PREV) & 1;
         const int x = bNext ? (int)rect.nX + ARROW_EDGE : (int)(rect.nX + rect.nW) - ARROW_EDGE;
 
         MENU_DrawLoc(IMGSYS_UI_TITLE_SETTINGS_01,
@@ -194,6 +210,9 @@ static void UIOption_ButtonListDraw(ControlObject *pControl)
         break;
     case OPTION_AUTO_SAVE:
         UIOption_DrawSwitch(nMidX, nMidY, AUTOSAVE_IsOn());
+        break;
+    case OPTION_AUTO_LOOT:
+        UIOption_DrawSwitch(nMidX, nMidY, AUTOASSIST_IsLootOn());
         break;
     case OPTION_CONTROLS:
         GAMEMENU_DrawPlateAt(nMidX, nMidY, "Edit controls", PLATE_SIZE, bPressed, COLOR_VALUE);
@@ -221,7 +240,8 @@ static int64_t UIOption_UIButtonListExe(ControlObject *pControl)
 static void UIOption_UIButtonListDraw(ControlObject *pControl)
 {
     static const char *const aName[OPTION_ROWS] = {
-        "Sound", "Light Effect", "Auto Save", "Language", "Resolution", "Font", "Controls",
+        "Sound", "Light Effect", "Auto Save", "Auto Loot", "Auto Potions", "Language", "Resolution", "Font",
+        "Controls",
 #ifdef __ANDROID__
         "Version"
 #endif
@@ -245,6 +265,7 @@ static void UIOption_UIButtonListDraw(ControlObject *pControl)
 static void UIOption_OnSelect(UI_BUTTON_NODE *pNode)
 {
     ControlButton_GetData(pNode->pControl)->nState = CONTROLBUTTON_PRESSED;
+    SHOPUI_AdjustScrollPosition(s_pScroll, pNode->pControl); /* PORT */
 }
 
 /* 0x16cb28 size 28 (name invented) */
@@ -260,7 +281,7 @@ static void UIOption_LayButton(int nButton)
     const int nRow = nButton < OPTION_SWITCHES ? nButton
                      : bArrow                  ? OPTION_SWITCHES + (nButton - OPTION_SWITCHES) / 2
                                                : nButton - OPTION_ARROWS;
-    const int nLeft = bArrow ? VALUE_LEFT + (nButton - OPTION_LANGUAGE_PREV) % 2 * VALUE_HALF : 0;
+    const int nLeft = bArrow ? VALUE_LEFT + (nButton - OPTION_POTION_PREV) % 2 * VALUE_HALF : 0;
 
     ControlObject_SetRect(s_apButton[nButton], nLeft, nRow * ROW_HEIGHT + (ROW_HEIGHT - ROW_TOUCH) / 2,
                           bArrow ? VALUE_HALF : UIOPTION_WIDTH, ROW_TOUCH);
@@ -270,23 +291,34 @@ static void UIOption_LayButton(int nButton)
 void UIOption_CreateMainControl(ControlObject *pParent)
 {
     static const UI_BUTTON_NODE EmptyNode;
+    ControlObject *pRows;
     int i;
 
     s_pOptionParent = pParent;
     s_pOptionBase = UI_CreateGroupBaseControl(pParent, 0, 0, UIOPTION_WIDTH, UIOPTION_HEIGHT);
-    s_pButtonGroup = UI_CreateGroupBaseControl(s_pOptionBase, 0, 0, UIOPTION_WIDTH, UIOPTION_HEIGHT);
+    s_pScroll = ControlScroll_Create(s_pOptionBase, CONTROLSCROLL_VERTICAL, UIOption_DrawRows);
+    ControlObject_SetRect(s_pScroll, 0, 0, UIOPTION_WIDTH, UIOPTION_HEIGHT);
+    ControlScroll_SetBarData(s_pScroll, BAR_X, 8, UIOPTION_HEIGHT - 16);
+    ControlScroll_SetBarDrawType(s_pScroll, 0, 0);
+    pRows = UI_CreateGroupBaseControl(s_pScroll, 0, 0, UIOPTION_WIDTH, ROWS_HEIGHT);
+    ControlScroll_SetOption(s_pScroll, ROWS_HEIGHT, UIOPTION_HEIGHT);
+    ControlScroll_SetMinVariation(s_pScroll, 12);
+    ControlScroll_SetTargetGroup(s_pScroll, pRows);
+    s_pButtonGroup = UI_CreateGroupBaseControl(pRows, 0, 0, UIOPTION_WIDTH, ROWS_HEIGHT);
     for (i = 0; i < OPTION_COUNT; i++) {
         s_apButton[i] = ControlButton_Create(s_pButtonGroup, UIOption_ButtonListExe);
         ControlObject_SetControlEventCallType(s_apButton[i], CONTROL_CALL_ON_RELEASE);
         UIOption_LayButton(i);
         ControlButton_SetDrawProc(s_apButton[i], UIOption_ButtonListDraw);
+        ControlButton_SetScrollControl(s_apButton[i], s_pScroll);
     }
-    s_pLabelGroup = UI_CreateGroupBaseControl(s_pOptionBase, 0, 0, UIOPTION_WIDTH, UIOPTION_HEIGHT);
+    s_pLabelGroup = UI_CreateGroupBaseControl(pRows, 0, 0, UIOPTION_WIDTH, ROWS_HEIGHT);
     for (i = 0; i < OPTION_ROWS; i++) {
         s_apLabel[i] = ControlButton_Create(s_pLabelGroup, UIOption_UIButtonListExe);
         ControlObject_SetControlEventCallType(s_apLabel[i], CONTROL_CALL_ON_RELEASE);
         ControlObject_SetRect(s_apLabel[i], 0, i * ROW_HEIGHT + (ROW_HEIGHT - ROW_TOUCH) / 2, 226, ROW_TOUCH);
         ControlButton_SetDrawProc(s_apLabel[i], UIOption_UIButtonListDraw);
+        ControlButton_SetScrollControl(s_apLabel[i], s_pScroll);
     }
 
     s_OptionGraph.pCurrent = &s_aOptionNode[0];
@@ -298,15 +330,15 @@ void UIOption_CreateMainControl(ControlObject *pParent)
     }
     for (i = 0; i + 1 < OPTION_SWITCHES; i++)
         UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[i], &s_aOptionNode[i + 1]);
-    for (i = OPTION_LANGUAGE_PREV; i < OPTION_FONT_PREV; i++)
+    for (i = OPTION_POTION_PREV; i < OPTION_FONT_PREV; i++)
         UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[i], &s_aOptionNode[i + 2]);
     for (i = 1; i >= 0; i--) { /* the left one last: a single button leads to it */
-        UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[OPTION_AUTO_SAVE], &s_aOptionNode[OPTION_LANGUAGE_PREV + i]);
+        UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[OPTION_AUTO_LOOT], &s_aOptionNode[OPTION_POTION_PREV + i]);
         UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[OPTION_FONT_PREV + i], &s_aOptionNode[OPTION_CONTROLS]);
     }
     for (i = OPTION_CONTROLS; i < OPTION_COUNT; i++)
         UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[i], &s_aOptionNode[i + 1 < OPTION_COUNT ? i + 1 : OPTION_SOUND]);
-    for (i = OPTION_LANGUAGE_PREV; i <= OPTION_FONT_PREV; i += 2) {
+    for (i = OPTION_POTION_PREV; i <= OPTION_FONT_PREV; i += 2) {
         UI_BUTTON_NODE_LinkNodeLeftRight(&s_aOptionNode[i], &s_aOptionNode[i + 1]);
         UI_BUTTON_NODE_LinkNodeLeftRight(&s_aOptionNode[i + 1], &s_aOptionNode[i]);
     }
@@ -327,9 +359,10 @@ void UIOption_Exit(void)
         GMAELOADER_SetLanguage((unsigned)s_nLanguage);
 }
 
-/* 0x16cb9c size 4: empty */
+/* 0x16cb9c size 4: empty. PORT: the rows scroll */
 void UIOption_Process(void)
 {
+    ControlScroll_Process(s_pScroll);
 }
 
 /* PORT: what is chosen in a row with arrows, in words */
@@ -361,17 +394,44 @@ static void UIOption_DrawDisplay(void)
              APPINFO_GetResolutionLines(nResolution));
     UIOption_DrawValue(OPTION_RESOLUTION_PREV, szLines);
     UIOption_DrawValue(OPTION_FONT_PREV, APPINFO_IsDefaultFont() ? "Default" : "Silver");
+    UIOption_DrawValue(OPTION_POTION_PREV, AUTOASSIST_GetPotionText());
+}
+
+/* PORT: what scrolls */
+static void UIOption_DrawRows(ControlObject *pControl, int64_t nPosition)
+{
+    const UIRECT rect = ControlObject_GetAbsoluteRect(pControl);
+    int i;
+
+    for (i = 1; i < OPTION_ROWS; i++)
+        MENU_DrawLoc(GetGroupTitleImgType(), TITLEBUT_SEPARATOR, (int)(rect.nX + rect.nW / 2),
+                     (int)(rect.nY + nPosition) + i * ROW_HEIGHT, GRPX_ALIGN_CENTER, 1);
+    for (i = 0; i < OPTION_COUNT; i++)
+        ControlButton_Draw(s_apButton[i]);
+    for (i = 0; i < OPTION_ROWS; i++)
+        ControlButton_Draw(s_apLabel[i]);
+    UIOption_DrawLanguage();
+    UIOption_DrawDisplay();
+}
+
+/* PORT: a finger that came down beside the rows that are seen does not reach the others */
+static int OptionMMenu_IsTouchLost(int64_t nType, const TOUCHPOINT *pPoint)
+{
+    static int s_bLost;
+
+    if (nType == CONTROL_INPUT_PRESS)
+        s_bLost = !ControlObject_IncludePoint(s_pScroll, pPoint) && !ControlObject_IncludePoint(s_pBack, pPoint);
+    return s_bLost;
 }
 
 /* 0x16ccb4 size 568. PORT: in a frame, with a title */
 void UIOption_Draw(void)
 {
-    const UIRECT rect = ControlObject_GetAbsoluteRect(s_pButtonGroup);
+    const UIRECT rect = ControlObject_GetAbsoluteRect(s_pOptionBase);
     const int nMidX = (int)(rect.nX + rect.nW / 2);
     const int x = (int)rect.nX - FRAME_PAD_X, y = (int)rect.nY - FRAME_PAD_Y;
     const int w = (int)rect.nW + 2 * FRAME_PAD_X, h = (int)rect.nH + 2 * FRAME_PAD_Y;
     const int nTitleY = y - TITLE_SPACE / 2 - 4;
-    int i;
 
     GRPX_FillRectRGBAlpha(x + 4, y + 4, w - 8, h - 8, 0, 0, 0, 50);
     UI_DrawBorderFrame(x, y, w, h);
@@ -379,15 +439,7 @@ void UIOption_Draw(void)
     GAMEMENU_DrawPicture(IMGSYS_UI_TITLESLOT_01, LOC_TITLE, nMidX, nTitleY, 100, 1, 0);
     UIOption_SetFontColor(COLOR_VALUE);
     GRPX_DrawStringWithFont("Settings", nMidX, GAMEMENU_GetTextTop(nTitleY, 1), GRPX_ALIGN_CENTER, 1);
-    for (i = 1; i < OPTION_ROWS; i++)
-        MENU_DrawLoc(GetGroupTitleImgType(), TITLEBUT_SEPARATOR, nMidX, (int)rect.nY + i * ROW_HEIGHT,
-                     GRPX_ALIGN_CENTER, 1);
-    for (i = 0; i < OPTION_COUNT; i++)
-        ControlButton_Draw(s_apButton[i]);
-    for (i = 0; i < OPTION_ROWS; i++)
-        ControlButton_Draw(s_apLabel[i]);
-    UIOption_DrawLanguage();
-    UIOption_DrawDisplay();
+    ControlScroll_Draw(s_pScroll);
 }
 
 /* 0x16ceec size 252 */
@@ -526,9 +578,10 @@ int64_t Scene_Event_POPUP_SC_OPTION_MMENU(int64_t nType, intptr_t nParam, int64_
     (void)nParam2;
     if (CONTROLSEDIT_IsOpen())
         CONTROLSEDIT_Event(nType, nParam);
-    else if (nType >= CONTROL_INPUT_PRESS && nType <= CONTROL_INPUT_MOVE)
-        TouchHandle_Event(s_pSceneGroup, nType, (const void *)nParam, NULL);
-    else if (nType == CONTROL_INPUT_KEYRELEASE)
+    else if (nType >= CONTROL_INPUT_PRESS && nType <= CONTROL_INPUT_MOVE) {
+        if (!OptionMMenu_IsTouchLost(nType, (const TOUCHPOINT *)nParam)) /* PORT */
+            TouchHandle_Event(s_pSceneGroup, nType, (const void *)nParam, NULL);
+    } else if (nType == CONTROL_INPUT_KEYRELEASE)
         UIOption_ReleaseKey(KEY_nCode);
     else if (nType == CONTROL_INPUT_KEYPRESS)
         Scene_Event_KeyPress_POPUP_SC_OPTION_MMENU();

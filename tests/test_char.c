@@ -7,6 +7,7 @@
  * walls and along paths on a real map, fights a monster, then draws the
  * heroes on the map. Exits 77 (skipped) when RAW_DIR has no packs. */
 #include "game/char/act.h"
+#include "game/char/autoassist.h"
 #include "game/char/char.h"
 #include "game/char/char_util.h"
 #include "game/char/charsystem.h"
@@ -27,12 +28,15 @@
 #include "game/draw/map_draw.h"
 #include "game/draw/mappalette.h"
 #include "game/draw/objviewpool.h"
+#include "game/event/tutorial.h"
+#include "game/hud/instantmsg.h"
 #include "game/item/acttrans.h"
 #include "game/item/item.h"
 #include "game/sgl/grp.h"
 #include "game/sgl/grpx.h"
 #include "game/sgl/sgl.h"
 #include "game/state/clet.h"
+#include "game/state/state.h"
 #include "game/sys/color.h"
 #include "game/sys/key.h"
 #include "game/sys/math.h"
@@ -532,6 +536,133 @@ static void CheckItems(void)
     }
 }
 
+static void Assist(int nFrames)
+{
+    for (int i = 0; i < nFrames; i++) {
+        AUTOASSIST_Process();
+        Tick(-1);
+        g_nGlobalCoolTimeCount++;
+    }
+}
+
+/* The settings auto loot and auto potions. The warrior is in the party since CheckItems. */
+static void CheckAutoAssist(void)
+{
+    enum { SMALL = 5, MEDIUM = 6, LARGE = 7, ELIXIR = 14, GEM = 9 };
+    CHAR *p = s_apHero[0];
+    CHAR *pWarrior = s_apHero[CHAR_CLASS_WARRIOR];
+    const int nOldState = GAMESTATE_nState;
+    const int64_t nOldTutorial = tutorialstate;
+    const int nSmall = INVEN_GetItemCount(SMALL);
+    int nMax, nMessages, nSword, nFilled = 0;
+    int64_t nMoney;
+
+    GAMESTATE_nState = GAMESTATE_PLAY;
+    tutorialstate = TUTORIAL_NONE;
+    PLAYER_pActivePlayer = p;
+    Place(p, s_nX, s_nY);
+    CHECK(AUTOASSIST_IsLootOn() && AUTOASSIST_GetPotion() == AUTOASSIST_POTION_OFF);
+
+    /* ---- loot: four cells around, after a moment, without a step */
+    MAPITEMSYSTEM_Unload();
+    p->nMana = CHAR_GetAttr(p, CHAR_ATTR_MAX_MP);
+    pWarrior->nMana = CHAR_GetAttr(pWarrior, CHAR_ATTR_MAX_MP);
+    MAPITEMSYSTEM_CreateItem(SMALL, 1, s_nX + 60, s_nY - 60);
+    MAPITEMSYSTEM_CreateItem(SMALL, 1, s_nX + 70, s_nY);
+    MAPITEMSYSTEM_CreateItem(GEM, 1, s_nX - 20, s_nY);
+    nMoney = INVEN_GetMoney();
+    MAPITEMSYSTEM_Add(ITEMSYSTEM_MakeMoney(12), s_nX, s_nY + 40);
+    Assist(5);
+    CHECK_EQ(MAPITEMSYSTEM_nCount, 4);
+    Assist(15);
+    CHECK_EQ(MAPITEMSYSTEM_nCount, 2); /* too far; a gem that nobody needs */
+    CHECK_EQ(INVEN_GetItemCount(SMALL), nSmall + 1);
+    CHECK_EQ(INVEN_GetMoney(), nMoney + 12);
+    p->nMana = 1;
+    Assist(1);
+    CHECK_EQ(MAPITEMSYSTEM_nCount, 1);
+    CHECK(p->nMana > 1);
+    GAMESTATE_nState = GAMESTATE_EVENT;
+    Place(p, s_nX + 16, s_nY);
+    Assist(15);
+    CHECK_EQ(MAPITEMSYSTEM_nCount, 1);
+    GAMESTATE_nState = GAMESTATE_PLAY;
+    AUTOASSIST_SetLoot(0);
+    Assist(15);
+    CHECK_EQ(MAPITEMSYSTEM_nCount, 1);
+    AUTOASSIST_SetLoot(1);
+    Assist(5);
+    CHECK_EQ(MAPITEMSYSTEM_nCount, 0);
+    Place(p, s_nX, s_nY);
+
+    /* ---- room for one of two; the other stays without a word */
+    for (nSword = 40; ITEMDATABASE_GET(nSword)->nFlags & ITEMDATA_STACK; nSword++)
+        ;
+    while (INVEN_IsHavingEmptySlot(2, 0) && INVEN_SaveItemData(nSword, 1))
+        nFilled++;
+    MAPITEMSYSTEM_CreateItem(nSword, 2, s_nX, s_nY);
+    CHECK_EQ(MAPITEMSYSTEM_nCount, 2);
+    nMessages = INSTANTMSGSYSTEM_nCount;
+    Assist(60);
+    CHECK_EQ(MAPITEMSYSTEM_nCount, 1);
+    CHECK_EQ(INSTANTMSGSYSTEM_nCount, nMessages);
+    CHECK(!INVEN_IsHavingEmptySlot(1, 0));
+    printf("bags full with %d things, one left on the ground\n", nFilled + 1);
+    INVEN_RemoveItemData(nSword, nFilled + 1);
+    Assist(15); /* room again */
+    CHECK_EQ(MAPITEMSYSTEM_nCount, 0);
+    INVEN_RemoveItemData(nSword, 1);
+
+    /* ---- potions */
+    INVEN_SaveItemData(MEDIUM, 2);
+    INVEN_SaveItemData(LARGE, 1);
+    INVEN_SaveItemData(ELIXIR, 1);
+    CHECK_EQ(ITEM_GetID(CHAR_FindHealingPotion(p, 1)), SMALL);
+    CHECK_EQ(ITEM_GetID(CHAR_FindHealingPotion(p, 2401)), MEDIUM);
+    CHECK_EQ(ITEM_GetID(CHAR_FindHealingPotion(p, 7200)), LARGE);
+    CHECK_EQ(ITEM_GetID(CHAR_FindHealingPotion(p, 1000000)), LARGE); /* never the elixir */
+
+    nMax = CHAR_GetAttr(pWarrior, CHAR_ATTR_MAX_HP);
+    p->nLife = CHAR_GetAttr(p, CHAR_ATTR_MAX_HP);
+    pWarrior->nLife = nMax * 40 / 100;
+    g_nGlobalCoolTimeCount = CHECKTIME_nPotionTick + 1;
+    AUTOASSIST_Process(); /* off */
+    AUTOASSIST_StepPotion(1);
+    AUTOASSIST_Process(); /* 30% */
+    CHECK_EQ(pWarrior->nLife, nMax * 40 / 100);
+    AUTOASSIST_StepPotion(1);
+    GAMESTATE_nState = GAMESTATE_EVENT;
+    AUTOASSIST_Process();
+    GAMESTATE_nState = GAMESTATE_PLAY;
+    tutorialstate = TUTORIAL_POTION;
+    AUTOASSIST_Process();
+    tutorialstate = TUTORIAL_NONE;
+    p->nLife = 0;
+    AUTOASSIST_Process();
+    p->nLife = CHAR_GetAttr(p, CHAR_ATTR_MAX_HP);
+    CHECK_EQ(pWarrior->nLife, nMax * 40 / 100);
+    AUTOASSIST_Process(); /* 50% */
+    CHECK(pWarrior->nLife > nMax * 40 / 100);
+    CHECK_EQ(INVEN_GetItemCount(SMALL) + INVEN_GetItemCount(MEDIUM) + INVEN_GetItemCount(LARGE), nSmall + 2 + 3 - 1);
+    printf("the warrior drank: %d of %d -> %d\n", nMax * 40 / 100, nMax, pWarrior->nLife);
+    pWarrior->nLife = 1;
+    AUTOASSIST_Process(); /* the same wait as by hand */
+    CHECK_EQ(pWarrior->nLife, 1);
+    INVEN_RemoveItemData(SMALL, INVEN_GetItemCount(SMALL));
+    INVEN_RemoveItemData(MEDIUM, INVEN_GetItemCount(MEDIUM));
+    INVEN_RemoveItemData(LARGE, INVEN_GetItemCount(LARGE));
+    g_nGlobalCoolTimeCount = CHECKTIME_nPotionTick + 1;
+    AUTOASSIST_Process();
+    CHECK_EQ(pWarrior->nLife, 1);
+    CHECK_EQ(INVEN_GetItemCount(ELIXIR), 1);
+    INVEN_RemoveItemData(ELIXIR, 1);
+    INVEN_SaveItemData(SMALL, nSmall);
+    pWarrior->nLife = nMax;
+    AUTOASSIST_StepPotion(2);
+    GAMESTATE_nState = nOldState;
+    tutorialstate = nOldTutorial;
+}
+
 /* The people in seals of every kind, and each one of the story. */
 static void CheckMercenaries(void)
 {
@@ -740,6 +871,7 @@ static int Scene_Init(void *user)
     CheckBuff(s_apHero[0]);
     CheckFight(s_apHero[0]);
     CheckItems();
+    CheckAutoAssist();
     CheckSkills();
     CheckSkillCap();
     CheckSkillDamage();
