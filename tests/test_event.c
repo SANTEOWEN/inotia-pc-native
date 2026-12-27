@@ -12,6 +12,7 @@
 
 #include "game/char/char.h"
 #include "game/char/charsystem.h"
+#include "game/char/fairy.h"
 #include "game/char/player.h"
 #include "game/core/appinfo.h"
 #include "game/core/exceldata.h"
@@ -24,6 +25,7 @@
 #include "game/data/tables.h"
 #include "game/draw/imgsys.h"
 #include "game/event/event.h"
+#include "game/event/extraquest.h"
 #include "game/event/npc.h"
 #include "game/event/quest.h"
 #include "game/event/questreward.h"
@@ -206,7 +208,7 @@ static void test_kill_quest(void)
     CHECK_EQ(PLAYER_pMainPlayer->nExperience - nExp, 1660);
     CHECK_EQ(INVEN_GetItemCount(963), 1);
     CHECK_EQ(NPCSYSTEM_CheckFunctionDisplay(351), 2);
-    CHECK_EQ(QUESTSYSTEM_ChangeQuestState(507, QUESTSTATE_GOING), 2); /* there are 507 */
+    CHECK_EQ(QUESTSYSTEM_ChangeQuestState(508, QUESTSTATE_GOING), 2); /* there are 508 */
 }
 
 /* Quest 7: five of item 636; a weapon by class: 567 for the classes 0 and 5, 568
@@ -453,6 +455,93 @@ static void test_reward_list(void)
     TouchHandle_DeleteControl(pBase);
 }
 
+/* Luna's quest is not in the tables of the files */
+static void test_fairy_quest(void)
+{
+    const int nQuestID = EXTRAQUEST_GetID();
+    const int nTables = 507; /* quests in the files */
+    const int64_t nMoney = INVEN_GetMoney();
+    uint8_t aNew[1024], aOld[1024];
+    int nNew, nOld;
+    char szText[2048];
+
+    CHECK_EQ(nQuestID, nTables);
+    CHECK_EQ(QUESTINFOBASE_nRecordCount, nTables + 1);
+    CHECK_EQ(QUESTGROUPBASE_nRecordCount, 261);
+    CHECK_EQ(QUESTCOMPLETEBASE_nRecordCount, 514);
+    CHECK(strcmp(MEMORYTEXT_GetText(QUESTINFOBASE_GET(nQuestID)->nNameText), "A Light in the Grass") == 0);
+    CHECK(MEMORYTEXT_GetText(QUESTINFOBASE_GET(nQuestID)->nText18 + 1) == NULL);
+
+    /* she has it for everybody, as the only thing */
+    QUESTSYSTEM_Initialize();
+    FAIRY_Initialize();
+    CHECK_EQ(CHARSYSTEM_GetInfoStateFromQuest(EXTRAQUEST_LUNA, nQuestID), 3);
+    CHECK_EQ(NPCSYSTEM_CheckFunctionDisplay(EXTRAQUEST_LUNA), 1);
+    CHECK(NPCTASKLIST_Create() && NPCSYSTEM_MakeFunctionList(EXTRAQUEST_LUNA));
+    CHECK(NPCTASKLIST_nCount == 1 && NPCTASKLIST_GetSlot(0)->nID == nQuestID);
+    NPCTASKLIST_Destroy();
+
+    /* a file of an older version ends one quest earlier */
+    QUESTSYSTEM_pState[2] = QUESTSTATE_ENDED;
+    QUESTSYSTEM_pState[nTables - 1] = QUESTSTATE_ENDED;
+    QUESTINFOBASE_nRecordCount--;
+    nOld = SAVE_SaveQuest(aOld);
+    QUESTINFOBASE_nRecordCount++;
+    QUESTSYSTEM_Initialize();
+    CHECK(SAVE_LoadQuest(aOld));
+    CHECK_EQ(QUESTSYSTEM_pState[2], QUESTSTATE_ENDED);
+    CHECK_EQ(QUESTSYSTEM_pState[nTables - 1], QUESTSTATE_ENDED);
+    CHECK(QUESTSYSTEM_IsReadyToBegin(nQuestID));
+
+    /* begin, give up, begin again */
+    CHECK_EQ(QUESTSYSTEM_ChangeQuestState(nQuestID, QUESTSTATE_GOING), 0);
+    CHECK(UIPopupMsg_bOn);
+    UIPopupMsg_Free();
+    CHECK_EQ(QUESTSYSTEM_ChangeQuestState(nQuestID, QUESTSTATE_NONE), 0);
+    CHECK_EQ(QUESTSYSTEM_nCount, 0);
+    CHECK_EQ(QUESTSYSTEM_ChangeQuestState(nQuestID, QUESTSTATE_GOING), 0);
+    UIPopupMsg_Free();
+    CHECK(QUESTSYSTEM_MakeGroupDesc(QUESTINFOBASE_GET(nQuestID)->nGroupID, szText));
+    CHECK(strstr(szText, "Slime: 0/8") != NULL);
+
+    /* slimes of all kinds, but nobody else; in the middle to a file and back */
+    QUESTSYSTEM_OnEvent(QUESTSYSTEM_EVENT_KILL, 66, 0); /* a wolf */
+    for (int i = 0; i < 4; i++)
+        QUESTSYSTEM_OnEvent(QUESTSYSTEM_EVENT_KILL, i % 2 ? 63 : 223, 0);
+    CHECK_EQ(QUESTSYSTEM_FindQuest(nQuestID)->aCount[0], 4);
+    nNew = SAVE_SaveQuest(aNew);
+    CHECK_EQ(nNew, nOld + 10); /* the one that goes on */
+    QUESTSYSTEM_Initialize();
+    CHECK(SAVE_LoadQuest(aNew));
+    CHECK_EQ(QUESTSYSTEM_pState[nQuestID], QUESTSTATE_GOING);
+    CHECK_EQ(QUESTSYSTEM_FindQuest(nQuestID)->aCount[0], 4);
+    for (int i = 0; i < 4; i++) {
+        CHECK_EQ(QUESTSYSTEM_pState[nQuestID], QUESTSTATE_GOING);
+        QUESTSYSTEM_OnEvent(QUESTSYSTEM_EVENT_KILL, i % 2 ? 101 : 541, 0);
+    }
+    CHECK_EQ(QUESTSYSTEM_pState[nQuestID], QUESTSTATE_READY);
+    CHECK_EQ(CHARSYSTEM_GetInfoStateFromQuest(EXTRAQUEST_LUNA, nQuestID), 5);
+
+    CHECK(!FAIRY_Has(FAIRY_BLUE));
+    CHECK_EQ(QUESTSYSTEM_ChangeQuestState(nQuestID, QUESTSTATE_ENDED), 0);
+    CHECK(UIPopupMsg_bOn && UIPopupMsg_i32Param == 100);
+    UIPopupMsg_Free();
+    CHECK(FAIRY_Has(FAIRY_BLUE) && FAIRY_GetActive() == FAIRY_BLUE);
+    CHECK_EQ(INVEN_GetMoney() - nMoney, 100);
+    CHECK(QUESTSYSTEM_pState[nQuestID] == QUESTSTATE_ENDED && !QUESTSYSTEM_IsReadyToBegin(nQuestID));
+
+    /* the tables come back as they were, and it can be done again */
+    EXTRAQUEST_Destroy();
+    CHECK_EQ(QUESTINFOBASE_nRecordCount, nTables);
+    CHECK_EQ(EXTRAQUEST_GetTarget(5, 63), 63);
+    EXTRAQUEST_Create();
+    EXTRAQUEST_Create();
+    CHECK_EQ(QUESTINFOBASE_nRecordCount, nTables + 1);
+    CHECK_EQ(EXTRAQUEST_GetID(), nQuestID);
+    QUESTSYSTEM_Initialize();
+    FAIRY_Initialize();
+}
+
 static void test_quest_text(void)
 {
     char szText[1024];
@@ -604,6 +693,7 @@ static int Test_Init(void *user)
     test_extra_rewards();
     test_choice_reward();
     test_reward_list();
+    test_fairy_quest();
     test_quest_text();
     test_offline_text();
     test_npc();

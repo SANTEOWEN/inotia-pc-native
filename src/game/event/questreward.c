@@ -4,6 +4,7 @@
 #include <stddef.h>
 
 #include "game/char/char.h"
+#include "game/event/extraquest.h"
 #include "game/event/quest.h"
 #include "game/item/item.h"
 #include "game/sys/math.h"
@@ -65,6 +66,9 @@ static const QUESTREWARD_EXTRA s_aExtra[] = {
     {453, {734, 1, CLASS_RANGER}},   /* Deer Side Bow */
 };
 
+/* The quest of extraquest.h */
+static const QUESTREWARDBASE_Record s_FairyQuest = {ITEM_MONEY, 100, CLASS_ALL};
+
 /* The last roll, for the message at the end of the quest */
 static int s_nRolledQuest = -1;
 static int s_nRolledRow;
@@ -103,6 +107,8 @@ int QUESTREWARD_GetRows(int nQuestID, const CHAR *pChar, const QUESTREWARDBASE_R
         if (s_aExtra[i].nQuestID == nQuestID && QUESTSYSTEM_IsRewardFor(&s_aExtra[i].row, pChar))
             apRow[nCount++] = &s_aExtra[i].row;
     }
+    if (nQuestID == EXTRAQUEST_GetID() && nCount < QUESTREWARD_MAX)
+        apRow[nCount++] = &s_FairyQuest;
     return nCount;
 }
 

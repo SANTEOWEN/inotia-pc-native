@@ -153,6 +153,25 @@ void MEMORYTEXT_ApplyHeroName(void)
     s_ppNamed = memorytext_CreateNamed(HERONAME_Get());
 }
 
+/* ---- PORT: texts of ours --------------------------------------------------------------------- */
+
+static const char *memorytext_GetExtra(int nTextID)
+{
+    static const char *const aszText[MEMORYTEXT_EXTRA_END - MEMORYTEXT_LIGHT_NAME] = {
+        "A Light in the Grass",
+        "Defeat $R8 slimes$B of any kind and return to $SBusybody Luna$B. Slimes live in $RHanun Forest$B and in "
+        "$RHakan Desert$B.",
+        "Psst! I am $SLuna$B, and this is brand new gossip! &NThere is a little $Sblue light$B flying in the grass "
+        "outside, but it hides because of all the slimes. &NCan you defeat $R8 slimes$B? Any slime will do!",
+        "You did it! And look, it came out of the grass and followed you all the way here. &NIt is a $Sfairy$B! "
+        "It seems to like you better than me, so take good care of it. Hohoho, just wait until everybody hears "
+        "about this!",
+    };
+
+    return nTextID >= MEMORYTEXT_LIGHT_NAME && nTextID < MEMORYTEXT_EXTRA_END ? aszText[nTextID - MEMORYTEXT_LIGHT_NAME]
+                                                                              : NULL;
+}
+
 /* 0x1cb120 size 20 */
 void MEMORYTEXT_Create(const char *szFile)
 {
@@ -177,7 +196,7 @@ const char *MEMORYTEXT_GetText(int nTextID)
         return s_ppNamed[nTextID]; /* PORT */
     if (nTextID < MEMORYTEXT_nRecordCount)
         return EXCELDATA_GetMemoryText(MEMORYTEXT_pData, nTextID);
-    return NULL;
+    return memorytext_GetExtra(nTextID); /* PORT: NULL in the original */
 }
 
 /* 0x1cb178 size 20 */

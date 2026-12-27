@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include <stdio.h>
 
+#include "game/char/fairy.h"
 #include "game/char/player.h"
 #include "game/core/mem.h"
 #include "game/core/util.h"
@@ -12,6 +13,7 @@
 #include "game/event/evtlist.h"
 #include "game/event/evtscene.h"
 #include "game/event/npc.h"
+#include "game/event/extraquest.h"
 #include "game/event/quest.h"
 #include "game/event/questreward.h"
 #include "game/item/item.h"
@@ -360,6 +362,8 @@ static int uinpcquest_PrintReward(int nQuestID, char *szOut)
         if (pReward->nCount > 1)
             p += snprintf(p, (size_t)(pEnd - p), " X%d", pReward->nCount);
     }
+    if (EXTRAQUEST_GetFairy(nQuestID) != FAIRY_NONE) /* PORT */
+        snprintf(p, (size_t)(pEnd - p), "&N%s", FAIRY_GetInfo(EXTRAQUEST_GetFairy(nQuestID))->szName);
     return nMoney;
 }
 

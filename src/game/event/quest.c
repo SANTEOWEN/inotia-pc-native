@@ -1,6 +1,7 @@
 /* quest.c - QUESTSYSTEM, and the marks of finished quests on the exits of the
  * map (MAPSYSTEM_*QuestLink*). */
 #include "game/event/quest.h"
+#include "game/event/extraquest.h"
 #include "game/event/questreward.h"
 
 #include <limits.h>
@@ -10,6 +11,7 @@
 
 #include "game/char/char_extern.h"
 #include "game/char/charsystem.h"
+#include "game/char/fairy.h"
 #include "game/char/mastermode.h"
 #include "game/char/mercenary.h"
 #include "game/char/player.h"
@@ -104,6 +106,7 @@ void QUESTSYSTEM_Initialize(void)
 /* 0x001d73c0 size 184 */
 void QUESTSYSTEM_Create(void)
 {
+    EXTRAQUEST_Create(); /* PORT */
     QUESTSYSTEM_pState = NULL;
     QUESTSYSTEM_pPool = MEM_Malloc(QUESTSYSTEM_POOL_SIZE * sizeof(QUEST));
     if (QUESTSYSTEM_pPool == NULL)
@@ -126,6 +129,7 @@ void QUESTSYSTEM_Destroy(void)
         MEM_Free(QUESTSYSTEM_pState);
         QUESTSYSTEM_pState = NULL;
     }
+    EXTRAQUEST_Destroy(); /* PORT */
 }
 
 /* 0x001d74cc size 24 */
@@ -499,6 +503,8 @@ static int quest_End(int nQuestID)
     quest_SetState(nQuestID,
                    QUESTINFOBASE_GET(nQuestID)->nFlags & QUESTFLAG_REPEAT ? QUESTSTATE_NONE : QUESTSTATE_ENDED);
     ACHIEVEMENTS_OnQuestEnd(nQuestID); /* PORT */
+    if (EXTRAQUEST_GetFairy(nQuestID) != FAIRY_NONE) /* PORT */
+        FAIRY_Give(EXTRAQUEST_GetFairy(nQuestID));
     return 0;
 }
 
@@ -646,7 +652,7 @@ static int quest_OnKill(QUEST *pQuest, int nMonster, int nParam, int *pbUsed)
     if (QUESTSYSTEM_pState[pQuest->nID] != QUESTSTATE_GOING)
         return 0;
     if (pInfo->nType == QUESTTYPE_KILL) {
-        const int nRow = quest_FindOpenRow(pQuest, nMonster, 1);
+        const int nRow = quest_FindOpenRow(pQuest, EXTRAQUEST_GetTarget(pQuest->nID, nMonster), 1); /* PORT */
 
         if (nRow < 0)
             return 0;

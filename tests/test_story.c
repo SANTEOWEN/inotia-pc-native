@@ -256,7 +256,7 @@ static void FindHomes(void)
 
 /* ---- what the scripts ask for --------------------------------------------------- */
 
-#define QUEST_COUNT 507
+#define QUEST_COUNT 508 /* one of ours */
 #define ITEM_COUNT  1200
 #define MASK(state) (1 << (state))
 
