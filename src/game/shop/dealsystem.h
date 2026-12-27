@@ -60,6 +60,10 @@ int  DEALSYSTEM_AddStatic(ITEM *pItem, int nNPCID, int nSale);
 void DEALSYSTEM_MakeSaleList(int nNPCID, int nTask, int nItemClass);
 int  DEALSYSTEM_FindStaticByNPC(int nNPCID);
 int64_t DEALSYSTEM_GetOfflinePrice(int nItemID); /* PORT: offline; 0: as in ITEMDATABASE */
+/* PORT: merchandise dealers have the gold fairy (fairy.h) until it is bought. In their list it is
+ * an ITEM that nobody can get; name, picture, text and price ask for it here. */
+int  DEALSYSTEM_IsFairy(const ITEM *pItem);
+void DEALSYSTEM_SellFairy(void); /* it goes to the hero; the money is the caller's */
 void DEALSYSTEM_UnloadSale(void); /* frees all but the static items */
 DEALSTATIC *DEALSYSTEM_FindStatic(const ITEM *pItem);
 void DEALSYSTEM_UnloadStatic(void);

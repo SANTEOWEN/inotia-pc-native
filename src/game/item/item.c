@@ -6,6 +6,7 @@
 
 #include "game/item/item.h"
 #include "game/char/char.h"
+#include "game/char/fairy.h"
 #include "game/event/npc.h"
 #include "game/item/item_extern.h"
 #include "game/shop/dealsystem.h"
@@ -315,6 +316,10 @@ char *ITEM_GetName(const ITEM *pItem, char *szOut)
 
     if (pItem == NULL || szOut == NULL)
         return szOut;
+    if (DEALSYSTEM_IsFairy(pItem)) { /* PORT */
+        snprintf(szOut, ITEM_NAME_SIZE, "%s", FAIRY_GetInfo(FAIRY_GOLD)->szName);
+        return szOut;
+    }
     if (ITEM_IsRealBroken(pItem)) {
         snprintf(szOut, ITEM_NAME_SIZE, "%s%s", MEMORYTEXT_GetText(ITEM_GetClass(pItem)->nNameText),
                  GetSymbolText(SYMBOL_BROKEN));
@@ -383,6 +388,8 @@ int64_t ITEM_GetBuyPrice(const ITEM *pItem)
 {
     int64_t nPrice = ITEM_GetPrice(pItem);
 
+    if (DEALSYSTEM_IsFairy(pItem)) /* PORT */
+        return FAIRY_PRICE;
     if (pItem != NULL && DEALSYSTEM_GetOfflinePrice(ITEM_GetID(pItem)) > 0) /* PORT: offline */
         nPrice = DEALSYSTEM_GetOfflinePrice(ITEM_GetID(pItem));
     if (ITEM_IsRealBroken(pItem)) {

@@ -3,12 +3,15 @@
  * GRPX sheets of the touch interface. */
 #include <stddef.h>
 
+#include "game/char/fairy.h"
 #include "game/draw/draw_extern.h"
 #include "game/draw/spr_draw.h"
 #include "game/event/tutorial.h"
 #include "game/item/item.h"
 #include "game/item/item_extern.h"
+#include "game/menu/fairyicon.h"
 #include "game/sgl/grp.h"
+#include "game/shop/dealsystem.h"
 #include "game/ui/ui_extern.h"
 #include "game/ui/uiporting.h"
 
@@ -128,6 +131,10 @@ void ITEM_DrawPorting(const ITEM *pItem, int x, int y, int nAlpha, int bCount)
         tutorial_tempX = x;
         tutorial_tempY = y;
         t_inappitemcheck = 1;
+    }
+    if (DEALSYSTEM_IsFairy(pItem)) { /* PORT */
+        FAIRYICON_Draw(FAIRY_GOLD, x + 37, y + 37, 92, nAlpha);
+        return;
     }
     if (!GetIconCell(nIcon, &nSheet, &nCell))
         return;

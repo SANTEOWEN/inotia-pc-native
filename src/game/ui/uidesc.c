@@ -3,11 +3,13 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "game/char/fairy.h"
 #include "game/char/player.h"
 #include "game/data/tables.h"
 #include "game/item/act.h"
 #include "game/menu/gamemenu.h"
 #include "game/sgl/grpx.h"
+#include "game/shop/dealsystem.h"
 #include "game/sys/cal.h"
 #include "game/sys/memorytext.h"
 #include "game/ui/textctrl.h"
@@ -542,7 +544,10 @@ void UIDesc_MakeItem(struct ITEM *pItem, struct CHAR *pChar)
     memset(g_szText, 0, sizeof(g_szText));
     g_pData = pItem;
     g_pChar = pChar;
-    if (!ITEM_IsRealBroken(pItem)) {
+    if (DEALSYSTEM_IsFairy(pItem)) { /* PORT */
+        Desc_Print(&pOut, "$C%s$B&N&N$SIt follows the hero. One fairy at a time can be out.$B",
+                   FAIRY_GetInfo(FAIRY_GOLD)->szBonus);
+    } else if (!ITEM_IsRealBroken(pItem)) {
         const ITEM    *apWorn[2] = { NULL, NULL };
         const int      nWorn = Desc_Compare(pItem, pChar, apWorn); /* PORT */
         const ITEMOPT *pOption;
