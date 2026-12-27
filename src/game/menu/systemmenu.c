@@ -1,12 +1,13 @@
 /* systemmenu.c - the last tab of the menu: save, help, back to the main menu.
  * (The settings are only reached from the main menu. PORT: but auto loot and auto potions, which
- * one wants to change while playing, are here as well.) */
+ * one wants to change while playing, are here as well, and the fairies.) */
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 
 #include "game/char/autoassist.h"
 #include "game/char/char_extern.h"
+#include "game/char/fairy.h"
 #include "game/core/appinfo.h"
 #include "game/core/autosave.h"
 #include "game/core/save.h"
@@ -30,11 +31,12 @@ enum { /* the list (names invented) */
 enum { /* PORT: side by side below the list */
     ASSIST_LOOT   = 0,
     ASSIST_POTION = 1,
-    ASSIST_COUNT  = 2
+    ASSIST_FAIRY  = 2,
+    ASSIST_COUNT  = 3
 };
 #define LIST_STEP    0x71
-#define ASSIST_WIDTH 290
-#define ASSIST_SCALE 100   /* percent, of the plate */
+#define ASSIST_WIDTH 262
+#define ASSIST_SCALE 92   /* percent, of the plate */
 #define COLOR_ASSIST 0xffffff
 
 /* PORT: with auto-save the button for saving is not there: this one is the first */
@@ -117,6 +119,10 @@ int64_t SystemMenu_ButtonExitExe(ControlObject *pButton)
 int64_t SystemMenu_ButtonAssistExe(ControlObject *pButton)
 {
     SOUNDSYSTEM_Play(2);
+    if (pButton == s_apAssist[ASSIST_FAIRY]) {
+        UI_SetPopupProcessInfo(UIPOPUPPROCESS_PUSH, POPUP_SC_FAIRIES);
+        return CONTROL_HANDLED;
+    }
     if (pButton == s_apAssist[ASSIST_LOOT])
         AUTOASSIST_SetLoot(!AUTOASSIST_IsLootOn());
     else
@@ -133,6 +139,8 @@ static void SystemMenu_ButtonAssistDraw(ControlObject *pButton)
 
     if (pButton == s_apAssist[ASSIST_LOOT])
         snprintf(szText, sizeof szText, "Auto loot: %s", AUTOASSIST_IsLootOn() ? "On" : "Off");
+    else if (pButton == s_apAssist[ASSIST_FAIRY])
+        snprintf(szText, sizeof szText, "Fairies: %d/%d", FAIRY_GetCount(), FAIRY_COUNT);
     else
         snprintf(szText, sizeof szText, "Auto potions: %s", AUTOASSIST_GetPotionText());
     GAMEMENU_DrawPlate(pButton, szText, ASSIST_SCALE, bSelected || MENU_IsPressed(pButton), COLOR_ASSIST);
@@ -272,7 +280,7 @@ void Scene_Init_POPUP_SC_SYSTEMMENU(void)
     }
     for (int i = 0; i < ASSIST_COUNT; i++) {
         s_apAssist[i] = GAMEMENU_CreateButton(s_pListGroup, SystemMenu_ButtonAssistExe, SystemMenu_ButtonAssistDraw,
-                                              CONTROL_CALL_ON_RELEASE, 200 - ASSIST_WIDTH + i * ASSIST_WIDTH,
+                                              CONTROL_CALL_ON_RELEASE, 200 + (2 * i - ASSIST_COUNT) * ASSIST_WIDTH / 2,
                                               (LIST_COUNT - LIST_FIRST) * LIST_STEP, ASSIST_WIDTH, 0x49);
         s_aAssistNode[i].pControl = s_apAssist[i];
     }
@@ -300,7 +308,7 @@ static void Scene_Draw_POPUP_SC_SYSTEMMENU(void)
             ControlButton_Draw(s_apAssist[i]);
         pCursor = ControlObject_GetCursor(s_pListGroup);
         if (KEY_usingInputCategory == 0 && pCursor != NULL && pCursor != s_apAssist[ASSIST_LOOT] &&
-            pCursor != s_apAssist[ASSIST_POTION]) {
+            pCursor != s_apAssist[ASSIST_POTION] && pCursor != s_apAssist[ASSIST_FAIRY]) {
             UIRECT rect = ControlObject_GetAbsoluteRect(pCursor);
 
             GAMEMENU_DrawAlpha((int)UI_GetButtonImgGroup(2), 0, (int)rect.nX - 0x23,

@@ -44,8 +44,8 @@ typedef struct FETCH {
 } FETCH;
 
 static const FAIRYINFO s_aInfo[FAIRY_COUNT] = {
-    [FAIRY_BLUE] = {"Blue Fairy", "Restores 2% MP every 5 seconds", "Quest of Busybody Luna in Berkel Capital"},
-    [FAIRY_GREEN] = {"Green Fairy", "Monsters drop items 5% more often", "Defeat 2,000 monsters"},
+    [FAIRY_BLUE] = {"Blue Fairy", "Restores 2% MP every 5 seconds", "Quest of Luna in Berkel Capital"},
+    [FAIRY_GREEN] = {"Green Fairy", "Items drop 5% more often", "Defeat 2,000 monsters"},
     [FAIRY_GOLD] = {"Gold Fairy", "5% more gold from monsters", "Sold by merchandise dealers"},
     [FAIRY_PINK] = {"Pink Fairy", "Restores 2% HP every 5 seconds", "Finish the main story"},
     [FAIRY_VIOLET] = {"Violet Fairy", "5% more EXP from monsters", "Unlock 15 achievements"},

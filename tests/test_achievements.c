@@ -5,6 +5,7 @@
  *
  * RAW_DIR is the output of "assetx --raw". The picture shows the list. Exits 77 (skipped) when
  * RAW_DIR has no packs. */
+#include "game/char/fairy.h"
 #include "game/char/char.h"
 #include "game/char/char_extern.h"
 #include "game/char/charsystem.h"
@@ -471,6 +472,25 @@ static void CheckTitle(void)
     CHECK(!POPUPSTATE_Exist());
     Tap(52, 50); /* the gear is still in its corner */
     CHECK_EQ(POPUPSTATE_GetCurrentID(), POPUP_SC_OPTION_MMENU);
+    PressKey(KEYSET_BACK);
+    CHECK(!POPUPSTATE_Exist());
+
+    /* the fairies: only one that is there can be called; a second tap sends it away */
+    FAIRY_Initialize();
+    FAIRY_Give(FAIRY_BLUE);
+    FAIRY_Give(FAIRY_GOLD);
+    UI_SetPopupProcessInfo(UIPOPUPPROCESS_PUSH, POPUP_SC_FAIRIES);
+    Frame();
+    CHECK_EQ(POPUPSTATE_GetCurrentID(), POPUP_SC_FAIRIES);
+    Tap(nMidX - 100, 350); /* gold, the first of the second row */
+    CHECK_EQ(FAIRY_GetActive(), FAIRY_GOLD);
+    Tap(nMidX + 100, 350); /* pink */
+    CHECK_EQ(FAIRY_GetActive(), FAIRY_GOLD);
+    Tap(nMidX - 100, 350);
+    CHECK_EQ(FAIRY_GetActive(), FAIRY_NONE);
+    PressKey(KEYSET_UP);
+    PressKey(KEYSET_OK);
+    CHECK_EQ(FAIRY_GetActive(), FAIRY_BLUE);
     PressKey(KEYSET_BACK);
     CHECK(!POPUPSTATE_Exist());
     ShowAchievements(); /* for the picture */

@@ -9,6 +9,7 @@
 
 #include "game/char/char.h"
 #include "game/char/charsystem.h"
+#include "game/char/fairy.h"
 #include "game/char/herolook.h"
 #include "game/char/mastermode.h"
 #include "game/char/player.h"
@@ -191,6 +192,7 @@ static void test_hero_name(void)
     const char *szOther = MEMORYTEXT_GetText(TEXT_OTHER);
     const char *szBefore;
     char szOut[HERONAME_SIZE], szText[64];
+    uint8_t aFairy[16];
     int nSize;
 
     CHECK(is_text(TEXT_NAME, "Kiyan") && is_text(TEXT_CALL, "Ah, Kiyan. Come over here."));
@@ -224,6 +226,7 @@ static void test_hero_name(void)
     MASTERMODE_Initialize();
     HERONAME_Set("Ann");
     nSize = SAVE_SaveETC(s_aBuffer);
+    nSize -= FAIRY_Save(aFairy); /* the last block, which older versions do not write */
     memmove(s_aBuffer + nSize - 7 + 6, s_aBuffer + nSize - 7, 7);
     memcpy(s_aBuffer + nSize - 7, "XX\001\002ab", 6);
     HERONAME_Set("");
@@ -316,9 +319,10 @@ static void test_slots(void)
     CHECK(!BOSSPITY_Count(273, 0) && !BOSSPITY_Count(273, 0));
     {
         const int nSize = SAVE_SaveETC(s_aBuffer);
+        uint8_t aFairy[16];
 
         CHECK(SAVE_LoadETC(s_aBuffer, nSize) && MASTERMODE_IsOn());
-        CHECK(SAVE_LoadETC(s_aBuffer, nSize - 8 - 4 - HEROLOOK_SAVE_SIZE) && !MASTERMODE_IsOn()); /* of an older version */
+        CHECK(SAVE_LoadETC(s_aBuffer, nSize - FAIRY_Save(aFairy) - 8 - 4 - HEROLOOK_SAVE_SIZE) && !MASTERMODE_IsOn()); /* of an older version */
         CHECK(BOSSPITY_GetCount(273) == 0);
         CHECK(SAVE_LoadETC(s_aBuffer, nSize) && MASTERMODE_IsOn());
     }

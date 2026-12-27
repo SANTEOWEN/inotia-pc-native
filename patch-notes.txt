@@ -1,3 +1,14 @@
+Version 1.16
+- New: fairies. A small fairy flies beside your hero and gives a small bonus. There are six colors, and one can be out at a time. Call them in the last tab of the menu, with the button "Fairies".
+- With auto loot on, your fairy flies to the items and picks them up. Auto loot works without a fairy too.
+- Blue: restores 2% MP every 5 seconds. Finish the new quest of Busybody Luna in Berkel Capital.
+- Pink: restores 2% HP every 5 seconds. Finish the main story.
+- Green: items drop 5% more often. Defeat 2,000 monsters.
+- Gold: 5% more gold from monsters. Buy it from a merchandise dealer for 30 gold.
+- Violet: 5% more EXP from monsters. Unlock 15 achievements.
+- Red: your party deals 5% more damage. Any boss in Master Mode can bring it, and the 20th brings it for certain.
+- What you have already done counts: the fairies you have earned join you when you load your game.
+
 Version 1.15
 - New: auto loot. Items near you are picked up without walking over them. You can turn it off in the settings.
 - New: auto potions. The hero drinks a healing potion when someone in the party falls below 30%, 50% or 70% of the HP. Turn it on in the settings.

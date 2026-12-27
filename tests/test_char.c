@@ -9,9 +9,12 @@
 #include "game/char/act.h"
 #include "game/char/autoassist.h"
 #include "game/char/char.h"
+#include "game/char/char_extern.h"
 #include "game/char/char_util.h"
 #include "game/char/charsystem.h"
+#include "game/char/fairy.h"
 #include "game/char/herolook.h"
+#include "game/char/mastermode.h"
 #include "game/char/mercenary.h"
 #include "game/char/player.h"
 #include "game/core/appinfo.h"
@@ -39,6 +42,7 @@
 #include "game/state/state.h"
 #include "game/sys/color.h"
 #include "game/sys/key.h"
+#include "game/sys/achievements.h"
 #include "game/sys/math.h"
 #include "game/sys/checktime.h"
 #include "game/sys/memorytext.h"
@@ -539,6 +543,7 @@ static void CheckItems(void)
 static void Assist(int nFrames)
 {
     for (int i = 0; i < nFrames; i++) {
+        FAIRY_Process();
         AUTOASSIST_Process();
         Tick(-1);
         g_nGlobalCoolTimeCount++;
@@ -659,6 +664,135 @@ static void CheckAutoAssist(void)
     INVEN_SaveItemData(SMALL, nSmall);
     pWarrior->nLife = nMax;
     AUTOASSIST_StepPotion(2);
+    GAMESTATE_nState = nOldState;
+    tutorialstate = nOldTutorial;
+}
+
+/* Frames until a thing that is ready to be picked up is gone */
+static int CountLootFrames(int nX, int nY)
+{
+    int nFrames = 0;
+
+    MAPITEMSYSTEM_Add(ITEMSYSTEM_MakeMoney(1), nX, nY);
+    MAPITEMSYSTEM_pPool[MAPITEMSYSTEM_nCount - 1].nTime = 0;
+    while (MAPITEMSYSTEM_nCount > 0 && nFrames < 60) {
+        Assist(1);
+        nFrames++;
+    }
+    CHECK_EQ(MAPITEMSYSTEM_nCount, 0);
+    return nFrames;
+}
+
+/* Hundreds of times: 5% more also of a number that is too small for it */
+static int GetSum(int (*fpGet)(int), int nValue)
+{
+    int nSum = 0;
+
+    for (int i = 0; i < 2000; i++)
+        nSum += fpGet(nValue);
+    return nSum;
+}
+
+static void CheckFairies(void)
+{
+    enum { BOSS = 273 };
+    CHAR *p = s_apHero[0];
+    CHAR *pWarrior = s_apHero[CHAR_CLASS_WARRIOR];
+    CHAR *pBoss;
+    const int nOldState = GAMESTATE_nState;
+    const int64_t nOldTutorial = tutorialstate;
+    int nMana, nLife, nGoal, nPlain;
+    uint8_t aSave[16];
+
+    GAMESTATE_nState = GAMESTATE_PLAY;
+    tutorialstate = TUTORIAL_NONE;
+    PLAYER_pActivePlayer = p;
+    Place(p, s_nX, s_nY);
+    MAPITEMSYSTEM_Unload();
+    FAIRY_Initialize();
+    CHECK_EQ(FAIRY_GetCount(), 0);
+    CHECK_EQ(FAIRY_GetActive(), FAIRY_NONE);
+    FAIRY_SetActive(FAIRY_RED);
+    CHECK_EQ(FAIRY_GetActive(), FAIRY_NONE);
+    CHECK_EQ(FAIRY_Fetch(s_nX, s_nY), 0);
+    CHECK_EQ(GetSum(FAIRY_GetMoney, 100), 200000);
+    nPlain = CountLootFrames(s_nX + 50, s_nY);
+
+    /* ---- the first one comes out, the next ones wait; it takes a moment to fetch things */
+    CHECK(FAIRY_Give(FAIRY_BLUE) && !FAIRY_Give(FAIRY_BLUE) && FAIRY_Give(FAIRY_GOLD));
+    CHECK_EQ(FAIRY_GetActive(), FAIRY_BLUE);
+    CHECK_EQ(FAIRY_GetCount(), 2);
+    Assist(1);
+    CHECK(CountLootFrames(s_nX + 50, s_nY) > nPlain);
+    Assist(30);
+
+    /* ---- the bonuses */
+    nMana = CHAR_GetAttr(pWarrior, CHAR_ATTR_MAX_MP);
+    nLife = CHAR_GetAttr(pWarrior, CHAR_ATTR_MAX_HP) / 2;
+    pWarrior->nMana = 0;
+    pWarrior->nLife = nLife;
+    for (int i = 0; i < 75; i++)
+        FAIRY_Process();
+    CHECK_EQ(pWarrior->nMana, nMana * 2 / 100 > 0 ? nMana * 2 / 100 : 1);
+    CHECK_EQ(pWarrior->nLife, nLife);
+    CHECK_EQ(GetSum(FAIRY_GetMoney, 100), 200000);
+    FAIRY_SetActive(FAIRY_GOLD);
+    CHECK_EQ(GetSum(FAIRY_GetMoney, 100), 210000);
+    CHECK(GetSum(FAIRY_GetMoney, 1) > 2020 && GetSum(FAIRY_GetMoney, 1) < 2200);
+    CHECK_EQ(GetSum(FAIRY_GetExperience, 100), 200000);
+    CHECK(FAIRY_Give(FAIRY_PINK) && FAIRY_Give(FAIRY_GREEN) && FAIRY_Give(FAIRY_VIOLET));
+    FAIRY_SetActive(FAIRY_PINK);
+    for (int i = 0; i < 75; i++)
+        FAIRY_Process();
+    CHECK_EQ(pWarrior->nLife, nLife + nLife * 2 * 2 / 100);
+    CHECK_EQ(FAIRY_GetItemChance(), 0);
+    FAIRY_SetActive(FAIRY_GREEN);
+    CHECK_EQ(FAIRY_GetItemChance(), 50);
+    FAIRY_SetActive(FAIRY_VIOLET);
+    CHECK_EQ(GetSum(FAIRY_GetExperience, 100), 210000);
+
+    /* ---- the red one: from the bosses of Master Mode only, at the latest from the twentieth */
+    pBoss = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, BOSS);
+    CHECK(pBoss != NULL && MASTERMODE_IsBoss(pBoss));
+    MASTERMODE_Set(0);
+    for (int i = 0; i < 100; i++) {
+        AchievementOnKillEnemy(pBoss);
+        FAIRY_OnKill(pBoss);
+    }
+    CHECK(!FAIRY_Has(FAIRY_RED));
+    MASTERMODE_Set(1);
+    nGoal = 0;
+    while (!FAIRY_Has(FAIRY_RED) && nGoal < 100) {
+        AchievementOnKillEnemy(pBoss);
+        FAIRY_OnKill(pBoss);
+        nGoal++;
+    }
+    CHECK(nGoal >= 1 && nGoal <= FAIRY_RED_BOSSES);
+    printf("the red fairy came with boss %d\n", nGoal);
+    MASTERMODE_Set(0);
+    CHECK_EQ(FAIRY_GetDamage(p, pBoss, 100), 100);
+    FAIRY_SetActive(FAIRY_RED);
+    CHECK_EQ(FAIRY_GetDamage(p, pBoss, 100), 105);
+    CHECK_EQ(FAIRY_GetDamage(pBoss, p, 100), 100);
+    CHECK_EQ(FAIRY_GetDamage(NULL, p, 100), 100);
+    CHARSYSTEM_Free(pBoss);
+
+    /* ---- the save file, and one without the block; what is counted for all comes back */
+    CHECK_EQ(FAIRY_Save(aSave), 6);
+    FAIRY_Load(NULL);
+    CHECK_EQ(FAIRY_GetCount(), 0);
+    ACHIEVEMENTS_RaiseCount(ACHIEVEMENTCOUNT_KILL, FAIRY_KILLS - 1);
+    FAIRY_Check();
+    CHECK(FAIRY_Has(FAIRY_RED) && !FAIRY_Has(FAIRY_GREEN) && !FAIRY_Has(FAIRY_BLUE));
+    CHECK_EQ(FAIRY_GetProgress(FAIRY_GREEN, &nGoal), FAIRY_KILLS - 1);
+    ACHIEVEMENTS_RaiseCount(ACHIEVEMENTCOUNT_KILL, FAIRY_KILLS);
+    FAIRY_Check();
+    CHECK(FAIRY_Has(FAIRY_GREEN));
+    FAIRY_Load(aSave);
+    CHECK_EQ(FAIRY_GetCount(), FAIRY_COUNT);
+    CHECK_EQ(FAIRY_GetActive(), FAIRY_RED);
+    FAIRY_Initialize();
+    pWarrior->nLife = CHAR_GetAttr(pWarrior, CHAR_ATTR_MAX_HP);
     GAMESTATE_nState = nOldState;
     tutorialstate = nOldTutorial;
 }
@@ -885,6 +1019,7 @@ static int Scene_Init(void *user)
     CheckFight(s_apHero[0]);
     CheckItems();
     CheckAutoAssist();
+    CheckFairies();
     CheckSkills();
     CheckSkillCap();
     CheckSkillDamage();
