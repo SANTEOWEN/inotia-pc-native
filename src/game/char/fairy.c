@@ -396,13 +396,13 @@ static int fairy_Mix(int nUnder, int nOver, int nAlpha)
 }
 
 /* Into the picture of the map, which has 565 */
-static void fairy_DrawPicture(const FAIRYPICTURE *pPicture, int nLeft, int nTop)
+static void fairy_DrawPicture(const FAIRYPICTURE *pPicture, int nLeft, int nTop, int bMirror)
 {
     for (int y = MATH_Max(0, GRP_nClipBY - nTop); y < FAIRYART_SIZE && nTop + y <= GRP_nClipEY; y++) {
         uint16_t *pLine = (uint16_t *)(void *)((uint8_t *)GRP_GetFrameBufferPtr() + (ptrdiff_t)GRP_nBPL * (nTop + y));
 
         for (int x = MATH_Max(0, GRP_nClipBX - nLeft); x < FAIRYART_SIZE && nLeft + x <= GRP_nClipEX; x++) {
-            const uint8_t *pOver = (*pPicture)[y][x];
+            const uint8_t *pOver = (*pPicture)[y][bMirror ? FAIRYART_SIZE - 1 - x : x];
             const unsigned nUnder = pLine[nLeft + x];
 
             if (pOver[3] != 0) {
@@ -414,6 +414,7 @@ static void fairy_DrawPicture(const FAIRYPICTURE *pPicture, int nLeft, int nTop)
     }
 }
 
+/* The long wing points away from the hero */
 void FAIRY_Draw(void)
 {
     int nX, nY;
@@ -423,7 +424,7 @@ void FAIRY_Draw(void)
     }
     fairy_DrawPicture(FAIRYART_Get(s_nActive, (int)(s_nTime / FRAME_TIME % FAIRYART_FRAMES)),
                       GRP_nDisplayBX + MAP_SCREEN_X(nX) - FAIRYART_MID_X,
-                      GRP_nDisplayBY + MAP_SCREEN_Y(nY) - FAIRYART_MID_Y);
+                      GRP_nDisplayBY + MAP_SCREEN_Y(nY) - FAIRYART_MID_Y, s_nSeenX < 0);
 }
 
 /* ---- in the save file ------------------------------------------------------------------------ */

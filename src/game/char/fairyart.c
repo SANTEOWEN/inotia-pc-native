@@ -1,4 +1,5 @@
-/* fairyart.c - see fairyart.h. A round body, two white wings, a glow and a few sparks behind. */
+/* fairyart.c - see fairyart.h. A small ball of light with a pale middle, four white
+ * wings, a glow and a few sparks below. The upper wings are uneven: the long one is on the right. */
 #include "game/char/fairyart.h"
 
 #include <math.h>
@@ -8,26 +9,36 @@
 #include "game/char/fairy.h"
 
 #define MID     FAIRYART_MID_X
-#define TOP     7 /* of the wings */
-#define WING_W  10
-#define WING_H  13
-#define BODY    9
+#define LEFT    (MID - 10) /* of the wings */
+#define TOP     (FAIRYART_MID_Y - 11)
+#define WING_W  21
+#define WING_H  19
+#define BODY    7
+#define SPARKS  5
 #define WING_ALPHA 245
 
-/* u edge, w feathers, v veins; the right wing, the left one is its mirror */
+/* u shadow, w feathers, v edge */
 static const char *const s_apWing[3][WING_H] = {
-    {"......uu..", ".....uwwu.", "....uwwvu.", "....uwvwu.", "...uwwvu..", "...uwvu...", "....uu....",
-     "....uuu...", "....uwwu..", ".....uvu..", ".....uu...", "..........", ".........."},
-    {"..........", "..........", "..........", ".....uuuu.", "...uuwwwwu", "...uwwvvwu", "....uwwwu.",
-     "....uuuu..", "....uwwu..", ".....uvwu.", "......uu..", "..........", ".........."},
-    {"..........", "..........", "..........", "..........", "..........", "...uuu....", "....uwwuu.",
-     "....uwvwwu", "....uuwvwu", ".....uuwwu", ".....uwuu.", ".....uwu..", "......u..."},
+    {".....................", "........v............", "........wv...........", "........ww.......vv..",
+     "........wwv.....vwwv.", "........wwv....vwwwu.", "........vwwv..vwwwu..", ".........wwv.vwwwu...",
+     ".........uwvvwwwu....", "............wwuu.....", ".....................", ".....................",
+     "......v..............", "....vwww.............", "....wwuu....wv.......", "....uu......wwv......",
+     "............uwv......", ".............uu......", "....................."},
+    {".....................", "......v..............", "......wv.............", "......wwv............",
+     "......wwv............", "......vwwv...........", ".......wwv...........", ".......uwwv......vww.",
+     "........uwv...vwwwwv.", ".........v..vwwwwwu..", "...........vwwwwuu...", "............wuu......",
+     ".....................", "....vwww.............", "....wwwu.............", "....vuu.....wv.......",
+     "............wwv......", "............uwv......", ".............u......."},
+    {".....................", ".....................", ".....................", ".....................",
+     ".....................", ".....................", "...vv................", "...wwwv..............",
+     "...uwwwwv............", "....uwwwwv...........", "......uuwww..........", "............vvvwwwv..",
+     "............vwwwwwwwv", "............uuwwwwwu.", "......vw.......uuu...", ".....vwww............",
+     ".....wwu...vw........", ".....uu....www.......", "...........uww......."},
 };
 static const uint8_t s_aWing[FAIRYART_FRAMES] = {0, 1, 2, 1};
 
-/* D dark, M middle, L light, W white */
-static const char *const s_apBody[BODY] = {"..MMMMM..", ".MLLLLMM.", "MLWWLLLMM", "MLWWLLLMM", "MLLLLLMMD",
-                                           "MLLLLLMMD", "MMLLLMMMD", ".DMMMMDD.", "..DDDDD.."};
+/* R rim, between dark and middle; M middle, L light, W white */
+static const char *const s_apBody[BODY] = {"..RRR..", ".RMMMR.", "RMLLLMR", "RMLWLMR", "RMLLLMR", ".RMMMR.", "..RRR.."};
 
 static const uint8_t s_aColor[FAIRY_COUNT][3][3] = { /* dark, middle, light */
     [FAIRY_BLUE] = {{24, 84, 176}, {64, 164, 240}, {176, 236, 255}},
@@ -37,7 +48,7 @@ static const uint8_t s_aColor[FAIRY_COUNT][3][3] = { /* dark, middle, light */
     [FAIRY_VIOLET] = {{88, 44, 168}, {160, 108, 244}, {226, 204, 255}},
     [FAIRY_RED] = {{156, 28, 24}, {244, 92, 60}, {255, 204, 164}},
 };
-static const uint8_t s_aWingColor[3][3] = {{168, 172, 182}, {255, 255, 255}, {214, 218, 226}};
+static const uint8_t s_aWingColor[3][3] = {{150, 156, 172}, {255, 255, 255}, {214, 218, 226}};
 static const uint8_t s_aWhite[3] = {255, 255, 255};
 
 static FAIRYPICTURE s_aPicture[FAIRY_COUNT][FAIRYART_FRAMES];
@@ -66,7 +77,7 @@ static void fairyart_Blend(uint8_t *pPixel, const uint8_t *pColor, int nAlpha)
 
 static void fairyart_PaintGlow(FAIRYPICTURE *p, const uint8_t *pColor, int nFrame)
 {
-    const double dRadius = 11 + nFrame % 2 * 0.6;
+    const double dRadius = 9.5 + nFrame % 2 * 0.6;
 
     for (int y = 0; y < FAIRYART_SIZE; y++) {
         for (int x = 0; x < FAIRYART_SIZE; x++) {
@@ -81,9 +92,17 @@ static void fairyart_PaintGlow(FAIRYPICTURE *p, const uint8_t *pColor, int nFram
 
 static void fairyart_Paint(FAIRYPICTURE *p, int nFairy, int nFrame)
 {
-    static const uint8_t s_aSpark[3][3] = {{0, 15, 230}, {(uint8_t)-1, 18, 170}, {1, 20, 110}}; /* x, y, alpha */
+    /* x, y from the middle; color; alpha. The first two make one larger spark. */
+    static const struct {
+        int8_t nX, nY;
+        uint8_t nColor, nAlpha;
+    } s_aSpark[SPARKS] = {{-4, 6, 2, 235}, {-3, 6, 1, 215}, {-2, 8, 1, 170}, {2, 7, 2, 220}, {3, 9, 1, 150}};
     const uint8_t (*aColor)[3] = s_aColor[nFairy];
+    uint8_t aRim[3];
 
+    for (int i = 0; i < 3; i++) {
+        aRim[i] = (uint8_t)((aColor[0][i] * 3 + aColor[1][i] * 2) / 5);
+    }
     memset(*p, 0, sizeof *p);
     fairyart_PaintGlow(p, aColor[1], nFrame);
     for (int y = 0; y < WING_H; y++) {
@@ -93,8 +112,7 @@ static void fairyart_Paint(FAIRYPICTURE *p, int nFairy, int nFrame)
             if (c != '.') {
                 const uint8_t *pColor = s_aWingColor[c == 'u' ? 0 : c == 'w' ? 1 : 2];
 
-                fairyart_Blend((*p)[TOP + y][MID + x], pColor, WING_ALPHA);
-                fairyart_Blend((*p)[TOP + y][MID - x], pColor, WING_ALPHA);
+                fairyart_Blend((*p)[TOP + y][LEFT + x], pColor, WING_ALPHA);
             }
         }
     }
@@ -104,17 +122,15 @@ static void fairyart_Paint(FAIRYPICTURE *p, int nFairy, int nFrame)
 
             if (c != '.') {
                 fairyart_Set((*p)[FAIRYART_MID_Y - BODY / 2 + y][MID - BODY / 2 + x],
-                             c == 'D' ? aColor[0] : c == 'M' ? aColor[1] : c == 'L' ? aColor[2] : s_aWhite, 255);
+                             c == 'R' ? aRim : c == 'M' ? aColor[1] : c == 'L' ? aColor[2] : s_aWhite, 255);
             }
         }
     }
-    for (int i = 0; i < 3; i++) {
-        const int y = TOP + s_aSpark[i][1] + nFrame % 2;
+    for (int i = 0; i < SPARKS; i++) {
+        const int nAlpha = (i + nFrame) % 4 == 3 ? s_aSpark[i].nAlpha / 2 : s_aSpark[i].nAlpha; /* they twinkle */
 
-        if ((i + nFrame) % 4 != 3) {
-            fairyart_Set((*p)[y < FAIRYART_SIZE ? y : FAIRYART_SIZE - 1][MID + (int8_t)s_aSpark[i][0] + (i ? nFrame / 2 : 0)],
-                         aColor[i < 2 ? 2 : 1], s_aSpark[i][2]);
-        }
+        fairyart_Set((*p)[FAIRYART_MID_Y + s_aSpark[i].nY + nFrame % 2][MID + s_aSpark[i].nX],
+                     aColor[s_aSpark[i].nColor], nAlpha);
     }
 }
 

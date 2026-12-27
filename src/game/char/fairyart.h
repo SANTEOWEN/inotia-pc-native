@@ -8,9 +8,9 @@
 extern "C" {
 #endif
 
-#define FAIRYART_SIZE   31
-#define FAIRYART_MID_X  15 /* the middle of the body */
-#define FAIRYART_MID_Y  15
+#define FAIRYART_SIZE   25
+#define FAIRYART_MID_X  12 /* the middle of the body */
+#define FAIRYART_MID_Y  12
 #define FAIRYART_FRAMES 4 /* of the wings */
 
 typedef uint8_t FAIRYPICTURE[FAIRYART_SIZE][FAIRYART_SIZE][4]; /* RGBA */
