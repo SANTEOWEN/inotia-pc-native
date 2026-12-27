@@ -296,6 +296,20 @@ static void test_slots(void)
     MASTERMODE_Initialize();
     CHECK(SAVE_LoadFile());
     CHECK(MASTERMODE_IsOn() && BOSSPITY_GetCount(273) == 2);
+    /* as a player does it: a kill of every boss, a lucky drop at some, save, title, continue */
+    for (int i = 3; i < MONDATABASE_nRecordCount; i++)
+        if (MONDATABASE_GET(i)->nFlags >= 1 && MONDATABASE_GET(i)->nFlags <= 3)
+            CHECK(!BOSSPITY_Count(i, i % 3 == 0));
+    CHECK(SAVE_Save());
+    MASTERMODE_Initialize();
+    CHECK(SAVE_LoadFile());
+    BOSSPITY_Restore();
+    for (int i = 3; i < MONDATABASE_nRecordCount; i++)
+        if (MONDATABASE_GET(i)->nFlags >= 1 && MONDATABASE_GET(i)->nFlags <= 3)
+            CHECK(BOSSPITY_GetCount(i) == (i == 273 ? 3 : 1));
+    MASTERMODE_Initialize(); /* one boss again, for the sizes below */
+    MASTERMODE_Set(1);
+    CHECK(!BOSSPITY_Count(273, 0) && !BOSSPITY_Count(273, 0));
     {
         const int nSize = SAVE_SaveETC(s_aBuffer);
 
