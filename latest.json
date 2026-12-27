@@ -1,9 +1,9 @@
 {
- "versionCode": 24,
- "versionName": "1.15",
- "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- New: auto loot. Items near you are picked up without walking over them. You can turn it off in the settings.\n- New: auto potions. The hero drinks a healing potion when someone in the party falls below 30%, 50% or 70% of the HP. Turn it on in the settings.\n- Mercenary emblems, lamps and sealed chests now stack up to 99 in one slot.\n- The merchandise store sells the Divine Mercenary Emblem.\n- The patch notes have their own window in the settings.\n- Android: when the question of the phone does not appear during an update, a button opens the installer in another way.",
- "news": "- New: auto loot. Items near you are picked up without walking over them. You can turn it off in the settings.\n- New: auto potions. The hero drinks a healing potion when someone in the party falls below 30%, 50% or 70% of the HP. Turn it on in the settings.\n- Mercenary emblems, lamps and sealed chests now stack up to 99 in one slot.\n- The merchandise store sells the Divine Mercenary Emblem.\n- The patch notes have their own window in the settings.\n- Android: when the question of the phone does not appear during an update, a button opens the installer in another way.",
- "apkSha256": "4cb434f8e38d2f3adf8bdf9f657b0ec282d0c13f08e5027631d1700aee82b47e",
+ "versionCode": 25,
+ "versionName": "1.16",
+ "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- New: fairies. A small fairy flies beside your hero and gives a small bonus. There are six colors, and one can be out at a time. Call them in the last tab of the menu, with the button \"Fairies\".\n- With auto loot on, your fairy flies to the items and picks them up. Auto loot works without a fairy too.\n- Blue: restores 2% MP every 5 seconds. Finish the new quest of Busybody Luna in Berkel Capital.\n- Pink: restores 2% HP every 5 seconds. Finish the main story.\n- Green: items drop 5% more often. Defeat 2,000 monsters.\n- Gold: 5% more gold from monsters. Buy it from a merchandise dealer for 30 gold.\n- Violet: 5% more EXP from monsters. Unlock 15 achievements.\n- Red: your party deals 5% more damage. Any boss in Master Mode can bring it, and the 20th brings it for certain.\n- What you have already done counts: the fairies you have earned join you when you load your game.",
+ "news": "- New: fairies. A small fairy flies beside your hero and gives a small bonus. There are six colors, and one can be out at a time. Call them in the last tab of the menu, with the button \"Fairies\".\n- With auto loot on, your fairy flies to the items and picks them up. Auto loot works without a fairy too.\n- Blue: restores 2% MP every 5 seconds. Finish the new quest of Busybody Luna in Berkel Capital.\n- Pink: restores 2% HP every 5 seconds. Finish the main story.\n- Green: items drop 5% more often. Defeat 2,000 monsters.\n- Gold: 5% more gold from monsters. Buy it from a merchandise dealer for 30 gold.\n- Violet: 5% more EXP from monsters. Unlock 15 achievements.\n- Red: your party deals 5% more damage. Any boss in Master Mode can bring it, and the 20th brings it for certain.\n- What you have already done counts: the fairies you have earned join you when you load your game.",
+ "apkSha256": "559893894603f977a4eedf2f8669fcef985f4e1cbdb2f502738639d7fd573964",
  "patches": [
   {
    "from": [
@@ -23,11 +23,12 @@
     20,
     21,
     22,
-    23
+    23,
+    24
    ],
-   "file": "inotia4-7-to-24.patch",
-   "size": 3220946,
-   "sha256": "bab697db54621b422e5c4473bdf71dc974038738754269dff22cdec036f62bc0"
+   "file": "inotia4-7-to-25.patch",
+   "size": 3245522,
+   "sha256": "8b4918c63caa32fe69b1b3300d78045065954918f5a76f5a0d3e311bfd9194c4"
   }
  ]
 }
