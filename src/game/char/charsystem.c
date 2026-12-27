@@ -7,6 +7,7 @@
 #include "game/char/act.h"
 #include "game/char/char_extern.h"
 #include "game/char/char_util.h"
+#include "game/char/fairy.h"
 #include "game/char/mastermode.h"
 #include "game/char/mercenary.h"
 #include "game/char/monsterai.h"
@@ -652,6 +653,7 @@ void CHARSYSTEM_Die(CHAR *pChar)
     }
     MERCENARYSYSTEM_AddExperience(pChar);
     AchievementOnKillEnemy(pChar);
+    FAIRY_OnKill(pChar); /* PORT */
     /* reads the monster table even if an NPC died, as the original does */
     if (!(MAPINFOBASE_GET(MAP_nID)->nFlags & 2) && !(MONDATABASE_GET(pChar->nID)->nDrawFlags & MONSTER_NO_DROP)) {
         CHARSYSTEM_DropItem(pChar);
@@ -861,7 +863,7 @@ void CHARSYSTEM_DropItem(CHAR *pChar)
     if (pChar == NULL || !charsystem_GetDropInfo(pChar, &nDropInfo, &nLevel, &nTimes)) {
         return;
     }
-    nItemChance = PARTY_GetItemChance();
+    nItemChance = PARTY_GetItemChance() + FAIRY_GetItemChance(); /* PORT: the green fairy */
     while (nTimes-- > 0) {
         for (nDrop = 0; nDrop < DROP_COUNT; nDrop++) {
             const DROPINFOBASE_Record *pInfo = DROPINFOBASE_GET(nDropInfo);

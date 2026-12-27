@@ -8,6 +8,7 @@
 #include "game/char/act.h"
 #include "game/char/char.h"
 #include "game/char/charsystem.h"
+#include "game/char/fairy.h"
 #include "game/char/herolook.h"
 #include "game/char/mastermode.h"
 #include "game/char/player.h"
@@ -618,6 +619,7 @@ int SAVE_SaveETC(uint8_t *p)
     q += MASTERMODE_Save(q);
     q += HEROLOOK_Save(q);
     q += HERONAME_Save(q);
+    q += FAIRY_Save(q);
     return (int)(q - p);
 }
 
@@ -669,6 +671,7 @@ int SAVE_LoadETC(const uint8_t *p, int nBlockSize)
     MASTERMODE_Load(p, nSize);
     HERONAME_Read(szName, save_FindExtra(p, nSize, SAVE_EXTRA_NAME));
     HERONAME_Set(szName);
+    FAIRY_Load(save_FindExtra(p, nSize, FAIRY_SAVE_MAGIC));
     HEROLOOK_Load(p, nSize); /* finds its own block */
     return 1;
 }
@@ -903,6 +906,7 @@ int SAVE_Save(void)
             CHARSYSTEM_RemoveAsSave();
             BOSSPITY_OnSave();    /* PORT */
             ACHIEVEMENTS_Check(); /* PORT: also writes what was counted */
+            FAIRY_Check();        /* PORT */
             KEY_SetActive();
             return 1;
         }
@@ -1115,5 +1119,6 @@ int SAVE_Load(void)
     APPINFO_Save();
     MERCENARYGROUPSKILLSYSTEM_UpdateLearnBit();
     ACHIEVEMENTS_Check(); /* PORT: what was reached before there were achievements */
+    FAIRY_Check();        /* PORT */
     return 1;
 }

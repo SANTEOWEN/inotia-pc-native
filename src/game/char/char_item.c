@@ -7,6 +7,7 @@
 #include "game/char/char_extern.h"
 #include "game/char/char_util.h"
 #include "game/char/charsystem.h"
+#include "game/char/fairy.h"
 #include "game/char/mercenary.h"
 #include "game/char/player.h"
 #include "game/core/map.h"
@@ -372,6 +373,7 @@ void CHAR_PickItemAuto(CHAR *pChar, int nRange, int nMinTime, int bGems)
         if ((pMapItem->nFlags & MAPITEM_FLAG_PICKED) || !INVEN_FindSaveSlot(pMapItem->pItem, NULL)) {
             continue;
         }
+        nDelay = MATH_Max(nDelay, FAIRY_Fetch(pMapItem->nX, pMapItem->nY));
         if (!char_PickItemLater(pChar, pMapItem, nDelay, 1)) {
             break;
         }

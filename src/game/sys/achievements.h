@@ -58,11 +58,12 @@ enum { /* what is counted, in the order of the file: new ones only at the end */
     ACHIEVEMENTCOUNT_KILL = 0, /* the first three: over all heroes */
     ACHIEVEMENTCOUNT_BOSS,
     ACHIEVEMENTCOUNT_CRAFT,
-    ACHIEVEMENTCOUNT_LEVEL, /* the rest: the most that one hero had */
+    ACHIEVEMENTCOUNT_LEVEL, /* the next five: the most that one hero had */
     ACHIEVEMENTCOUNT_MERCENARY,
     ACHIEVEMENTCOUNT_QUEST,
     ACHIEVEMENTCOUNT_GOLD,
     ACHIEVEMENTCOUNT_LOOK,
+    ACHIEVEMENTCOUNT_MASTER_BOSS, /* over all heroes too; for the red fairy (fairy.h) */
     ACHIEVEMENTCOUNT_COUNT
 };
 
@@ -80,6 +81,8 @@ const ACHIEVEMENT *ACHIEVEMENTS_Get(int nID);
 int      ACHIEVEMENTS_IsUnlocked(int nID);
 uint32_t ACHIEVEMENTS_GetProgress(int nID); /* 0..nGoal */
 int      ACHIEVEMENTS_GetUnlockedCount(void);
+uint32_t ACHIEVEMENTS_GetCount(int nCounter); /* ACHIEVEMENTCOUNT_* */
+void     ACHIEVEMENTS_RaiseCount(int nCounter, uint32_t nCount); /* to at least nCount; into the file at once */
 
 /* What happened */
 void ACHIEVEMENTS_Unlock(int nID);

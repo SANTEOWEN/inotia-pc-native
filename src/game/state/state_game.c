@@ -6,6 +6,7 @@
 
 #include "game/char/char.h"
 #include "game/char/charsystem.h"
+#include "game/char/fairy.h"
 #include "game/char/player.h"
 #include "game/char/autoassist.h"
 #include "game/core/autosave.h"
@@ -226,6 +227,7 @@ static void GAMESTATE_ProcessPlay(void)
         MAP_ProcessShake();
     WEATHERSYSTEM_Process();
     AUTOSAVE_Process(); /* PORT */
+    FAIRY_Process();      /* PORT */
     AUTOASSIST_Process(); /* PORT */
     NOTIFIER_Process(1);
     g_nGlobalCoolTimeCount++;
@@ -325,6 +327,7 @@ void GAMESTATE_DrawPlay(void)
     MAP_DrawLayer();
     ACTTRANSSYSTEM_Draw();
     MAP_DrawTopLayer();
+    FAIRY_Draw(); /* PORT */
     EFFECTSYSTEM_DrawTop();
     WEATHERSYSTEM_Draw();
     if (GAMEPLAY_nFillTrans != 100) {

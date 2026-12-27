@@ -8,6 +8,7 @@
 #include "game/char/char_extern.h"
 #include "game/char/char_util.h"
 #include "game/char/charsystem.h"
+#include "game/char/fairy.h"
 #include "game/char/mastermode.h"
 #include "game/char/mercenary.h"
 #include "game/char/player.h"
@@ -205,7 +206,7 @@ int CHAR_AddDamage(CHAR *pChar, CHAR *pTarget, int nDamage, int nHit, int bSkill
 {
     int nHate;
 
-    nDamage = MASTERMODE_GetDamage(pChar, pTarget, nDamage); /* PORT */
+    nDamage = FAIRY_GetDamage(pChar, pTarget, MASTERMODE_GetDamage(pChar, pTarget, nDamage)); /* PORT */
     nHate = nDamage;
     if (nDamage < 1 || (pTarget->nStateMask & CHARSTATE_BIT(CHARSTATE_IMMUNE)) != 0) {
         return 0;

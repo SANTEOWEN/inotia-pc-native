@@ -4,6 +4,7 @@
 
 #include "game/char/char.h"
 #include "game/char/charsystem.h"
+#include "game/char/fairy.h"
 #include "game/char/herolook.h"
 #include "game/char/mastermode.h"
 #include "game/char/player.h"
@@ -69,6 +70,7 @@ void GAME_Initialize(void)
     HATESYSTEM_Initialize();
     HEROLOOK_Initialize();   /* PORT */
     MASTERMODE_Initialize(); /* PORT */
+    FAIRY_Initialize();      /* PORT */
     HERONAME_Set(""); /* PORT */
     INVEN_Initialize();
     ITEMSYSTEM_Initialize();

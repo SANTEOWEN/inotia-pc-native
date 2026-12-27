@@ -333,6 +333,18 @@ uint32_t ACHIEVEMENTS_GetProgress(int nID)
     return s_anCount[pInfo->nCounter] < pInfo->nGoal ? s_anCount[pInfo->nCounter] : pInfo->nGoal;
 }
 
+uint32_t ACHIEVEMENTS_GetCount(int nCounter)
+{
+    achievements_Need();
+    return s_anCount[nCounter];
+}
+
+void ACHIEVEMENTS_RaiseCount(int nCounter, uint32_t nCount)
+{
+    achievements_SetCount(nCounter, nCount);
+    ACHIEVEMENTS_Save();
+}
+
 int ACHIEVEMENTS_GetUnlockedCount(void)
 {
     int nCount = 0;
@@ -368,6 +380,7 @@ void AchievementOnKillEnemy(CHAR *pChar)
         achievements_Count(ACHIEVEMENTCOUNT_BOSS);
         if (MASTERMODE_IsOn()) {
             ACHIEVEMENTS_Unlock(ACHIEVEMENT_MASTER_BOSS);
+            ACHIEVEMENTS_RaiseCount(ACHIEVEMENTCOUNT_MASTER_BOSS, s_anCount[ACHIEVEMENTCOUNT_MASTER_BOSS] + 1);
         }
     }
 }

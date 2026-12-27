@@ -7,6 +7,7 @@
 #include "game/char/act.h"
 #include "game/char/char_extern.h"
 #include "game/char/charsystem.h"
+#include "game/char/fairy.h"
 #include "game/char/mastermode.h"
 #include "game/char/player.h"
 #include "game/core/map.h"
@@ -420,7 +421,7 @@ void MERCENARYSYSTEM_AddExperience(CHAR *pDead)
             break;
         }
     }
-    nExperience = MASTERMODE_GetExperience(pDead, nExperience); /* PORT */
+    nExperience = FAIRY_GetExperience(MASTERMODE_GetExperience(pDead, nExperience)); /* PORT */
     MERCENARYSYSTEM_ShowExperience(pDead, nLevel, nExperience, nExperience * 110 / 100); /* PORT */
     MERCENARYSYSTEM_ShareExperience(nLevel, nExperience, nExperience * 110 / 100);
 }
