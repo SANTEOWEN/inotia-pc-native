@@ -8,6 +8,7 @@
 #include "game/char/char.h"
 #include "game/char/charsystem.h"
 #include "game/char/player.h"
+#include "game/char/fairy.h"
 #include "game/core/map.h"
 #include "game/data/tables.h"
 #include "game/item/item.h"
@@ -58,6 +59,18 @@ static void DEVOPTIONS_AddMonster(const char *szMonster)
     PLAYER_pActivePlayer->pTarget = pMonster;
 }
 
+/* INOTIA_START_FAIRY: a bit for each; the lowest one is out */
+static void DEVOPTIONS_AddFairies(const char *szFairies)
+{
+    const int nFairies = szFairies != NULL ? atoi(szFairies) : 0;
+
+    for (int i = 0; i < FAIRY_COUNT; i++) {
+        if (nFairies >> i & 1) {
+            FAIRY_Give(i);
+        }
+    }
+}
+
 void DEVOPTIONS_Process(void)
 {
     static int s_bDone;
@@ -79,6 +92,7 @@ void DEVOPTIONS_Process(void)
     s_bDone = 1;
     DEVOPTIONS_AddMonster(getenv("INOTIA_START_MONSTER"));
     DEVOPTIONS_AddItems(getenv("INOTIA_START_ITEMS"));
+    DEVOPTIONS_AddFairies(getenv("INOTIA_START_FAIRY"));
     if (szLevel != NULL && atoi(szLevel) > 0) {
         CHAR_SetLevel(PLAYER_pActivePlayer, atoi(szLevel));
         PLAYER_pActivePlayer->nLife = CHAR_GetAttr(PLAYER_pActivePlayer, CHAR_ATTR_MAX_HP);
