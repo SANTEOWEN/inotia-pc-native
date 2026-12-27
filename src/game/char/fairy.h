@@ -61,10 +61,12 @@ int FAIRY_GetMoney(int nMoney);
 int FAIRY_GetItemChance(void); /* per mille more */
 
 /* ---- on the map */
-void FAIRY_Process(void); /* once per frame of the game */
+/* It stays with the hero of the player, whoever is played. Once per frame of the game: */
+void FAIRY_Process(void);
 void FAIRY_Draw(void);    /* above the characters */
 /* It flies to a thing on the ground. Returns the frames until it is there, 0 when none is out. */
 int  FAIRY_Fetch(int nX, int nY);
+int  FAIRY_GetPosition(int *pnX, int *pnY); /* map pixels; 0 when none is out */
 
 /* ---- a block of the save file, savegame.c. pBlock: the whole block or NULL */
 #define FAIRY_SAVE_MAGIC 0x5946 /* "FY" */

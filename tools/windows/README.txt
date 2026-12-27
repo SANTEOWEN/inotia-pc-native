@@ -61,7 +61,7 @@ What is different from the normal version
     rewards; tap one to see what it does.
 New in 1.16.1: every fairy that is out picks up items and uses a healing potion below 50% HP, so auto loot and auto
 potions are no longer in the settings. The settings are simpler. The font "Original" is that of the original game
-(Noto Serif, SIL Open Font License, see fonts).
+(Noto Serif, SIL Open Font License, see fonts). The fairy stays with your own hero when you play a mercenary.
 New in 1.16: fairies. One of six small fairies flies beside the hero, picks up what auto loot finds, and gives a
 bonus of its color. The button "Fairies" in the last tab of the menu shows how to get each of them.
 New in 1.15: auto loot picks up what lies near the hero (settings, on at first), and auto potions drink a healing

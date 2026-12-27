@@ -12,6 +12,7 @@
 #include "game/char/char.h"
 #include "game/char/char_util.h"
 #include "game/char/charsystem.h"
+#include "game/char/fairy.h"
 #include "game/char/mastermode.h"
 #include "game/char/mercenary.h"
 #include "game/char/monsterai.h"
@@ -665,6 +666,7 @@ static void CheckMasterMode(void)
 
     s_pHero->nControl = CHAR_CONTROL_EVENT;
     for (int bMaster = 0; bMaster < 2; bMaster++) {
+        FAIRY_SetActive(FAIRY_NONE); /* the red one may have come from a boss */
         MASTERMODE_Set(bMaster);
         p = ProduceRank(0, 30);
         s_pHero->nLevel = p->nLevel;

@@ -3,6 +3,8 @@ Version 1.16.1
 - The settings are simpler and fit on one screen.
 - New font "Original": the one that the original game uses.
 - The guaranteed drop of a boss is called just that.
+- The fairy stays with your own hero when you play a mercenary, and no longer jumps when you switch back. Only when your hero has fallen does it fly to the one you play.
+- The fairy moves in the same steps and pictures as the characters.
 
 Version 1.16
 - New: fairies. A small fairy flies beside your hero and gives a small bonus. There are six colors, and one can be out at a time. Call them in the last tab of the menu, with the button "Fairies".
