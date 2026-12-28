@@ -5,6 +5,7 @@
 #include "game/core/appinfo.h"
 #include "game/core/map.h"
 #include "game/item/item.h"
+#include "game/char/teleport.h"
 #include "game/item/item_extern.h"
 #include "game/item/mixsystem.h"
 #include "game/sys/achievements.h"
@@ -72,11 +73,13 @@ void ITEMSYSTEM_Create(void)
     ITEMOPTPOOL_Create();
     MIXSYSTEM_Create();
     ITEMLOCSYSTEM_Create();
+    TELEPORT_Create(); /* PORT */
 }
 
 /* 0x1ba0c0 size 92 */
 void ITEMSYSTEM_Destroy(void)
 {
+    TELEPORT_Destroy(); /* PORT */
     ITEMLOCSYSTEM_Destroy();
     MIXSYSTEM_Destroy();
     ITEMOPTPOOL_Destroy();
@@ -271,7 +274,7 @@ int ITEMSYSTEM_IsShortcutUse(int nItemID)
     const ITEMDATABASE_Record *pData = ITEMDATABASE_GET(nItemID);
 
     return (pData->nClassMask & ITEMDATA_USABLE) || (pData->nFlags & ITEMDATA_SHORTCUT) ||
-           ITEMSYSTEM_IsReviveScroll(nItemID);
+           ITEMSYSTEM_IsReviveScroll(nItemID) || TELEPORT_IsScroll(nItemID); /* PORT: the last */
 }
 
 /* 0x1bede8 size 16 */

@@ -4,6 +4,7 @@
 #include <stddef.h>
 
 #include "game/char/fairy.h"
+#include "game/char/teleport.h"
 #include "game/draw/draw_extern.h"
 #include "game/draw/spr_draw.h"
 #include "game/event/tutorial.h"
@@ -121,6 +122,17 @@ static void DrawIcon(int nSheet, int nCell, int x, int y, int nAlign, int nAlpha
                     nAlpha);
 }
 
+/* PORT: the portal scroll has a sheet of its own */
+static void DrawItemIcon(int nItemID, int nSheet, int nCell, int x, int y, int nAlign, int nAlpha)
+{
+    SGL_Texture *pSheet = TELEPORT_IsScroll(nItemID) ? TELEPORT_GetIconSheet() : NULL;
+
+    if (pSheet != NULL)
+        GRPX_DrawPartEx(pSheet, x, y, 2, 2, ICON_SIZE, ICON_SIZE, 0, 0, nAlign, 1, nAlpha);
+    else
+        DrawIcon(nSheet, nCell, x, y, nAlign, nAlpha);
+}
+
 /* 0x1b8bcc size 732 */
 void ITEM_DrawPorting(const ITEM *pItem, int x, int y, int nAlpha, int bCount)
 {
@@ -138,7 +150,7 @@ void ITEM_DrawPorting(const ITEM *pItem, int x, int y, int nAlpha, int bCount)
     }
     if (!GetIconCell(nIcon, &nSheet, &nCell))
         return;
-    DrawIcon(nSheet, nCell, x + 5, y + 5, GRPX_ALIGN_LEFT, nAlpha);
+    DrawItemIcon(pItem != NULL ? ITEM_GetID(pItem) : -1, nSheet, nCell, x + 5, y + 5, GRPX_ALIGN_LEFT, nAlpha);
     if (pItem != NULL && bCount && ITEMDATABASE_IsStack(ITEM_GetID(pItem)) &&
         ITEM_GetCount(pItem) > 1) {
         GRPX_SetFontColorFromRGB(0xff, 0xff, 0xff);
@@ -153,7 +165,7 @@ void ITEM_DrawByIDPorting(int nItemID, int x, int y, int nAlpha, int bCount, int
 
     if (!GetIconCell(ITEMDATABASE_GET(nItemID)->nIcon, &nSheet, &nCell))
         return;
-    DrawIcon(nSheet, nCell, x, y - 30, GRPX_ALIGN_CENTER, nAlpha);
+    DrawItemIcon(nItemID, nSheet, nCell, x, y - 30, GRPX_ALIGN_CENTER, nAlpha);
     if (bCount && nCount > 0) {
         GRPX_SetFontColorFromRGB(0xe2, 0xcb, 0x9e);
         UIPorting_DrawNumber(nCount, x + 33, y + 11, 2, 0);

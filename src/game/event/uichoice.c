@@ -1,6 +1,7 @@
 /* uichoice.c - UIChoice and its scene: the player picks an answer in an event. */
 #include <stddef.h>
 
+#include "game/char/teleport.h"
 #include "game/data/tables.h"
 #include "game/event/event.h"
 #include "game/event/event_extern.h"
@@ -20,7 +21,8 @@ int16_t     UICHOICE_nID = -1;
 int8_t      UICHOICE_nFocusIndex;
 uint8_t     UICHOICE_nItemCount;
 const char *UICHOICE_pMainText;
-const char *UICHOICE_pItemText[UICHOICE_ITEM_MAX];
+const char *UICHOICE_pItemText[UICHOICE_TEXT_MAX];
+_Static_assert(TELEPORT_CHOICE_MAX <= UICHOICE_TEXT_MAX, "UICHOICE_pItemText");
 
 static int16_t        s_nSavedID = -1; /* 0x2d72bc */
 static X_TEXTCTRL     s_MainText;      /* 0x2e08c0 */
@@ -39,6 +41,11 @@ void UIChoice_Init(void)
 {
     const CHOICEBASE_Record *pChoice;
 
+    if (TELEPORT_IsChoosing()) { /* PORT */
+        UICHOICE_nFocusIndex = 0;
+        UICHOICE_nItemCount = (uint8_t)TELEPORT_GetChoices(UICHOICE_pItemText, &UICHOICE_pMainText);
+        return;
+    }
     if (UICHOICE_nID < 0)
         UICHOICE_nID = s_nSavedID;
     s_nSavedID = -1;
@@ -59,7 +66,7 @@ void UIChoice_Init(void)
 void UIChoice_Exit(void)
 {
     UICHOICE_pMainText = NULL;
-    for (int i = 0; i < UICHOICE_ITEM_MAX; i++)
+    for (int i = 0; i < UICHOICE_TEXT_MAX; i++)
         UICHOICE_pItemText[i] = NULL;
     UICHOICE_nID = -1;
     X_TEXTCTRL_DestroyTextControl(&s_MainText);
@@ -99,6 +106,10 @@ static int64_t UIChoice_ButtonListExe(ControlObject *pButton)
 {
     (void)pButton;
     SOUNDSYSTEM_Play(2);
+    if (TELEPORT_IsChoosing()) { /* PORT */
+        TELEPORT_Choose((int)ControlObject_GetCursorIndex(s_List.pGroup));
+        return 1;
+    }
     UI_SetPopupProcessInfo(UIPOPUPPROCESS_POP, 0);
     UICHOICE_nFocusIndex = (int8_t)ControlObject_GetCursorIndex(s_List.pGroup);
     if (EVTSYSTEM_DoCheckAllEvent(EVTWHEN_CHOICE) == -1)
@@ -152,6 +163,10 @@ void UIChoice_Terminate(void)
 /* 0x00153a40 size 156 */
 void UIChoice_PressButtonEvent(void)
 {
+    if (TELEPORT_IsChoosing() && KEYSET_HasCodeImpl(KEY_nCode, KEYSET_BACK)) { /* PORT */
+        TELEPORT_Choose(-1);
+        return;
+    }
     EVTLIST_PressKey(&s_List);
 }
 

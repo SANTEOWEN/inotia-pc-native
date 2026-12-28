@@ -7,6 +7,7 @@
 #include "game/char/act.h"
 #include "game/char/char_extern.h"
 #include "game/char/player.h"
+#include "game/char/teleport.h"
 #include "game/data/tables.h"
 #include "game/draw/map_draw.h"
 #include "game/draw/snasys_draw.h"
@@ -182,7 +183,7 @@ void GAMEPLAY_DrawFocus(void)
     const CHAR *pPlayer = PLAYER_pActivePlayer;
 
     GRP_AddFilter(GRP_FILTER_SCREEN);
-    if (pPlayer != NULL && pPlayer->nState == CHAR_STATE_NORMAL) {
+    if (pPlayer != NULL && pPlayer->nState == CHAR_STATE_NORMAL && !TELEPORT_IsHidden(pPlayer)) { /* PORT: the last */
         const CHAR *pTarget = pPlayer->pTarget;
 
         SPR_Draw(SNASYS_GetSprite(FOCUS_PACK, FOCUS_SPRITE_PLAYER), MAP_SCREEN_X(pPlayer->nX),

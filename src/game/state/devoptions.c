@@ -9,6 +9,7 @@
 #include "game/char/charsystem.h"
 #include "game/char/player.h"
 #include "game/char/fairy.h"
+#include "game/char/teleport.h"
 #include "game/core/map.h"
 #include "game/data/tables.h"
 #include "game/item/item.h"
@@ -71,6 +72,25 @@ static void DEVOPTIONS_AddFairies(const char *szFairies)
     }
 }
 
+/* INOTIA_START_PARTY: so many mercenaries, of the classes after that of the hero */
+static void DEVOPTIONS_AddMercenaries(const char *szCount)
+{
+    CHAR *pHero = PLAYER_pActivePlayer;
+
+    for (int i = 1; szCount != NULL && i <= atoi(szCount); i++) {
+        CHAR *pChar = CHARSYSTEM_Produce(CHAR_TYPE_PLAYER, (pHero->nClass + i) % CHARCLASSBASE_nRecordCount);
+
+        if (pChar == NULL)
+            return;
+        CHAR_SetLevel(pChar, pHero->nLevel);
+        pChar->nLife = CHAR_GetAttr(pChar, CHAR_ATTR_MAX_HP);
+        pChar->nX = pHero->nX;
+        pChar->nY = pHero->nY;
+        if (!PARTY_Include(pChar))
+            CHARSYSTEM_Free(pChar);
+    }
+}
+
 void DEVOPTIONS_Process(void)
 {
     static int s_bDone;
@@ -93,11 +113,15 @@ void DEVOPTIONS_Process(void)
     DEVOPTIONS_AddMonster(getenv("INOTIA_START_MONSTER"));
     DEVOPTIONS_AddItems(getenv("INOTIA_START_ITEMS"));
     DEVOPTIONS_AddFairies(getenv("INOTIA_START_FAIRY"));
+    if (getenv("INOTIA_START_VISITED") != NULL) { /* a bit for each village */
+        TELEPORT_SetVisited((unsigned)strtoul(getenv("INOTIA_START_VISITED"), NULL, 0));
+    }
     if (szLevel != NULL && atoi(szLevel) > 0) {
         CHAR_SetLevel(PLAYER_pActivePlayer, atoi(szLevel));
         PLAYER_pActivePlayer->nLife = CHAR_GetAttr(PLAYER_pActivePlayer, CHAR_ATTR_MAX_HP);
         PLAYER_pActivePlayer->nMana = CHAR_GetAttr(PLAYER_pActivePlayer, CHAR_ATTR_MAX_MP);
     }
+    DEVOPTIONS_AddMercenaries(getenv("INOTIA_START_PARTY"));
     if (szMap != NULL && sscanf(szMap, "%d,%d,%d", &nMap, &nX, &nY) >= 1 && nMap >= 0 &&
         nMap < MAPINFOBASE_nRecordCount) {
         MAPSYSTEM_ChangeMap(nMap, nX, nY, DIR_DOWN);

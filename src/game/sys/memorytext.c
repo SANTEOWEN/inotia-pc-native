@@ -170,6 +170,8 @@ static const char *memorytext_GetExtra(int nTextID)
         "Crafting Materials",
         "Mithril, leather, magic cloth! I dig it, I skin it, I weave it. Take it to a $SFusion Machine$B and make "
         "something of it. I have $Srecipes$B, too.",
+        "Portal Scroll",
+        "Takes the party to a village where you have already been.",
     };
 
     return nTextID >= MEMORYTEXT_LIGHT_NAME && nTextID < MEMORYTEXT_EXTRA_END ? aszText[nTextID - MEMORYTEXT_LIGHT_NAME]

@@ -3,6 +3,7 @@
 
 #include "game/char/fairy.h"
 #include "game/char/player.h"
+#include "game/char/teleport.h"
 #include "game/core/map.h"
 #include "game/core/util.h"
 #include "game/data/tables.h"
@@ -346,6 +347,8 @@ static void DEALSYSTEM_AddOfflineGoods(void)
 {
     for (int i = 0; i < OFFLINEGOODS_COUNT; i++)
         DEALSYSTEM_AddSaleAsItemID(s_aOfflineGoods[i].nItemID);
+    if (TELEPORT_GetScrollID() >= 0)
+        DEALSYSTEM_AddSaleAsItemID(TELEPORT_GetScrollID());
     DEALSYSTEM_AddFairy();
 }
 

@@ -9,6 +9,7 @@
 #include "game/char/fairy.h"
 #include "game/char/player.h"
 #include "game/char/autoassist.h"
+#include "game/char/teleport.h"
 #include "game/core/autosave.h"
 #include "game/core/map.h"
 #include "game/core/save.h"
@@ -98,6 +99,7 @@ static void GAMESTATE_EnterEvent(void)
     ControlObject_SetControlEventCallType(s_pEventOK, CONTROL_CALL_ON_RELEASE);
     ControlObject_SetRect(s_pEventOK, 0, 0, nWidth, nHeight);
     ACTTRANSSYSTEM_RemoveAll();
+    TELEPORT_Stop(); /* PORT */
     SOUNDSYSTEM_Stop();
 }
 
@@ -229,6 +231,7 @@ static void GAMESTATE_ProcessPlay(void)
     AUTOSAVE_Process(); /* PORT */
     FAIRY_Process();      /* PORT */
     AUTOASSIST_Process(); /* PORT */
+    TELEPORT_Process();   /* PORT */
     NOTIFIER_Process(1);
     g_nGlobalCoolTimeCount++;
 }
@@ -236,6 +239,10 @@ static void GAMESTATE_ProcessPlay(void)
 /* 0x13c12c size 372: fades out, loads in frame 4, fades in */
 static void GAMESTATE_ProcessMapChange(void)
 {
+    if (TELEPORT_IsCasting()) { /* PORT */
+        TELEPORT_ProcessCast();
+        return;
+    }
     if (MAPCHANGE_nFrame < 4) {
         MAPCHANGE_nAlpha += 25;
     } else if (MAPCHANGE_nFrame < 8) {
@@ -253,6 +260,7 @@ static void GAMESTATE_ProcessMapChange(void)
             } else {
                 MAPSYSTEM_ChangeMap(nMapID, MAPCHANGE_Info.nX, MAPCHANGE_Info.nY,
                                     MAPCHANGE_Info.nDirection);
+                TELEPORT_OnMapChanged(); /* PORT */
             }
             INSTANTMSGSYSTEM_Add(3, MEMORYTEXT_GetText(MAPINFOBASE_GET(nMapID)->nNameText), 0, 0, 5, 0x15,
                                  0, 0);
@@ -324,10 +332,13 @@ void GAMESTATE_DrawPlay(void)
     MAP_DrawBase();
     MAP_ApplySkillEffect();
     EFFECTSYSTEM_DrawGround();
+    TELEPORT_Draw(0); /* PORT */
     MAP_DrawLayer();
     ACTTRANSSYSTEM_Draw();
     MAP_DrawTopLayer();
-    FAIRY_Draw(); /* PORT */
+    if (!TELEPORT_IsHidden(PLAYER_pActivePlayer)) /* PORT */
+        FAIRY_Draw();
+    TELEPORT_Draw(1); /* PORT */
     EFFECTSYSTEM_DrawTop();
     WEATHERSYSTEM_Draw();
     if (GAMEPLAY_nFillTrans != 100) {

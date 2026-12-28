@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 
+#include "game/char/teleport.h"
 #include "game/core/appinfo.h"
 #include "game/core/core_extern.h"
 #include "game/draw/draw_extern.h"
@@ -342,7 +343,7 @@ void MAP_DrawLayer(void)
     for (i = 0; CHARSYSTEM_pPool != NULL && i < CHARSYSTEM_POOL_SIZE; i++) {
         CHAR *pChar = (CHAR *)CHARSYSTEM_pPool + i;
 
-        if (pChar->nState == 0)
+        if (pChar->nState == 0 || TELEPORT_IsHidden(pChar)) /* PORT: second check */
             continue;
         map_FindTutorialTarget(pChar);
         if (!IS_IN_VIEW(pChar) ||

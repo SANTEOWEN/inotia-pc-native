@@ -1,3 +1,9 @@
+Version 1.20
+- New: the Portal Scroll. It takes your party to any village where you have already been. Use it, pick a village, and the scroll is used up. "Stay here" keeps it.
+- Every merchandise dealer sells it for 5 silver.
+- A circle of light opens below your hero and every mercenary with you, and a pillar of light takes all of them along. The circle is blue in towns and villages and yellow everywhere else. Monsters stand still until you are gone.
+- The scroll knows the villages you enter from this version on: with an older save, walk into each village once more. It does not work where the game cannot be saved.
+
 Version 1.19
 - The Materials Dealer sells materials only. The Combo Units (recipes) for the Fusion Machine come from their quests again; each of these quests can be repeated until you know all recipes of its Combo Unit.
 - Monsters that are hit by someone they cannot reach, for example from high ground, now run out of range. If they can reach another member of your party, they attack that one instead.

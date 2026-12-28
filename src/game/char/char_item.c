@@ -10,6 +10,7 @@
 #include "game/char/fairy.h"
 #include "game/char/mercenary.h"
 #include "game/char/player.h"
+#include "game/char/teleport.h"
 #include "game/core/map.h"
 #include "game/core/mem.h"
 #include "game/core/save.h"
@@ -704,6 +705,10 @@ int CHAR_UseItemEx(CHAR *pChar, ITEM *pItem, int bCheck)
         return 0;
     }
     nItemID = ITEM_GetID(pItem);
+    if (TELEPORT_IsScroll(nItemID)) { /* PORT: used up when a village is chosen */
+        TELEPORT_Open();
+        return 0;
+    }
     switch (nItemID) {
     case ITEM_ID_MANA_GEM:
         bUsed = char_UseManaGem(pChar);

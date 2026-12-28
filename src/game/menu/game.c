@@ -7,6 +7,7 @@
 #include "game/char/fairy.h"
 #include "game/char/herolook.h"
 #include "game/char/mastermode.h"
+#include "game/char/teleport.h"
 #include "game/char/player.h"
 #include "game/core/autosave.h"
 #include "game/core/map.h"
@@ -70,6 +71,7 @@ void GAME_Initialize(void)
     HATESYSTEM_Initialize();
     HEROLOOK_Initialize();   /* PORT */
     MASTERMODE_Initialize(); /* PORT */
+    TELEPORT_Initialize();   /* PORT */
     FAIRY_Initialize();      /* PORT */
     HERONAME_Set(""); /* PORT */
     INVEN_Initialize();

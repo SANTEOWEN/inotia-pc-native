@@ -13,6 +13,7 @@
 #include "game/char/fairy.h"
 #include "game/char/mercenary.h"
 #include "game/char/player.h"
+#include "game/char/teleport.h"
 #include "game/char/char_extern.h"
 #include "game/core/appinfo.h"
 #include "game/core/map.h"
@@ -38,6 +39,7 @@
 #include "game/state/clet.h"
 #include "game/state/state.h"
 #include "game/sys/cal.h"
+#include "game/sys/key.h"
 #include "game/sys/math.h"
 #include "game/sys/memorytext.h"
 #include "game/ui/popup.h"
@@ -374,13 +376,13 @@ static void TestGoldFairy(void)
     nItems = CountBagItems();
     INVEN_AddMoney(FAIRY_PRICE - 1 - INVEN_GetMoney());
     OpenStore(2, NPCTASK_GOODS);
-    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 23);
-    pItem = DEALSYSTEM_pSaleList[22].pItem;
+    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 24);
+    pItem = DEALSYSTEM_pSaleList[23].pItem;
     CHECK(DEALSYSTEM_IsFairy(pItem) && !DEALSYSTEM_IsFairy(DEALSYSTEM_pSaleList[11].pItem));
     CHECK_EQ(ITEM_GetBuyPrice(pItem), FAIRY_PRICE);
     CHECK(strcmp(ITEM_GetName(pItem, szName), "Gold Fairy") == 0);
     DragGoods(-200);
-    TapGoods(22, GOODS_END);
+    TapGoods(23, GOODS_END);
     CHECK(UIDesc_IsOn());
     Shot("fairy_desc");
     TapBuy();
@@ -391,20 +393,20 @@ static void TestGoldFairy(void)
 
     INVEN_AddMoney(8);
     nMoney = INVEN_GetMoney();
-    TapGoods(22, GOODS_END);
+    TapGoods(23, GOODS_END);
     TapBuy();
     TapYes();
     CHECK(FAIRY_Has(FAIRY_GOLD));
     CHECK_EQ(INVEN_GetMoney(), nMoney - FAIRY_PRICE);
     CHECK_EQ(CountBagItems(), nItems);
-    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 22);
+    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 23);
     Shot("fairy_bought");
     Key(AKEY_ENTER);
     for (int i = 0; i < 3 && POPUPSTATE_Exist(); i++)
         Key(AKEY_BACK);
     CHECK(!POPUPSTATE_Exist());
     OpenStore(2, NPCTASK_GOODS);
-    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 22);
+    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 23);
 }
 
 /* ---- the materials dealer (materialseller.h) ---------------------------------------- */
@@ -620,7 +622,7 @@ static void TestMaterials(void)
     CHECK(!DEALSYSTEM_IsMaterialShop());
 
     OpenStore(2, NPCTASK_GOODS); /* the other dealer has what he had */
-    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 23);
+    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 24);
     CloseStore();
     /* the tables lose the rows again, and get them back */
     nPlace = NPCINFOBASE_nRecordCount;
@@ -643,7 +645,7 @@ static void TestStore(void)
     nMoney = INVEN_GetMoney();
     /* seven small potions of 8, half of 15 (ITEMDATABASE row 5), with touches */
     OpenStore(2, NPCTASK_GOODS);
-    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 11 + 12); /* DEALINFOBASE rows 0-10, offline: twelve more */
+    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 11 + 13); /* DEALINFOBASE rows 0-10, offline: thirteen more */
     TapGoods(0, 0);
     Shot("goods");
     TapBuy();
@@ -1589,6 +1591,105 @@ static void TestWipeout(void)
     CHECK(GAMESTATE_nState != nState || STATE_nState == STATE_MAINMENU);
 }
 
+/* ---- the portal scroll (teleport.h) ------------------------------------------------- */
+
+static CHAR *AddMercenary(int nClass)
+{
+    CHAR *pChar = CHARSYSTEM_Produce(CHAR_TYPE_PLAYER, nClass);
+
+    CHECK(pChar != NULL);
+    pChar->nX = PLAYER_pActivePlayer->nX;
+    pChar->nY = PLAYER_pActivePlayer->nY;
+    CHECK(PARTY_Include(pChar));
+    return pChar;
+}
+
+/* Waits until the hero is on map nMapID and can move */
+static void WaitForMap(int nMapID)
+{
+    for (int i = 0; i < 100 && (MAP_nID != nMapID || GAMESTATE_nState != GAMESTATE_PLAY); i++)
+        Frames(1);
+    CHECK_EQ(MAP_nID, nMapID);
+    CHECK_EQ(GAMESTATE_nState, GAMESTATE_PLAY);
+}
+
+static void TestPortal(void)
+{
+    static const int s_anVillage[TELEPORT_VILLAGE_COUNT] = { 37, 59, 63, 67, 93, 125, 178, 185, 228, 325 };
+    const int nScroll = TELEPORT_GetScrollID();
+    const char *apText[TELEPORT_CHOICE_MAX], *szTitle;
+    CHAR *apParty[3];
+    int64_t nMoney;
+    int nLeft;
+
+    CHECK(nScroll > 0);
+    INVEN_AddMoney(1000000);
+    nMoney = INVEN_GetMoney();
+    OpenStore(2, NPCTASK_GOODS); /* the last but one, before the fairy */
+    CHECK_EQ(ITEM_GetID(DEALSYSTEM_pSaleList[DEALSYSTEM_GetSaleCount() - 2].pItem), nScroll);
+    DragGoods(-200);
+    TapGoods(22, GOODS_END);
+    Shot("portal_desc");
+    TapBuy();
+    CHECK(UIInputItemCount_IsOn());
+    CHECK_EQ(UIInputItemCount_i32Price, 500);
+    Hold(479, 168, 30);
+    nLeft = (int)UIInputItemCount_i32InputCount;
+    CHECK(nLeft > TELEPORT_VILLAGE_COUNT);
+    Tap(311, 335);
+    TapYes();
+    CHECK_EQ(INVEN_GetMoney(), nMoney - nLeft * 500);
+    CHECK_EQ(INVEN_GetItemCount(nScroll), nLeft);
+    CHECK(ITEM_GetSellPrice(INVEN_FindItem(nScroll)) < 500);
+    Key(AKEY_ENTER);
+    CloseStore();
+
+    apParty[0] = PLAYER_pActivePlayer;
+    apParty[1] = AddMercenary(1);
+    apParty[2] = AddMercenary(2);
+    TELEPORT_SetVisited(0);
+    TELEPORT_Open(); /* nowhere to go */
+    CHECK(!TELEPORT_IsChoosing());
+    TELEPORT_SetVisited((1u << TELEPORT_VILLAGE_COUNT) - 1);
+    for (int i = 0; i < TELEPORT_VILLAGE_COUNT; i++) {
+        const int nFrom = MAP_nID;
+        int nCount;
+
+        TELEPORT_Open();
+        CHECK(TELEPORT_IsChoosing());
+        nCount = TELEPORT_GetChoices(apText, &szTitle);
+        CHECK_EQ(nCount, i == 0 ? TELEPORT_VILLAGE_COUNT + 1 : TELEPORT_VILLAGE_COUNT);
+        TELEPORT_Choose(i == 0 ? 0 : i - 1); /* the one where the hero is, is not in the list */
+        CHECK(!TELEPORT_IsHidden(apParty[0]));
+        Frames(40);
+        CHECK_EQ(MAP_nID, nFrom); /* the circle goes first */
+        CHECK(TELEPORT_IsCasting());
+        for (int j = 0; j < 3; j++)
+            CHECK(TELEPORT_IsHidden(apParty[j]));
+        WaitForMap(s_anVillage[i]);
+        CHECK_EQ(INVEN_GetItemCount(nScroll), --nLeft);
+        for (int j = 0; j < 3; j++) { /* apart from each other, and not in a wall */
+            const CHAR *pChar = apParty[j], *pNext = apParty[(j + 1) % 3];
+
+            CHECK(!MAP_IsBlocking(pChar->nX >> 4, pChar->nY >> 4));
+            if (abs(pChar->nX - pNext->nX) < 12 && abs(pChar->nY - pNext->nY) < 12) {
+                fprintf(stderr, "map %d: two in one place\n", MAP_nID);
+                s_nFailed++;
+            }
+        }
+        Frames(25);
+        for (int j = 0; j < 3; j++)
+            CHECK(!TELEPORT_IsHidden(apParty[j]));
+        CHECK(KEY_bActive);
+    }
+    TELEPORT_Open();
+    TELEPORT_Choose(-1); /* stays, and keeps the scroll */
+    Frames(5);
+    CHECK_EQ(INVEN_GetItemCount(nScroll), nLeft);
+    CHECK(!TELEPORT_IsCasting() && !TELEPORT_IsChoosing());
+    CHECK_EQ(GAMESTATE_nState, GAMESTATE_PLAY);
+}
+
 /* -------------------------------------------------------------------------------- */
 
 static const struct {
@@ -1599,6 +1700,7 @@ static const struct {
     { "goods", TestOfflineGoods },
     { "fairy", TestGoldFairy },
     { "materials", TestMaterials },
+    { "portal", TestPortal },
     { "mercenary", TestMercenary },
     { "mix", TestMix },
     { "service", TestService },
