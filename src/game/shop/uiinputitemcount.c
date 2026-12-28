@@ -162,10 +162,11 @@ ControlObject *UIInputItemCount_CreateBaseControl(ControlObject *pParent)
                                           (nHeight - WINDOW_HEIGHT) / 2 - CalcResolutionHeight(),
                                           WINDOW_WIDTH, WINDOW_HEIGHT);
     ControlObject_SetAnchor(s_pWindow, CONTROL_ANCHOR(CONTROL_ANCHOR_FIXED, CONTROL_ANCHOR_FIXED));
-    s_pCountGroup = UI_CreateGroupBaseControl(s_pWindow, 0x5f, 0x32, 0x104, 0x3a);
+    /* PORT: 0x20 wider, for three digits */
+    s_pCountGroup = UI_CreateGroupBaseControl(s_pWindow, 0x4f, 0x32, 0x124, 0x3a);
     s_pLeft = UIInputItemCount_CreateButton(s_pCountGroup, 0, 0x33, 0x3a, UIInputItemCount_ButtonLeftExe,
                                             UIInputItemCount_DrawLeftButton);
-    s_pRight = UIInputItemCount_CreateButton(s_pCountGroup, 0xd1, 0x33, 0x3a, UIInputItemCount_ButtonRightExe,
+    s_pRight = UIInputItemCount_CreateButton(s_pCountGroup, 0xf1, 0x33, 0x3a, UIInputItemCount_ButtonRightExe,
                                              UIInputItemCount_DrawRightButton);
     s_pButtonGroup = UI_CreateGroupBaseControl(s_pWindow, 0, 0x113, WINDOW_WIDTH, 0x37);
     s_pOK = UIInputItemCount_CreateButton(s_pButtonGroup, 0x2d, 0x7d, 0x37, UIInputItemCount_ButtonOKExe,

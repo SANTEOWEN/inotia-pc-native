@@ -115,6 +115,17 @@ static void Tap(int x, int y)
     Frames(3);
 }
 
+static void Hold(int x, int y, int nFrames)
+{
+    int w, h;
+
+    plat_get_logical_size(&w, &h);
+    jEventQueuePush(JEV_TOUCH_PRESS, x * 480 / w, y * 320 / h, 1, 1);
+    Frames(nFrames);
+    jEventQueuePush(JEV_TOUCH_RELEASE, x * 480 / w, y * 320 / h, 1, 1);
+    Frames(3);
+}
+
 static void Shot(const char *szName)
 {
     int w, h;
@@ -336,6 +347,22 @@ static void TestOfflineGoods(void)
     TapGoods(0, 0);
     TapBuy();
     CHECK_EQ(UIInputItemCount_i32Price, 8);
+    /* a whole stack by holding the arrow, and a bit back */
+    Hold(479, 168, 30);
+    CHECK(UIInputItemCount_i32InputCount > 15 && UIInputItemCount_i32InputCount < 100);
+    Hold(479, 168, 110);
+    CHECK_EQ(UIInputItemCount_i32InputCount, ITEM_STACK_MAX);
+    Tap(311, 168);
+    CHECK_EQ(UIInputItemCount_i32InputCount, ITEM_STACK_MAX - 1);
+    Tap(479, 168);
+    Shot("count_999");
+    CHECK_EQ(UIInputItemCount_i32Price, ITEM_STACK_MAX * 8);
+    INVEN_RemoveItemData(5, -1);
+    Tap(311, 335);
+    TapYes();
+    CHECK_EQ(INVEN_GetItemCount(5), ITEM_STACK_MAX);
+    Key(AKEY_ENTER);
+    Shot("bag_999");
 }
 
 static int CountBagItems(void)
