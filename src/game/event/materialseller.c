@@ -144,7 +144,8 @@ typedef struct SELLERGOODS {
 /* Common materials cost about twice what ITEMDATABASE says, which is ten times what a shop pays for
  * them; nothing that they make sells for more than it took (test_shop.c). The rare ones are dearer:
  * what they make is strong. A Transcendent Flower and 4 Dust of Death make a Supreme Elixir, a skill
- * point, so together they are not cheaper than the 10000 of the merchandise dealers. */
+ * point, so together they are not cheaper than the 10000 of the merchandise dealers.
+ * No Combo Units (recipes, 706 to 717): their quests give them, again and again until all are known. */
 static const SELLERGOODS s_aGoods[] = {
     {33, 250},   /* mithril */
     {35, 180},   /* leather */
@@ -161,26 +162,13 @@ static const SELLERGOODS s_aGoods[] = {
     {39, 8000},  /* palpitant crystal */
     {34, 10000}, /* chaos scale */
     {61, 18000}, /* transcendent flower */
-    {707, 500},  /* recipes: D armour; that for D weapons (706) comes from its quest alone */
-    {708, 1500}, /* C weapon */
-    {709, 1500}, /* C armour */
-    {710, 3000}, /* B weapon */
-    {711, 3000}, /* B armour 1 */
-    {712, 3000}, /* B armour 2 */
-    {713, 5000}, /* A weapon */
-    {714, 8000}, /* S weapon */
-    {715, 8000}, /* S armour 1 */
-    {716, 8000}, /* S armour 2 */
-    {717, 8000}, /* S armour 3 */
 };
 #define GOODS_COUNT ((int)(sizeof s_aGoods / sizeof s_aGoods[0]))
 
 void MATERIALSELLER_AddGoods(void)
 {
     for (int i = 0; i < GOODS_COUNT; i++) {
-        if (!ITEMSYSTEM_IsSpentRecipe(s_aGoods[i].nItemID)) {
-            DEALSYSTEM_AddSaleAsItemID(s_aGoods[i].nItemID);
-        }
+        DEALSYSTEM_AddSaleAsItemID(s_aGoods[i].nItemID);
     }
 }
 

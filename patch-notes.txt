@@ -1,3 +1,6 @@
+Version 1.19
+- The Materials Dealer sells materials only. The Combo Units (recipes) for the Fusion Machine come from their quests again; each of these quests can be repeated until you know all recipes of its Combo Unit.
+
 Version 1.18
 - Potions and everything else that stacks now go up to 999 in one slot, instead of 99. Games you have saved keep their items.
 - Hold an arrow beside the number to count faster when you buy, sell or craft.

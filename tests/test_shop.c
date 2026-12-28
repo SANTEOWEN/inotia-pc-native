@@ -211,6 +211,7 @@ static void TapMain(int x, int y)
 
 /* The goods of a list: 0x55 + 0x24, 0x1e + 8 when it scrolls; nScrolled: how far */
 #define GOODS_END (6 * 0x53 - 9 + 16 - 0x178)
+#define GOODS_SHORT (0x50 - 0x1e - 8) /* a list that does not scroll starts lower */
 static void TapGoods(int i, int nScrolled)
 {
     TapMain(0x55 + 0x24 + i % 4 * 0x53 + 0x25, 0x1e + 8 + i / 4 * 0x53 + 0x25 - nScrolled);
@@ -563,10 +564,8 @@ static void CloseStore(void)
 
 static void TestMaterials(void)
 {
-    const ITEM *pItem;
     CHAR *pSeller;
     ITEM *pMithril;
-    char szName[256];
     int64_t nMoney;
     int nPlace;
 
@@ -591,13 +590,15 @@ static void TestMaterials(void)
     UINpc_ExeCurrentNpcTask();
     Frames(6);
     CHECK_EQ(NPCTASKLIST_nSelectedID, NPCTASK_MATERIALS);
-    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 26);
+    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 15);
+    for (nPlace = 0; nPlace < DEALSYSTEM_GetSaleCount(); nPlace++) /* materials, no recipes */
+        CHECK(ITEM_GetID(DEALSYSTEM_pSaleList[nPlace].pItem) < 706);
     CHECK_EQ(ITEM_GetID(DEALSYSTEM_pSaleList[0].pItem), 33);
 
     /* three pieces of mithril */
     INVEN_AddMoney(20000);
     nMoney = INVEN_GetMoney();
-    TapGoods(0, 0);
+    TapGoods(0, -GOODS_SHORT);
     CHECK(UIDesc_IsOn());
     Shot("materials_desc");
     TapBuy();
@@ -615,31 +616,9 @@ static void TestMaterials(void)
     CHECK_EQ(MATERIALSELLER_GetPrice(pMithril), 0); /* it is not one of the goods */
     Key(AKEY_ENTER);
 
-    /* a recipe; one is learned from it and the others are still to come */
-    TapGoods(15, 0);
-    pItem = DEALSYSTEM_pSaleList[15].pItem;
-    CHECK(pItem != NULL && ITEM_GetID(pItem) == 707 && ITEM_GetBuyPrice(pItem) == 500);
-    CHECK(strstr(ITEM_GetName(pItem, szName), "Armor") != NULL);
-    Shot("materials_recipe");
-    TapBuy();
-    TapYes();
-    nMoney -= 500;
-    CHECK_EQ(INVEN_GetMoney(), nMoney);
-    CHECK_EQ(INVEN_GetItemCount(707), 1);
-    Key(AKEY_ENTER);
-    DragGoods(-250);
-    Shot("materials_bottom");
     CloseStore();
     CHECK(!DEALSYSTEM_IsMaterialShop());
 
-    /* all of one kind known: it is not for sale any more */
-    for (nPlace = 0; !ITEMSYSTEM_IsSpentRecipe(707) && nPlace < 10; nPlace++)
-        CHECK(MIXSYSTEM_AddRecipeBook(ITEMSYSTEM_DecideRecipeID(707)));
-    CHECK_EQ(nPlace, 4);
-    OpenStore(MATERIALSELLER_GetID(), NPCTASK_MATERIALS);
-    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 25);
-    CHECK_EQ(ITEM_GetID(DEALSYSTEM_pSaleList[15].pItem), 708);
-    CloseStore();
     OpenStore(2, NPCTASK_GOODS); /* the other dealer has what he had */
     CHECK_EQ(DEALSYSTEM_GetSaleCount(), 23);
     CloseStore();
