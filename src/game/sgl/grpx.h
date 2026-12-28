@@ -50,6 +50,8 @@ typedef struct GRPX_ZOOM {
 } GRPX_ZOOM;
 extern const GRPX_ZOOM GRPX_ZOOM_NONE;
 GRPX_ZOOM GRPX_SetZoom(GRPX_ZOOM zoom);
+/* PORT: all that is drawn is so opaque, in percent. Returns what was set before; 100 ends it. */
+int GRPX_SetOpacity(int nPercent);
 
 void GRPX_Init(void);
 void GRPX_Destroy(void);

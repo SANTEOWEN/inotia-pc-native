@@ -33,8 +33,6 @@
 #define MINIMAP_TEXTURE_H   190
 #define MINIMAP_ROW_BYTES   (MINIMAP_TEXTURE_W * 4)
 #define MINIMAP_MEMORY_SIZE 0x128e00 /* 1520 rows; the texture uses 190 */
-#define MINIMAP_X 7
-#define MINIMAP_Y 7
 
 int8_t UIPlay_i8MapMode = UIPLAY_MAP_SMALL;
 int    UIPlay_nMiniMapRate;
@@ -65,7 +63,9 @@ static int IsOnButton(const TOUCHPOINT *pPoint)
         const int64_t nID = ControlObject_GetID(p);
 
         if ((nID == UIPLAY_ID_SAVE || nID == UIPLAY_ID_MENU ||
-             (nID >= UIPLAY_ID_SWAP && nID < UIPLAY_ID_SKILL + UIPLAY_SKILL_COUNT)) &&
+             (nID >= UIPLAY_ID_SWAP && nID < UIPLAY_ID_SKILL + UIPLAY_SKILL_COUNT) ||
+             (nID >= UIPLAY_ID_EXTRA && nID < UIPLAY_ID_EXTRA + CONTROLLAYOUT_EXTRA_COUNT)) &&
+            ControlObject_GetActive(p) == CONTROL_ACTIVE_ON &&
             ControlObject_IncludePoint(p, pPoint))
             return 1;
     }
@@ -179,6 +179,15 @@ void UIPlay_ApplyLayout(void)
         PlaceControl(pUI, UIPLAY_ID_SWAP, CONTROLLAYOUT_SWAP);
         for (int i = 0; i < UIPLAY_SKILL_COUNT; i++)
             PlaceControl(pUI, UIPLAY_ID_SKILL + i, CONTROLLAYOUT_SKILL + i);
+        for (int i = 0; i < CONTROLLAYOUT_EXTRA_COUNT; i++) {
+            PlaceControl(pUI, UIPLAY_ID_EXTRA + i, CONTROLLAYOUT_EXTRA + i);
+            ControlObject_SetActive(ControlObject_FindByID(pUI, UIPLAY_ID_EXTRA + i),
+                                    !CONTROLLAYOUT_Get(CONTROLLAYOUT_EXTRA + i).bHidden);
+        }
+        PlaceControl(pUI, UIPLAY_ID_MINIMAP, CONTROLLAYOUT_MAP);
+        PlaceControl(pUI, UIPLAY_ID_MAPNAME, CONTROLLAYOUT_MAP);
+        ControlObject_SetActive(ControlObject_FindByID(pUI, UIPLAY_ID_MAPNAME),
+                                !CONTROLLAYOUT_Get(CONTROLLAYOUT_MAP).bHidden);
     }
     if (pKeys != NULL && ControlObject_GetCount(pKeys) != 0) {
         PlaceControl(pKeys, UIPLAY_ID_OK, CONTROLLAYOUT_OK);
@@ -223,6 +232,11 @@ void UIPlay_Create(int bVirtualKey)
         }
         pControl = CreateKeyButton(pUI, UIPlay_SkillEventProc, UIPlay_ButtonSwap, UIPLAY_ID_SWAP);
         ControlObject_SetControlEventCallType(pControl, CONTROL_CALL_ON_PRESS);
+        for (int i = 0; i < CONTROLLAYOUT_EXTRA_COUNT; i++) { /* PORT */
+            pControl = CreateKeyButton(pUI, UIPlay_SkillEventProc, UIPlay_ButtonExtra,
+                                       UIPLAY_ID_EXTRA + i);
+            ControlObject_SetControlEventCallType(pControl, CONTROL_CALL_ON_PRESS);
+        }
 
         if (bVirtualKey) {
             ControlObject *pKeys = InputLayer_GetVirtualKey();
@@ -342,9 +356,9 @@ int64_t UIPlay_ButtonDirection(ControlObject *pControl, int64_t nEvent, const TO
     return CONTROL_HANDLED;
 }
 
-/* Name invented: what the OK, the swap and the shortcut buttons have in common */
+/* Name invented: what the OK, the swap and the shortcut buttons have in common. nCode: of the key */
 static int64_t ProcessKeyButton(ControlObject *pControl, int64_t nEvent, const TOUCHDROP *pDrop,
-                                int nKey)
+                                int nCode)
 {
     switch (nEvent) {
     case CONTROL_EVENT_MOVEON: /* the finger slides over from the pad */
@@ -359,7 +373,7 @@ static int64_t ProcessKeyButton(ControlObject *pControl, int64_t nEvent, const T
             return CONTROL_HANDLED_PASS;
         KEY_bPressed = 1;
         KEY_ResetReleased();
-        KEY_SetCode(KEYSET_nData[nKey][0]);
+        KEY_SetCode(nCode);
         ControlObject_SetValue(pControl, 1);
         UIPlay_bPressedAction = 1;
         return CONTROL_HANDLED;
@@ -386,7 +400,7 @@ int64_t UIPlay_ButtonOK(ControlObject *pControl, int64_t nEvent, const TOUCHPOIN
                         void *pParam)
 {
     (void)pPoint;
-    return ProcessKeyButton(pControl, nEvent, pParam, KEYSET_OK);
+    return ProcessKeyButton(pControl, nEvent, pParam, KEYSET_nData[KEYSET_OK][0]);
 }
 
 /* 0x16dbf8 size 508 */
@@ -396,16 +410,27 @@ int64_t UIPlay_ButtonSwap(ControlObject *pControl, int64_t nEvent, const TOUCHPO
     (void)pPoint;
     if (tutorialpotion)
         return -1; /* the potion to be used must stay in sight */
-    return ProcessKeyButton(pControl, nEvent, pParam, KEYSET_SCROLL_SHORTCUT);
+    return ProcessKeyButton(pControl, nEvent, pParam, KEYSET_nData[KEYSET_SCROLL_SHORTCUT][0]);
 }
 
 /* 0x16da08 size 496 */
 int64_t UIPlay_ButtonSKill(ControlObject *pControl, int64_t nEvent, const TOUCHPOINT *pPoint,
                            void *pParam)
 {
+    const int nSlot = (int)ControlObject_GetID(pControl) - UIPLAY_ID_SKILL;
+
     (void)pPoint;
-    return ProcessKeyButton(pControl, nEvent, pParam,
-                            KEYSET_SHORTCUT + (int)ControlObject_GetID(pControl) - UIPLAY_ID_SKILL);
+    return ProcessKeyButton(pControl, nEvent, pParam, KEYSET_nData[KEYSET_SHORTCUT + nSlot][0]);
+}
+
+/* PORT */
+int64_t UIPlay_ButtonExtra(ControlObject *pControl, int64_t nEvent, const TOUCHPOINT *pPoint,
+                           void *pParam)
+{
+    const int nExtra = (int)ControlObject_GetID(pControl) - UIPLAY_ID_EXTRA;
+
+    (void)pPoint;
+    return ProcessKeyButton(pControl, nEvent, pParam, CONTROLLAYOUT_GetExtraKey(nExtra));
 }
 
 /* 0x16d8a4 size 116 */
@@ -552,7 +577,6 @@ void UIPlay_FillRectMinimap(int64_t x, int64_t y, int64_t w, int64_t h, int r, i
 void UIPlay_MakeMinimap(void)
 {
     ControlObject *pUI = InputLayer_GetUI();
-    ControlObject *pMap, *pName;
     int            nRate;
 
     if (UIPlay_nSetMiniMapID >= 0 && UIPlay_nSetMiniMapID == MAP_nID)
@@ -581,12 +605,10 @@ void UIPlay_MakeMinimap(void)
         SGL_DeleteTexture(s_pMiniMapTexture);
     s_pMiniMapTexture =
         SGL_CreateTextureFromMem(MINIMAP_TEXTURE_W, MINIMAP_TEXTURE_H, s_pMiniMapMemory);
-    pMap = ControlObject_FindByID(pUI, UIPLAY_ID_MINIMAP);
-    pName = ControlObject_FindByID(pUI, UIPLAY_ID_MAPNAME);
-    if (pMap != NULL) /* PORT: checks added */
-        ControlObject_SetRect(pMap, MINIMAP_X, MINIMAP_Y, nRate * MAP_nW, nRate * MAP_nH);
-    if (pName != NULL)
-        ControlObject_SetRect(pName, MINIMAP_X, MINIMAP_Y, nRate * MAP_nW, nRate * MAP_nH);
+    /* PORT: at (7, 7) in the original */
+    CONTROLLAYOUT_SetMapSize(nRate * MAP_nW, nRate * MAP_nH);
+    PlaceControl(pUI, UIPLAY_ID_MINIMAP, CONTROLLAYOUT_MAP);
+    PlaceControl(pUI, UIPLAY_ID_MAPNAME, CONTROLLAYOUT_MAP);
     UIPlay_nSetMiniMapID = MAP_nID;
 }
 
@@ -614,18 +636,11 @@ static int GetMinimapMark(CHAR *pChar)
     }
 }
 
-/* 0x17060c size 1252 */
-void UIPlay_DrawMinimap(void)
+/* PORT: a part of UIPlay_DrawMinimap in the original */
+void UIPlay_DrawMinimapFrame(int x, int y, int w, int h)
 {
     SGL_Texture *pFrame = IMGSYS_GetGroup(IMGSYS_UI_002);
-    UIRECT       rect = ControlObject_GetAbsoluteRect(
-        ControlObject_FindByID(InputLayer_GetUI(), UIPLAY_ID_MINIMAP));
-    int x = (int)rect.nX, y = (int)rect.nY, w = (int)rect.nW, h = (int)rect.nH;
-    int nRate = UIPlay_nMiniMapRate;
 
-    if (s_pMiniMapTexture == NULL) /* PORT: check added */
-        return;
-    GRPX_DrawPartEx(s_pMiniMapTexture, x, y, 0, 0, w, h, 0, 0, 0, 1, 0);
     GRPX_DrawPartEx(pFrame, x, y - 3, 0x68, 2, w, 3, 0, 0, 0, 1, 0);
     GRPX_DrawPartFlipEx(pFrame, x, y + h + 1, 0x68, 2, w, 3, 0, 0, 0, 1, 0, 1);
     GRPX_DrawPartEx(pFrame, x - 3, y, 2, 0x22, 3, h, 0, 0, 0, 1, 0);
@@ -634,7 +649,22 @@ void UIPlay_DrawMinimap(void)
     MENU_DrawLoc(IMGSYS_UI_002, 6, x + w + 3, y - 3, GRPX_ALIGN_RIGHT, 1);
     MENU_DrawLoc(IMGSYS_UI_002, 0xe, x - 3, y + h - 5, GRPX_ALIGN_LEFT, 1);
     MENU_DrawLoc(IMGSYS_UI_002, 0xf, x + w + 3, y + h - 5, GRPX_ALIGN_RIGHT, 1);
+}
 
+/* 0x17060c size 1252. PORT: drawn at its usual size around the middle of its place; what makes it
+ * larger is GRPX_SetZoom */
+void UIPlay_DrawMinimap(void)
+{
+    const UIRECT rect = ControlObject_GetAbsoluteRect(
+        ControlObject_FindByID(InputLayer_GetUI(), UIPLAY_ID_MINIMAP));
+    const int nRate = UIPlay_nMiniMapRate;
+    const int w = nRate * MAP_nW, h = nRate * MAP_nH;
+    const int x = (int)(rect.nX + (rect.nW >> 1)) - (w >> 1), y = (int)(rect.nY + (rect.nH >> 1)) - (h >> 1);
+
+    if (s_pMiniMapTexture == NULL) /* PORT: check added */
+        return;
+    GRPX_DrawPartEx(s_pMiniMapTexture, x, y, 0, 0, w, h, 0, 0, 0, 1, 0);
+    UIPlay_DrawMinimapFrame(x, y, w, h);
     for (int i = 0; i < MAP_GetMapLinkAreaCount(); i++) {
         const MAPLINKAREA *pArea = MAP_GetMapLinkArea(i);
 

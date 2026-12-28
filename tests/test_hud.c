@@ -35,6 +35,7 @@
 #include "game/state/clet.h"
 #include "game/state/gameloader.h"
 #include "game/state/state.h"
+#include "game/sys/checktime.h"
 #include "game/sys/color.h"
 #include "game/sys/key.h"
 #include "game/sys/language.h"
@@ -973,11 +974,14 @@ static void CheckControlLayout(void)
     CHECK(!CONTROLLAYOUT_IsDefault(CONTROLLAYOUT_OK));
 
     /* whole, but made on a much wider screen */
-    CONTROLLAYOUT_Set(CONTROLLAYOUT_MENU, (CONTROLPLACE){0, 255, 30000, 30000});
-    CONTROLLAYOUT_Set(CONTROLLAYOUT_SAVE, (CONTROLPLACE){CONTROLPLACE_RIGHT, 0, 30000, -5});
+    CONTROLLAYOUT_Set(CONTROLLAYOUT_MENU, (CONTROLPLACE){0, 255, 30000, 30000, 0, 1});
+    CONTROLLAYOUT_Set(CONTROLLAYOUT_SAVE, (CONTROLPLACE){CONTROLPLACE_RIGHT, 0, 30000, -5, 255, 0});
     CHECK(CONTROLLAYOUT_Save() && CONTROLLAYOUT_Load());
     CHECK_EQ(CONTROLLAYOUT_Get(CONTROLLAYOUT_MENU).nPercent, CONTROLPLACE_PERCENT_MAX);
     CHECK_EQ(CONTROLLAYOUT_Get(CONTROLLAYOUT_SAVE).nPercent, CONTROLPLACE_PERCENT_MIN);
+    CHECK_EQ(CONTROLLAYOUT_Get(CONTROLLAYOUT_MENU).nOpacity, CONTROLPLACE_OPACITY_MIN);
+    CHECK_EQ(CONTROLLAYOUT_Get(CONTROLLAYOUT_SAVE).nOpacity, 100);
+    CHECK_EQ(CONTROLLAYOUT_Get(CONTROLLAYOUT_MENU).bHidden, 0); /* the way into the menu stays */
     CheckOnScreen();
 
     /* "Reset"; the back key saves */
@@ -991,6 +995,161 @@ static void CheckControlLayout(void)
     for (int i = 0; i < CONTROLLAYOUT_COUNT; i++)
         CHECK(CONTROLLAYOUT_IsDefault(i));
     CHECK_EQ(PressPlayAt(skill), nSkillKey);
+    CS_fsRemove(CONTROLLAYOUT_FILE, 1);
+}
+
+/* The file of 1.17.1 for a screen of 960x640: the first skill at 120 percent with its middle at
+ * (400, 250), the pad at 60 percent at (600, 300) */
+static const uint8_t s_aLayoutVersion1[] = {
+    0x49, 0x34, 0x43, 0x4c, 0x01, 0x0b, 0x01, 0x3c, 0x1c, 0x01, 0xe1, 0x00, 0x03, 0x64, 0x03, 0x00,
+    0x00, 0x00, 0x00, 0x78, 0x60, 0x01, 0xca, 0x00, 0x03, 0x64, 0x1d, 0x01, 0x07, 0x00, 0x03, 0x64,
+    0xb9, 0x00, 0x07, 0x00, 0x03, 0x64, 0xac, 0x00, 0x61, 0x00, 0x03, 0x64, 0x68, 0x00, 0xa0, 0x00,
+    0x03, 0x64, 0x0a, 0x00, 0xa3, 0x00, 0x03, 0x64, 0x03, 0x00, 0xfc, 0x00, 0x00, 0x64, 0x01, 0x00,
+    0x9b, 0x00, 0x00, 0x64, 0x01, 0x00, 0xe8, 0x00, 0x6e, 0x5b, 0x76, 0x3a};
+
+static void CheckOldLayoutFile(void)
+{
+    CONTROLPLACE place;
+
+    WriteLayoutFile(s_aLayoutVersion1, sizeof s_aLayoutVersion1);
+    for (int i = 0; i < 2; i++) { /* and again when this version has written it */
+        CHECK_EQ(CONTROLLAYOUT_Load(), 1);
+        place = CONTROLLAYOUT_Get(CONTROLLAYOUT_SKILL);
+        CHECK(place.nEdge == 0 && place.nPercent == 120 && place.nX == 352 && place.nY == 202);
+        place = CONTROLLAYOUT_Get(CONTROLLAYOUT_PAD);
+        CHECK(place.nEdge == CONTROLPLACE_RIGHT && place.nPercent == 60 && place.nX == 284 && place.nY == 225);
+        CHECK(CONTROLLAYOUT_IsDefault(CONTROLLAYOUT_MAP) && CONTROLLAYOUT_IsDefault(CONTROLLAYOUT_MENU));
+        for (int k = 0; k < CONTROLLAYOUT_COUNT; k++) {
+            CHECK_EQ(CONTROLLAYOUT_Get(k).nOpacity, 100);
+            CHECK_EQ(CONTROLLAYOUT_Get(k).bHidden, CONTROLLAYOUT_CanHide(k) && k != CONTROLLAYOUT_MAP);
+        }
+        CHECK(CONTROLLAYOUT_Save());
+    }
+    CS_fsRemove(CONTROLLAYOUT_FILE, 1);
+    CONTROLLAYOUT_Load();
+    UIPlay_ApplyLayout();
+}
+
+/* A potion on a place of the bar: how many are left after that key */
+static int UsePotion(int nPlace, int nCode)
+{
+    enum { POTION = 5 };
+    CHAR *pHero = PLAYER_pActivePlayer;
+
+    PLAYER_MakeShortcut(pHero);
+    PLAYER_PutShortcut(pHero, nPlace, CHAR_SHORTCUT_ITEM, POTION);
+    pHero->nLife = 1;
+    CHECKTIME_nPotionTick = 0;
+    CHAR_ProcessShortcut(pHero, nCode);
+    PLAYER_RemoveShortcut(pHero, nPlace);
+    return INVEN_GetItemCount(POTION);
+}
+
+/* More skill buttons, the small map, the opacity */
+static void CheckMoreControls(void)
+{
+    const int nKey = CONTROLLAYOUT_GetExtraKey(0), nLast = CONTROLLAYOUT_GetExtraKey(CONTROLLAYOUT_EXTRA_COUNT - 1);
+    const UIRECT map = GetUIRect(UIPLAY_ID_MINIMAP);
+    const int nLife = PLAYER_pActivePlayer->nLife;
+    ITEM *pPotion = ITEMSYSTEM_CreateItem(5);
+    CHAR *pHero = PLAYER_pActivePlayer;
+    UIRECT extra;
+    int nCount;
+
+    /* as it always was: no more buttons, their keys do nothing */
+    CHECK_RECT(map, 7, 7, UIPlay_nMiniMapRate * MAP_nW, UIPlay_nMiniMapRate * MAP_nH);
+    CHECK_EQ(PressPlayAt(GetUIRect(UIPLAY_ID_EXTRA)), 0);
+    CHECK_EQ(CHAR_ProcessShortcut(pHero, nKey), 0);
+
+    /* two more; the second one goes again; all buttons at 50 percent, the attack at 80 */
+    OpenEditor();
+    TOUCH(CONTROLSEDIT_ButtonAddExe, 0);
+    TOUCH(CONTROLSEDIT_ButtonAddExe, 0);
+    TOUCH(CONTROLSEDIT_ButtonRemoveExe, 0);
+    for (int i = 0; i < 10; i++)
+        TOUCH(CONTROLSEDIT_ButtonFainterExe, 0);
+    DragControl(GetKeyRect(UIPLAY_ID_OK), SGL_GetScreenWidth() - 200, 400);
+    for (int i = 0; i < 6; i++)
+        TOUCH(CONTROLSEDIT_ButtonClearerExe, 0);
+    /* the map: larger, to the lower edge, under the new button */
+    DragControl(map, 480, 540);
+    for (int i = 0; i < 20; i++)
+        TOUCH(CONTROLSEDIT_ButtonPlusExe, 0);
+    TOUCH(CONTROLSEDIT_ButtonDoneExe, 0);
+    LeaveMenu();
+    CHECK_EQ(CONTROLLAYOUT_Load(), 1);
+    CHECK_EQ(CONTROLLAYOUT_Get(CONTROLLAYOUT_SKILL).nOpacity, 50);
+    CHECK_EQ(CONTROLLAYOUT_Get(CONTROLLAYOUT_EXTRA).nOpacity, 50);
+    CHECK_EQ(CONTROLLAYOUT_Get(CONTROLLAYOUT_OK).nOpacity, 80);
+    CHECK_EQ(CONTROLLAYOUT_Get(CONTROLLAYOUT_MAP).nOpacity, 100);
+    CHECK_EQ(CONTROLLAYOUT_Get(CONTROLLAYOUT_MAP).nPercent, 200);
+    CHECK_EQ(GetUIRect(UIPLAY_ID_MINIMAP).nW, 2 * map.nW);
+    CHECK_EQ(GetUIRect(UIPLAY_ID_MAPNAME).nH, 2 * map.nH);
+    CheckOnScreen();
+    extra = GetUIRect(UIPLAY_ID_EXTRA);
+    CHECK_EQ(PressPlayAt(extra), nKey);
+    CHECK(ControlObject_GetActive(ControlObject_FindByID(InputLayer_GetUI(), UIPLAY_ID_EXTRA + 1)) != CONTROL_ACTIVE_ON);
+
+    /* it is the page that the first six do not show, whichever that is */
+    CHECK(pPotion != NULL);
+    ITEM_SetCount(pPotion, 9);
+    CHECK(INVEN_SaveItem(pPotion));
+    nCount = INVEN_GetItemCount(5);
+    CHECK_EQ(UsePotion(6, nKey), nCount - 1);
+    CHECK_EQ(UsePotion(0, nKey), nCount - 1);
+    CHECK_EQ(UsePotion(6, KEYSET_nData[KEYSET_SHORTCUT][0]), nCount - 1);
+    PLAYER_MakeShortcut(pHero);
+    CHECK_EQ(CHAR_ProcessShortcut(pHero, nLast), 0);
+    PLAYER_ScrollShortcut();
+    PLAYER_PutShortcut(pHero, 0, CHAR_SHORTCUT_ITEM, 5);
+    pHero->nLife = 1;
+    CHECKTIME_nPotionTick = 0;
+    CHECK_EQ(CHAR_ProcessShortcut(pHero, nKey), 1);
+    CHECK_EQ(INVEN_GetItemCount(5), nCount - 2);
+    PLAYER_RemoveShortcut(pHero, 0);
+    PLAYER_MakeShortcut(pHero);
+    pHero->nLife = nLife;
+
+    /* no small map: the world map is in the menu; all six buttons */
+    CHECK_EQ(GetExecute(ControlObject_FindByID(InputLayer_GetUI(), UIPLAY_ID_MAPNAME)) == UIPlay_CallWorldMap, 1);
+    OpenEditor();
+    TOUCH(CONTROLSEDIT_ButtonResetExe, 0);
+    TOUCH(CONTROLSEDIT_ButtonRemoveExe, 0);
+    for (int i = 0; i < 9; i++)
+        TOUCH(CONTROLSEDIT_ButtonAddExe, 0);
+    TOUCH(CONTROLSEDIT_ButtonDoneExe, 0);
+    LeaveMenu();
+    CHECK(ControlObject_GetActive(ControlObject_FindByID(InputLayer_GetUI(), UIPLAY_ID_MAPNAME)) != CONTROL_ACTIVE_ON);
+    CHECK_EQ(CONTROLLAYOUT_Load(), 1);
+    CHECK_EQ(CONTROLLAYOUT_Get(CONTROLLAYOUT_MAP).bHidden, 1);
+    for (int i = 0; i < CONTROLLAYOUT_EXTRA_COUNT; i++)
+        CHECK_EQ(PressPlayAt(GetUIRect(UIPLAY_ID_EXTRA + i)), CONTROLLAYOUT_GetExtraKey(i));
+    for (int i = 0; i < UIPLAY_SKILL_COUNT; i++)
+        CHECK_EQ(PressPlayAt(GetUIRect(UIPLAY_ID_SKILL + i)), KEYSET_nData[KEYSET_SHORTCUT + i][0]);
+    UIPlay_CallMenu(NULL);
+    Frame();
+    TOUCH(UIGameMenu_ButtonMenuExe, GAMEMENU_SYSTEM);
+    Frame();
+    TOUCH(SystemMenu_ButtonWorldMapExe, 0);
+    Frame();
+    CHECK_EQ(POPUPSTATE_GetCurrentID(), POPUP_SC_WORLDMAP);
+    UI_SetPopupProcessInfo(UIPOPUPPROCESS_CLEAR, 0);
+    Frame();
+    CHECK(!POPUPSTATE_Exist());
+
+    /* and back */
+    OpenEditor();
+    TOUCH(CONTROLSEDIT_ButtonRemoveExe, 0);
+    TOUCH(CONTROLSEDIT_ButtonDoneExe, 0);
+    LeaveMenu();
+    CHECK_EQ(CONTROLLAYOUT_Get(CONTROLLAYOUT_MAP).bHidden, 0);
+    OpenEditor();
+    TOUCH(CONTROLSEDIT_ButtonResetExe, 0);
+    TOUCH(CONTROLSEDIT_ButtonDoneExe, 0);
+    LeaveMenu();
+    CheckUsualPlaces();
+    CHECK_EQ(PressPlayAt(extra), 0);
+    CHECK_RECT(GetUIRect(UIPLAY_ID_MINIMAP), 7, 7, map.nW, map.nH);
     CS_fsRemove(CONTROLLAYOUT_FILE, 1);
 }
 
@@ -1079,6 +1238,8 @@ static int Scene_Init(void *user)
     CheckTables();
     CheckMessages();
     CheckControlLayout();
+    CheckOldLayoutFile();
+    CheckMoreControls();
     CheckSettings();
     KEY_usingInputCategory = 1;
     UIPlay_CallMenu(NULL);

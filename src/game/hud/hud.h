@@ -23,6 +23,7 @@ enum {
     UIPLAY_ID_MAPNAME   = 6, /* the same place: shows the name of the map (PORT: opens the world map) */
     UIPLAY_ID_SWAP      = 7, /* the other six shortcuts */
     UIPLAY_ID_SKILL     = 8, /* and the next five */
+    UIPLAY_ID_EXTRA     = 0x40, /* PORT: and the next five: the skill buttons that the player added */
     UIPLAY_ID_PORTRAIT  = 0x65 /* and the next two */
 };
 #define UIPLAY_SKILL_COUNT 6
@@ -63,6 +64,8 @@ int64_t UIPlay_ButtonSwap(ControlObject *pControl, int64_t nEvent, const TOUCHPO
                           void *pParam);
 int64_t UIPlay_ButtonSKill(ControlObject *pControl, int64_t nEvent, const TOUCHPOINT *pPoint,
                            void *pParam);
+int64_t UIPlay_ButtonExtra(ControlObject *pControl, int64_t nEvent, const TOUCHPOINT *pPoint,
+                           void *pParam); /* PORT */
 int64_t UIPlay_CallMenu(ControlObject *pControl);
 int64_t UIPlay_CallSave(ControlObject *pControl);
 int64_t UIPlay_CallMapName(ControlObject *pControl);
@@ -80,10 +83,11 @@ void UIPlay_MakeMinimap(void);
 void UIPlay_FillRectMinimap(int64_t x, int64_t y, int64_t w, int64_t h, int r, int g, int b,
                             int a);
 void UIPlay_DrawMinimap(void);
+void UIPlay_DrawMinimapFrame(int x, int y, int w, int h); /* PORT: around that place */
 
 void UIPlayPorting_Draw(void);
 /* PORT: a control (CONTROLLAYOUT_*) as it looks without a game, over a place; bLit: as if pressed */
-void UIPlayPorting_DrawSample(int nControl, const UIRECT *pRect, int nPercent, int bLit);
+void UIPlayPorting_DrawSample(int nControl, const UIRECT *pRect, int nPercent, int nOpacity, int bLit);
 void UIPlayPorting_DrawKeyName(const char *szKey, int x, int y); /* x, y: the middle */
 void UIPlayPorting_DrawBuffInfo(const CHAR *pChar, int x, int y); /* from x to the left */
 

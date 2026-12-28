@@ -289,6 +289,7 @@ int64_t SystemMenu_ButtonBackExe(ControlObject *pButton);
 int64_t SystemMenu_ButtonSaveExe(ControlObject *pButton);
 int64_t SystemMenu_ButtonHelpExe(ControlObject *pButton);
 int64_t SystemMenu_ButtonFairyExe(ControlObject *pButton); /* PORT: opens the fairies */
+int64_t SystemMenu_ButtonWorldMapExe(ControlObject *pButton); /* PORT */
 int64_t SystemMenu_ButtonExitExe(ControlObject *pButton);
 void    SystemMenu_ButtonListDraw(ControlObject *pButton);
 void    SystemMenu_ConfirmExitOK(intptr_t nParam);

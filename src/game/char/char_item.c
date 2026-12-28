@@ -15,6 +15,7 @@
 #include "game/core/save.h"
 #include "game/core/util.h"
 #include "game/data/tables.h"
+#include "game/hud/controllayout.h"
 #include "game/item/item.h"
 #include "game/item/mixsystem.h"
 #include "game/state/clet.h"
@@ -774,6 +775,10 @@ int CHAR_ProcessShortcut(CHAR *pChar, int nKeyCode)
         if (KEYSET_HasCodeImpl(nKeyCode, KEYSET_SHORTCUT + i)) {
             pShortcut = &PLAYER_ShortcutBar[PLAYER_nShortcutIndex + i];
         }
+    }
+    if (pShortcut == NULL && CONTROLLAYOUT_FindExtraKey(nKeyCode) >= 0) { /* PORT: of the other page */
+        pShortcut = &PLAYER_ShortcutBar[(PLAYER_nShortcutIndex + 6 + CONTROLLAYOUT_FindExtraKey(nKeyCode)) %
+                                        CHAR_SHORTCUT_COUNT];
     }
     if (pShortcut == NULL) {
         return 0;
