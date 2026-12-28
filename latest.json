@@ -1,9 +1,9 @@
 {
- "versionCode": 31,
- "versionName": "1.19",
- "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- The Materials Dealer sells materials only. The Combo Units (recipes) for the Fusion Machine come from their quests again; each of these quests can be repeated until you know all recipes of its Combo Unit.\n- Monsters that are hit by someone they cannot reach, for example from high ground, now run out of range. If they can reach another member of your party, they attack that one instead.\n- Master Mode: monsters that see you but find no way to you no longer stand frozen.\n- Monsters that were stuck inside a wall on two maps, one of them South Pendrik, can move now.",
- "news": "- The Materials Dealer sells materials only. The Combo Units (recipes) for the Fusion Machine come from their quests again; each of these quests can be repeated until you know all recipes of its Combo Unit.\n- Monsters that are hit by someone they cannot reach, for example from high ground, now run out of range. If they can reach another member of your party, they attack that one instead.\n- Master Mode: monsters that see you but find no way to you no longer stand frozen.\n- Monsters that were stuck inside a wall on two maps, one of them South Pendrik, can move now.",
- "apkSha256": "3d748b0e092520405da4e3d8fac8dca89ce1190f5759d5c543d03b1689d81a4f",
+ "versionCode": 32,
+ "versionName": "1.20",
+ "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- New: the Portal Scroll. It takes your party to any village where you have already been. Use it, pick a village, and the scroll is used up. \"Stay here\" keeps it.\n- Every merchandise dealer sells it for 5 silver.\n- A circle of light opens below your hero and every mercenary with you, and a pillar of light takes all of them along. The circle is blue in towns and villages and yellow everywhere else. Monsters stand still until you are gone.\n- The scroll knows the villages you enter from this version on: with an older save, walk into each village once more. It does not work where the game cannot be saved.",
+ "news": "- New: the Portal Scroll. It takes your party to any village where you have already been. Use it, pick a village, and the scroll is used up. \"Stay here\" keeps it.\n- Every merchandise dealer sells it for 5 silver.\n- A circle of light opens below your hero and every mercenary with you, and a pillar of light takes all of them along. The circle is blue in towns and villages and yellow everywhere else. Monsters stand still until you are gone.\n- The scroll knows the villages you enter from this version on: with an older save, walk into each village once more. It does not work where the game cannot be saved.",
+ "apkSha256": "2934f01584f5861e6b43b9a3935d6851d3c8973c170c892354e50d39e62dd1be",
  "patches": [
   {
    "from": [
@@ -30,11 +30,12 @@
     27,
     28,
     29,
-    30
+    30,
+    31
    ],
-   "file": "inotia4-7-to-31.patch",
-   "size": 3478994,
-   "sha256": "4734a9918caa43a3b4a335573c948896139ae7eb35bd0d5d2da3db3551e1ed88"
+   "file": "inotia4-7-to-32.patch",
+   "size": 3544872,
+   "sha256": "0d4cdff6a0ca8f57da0df5c72f5c735ecbe0ae105287212771b8ca3c49b80d42"
   }
  ]
 }
