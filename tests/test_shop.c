@@ -218,6 +218,43 @@ static void DragGoods(int nDistance)
     Frames(40); /* rolls out */
 }
 
+/* Nothing here is worth more when it is sold back, alone or mixed. With the skills of
+ * the mercenaries things cost 2% less and bring 3% more. */
+static void CheckNoProfit(void)
+{
+    int64_t aPrice[2048] = {0};
+    int nRecipes = 0;
+
+    CHECK(ITEMDATABASE_nRecordCount <= 2048);
+    for (int i = 0; i < DEALSYSTEM_GetSaleCount(); i++) {
+        const ITEM *pItem = DEALSYSTEM_pSaleList[i].pItem;
+
+        if (DEALSYSTEM_IsFairy(pItem))
+            continue;
+        aPrice[ITEM_GetID(pItem)] = ITEM_GetBuyPrice(pItem);
+        CHECK(ITEM_GetBuyPrice(pItem) * 98 > ITEM_GetSellPrice(pItem) * 103);
+    }
+    for (int i = 0; i < RECIPEBASE_nRecordCount; i++) {
+        const RECIPEBASE_Record *pRecipe = RECIPEBASE_GET(i);
+        int64_t nCost = 0;
+        ITEM *pResult;
+
+        for (int n = 0; n < pRecipe->nStuffCount && nCost >= 0; n++) {
+            const int nNeed = MIXSYSTEM_GetStuffCount(i, n);
+            const int64_t nPrice = nNeed > 0 ? aPrice[MIXSYSTEM_GetStuffItem(i, n)] : 0;
+
+            nCost = nNeed > 0 && nPrice == 0 ? -1 : nCost + nNeed * nPrice;
+        }
+        if (nCost <= 0 || pRecipe->nResultItem == 0 || (pRecipe->nFlags & 1))
+            continue;
+        pResult = ITEMSYSTEM_CreatePerfectItem(pRecipe->nResultItem);
+        CHECK(pResult != NULL && nCost * 98 > ITEM_GetSellPrice(pResult) * 103);
+        ITEMPOOL_Free(pResult);
+        nRecipes++;
+    }
+    printf("%d recipes from merchandise alone, none with a profit\n", nRecipes);
+}
+
 /* offline: the bag, scrolls and potions that were for sale outside of the game */
 static void TestOfflineGoods(void)
 {
@@ -240,6 +277,7 @@ static void TestOfflineGoods(void)
         CHECK(!POPUPSTATE_Exist());
     }
     OpenStore(2, NPCTASK_GOODS); /* 22 goods in 6 rows, 4.4 of them to be seen */
+    CheckNoProfit();
     Shot("offline_top");
     for (int i = 0; i < 5; i++) /* the last row, with the keys; one more is the first again */
         Key(AKEY_DPAD_DOWN);
@@ -247,17 +285,17 @@ static void TestOfflineGoods(void)
     Key(AKEY_ENTER);
     CHECK(UIDesc_IsOn());
     TapBuy();
-    CHECK_EQ(UIInputItemCount_i32Price, 5000);
+    CHECK_EQ(UIInputItemCount_i32Price, 2500);
     for (int i = 0; i < 3 && POPUPSTATE_Exist(); i++)
         Key(AKEY_BACK);
     CHECK(!POPUPSTATE_Exist());
     OpenStore(2, NPCTASK_GOODS);
     TapGoods(11, 0); /* the bag */
     Shot("offline_bag");
-    CHECK_EQ(ITEM_GetBuyPrice(DEALSYSTEM_pSaleList[11].pItem), 4300);
+    CHECK_EQ(ITEM_GetBuyPrice(DEALSYSTEM_pSaleList[11].pItem), 2150);
     TapBuy();
     TapYes();
-    nMoney -= 4300;
+    nMoney -= 2150;
     CHECK_EQ(INVEN_GetMoney(), nMoney);
     pItem = INVEN_FindItem(4);
     CHECK(pItem != NULL && ITEM_GetBagSlotCount(pItem) == 16);
@@ -270,11 +308,11 @@ static void TestOfflineGoods(void)
     Shot("offline_scroll");
     TapBuy();
     CHECK(UIInputItemCount_IsOn());
-    CHECK_EQ(UIInputItemCount_i32Price, 5000);
+    CHECK_EQ(UIInputItemCount_i32Price, 2500);
     Tap(479, 168);
     Tap(311, 335);
     TapYes();
-    nMoney -= 2 * 5000;
+    nMoney -= 2 * 2500;
     CHECK_EQ(INVEN_GetMoney(), nMoney);
     CHECK_EQ(INVEN_GetItemCount(1011), 2);
     /* three divine emblems at once, all in one place */
@@ -283,12 +321,12 @@ static void TestOfflineGoods(void)
     Shot("offline_emblem");
     TapBuy();
     CHECK(UIInputItemCount_IsOn());
-    CHECK_EQ(UIInputItemCount_i32Price, 5000);
+    CHECK_EQ(UIInputItemCount_i32Price, 2500);
     Tap(479, 168);
     Tap(479, 168);
     Tap(311, 335);
     TapYes();
-    nMoney -= 3 * 5000;
+    nMoney -= 3 * 2500;
     CHECK_EQ(INVEN_GetMoney(), nMoney);
     pItem = INVEN_FindItem(48);
     CHECK(pItem != NULL && ITEM_GetCumulateCount(pItem) == 3);
@@ -297,7 +335,7 @@ static void TestOfflineGoods(void)
     DragGoods(200); /* and back */
     TapGoods(0, 0);
     TapBuy();
-    CHECK_EQ(UIInputItemCount_i32Price, 15);
+    CHECK_EQ(UIInputItemCount_i32Price, 8);
 }
 
 static int CountBagItems(void)
@@ -371,7 +409,7 @@ static void TestStore(void)
 
     INVEN_AddMoney(1000000);
     nMoney = INVEN_GetMoney();
-    /* seven small potions of 15 (ITEMDATABASE row 5), with touches */
+    /* seven small potions of 8, half of 15 (ITEMDATABASE row 5), with touches */
     OpenStore(2, NPCTASK_GOODS);
     CHECK_EQ(DEALSYSTEM_GetSaleCount(), 11 + 12); /* DEALINFOBASE rows 0-10, offline: twelve more */
     TapGoods(0, 0);
@@ -381,7 +419,8 @@ static void TestStore(void)
     for (i = 0; i < 6; i++)
         Tap(479, 168);
     CHECK_EQ(UIInputItemCount_i32InputCount, 7);
-    CHECK_EQ(UIInputItemCount_i32Price, 7 * 15);
+    CHECK_EQ(UIInputItemCount_i32TotalCount, ITEM_STACK_MAX);
+    CHECK_EQ(UIInputItemCount_i32Price, 7 * 8);
     Shot("count");
     Tap(311, 335);
     Shot("buy_ask");
@@ -390,7 +429,7 @@ static void TestStore(void)
     Shot("bought");
     pItem = INVEN_pItem[0][0];
     CHECK_EQ(ITEM_GetCount(pItem), 5 + 7);
-    nMoney -= 7 * 15;
+    nMoney -= 7 * 8;
     CHECK_EQ(INVEN_GetMoney(), nMoney);
     Key(AKEY_ENTER);
     CHECK(!UIPopupMsg_bOn);

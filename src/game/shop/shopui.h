@@ -30,6 +30,10 @@ void SHOPUI_AdjustScrollPosition(ControlObject *pScroll, const ControlObject *pC
 void SHOPUI_SetScrollPosition(ControlObject *pScroll, int64_t nPos);
 /* A press and a release of the selected button at once */
 void SHOPUI_ClickSelected(const UI_BUTTON_GRAPH *pGraph);
+/* PORT: new, for stacks up to ITEM_STACK_MAX. Called every frame with the arrows beside a count:
+ * the new count, which runs faster and faster as long as one of them is held down. */
+int64_t SHOPUI_HoldCount(const ControlObject *pDown, const ControlObject *pUp, int64_t nCount, int64_t nMax);
+int SHOPUI_WasHeld(void); /* the arrow that is let go has been held: no further step */
 
 /* ---- drawing ------------------------------------------------------------------ */
 void SHOPUI_DrawBackground(void); /* the darkened game, from the saved screen when it can */

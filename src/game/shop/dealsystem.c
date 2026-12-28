@@ -296,6 +296,13 @@ static const OFFLINEGOODS s_aOfflineGoods[] = {
 
 #define ITEM_OF_FAIRY 4 /* any that does not stack and is no equipment */
 
+static int s_bMerchandise; /* what is for sale: NPCTASK_GOODS */
+
+int DEALSYSTEM_IsMerchandise(void)
+{
+    return s_bMerchandise;
+}
+
 static const ITEM *s_pFairy; /* the one in the list */
 
 int DEALSYSTEM_IsFairy(const ITEM *pItem)
@@ -398,7 +405,8 @@ void DEALSYSTEM_MakeSaleList(int nNPCID, int nTask, int nItemClass)
     bHasStatic = DEALSYSTEM_FindStaticByNPC(nNPCID);
     for (i = 0; i < DEALINFOBASE_nRecordCount; i++)
         DEALSYSTEM_MakeSale(nNPCID, nTask, i, bHasStatic, nItemClass);
-    if (nTask == NPCTASK_GOODS)
+    s_bMerchandise = nTask == NPCTASK_GOODS;
+    if (s_bMerchandise)
         DEALSYSTEM_AddOfflineGoods(); /* PORT: offline */
 }
 
@@ -420,6 +428,7 @@ void DEALSYSTEM_UnloadSale(void)
     int i;
 
     s_pFairy = NULL; /* PORT */
+    s_bMerchandise = 0;
     for (i = 0; i < DEALSYSTEM_SALE_MAX; i++) {
         DEALSALE *pSale = &DEALSYSTEM_pSaleList[i];
 

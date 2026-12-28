@@ -38,7 +38,7 @@ typedef struct ITEMOPT {
 
 /* ---- ITEM ----------------------------------------------------------------- */
 #define ITEM_MONEY        0   /* the item id of gold; nValue is the amount */
-#define ITEM_STACK_MAX    99
+#define ITEM_STACK_MAX    999 /* PORT: 99 in the original */
 #define ITEM_CONDITION_OK 100 /* equipment: ITEM_GetCount below it = broken */
 #define ITEM_GRADE_NORMAL 2   /* ITEMGRADEBASE row without a name of its own */
 #define ITEM_GRADE_COUNT  15
@@ -213,14 +213,21 @@ static inline void ITEM_SetValueBits(ITEM *pItem, int nHighBit, int nLowBit, int
     pItem->nValue = UTIL_SetBitValue((int)pItem->nValue, nHighBit, nLowBit, nField);
 }
 /* Stack count, or the condition of equipment. ITEM_GetCumulateCount answers 1
- * for what does not stack. */
+ * for what does not stack. PORT: the 7 bits of the original are too few for
+ * ITEM_STACK_MAX; the upper 3 of a stack are in bits 24..22, which are 0 in
+ * every stack of an older save. */
+int ITEMDATABASE_IsStack(int nItemID); /* PORT: ITEMDATA_STACK, and more that stacks here */
 static inline int ITEM_GetCount(const ITEM *pItem)
 {
-    return ITEM_GetValueBits(pItem, 31, 25);
+    const int nCount = ITEM_GetValueBits(pItem, 31, 25);
+
+    return ITEMDATABASE_IsStack(ITEM_GetID(pItem)) ? ITEM_GetValueBits(pItem, 24, 22) << 7 | nCount : nCount;
 }
 static inline void ITEM_SetCount(ITEM *pItem, int nCount)
 {
-    ITEM_SetValueBits(pItem, 31, 25, nCount);
+    if (ITEMDATABASE_IsStack(ITEM_GetID(pItem)))
+        ITEM_SetValueBits(pItem, 24, 22, nCount >> 7);
+    ITEM_SetValueBits(pItem, 31, 25, nCount & 0x7f);
 }
 static inline int ITEM_GetBagSlotCount(const ITEM *pBag)
 {
@@ -341,7 +348,6 @@ int  ITEMDATA_IsNoSell(const ITEMDATABASE_Record *pData);
 int  ITEMDATA_IsAccessory(const ITEMDATABASE_Record *pData);
 int  ITEMDATA_IsUse(const ITEMDATABASE_Record *pData); /* recovery or buff item */
 int  ITEMDATABASE_IsNoSell(int nItemID);
-int  ITEMDATABASE_IsStack(int nItemID); /* PORT: ITEMDATA_STACK, and more that stacks here */
 int  ITEMDATABASE_IsAccessory(int nItemID);
 int  ITEMDATABASE_IsUse(int nItemID); /* the revive scrolls too */
 int  ITEMSTATICBASE_FindValue(int nItemID); /* 0 when it has none */

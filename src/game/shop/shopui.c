@@ -4,6 +4,7 @@
 #include "game/sgl/grp.h"
 #include "game/shop/money.h"
 #include "game/shop/shopui.h"
+#include "game/state/clet.h"
 #include "game/state/state.h"
 #include "game/sys/key.h"
 #include "game/ui/touch.h"
@@ -87,6 +88,46 @@ void SHOPUI_ClickSelected(const UI_BUTTON_GRAPH *pGraph) /* inlined everywhere *
 {
     UI_BUTTON_GRAPH_PressSelectedObject(pGraph);
     UI_BUTTON_GRAPH_ReleaseSelectedObject(pGraph);
+}
+
+/* ---- a count with arrows (PORT) ------------------------------------------------ */
+
+static const ControlObject *s_pHeld; /* the arrow that is down */
+static int64_t s_nHeldFrame;         /* since when */
+static int     s_bHeld;              /* long enough to count by itself */
+
+/* Ten at a time and more go over the round numbers. */
+static int64_t SHOPUI_StepCount(int64_t nCount, int64_t nStep, int bUp)
+{
+    return bUp ? (nCount / nStep + 1) * nStep : (nCount - 1) / nStep * nStep;
+}
+
+int64_t SHOPUI_HoldCount(const ControlObject *pDown, const ControlObject *pUp, int64_t nCount, int64_t nMax)
+{
+    const ControlObject *pHeld = MENU_IsPressed(pDown) ? pDown : MENU_IsPressed(pUp) ? pUp : NULL;
+    int64_t nFrames;
+
+    if (pHeld == NULL || pHeld != s_pHeld) {
+        s_pHeld = pHeld;
+        s_nHeldFrame = g_nGlobalFrame;
+        s_bHeld = 0;
+        return nCount;
+    }
+    nFrames = g_nGlobalFrame - s_nHeldFrame; /* some 16 in a second */
+    if (nFrames < 8 || nMax < 1)
+        return nCount;
+    s_bHeld = 1;
+    nCount = SHOPUI_StepCount(nCount, nFrames < 24 ? 1 : nFrames < 40 ? 5 : nFrames < 60 ? 10 : 25, pHeld == pUp);
+    return nCount < 1 ? 1 : nCount > nMax ? nMax : nCount;
+}
+
+int SHOPUI_WasHeld(void)
+{
+    const int bHeld = s_bHeld;
+
+    s_bHeld = 0;
+    s_pHeld = NULL;
+    return bHeld;
 }
 
 /* ---- drawing ------------------------------------------------------------------ */

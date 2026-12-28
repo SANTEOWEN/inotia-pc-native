@@ -34,7 +34,6 @@
 #define GOODS_MAX       DEALSYSTEM_SALE_MAX /* a multiple of 4 */
 #define GOODS_STEP      0x53
 #define GOODS_BORDER    8 /* room for the cursor around the goods */
-#define BUY_COUNT_MAX   99
 
 enum { /* TEXTDATABASE rows */
     TEXTDATA_BUY      = 8,
@@ -237,6 +236,15 @@ static void UIStore_BuyOKInputItemCount(ITEM *pItem, int64_t nCount)
                                        (intptr_t)(ITEM_GetBuyPrice(pItem) * nCount));
 }
 
+/* PORT: a stack, or what the money is enough for; 99 in the original */
+static int64_t UIStore_GetBuyCountMax(const ITEM *pItem)
+{
+    const int64_t nPrice = ITEM_GetBuyPrice(pItem);
+    const int64_t nCount = nPrice > 0 ? INVEN_GetMoney() / nPrice : ITEM_STACK_MAX;
+
+    return nCount < 1 ? 1 : nCount > ITEM_STACK_MAX ? ITEM_STACK_MAX : nCount;
+}
+
 /* 0x17bdec size 200 */
 static int64_t UIStore_ButtonBuyExe(ControlObject *pControl)
 {
@@ -247,7 +255,8 @@ static int64_t UIStore_ButtonBuyExe(ControlObject *pControl)
     if (pItem == NULL)
         return CONTROL_HANDLED;
     if (DEALSYSTEM_FindStatic(pItem) == NULL && ITEMDATABASE_IsStack(ITEM_GetID(pItem)))
-        UIInputItemCount_Create(UIINPUTITEMCOUNT_BUY, pItem, 1, BUY_COUNT_MAX, UIStore_BuyOKInputItemCount);
+        UIInputItemCount_Create(UIINPUTITEMCOUNT_BUY, pItem, 1, UIStore_GetBuyCountMax(pItem),
+                                UIStore_BuyOKInputItemCount);
     else
         UIPopupMsg_CreateYesNoFromTextData(TEXTDATA_BUY, 0, UIPOPUPMSG_BANNER_MONEY, UIStore_BuyItem, NULL,
                                            (intptr_t)ITEM_GetBuyPrice(pItem));

@@ -55,6 +55,8 @@ void UIInputItemCount_SetPrice(void)
 static int64_t UIInputItemCount_ButtonLeftExe(ControlObject *pControl)
 {
     (void)pControl;
+    if (SHOPUI_WasHeld()) /* PORT */
+        return CONTROL_HANDLED;
     SOUNDSYSTEM_Play(2);
     if (--UIInputItemCount_i32InputCount <= 0)
         UIInputItemCount_i32InputCount = UIInputItemCount_i32TotalCount;
@@ -66,6 +68,8 @@ static int64_t UIInputItemCount_ButtonLeftExe(ControlObject *pControl)
 static int64_t UIInputItemCount_ButtonRightExe(ControlObject *pControl)
 {
     (void)pControl;
+    if (SHOPUI_WasHeld()) /* PORT */
+        return CONTROL_HANDLED;
     SOUNDSYSTEM_Play(2);
     if (UIInputItemCount_i32InputCount < UIInputItemCount_i32TotalCount)
         UIInputItemCount_i32InputCount++;
@@ -270,10 +274,16 @@ void UIInputItemCount_Draw(void)
 {
     char szCount[8];
     UIRECT rect;
+    int64_t nCount;
     int x;
 
     if (!UIInputItemCount_IsOn())
         return;
+    nCount = SHOPUI_HoldCount(s_pLeft, s_pRight, UIInputItemCount_i32InputCount, UIInputItemCount_i32TotalCount);
+    if (nCount != UIInputItemCount_i32InputCount) { /* PORT */
+        UIInputItemCount_i32InputCount = nCount;
+        UIInputItemCount_SetPrice();
+    }
     rect = ControlObject_GetAbsoluteRect(s_pWindow);
     UIInputItemCount_DrawFrame(&rect);
     ControlButton_Draw(s_pLeft);

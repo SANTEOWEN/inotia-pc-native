@@ -32,7 +32,7 @@ enum {
 #define FAIRY_ACHIEVEMENTS 15
 #define FAIRY_RED_CHANCE   5  /* percent, from each boss in Master Mode */
 #define FAIRY_RED_BOSSES   20 /* so many bring it for certain */
-#define FAIRY_PRICE        300000
+#define FAIRY_PRICE        150000
 
 typedef struct FAIRYINFO {
     const char *szName;

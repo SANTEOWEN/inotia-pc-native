@@ -14,6 +14,7 @@
 #include "game/core/exceldata.h"
 #include "game/core/filepack.h"
 #include "game/core/mem.h"
+#include "game/core/save.h"
 #include "game/core/snasys.h"
 #include "game/draw/imgsys.h"
 #include "game/draw/effect.h"
@@ -724,37 +725,37 @@ static void test_inventory(void)
     CHECK(INVEN_SaveItemData(ITEM_MONEY, 6) && INVEN_GetMoney() == 11);
 
     /* stacks */
-    CHECK(INVEN_CalculateEmptySlotCountForSave(nStack, 100) == 2);
+    CHECK(INVEN_CalculateEmptySlotCountForSave(nStack, ITEM_STACK_MAX + 1) == 2);
     CHECK(INVEN_CalculateEmptySlotCountForSave(nSword, 3) == 3);
-    CHECK(INVEN_SaveItemData(nStack, 60) && INVEN_GetItemCount(nStack) == 60);
-    CHECK(INVEN_SaveItemData(nStack, 30) && INVEN_GetItemCount(nStack) == 90);
+    CHECK(INVEN_SaveItemData(nStack, 960) && INVEN_GetItemCount(nStack) == 960);
+    CHECK(INVEN_SaveItemData(nStack, 30) && INVEN_GetItemCount(nStack) == 990);
     pItem = INVEN_FindItem(nStack);
-    CHECK(pItem == INVEN_pItem[0][0] && ITEM_GetCount(pItem) == 90 && INVEN_pItem[0][1] == NULL);
+    CHECK(pItem == INVEN_pItem[0][0] && ITEM_GetCount(pItem) == 990 && INVEN_pItem[0][1] == NULL);
     CHECK(INVEN_CheckSaveInNotEmptySlot(nStack, 9) && !INVEN_CheckSaveInNotEmptySlot(nStack, 10));
     CHECK(INVEN_SaveItemData(nStack, 20)); /* does not fit on it: a stack of its own */
-    CHECK(ITEM_GetCount(INVEN_pItem[0][0]) == 90 && ITEM_GetCount(INVEN_pItem[0][1]) == 20);
+    CHECK(ITEM_GetCount(INVEN_pItem[0][0]) == 990 && ITEM_GetCount(INVEN_pItem[0][1]) == 20);
     CHECK(INVEN_MakeItemList(nStack, apList, 0, 8) == 2 && apList[0] == INVEN_pItem[0][0] &&
           apList[1] == INVEN_pItem[0][1] && apList[2] == NULL);
 
     /* split, join, move */
     CHECK(INVEN_MoveItem(pItem, 40, 1, 3));
-    CHECK(ITEM_GetCount(pItem) == 50 && ITEM_GetCount(INVEN_pItem[1][3]) == 40);
+    CHECK(ITEM_GetCount(pItem) == 950 && ITEM_GetCount(INVEN_pItem[1][3]) == 40);
     CHECK(INVEN_pItem[1][3]->nUID != pItem->nUID);
-    CHECK(!INVEN_MoveItem(pItem, 51, 1, 4));
+    CHECK(!INVEN_MoveItem(pItem, 951, 1, 4));
     CHECK(!INVEN_MoveItem(pItem, 10, INVEN_BAG_QUEST, 0));
     CHECK(INVEN_MoveItem(INVEN_pItem[1][3], 40, 0, 1)); /* 20 + 40 */
     CHECK(INVEN_pItem[1][3] == NULL && ITEM_GetCount(INVEN_pItem[0][1]) == 60);
-    CHECK(INVEN_MoveItem(INVEN_pItem[0][1], 60, 0, 0)); /* 50 + 49, 11 stay */
-    CHECK(ITEM_GetCount(INVEN_pItem[0][0]) == 99 && ITEM_GetCount(INVEN_pItem[0][1]) == 11);
+    CHECK(INVEN_MoveItem(INVEN_pItem[0][1], 60, 0, 0)); /* 950 + 49, 11 stay */
+    CHECK(ITEM_GetCount(INVEN_pItem[0][0]) == ITEM_STACK_MAX && ITEM_GetCount(INVEN_pItem[0][1]) == 11);
     CHECK(INVEN_MoveItem(INVEN_pItem[0][1], 11, 1, 0) && INVEN_pItem[0][1] == NULL);
     CHECK(INVEN_FindItemSlot(INVEN_pItem[1][0], &nSlot) && nSlot == INVEN_SLOT(1, 0));
-    CHECK(INVEN_GetItemCount(nStack) == 110);
+    CHECK(INVEN_GetItemCount(nStack) == 1010);
 
     nIndex = 0;
-    CHECK(INVEN_GetNeededSaveSlotEx(nStack, 100, anSlot, 8, &nIndex, NULL, 0));
+    CHECK(INVEN_GetNeededSaveSlotEx(nStack, 1000, anSlot, 8, &nIndex, NULL, 0));
     CHECK(nIndex == 2 && anSlot[0] == INVEN_SLOT(1, 0) && anSlot[1] == INVEN_SLOT(0, 1));
 
-    INVEN_RemoveItemData(nStack, 100);
+    INVEN_RemoveItemData(nStack, 1000);
     CHECK(INVEN_GetItemCount(nStack) == 10 && INVEN_pItem[0][0] == NULL);
     pItem = INVEN_FindItem(nStack);
     INVEN_ConsumeItem(pItem);
@@ -765,7 +766,7 @@ static void test_inventory(void)
     /* full: nothing stays of what does not fit */
     CHECK(INVEN_SaveItemData(nSword, 2 * nSize - 1));
     CHECK(INVEN_GetItemCount(nSword) == 2 * nSize - 1);
-    CHECK(!INVEN_SaveItemData(nStack, 150) && INVEN_GetItemCount(nStack) == 0);
+    CHECK(!INVEN_SaveItemData(nStack, 1500) && INVEN_GetItemCount(nStack) == 0);
     pItem = INVEN_pItem[0][0];
     CHECK(INVEN_MoveItem(pItem, 1, 1, nSize - 1) && INVEN_pItem[1][nSize - 1] == pItem);
     INVEN_ConsumeItem(pItem);
@@ -800,13 +801,13 @@ static void test_sort(void)
     INVEN_pItem[0][3] = ITEMSYSTEM_CreateItem(nStack);
     INVEN_pItem[2][0] = ITEMSYSTEM_CreateItem(nStack);
     INVEN_pItem[2][nSize - 1] = ITEMSYSTEM_CreateItem(nStack);
-    ITEM_SetCount(INVEN_pItem[0][3], 60);
+    ITEM_SetCount(INVEN_pItem[0][3], 960);
     ITEM_SetCount(INVEN_pItem[2][0], 70);
     ITEM_SetCount(INVEN_pItem[2][nSize - 1], 5);
     if (nQuest >= 0)
         INVEN_pItem[INVEN_BAG_QUEST][2] = ITEMSYSTEM_CreateItem(nQuest);
     INVEN_SortAll();
-    CHECK(INVEN_GetItemCount(nStack) == 135 && INVEN_GetItemCount(nSword) == 1);
+    CHECK(INVEN_GetItemCount(nStack) == 1035 && INVEN_GetItemCount(nSword) == 1);
     CHECK(INVEN_pItem[0][0] != NULL && INVEN_pItem[0][1] != NULL && INVEN_pItem[0][2] != NULL);
     for (int i = 3; i < nSize; i++)
         nGaps += INVEN_pItem[0][i] == NULL;
@@ -831,6 +832,26 @@ static void test_more_stacks(void)
         INVEN_pBagSlot[nBag] = ITEMSYSTEM_CreateItem(find_bag());
     for (size_t i = 0; i < sizeof aAlone / sizeof aAlone[0]; i++)
         CHECK(!ITEMDATABASE_IsStack(aAlone[i]));
+    /* the upper bits of a count are free in every stack of an older save, and are saved */
+    for (s_nItem = 1; s_nItem < ITEMDATABASE_nRecordCount; s_nItem++) {
+        ITEM *pItem, *pLoaded = NULL;
+        uint8_t aSave[256];
+
+        if (!ITEMDATABASE_IsStack(s_nItem))
+            continue;
+        pItem = ITEMSYSTEM_CreatePerfectItem(s_nItem);
+        CHECK_ITEM(ITEM_GetCount(pItem) == 1 && ITEM_GetValueBits(pItem, 24, 22) == 0);
+        for (int n = 1; n <= ITEM_STACK_MAX; n += 77) {
+            const int nOther = ITEM_GetValueBits(pItem, 21, 0);
+
+            ITEM_SetCount(pItem, n);
+            SAVE_SaveItem(aSave, pItem);
+            CHECK_ITEM(SAVE_LoadItem(aSave, &pLoaded, NULL) && ITEM_GetCount(pLoaded) == n);
+            CHECK_ITEM(ITEM_GetValueBits(pLoaded, 21, 0) == nOther);
+            ITEMPOOL_Free(pLoaded);
+        }
+        ITEMPOOL_Free(pItem);
+    }
     for (s_nItem = 0; s_nItem < ITEMDATABASE_nRecordCount; s_nItem++) {
         const ITEMDATABASE_Record *pData = ITEMDATABASE_GET(s_nItem);
         ITEM *pItem, *pPart;
@@ -842,12 +863,13 @@ static void test_more_stacks(void)
         if (!ITEMDATABASE_IsStack(s_nItem))
             continue;
         nMore++;
-        /* picked up one by one: one place, 99 at most */
-        for (int n = 0; n < 100; n++)
+        /* picked up one by one: one place, ITEM_STACK_MAX at most */
+        CHECK_ITEM(INVEN_SaveItemData(s_nItem, ITEM_STACK_MAX - 9));
+        for (int n = 0; n < 10; n++)
             CHECK_ITEM(INVEN_SaveItem(ITEMSYSTEM_CreatePerfectItem(s_nItem)));
-        CHECK_ITEM(ITEM_GetCount(INVEN_pItem[0][0]) == 99 && ITEM_GetCount(INVEN_pItem[0][1]) == 1);
-        CHECK_ITEM(INVEN_pItem[0][2] == NULL && INVEN_GetItemCount(s_nItem) == 100);
-        INVEN_RemoveItemData(s_nItem, 90); /* the first place is what goes first */
+        CHECK_ITEM(ITEM_GetCount(INVEN_pItem[0][0]) == ITEM_STACK_MAX && ITEM_GetCount(INVEN_pItem[0][1]) == 1);
+        CHECK_ITEM(INVEN_pItem[0][2] == NULL && INVEN_GetItemCount(s_nItem) == ITEM_STACK_MAX + 1);
+        INVEN_RemoveItemData(s_nItem, ITEM_STACK_MAX - 9); /* the first place is what goes first */
         CHECK_ITEM(INVEN_GetItemCount(s_nItem) == 10);
         /* split for the shop, move, use, sort */
         pItem = INVEN_FindItem(s_nItem);

@@ -664,7 +664,7 @@ static void UIMix_ButtonDrawMixing(ControlObject *pControl)
 static int64_t UIMix_ButtonDownExe(ControlObject *pControl)
 {
     (void)pControl;
-    if (s_nCountMax > 0)
+    if (s_nCountMax > 0 && !SHOPUI_WasHeld())
         s_nCount = s_nCount > 1 ? s_nCount - 1 : s_nCountMax;
     return 1;
 }
@@ -673,7 +673,7 @@ static int64_t UIMix_ButtonDownExe(ControlObject *pControl)
 static int64_t UIMix_ButtonUpExe(ControlObject *pControl)
 {
     (void)pControl;
-    if (s_nCountMax > 0)
+    if (s_nCountMax > 0 && !SHOPUI_WasHeld())
         s_nCount = s_nCount < s_nCountMax ? s_nCount + 1 : 1;
     return 1;
 }
@@ -1287,6 +1287,7 @@ static void DrawResult(void) /* part of UIMix_Draw */
     if (s_nType == UIMIX_POTION) {
         ControlButton_Draw(s_pDownButton);
         ControlButton_Draw(s_pUpButton);
+        s_nCount = SHOPUI_HoldCount(s_pDownButton, s_pUpButton, s_nCount, s_nCountMax); /* PORT */
         snprintf(szCount, sizeof szCount, "%" PRId64 " / %" PRId64, s_nCount, s_nCountMax);
         SHOPUI_SetTextColor();
         GRPX_DrawStringWithFont(szCount, (int)(rect.nX + rect.nW / 2), (int)(rect.nY + rect.nH) + 0x12,

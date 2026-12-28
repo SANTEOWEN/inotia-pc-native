@@ -413,6 +413,8 @@ int64_t ITEM_GetBuyPrice(const ITEM *pItem)
         if (nFunc >= 0)
             nPrice = nPrice * NPCFUNCBASE_GET(nFunc)->nPriceRate / 100;
     }
+    if (DEALSYSTEM_IsMerchandise()) /* PORT: at half the price; ITEM_GetSellPrice is 2/11 of it */
+        nPrice = (nPrice + 1) / 2;
     if (MERCENARYGROUPSKILLSYSTEM_CheckCondition(GROUPSKILL_BUY, 0))
         nPrice -= nPrice / 2 / 25;
     return nPrice;
