@@ -161,8 +161,7 @@ static const SELLERGOODS s_aGoods[] = {
     {39, 8000},  /* palpitant crystal */
     {34, 10000}, /* chaos scale */
     {61, 18000}, /* transcendent flower */
-    {706, 500},  /* recipes: D weapon */
-    {707, 500},  /* D armour */
+    {707, 500},  /* recipes: D armour; that for D weapons (706) comes from its quest alone */
     {708, 1500}, /* C weapon */
     {709, 1500}, /* C armour */
     {710, 3000}, /* B weapon */

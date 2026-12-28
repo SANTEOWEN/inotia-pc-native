@@ -3,7 +3,7 @@ Version 1.18
 - Hold an arrow beside the number to count faster when you buy, sell or craft.
 - The merchandise store costs half as much, the Gold Fairy too. What you sell brings the same as before.
 - New: a Materials Dealer stands beside every merchandise dealer and sells crafting materials: mithril, magic cloth, bloody fur and more.
-- The Materials Dealer also sells the recipe scrolls for the Fusion Machine, which were only quest rewards before.
+- The Materials Dealer also sells the Combo Units (recipes) for the Fusion Machine, which were only quest rewards before. The lvl D Weapon Combo Unit still comes only from its quest.
 - Edit controls: set the opacity of all buttons or of a single one.
 - Edit controls: add up to 6 more skill buttons, so all 12 places of the bar are on the screen.
 - Edit controls: move and resize the small map, or hide it. The world map is then in the last tab of the menu. Your own button layout is kept.

@@ -591,7 +591,7 @@ static void TestMaterials(void)
     UINpc_ExeCurrentNpcTask();
     Frames(6);
     CHECK_EQ(NPCTASKLIST_nSelectedID, NPCTASK_MATERIALS);
-    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 27);
+    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 26);
     CHECK_EQ(ITEM_GetID(DEALSYSTEM_pSaleList[0].pItem), 33);
 
     /* three pieces of mithril */
@@ -618,14 +618,14 @@ static void TestMaterials(void)
     /* a recipe; one is learned from it and the others are still to come */
     TapGoods(15, 0);
     pItem = DEALSYSTEM_pSaleList[15].pItem;
-    CHECK(pItem != NULL && ITEM_GetID(pItem) == 706 && ITEM_GetBuyPrice(pItem) == 500);
-    CHECK(strstr(ITEM_GetName(pItem, szName), "Weapon") != NULL);
+    CHECK(pItem != NULL && ITEM_GetID(pItem) == 707 && ITEM_GetBuyPrice(pItem) == 500);
+    CHECK(strstr(ITEM_GetName(pItem, szName), "Armor") != NULL);
     Shot("materials_recipe");
     TapBuy();
     TapYes();
     nMoney -= 500;
     CHECK_EQ(INVEN_GetMoney(), nMoney);
-    CHECK_EQ(INVEN_GetItemCount(706), 1);
+    CHECK_EQ(INVEN_GetItemCount(707), 1);
     Key(AKEY_ENTER);
     DragGoods(-250);
     Shot("materials_bottom");
@@ -633,12 +633,12 @@ static void TestMaterials(void)
     CHECK(!DEALSYSTEM_IsMaterialShop());
 
     /* all of one kind known: it is not for sale any more */
-    for (nPlace = 0; !ITEMSYSTEM_IsSpentRecipe(706) && nPlace < 10; nPlace++)
-        CHECK(MIXSYSTEM_AddRecipeBook(ITEMSYSTEM_DecideRecipeID(706)));
-    CHECK_EQ(nPlace, 5);
+    for (nPlace = 0; !ITEMSYSTEM_IsSpentRecipe(707) && nPlace < 10; nPlace++)
+        CHECK(MIXSYSTEM_AddRecipeBook(ITEMSYSTEM_DecideRecipeID(707)));
+    CHECK_EQ(nPlace, 4);
     OpenStore(MATERIALSELLER_GetID(), NPCTASK_MATERIALS);
-    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 26);
-    CHECK_EQ(ITEM_GetID(DEALSYSTEM_pSaleList[15].pItem), 707);
+    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 25);
+    CHECK_EQ(ITEM_GetID(DEALSYSTEM_pSaleList[15].pItem), 708);
     CloseStore();
     OpenStore(2, NPCTASK_GOODS); /* the other dealer has what he had */
     CHECK_EQ(DEALSYSTEM_GetSaleCount(), 23);
