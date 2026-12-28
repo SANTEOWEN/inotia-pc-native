@@ -1,3 +1,9 @@
+Version 1.18
+- Potions and everything else that stacks now go up to 999 in one slot, instead of 99. Games you have saved keep their items.
+- Hold an arrow beside the number to count faster when you buy, sell or craft.
+- The merchandise store costs half as much, the Gold Fairy too. What you sell brings the same as before.
+- The burning after Firestorm is heard once when it starts, and no longer every two seconds until it ends. The same goes for poison and other lasting damage.
+
 Version 1.17.1
 - The guaranteed drop of a boss is now decided before the last kill, with all its stats, and kept with your save. Saving at 9/10 and loading again gives the same item every time.
 - This also counts for games that are already on their way to a guaranteed drop. After you have got the item and saved, the next guaranteed drop is a new one.
