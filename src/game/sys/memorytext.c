@@ -166,6 +166,10 @@ static const char *memorytext_GetExtra(int nTextID)
         "You did it! And look, it came out of the grass and followed you all the way here. &NIt is a $Sfairy$B! "
         "It seems to like you better than me, so take good care of it. Hohoho, just wait until everybody hears "
         "about this!",
+        "Materials Dealer",
+        "Crafting Materials",
+        "Mithril, leather, magic cloth! I dig it, I skin it, I weave it. Take it to a $SFusion Machine$B and make "
+        "something of it. I have $Srecipes$B, too.",
     };
 
     return nTextID >= MEMORYTEXT_LIGHT_NAME && nTextID < MEMORYTEXT_EXTRA_END ? aszText[nTextID - MEMORYTEXT_LIGHT_NAME]

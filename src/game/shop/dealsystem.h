@@ -19,7 +19,8 @@ enum { /* what an NPC does; NPCFUNCBASE rows (names invented) */
     NPCTASK_GOODS   = 3,
     NPCTASK_RANDOM  = 4, /* random goods by the level of the map */
     NPCTASK_BROKEN  = 5, /* broken equipment */
-    NPCTASK_RANDOM_HERO = 6 /* random goods by the level of the hero */
+    NPCTASK_RANDOM_HERO = 6, /* random goods by the level of the hero */
+    NPCTASK_MATERIALS = 51 /* PORT: NPCFUNC_MATERIALS, what crafting needs (materialseller.h) */
 };
 
 enum { /* DEALINFOBASE_Record.nKind (names invented) */
@@ -64,6 +65,7 @@ int64_t DEALSYSTEM_GetOfflinePrice(int nItemID); /* PORT: offline; 0: as in ITEM
  * an ITEM that nobody can get; name, picture, text and price ask for it here. */
 int  DEALSYSTEM_IsFairy(const ITEM *pItem);
 void DEALSYSTEM_SellFairy(void); /* it goes to the hero; the money is the caller's */
+int  DEALSYSTEM_IsMaterialShop(void); /* PORT: the list is that of materialseller.h */
 void DEALSYSTEM_UnloadSale(void); /* frees all but the static items */
 DEALSTATIC *DEALSYSTEM_FindStatic(const ITEM *pItem);
 void DEALSYSTEM_UnloadStatic(void);

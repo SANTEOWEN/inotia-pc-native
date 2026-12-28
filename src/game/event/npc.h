@@ -26,12 +26,14 @@ enum { /* NPCTASK.nType (names invented) */
 enum { /* NPCFUNCBASE rows with code (names invented) */
     NPCFUNC_REST         = 0,
     NPCFUNC_STORE_FIRST  = 1,
+    NPCFUNC_GOODS        = 3, /* the merchandise dealers */
     NPCFUNC_STORE_LAST   = 6,
     NPCFUNC_MIX          = 0x23,
     NPCFUNC_SPRING       = 0x24,
     NPCFUNC_TREASURE_BOX = 0x25,
     NPCFUNC_REVIVE       = 0x27,
-    NPCFUNC_LEGEND_SWORD = 0x2c
+    NPCFUNC_LEGEND_SWORD = 0x2c,
+    NPCFUNC_MATERIALS    = 51 /* PORT: the row of materialseller.h, behind those of the table */
 };
 
 typedef struct NPCTASK { /* 0x10 bytes */
@@ -63,8 +65,8 @@ void NPCTASKLIST_SetSelectedTask(int nType, int nID);
 int  NPCTASKLIST_MakeDlg(int nIndex);
 
 /* ---- NPCSYSTEM ------------------------------------------------------------------ */
-void NPCSYSTEM_Create(void);  /* empty */
-void NPCSYSTEM_Destroy(void); /* empty */
+void NPCSYSTEM_Create(void);
+void NPCSYSTEM_Destroy(void);
 int  NPCSYSTEM_CheckFunctionDisplay(int nNPCID); /* 0: show the list, 1: run its only task, 2: it has none */
 int  NPCSYSTEM_MakeFunctionList(int nNPCID);
 int  NPCSYSTEM_GetFuncID(int nNPCID); /* NPCFUNCBASE row, -1 none */

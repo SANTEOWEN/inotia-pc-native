@@ -15,8 +15,12 @@
 #include "game/char/player.h"
 #include "game/char/char_extern.h"
 #include "game/core/appinfo.h"
+#include "game/core/map.h"
 #include "game/core/save.h"
+#include "game/core/util.h"
 #include "game/data/tables.h"
+#include "game/event/materialseller.h"
+#include "game/event/npc.h"
 #include "game/item/item.h"
 #include "game/item/mixsystem.h"
 #include "game/menu/menu.h"
@@ -361,6 +365,254 @@ static void TestGoldFairy(void)
     CHECK(!POPUPSTATE_Exist());
     OpenStore(2, NPCTASK_GOODS);
     CHECK_EQ(DEALSYSTEM_GetSaleCount(), 22);
+}
+
+/* ---- the materials dealer (materialseller.h) ---------------------------------------- */
+
+static CHAR *FindNPCByFunction(int nFunc)
+{
+    CHAR_FOR_EACH (pChar) {
+        if (pChar->nType == CHAR_TYPE_NPC && NPCSYSTEM_GetFuncID(pChar->nID) == nFunc)
+            return pChar;
+    }
+    return NULL;
+}
+
+/* Someone in cell (nCX, nCY) leaves the free cells around him connected */
+static int IsNoWayThrough(int nCX, int nCY)
+{
+    int aFree[3][3], nFree = 0, nReached = 0, bMore = 1;
+
+    for (int y = 0; y < 3; y++) {
+        for (int x = 0; x < 3; x++) {
+            aFree[y][x] = (x != 1 || y != 1) && !MAP_IsBlocking(nCX + x - 1, nCY + y - 1);
+            if (aFree[y][x] && nFree++ == 0) {
+                aFree[y][x] = 2; /* reached */
+                nReached = 1;
+            }
+        }
+    }
+    while (bMore) {
+        bMore = 0;
+        for (int i = 0; i < 9 * 9; i++) {
+            const int x = i / 9 % 3, y = i / 9 / 3, nToX = i % 3, nToY = i % 9 / 3;
+
+            if (aFree[y][x] == 2 && aFree[nToY][nToX] == 1 && abs(x - nToX) + abs(y - nToY) == 1) {
+                aFree[nToY][nToX] = 2;
+                nReached++;
+                bMore = 1;
+            }
+        }
+    }
+    return nFree > 0 && nReached == nFree;
+}
+
+/* Wherever a merchandise dealer is, but for a map that only the makers of the game saw */
+static void CheckMaterialPlaces(void)
+{
+    int nPlaces = 0;
+
+    for (int nMap = 0; nMap < MAPINFOBASE_nRecordCount; nMap++) {
+        const CHAR *pDealer, *pSeller;
+
+        GAME_ChangeMap();
+        MAP_Load(nMap, 1);
+        pDealer = FindNPCByFunction(NPCFUNC_GOODS);
+        pSeller = FindNPCByFunction(NPCFUNC_MATERIALS);
+        if ((pSeller != NULL) != (pDealer != NULL && nMap != 171)) {
+            fprintf(stderr, "map %d\n", nMap);
+            CHECK((pSeller != NULL) == (pDealer != NULL));
+        }
+        if (pSeller == NULL || pDealer == NULL)
+            continue;
+        nPlaces++;
+        if (MAP_IsBlocking(pSeller->nX >> 4, pSeller->nY >> 4) || !IsNoWayThrough(pSeller->nX >> 4, pSeller->nY >> 4) ||
+            abs(pSeller->nX - pDealer->nX) + abs(pSeller->nY - pDealer->nY) > 6 * 16) {
+            fprintf(stderr, "map %d: a bad place\n", nMap);
+            s_nFailed++;
+        }
+        CHAR_FOR_EACH (pChar) {
+            if (pChar != pSeller && pChar->nType == CHAR_TYPE_NPC && abs(pChar->nX - pSeller->nX) < 16 &&
+                abs(pChar->nY - pSeller->nY) < 16) {
+                fprintf(stderr, "map %d: on NPC %d\n", nMap, pChar->nID);
+                s_nFailed++;
+            }
+        }
+    }
+    CHECK_EQ(nPlaces, 25);
+}
+
+#define COST_NONE INT64_C(1000000000)
+
+/* The least that the goods of an open list cost, with the skill that makes shops cheaper */
+static void AddShopCosts(int64_t *pnCost)
+{
+    for (int i = 0; i < DEALSYSTEM_GetSaleCount(); i++) {
+        const ITEM *pItem = DEALSYSTEM_pSaleList[i].pItem;
+        int64_t nPrice = ITEM_GetBuyPrice(pItem);
+
+        nPrice -= nPrice / 2 / 25;
+        if (!DEALSYSTEM_IsFairy(pItem) && nPrice < pnCost[ITEM_GetID(pItem)])
+            pnCost[ITEM_GetID(pItem)] = nPrice;
+    }
+}
+
+/* Nothing that can be bought or made of what can be bought sells for what it cost, and no recipe is a
+ * cheaper way to something that a shop has for much money */
+static void CheckNoFreeGold(void)
+{
+    static int64_t anCost[2048];
+    int64_t nElixir;
+    int bMore = 1, nMade = 0;
+
+    CHECK(ITEMDATABASE_nRecordCount <= 2048);
+    for (int i = 0; i < 2048; i++)
+        anCost[i] = COST_NONE;
+    DEALSYSTEM_MakeSaleList(2, NPCTASK_GOODS, -1);
+    AddShopCosts(anCost);
+    DEALSYSTEM_UnloadSale();
+    nElixir = anCost[15];
+    DEALSYSTEM_MakeSaleList(MATERIALSELLER_GetID(), NPCTASK_MATERIALS, -1);
+    AddShopCosts(anCost);
+    DEALSYSTEM_UnloadSale();
+    CHECK(nElixir < COST_NONE && anCost[61] + 4 * anCost[37] >= nElixir);
+    while (bMore) {
+        bMore = 0;
+        for (int i = 0; i < RECIPEBASE_nRecordCount; i++) {
+            const int nResult = RECIPEBASE_GET(i)->nResultItem;
+            int64_t nCost;
+
+            if (MIXSYSTEM_IsNeedEuip(i))
+                continue;
+            nCost = MIXSYSTEM_GetCost(i, NULL);
+            for (int k = 0; k < RECIPEBASE_GET(i)->nStuffCount; k++)
+                nCost += anCost[MIXSYSTEM_GetStuffItem(i, k)] * MIXSYSTEM_GetStuffCount(i, k);
+            if (nCost < anCost[nResult]) {
+                anCost[nResult] = nCost;
+                bMore = 1;
+            }
+        }
+    }
+    for (int i = 0; i < ITEMDATABASE_nRecordCount; i++) {
+        int64_t nSell = 0;
+
+        if (anCost[i] >= COST_NONE)
+            continue;
+        nMade++;
+        for (int k = 0; k < 30; k++) { /* equipment is not always the same */
+            ITEM *pItem = ITEMSYSTEM_CreatePerfectItem(i);
+
+            if (pItem != NULL && ITEM_GetSellPrice(pItem) > nSell)
+                nSell = ITEM_GetSellPrice(pItem);
+            ITEMPOOL_Free(pItem);
+        }
+        nSell += nSell * 3 / 100; /* the skill that makes shops pay more */
+        if (nSell >= anCost[i]) {
+            fprintf(stderr, "item %d costs %lld and sells for %lld\n", i, (long long)anCost[i], (long long)nSell);
+            s_nFailed++;
+        }
+    }
+    CHECK(nMade > 80); /* everything that has a recipe */
+}
+
+static void CloseStore(void)
+{
+    for (int i = 0; i < 3 && POPUPSTATE_Exist(); i++)
+        Key(AKEY_BACK);
+    CHECK(!POPUPSTATE_Exist());
+}
+
+static void TestMaterials(void)
+{
+    const ITEM *pItem;
+    CHAR *pSeller;
+    ITEM *pMithril;
+    char szName[256];
+    int64_t nMoney;
+    int nPlace;
+
+    CheckNoFreeGold();
+    CheckMaterialPlaces();
+
+    /* up to the dealer of Berkel Capital, and through the menu to the shop */
+    MAPSYSTEM_ChangeMap(40, 8, 10, DIR_UP);
+    Frames(40);
+    pSeller = FindNPCByFunction(NPCFUNC_MATERIALS);
+    CHECK(pSeller != NULL && PLAYER_pNearNPC == pSeller);
+    if (pSeller == NULL || PLAYER_pNearNPC != pSeller)
+        return;
+    CHECK(strcmp(CHAR_GetName(pSeller), "Materials Dealer") == 0);
+    CHECK_EQ(NPCSYSTEM_CheckFunctionDisplay(pSeller->nID), 0); /* he says something first */
+    Shot("materials_npc");
+    CHECK(UINpc_InitNPC());
+    Open(POPUP_SC_NPC);
+    CHECK_EQ(NPCTASKLIST_nCount, 1);
+    Shot("materials_talk");
+    CHECK_EQ(NPCTASKLIST_GetSlot(0)->nID, NPCFUNC_MATERIALS);
+    UINpc_ExeCurrentNpcTask();
+    Frames(6);
+    CHECK_EQ(NPCTASKLIST_nSelectedID, NPCTASK_MATERIALS);
+    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 27);
+    CHECK_EQ(ITEM_GetID(DEALSYSTEM_pSaleList[0].pItem), 33);
+
+    /* three pieces of mithril */
+    INVEN_AddMoney(20000);
+    nMoney = INVEN_GetMoney();
+    TapGoods(0, 0);
+    CHECK(UIDesc_IsOn());
+    Shot("materials_desc");
+    TapBuy();
+    CHECK(UIInputItemCount_IsOn());
+    CHECK_EQ(UIInputItemCount_i32Price, 250);
+    Tap(479, 168);
+    Tap(479, 168);
+    Tap(311, 335);
+    TapYes();
+    nMoney -= 3 * 250;
+    CHECK_EQ(INVEN_GetMoney(), nMoney);
+    CHECK_EQ(INVEN_GetItemCount(33), 3);
+    pMithril = INVEN_FindItem(33);
+    CHECK(pMithril != NULL && ITEM_GetSellPrice(pMithril) == 17);
+    CHECK_EQ(MATERIALSELLER_GetPrice(pMithril), 0); /* it is not one of the goods */
+    Key(AKEY_ENTER);
+
+    /* a recipe; one is learned from it and the others are still to come */
+    TapGoods(15, 0);
+    pItem = DEALSYSTEM_pSaleList[15].pItem;
+    CHECK(pItem != NULL && ITEM_GetID(pItem) == 706 && ITEM_GetBuyPrice(pItem) == 500);
+    CHECK(strstr(ITEM_GetName(pItem, szName), "Weapon") != NULL);
+    Shot("materials_recipe");
+    TapBuy();
+    TapYes();
+    nMoney -= 500;
+    CHECK_EQ(INVEN_GetMoney(), nMoney);
+    CHECK_EQ(INVEN_GetItemCount(706), 1);
+    Key(AKEY_ENTER);
+    DragGoods(-250);
+    Shot("materials_bottom");
+    CloseStore();
+    CHECK(!DEALSYSTEM_IsMaterialShop());
+
+    /* all of one kind known: it is not for sale any more */
+    for (nPlace = 0; !ITEMSYSTEM_IsSpentRecipe(706) && nPlace < 10; nPlace++)
+        CHECK(MIXSYSTEM_AddRecipeBook(ITEMSYSTEM_DecideRecipeID(706)));
+    CHECK_EQ(nPlace, 5);
+    OpenStore(MATERIALSELLER_GetID(), NPCTASK_MATERIALS);
+    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 26);
+    CHECK_EQ(ITEM_GetID(DEALSYSTEM_pSaleList[15].pItem), 707);
+    CloseStore();
+    OpenStore(2, NPCTASK_GOODS); /* the other dealer has what he had */
+    CHECK_EQ(DEALSYSTEM_GetSaleCount(), 23);
+    CloseStore();
+    /* the tables lose the rows again, and get them back */
+    nPlace = NPCINFOBASE_nRecordCount;
+    MATERIALSELLER_Destroy();
+    CHECK_EQ(NPCINFOBASE_nRecordCount, nPlace - 1);
+    CHECK_EQ(MATERIALSELLER_GetID(), -1);
+    CHECK_EQ(NPCSYSTEM_GetFuncID(nPlace - 1), -1);
+    MATERIALSELLER_Create();
+    CHECK_EQ(MATERIALSELLER_GetID(), nPlace - 1);
+    CHECK_EQ(NPCSYSTEM_GetFuncID(nPlace - 1), NPCFUNC_MATERIALS);
 }
 
 static void TestStore(void)
@@ -1327,6 +1579,7 @@ static const struct {
     { "store", TestStore },
     { "goods", TestOfflineGoods },
     { "fairy", TestGoldFairy },
+    { "materials", TestMaterials },
     { "mercenary", TestMercenary },
     { "mix", TestMix },
     { "service", TestService },

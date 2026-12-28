@@ -470,7 +470,7 @@ static void test_fairy_quest(void)
     CHECK_EQ(QUESTGROUPBASE_nRecordCount, 261);
     CHECK_EQ(QUESTCOMPLETEBASE_nRecordCount, 514);
     CHECK(strcmp(MEMORYTEXT_GetText(QUESTINFOBASE_GET(nQuestID)->nNameText), "A Light in the Grass") == 0);
-    CHECK(MEMORYTEXT_GetText(QUESTINFOBASE_GET(nQuestID)->nText18 + 1) == NULL);
+    CHECK(MEMORYTEXT_GetText(MEMORYTEXT_EXTRA_END) == NULL);
 
     /* she has it for everybody, as the only thing */
     QUESTSYSTEM_Initialize();

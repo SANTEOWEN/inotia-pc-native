@@ -6,6 +6,7 @@
 #include "game/core/map.h"
 #include "game/core/util.h"
 #include "game/data/tables.h"
+#include "game/event/materialseller.h"
 #include "game/sys/cal.h"
 #include "game/sys/math.h"
 #include "game/sys/memorytext.h"
@@ -297,6 +298,12 @@ static const OFFLINEGOODS s_aOfflineGoods[] = {
 #define ITEM_OF_FAIRY 4 /* any that does not stack and is no equipment */
 
 static const ITEM *s_pFairy; /* the one in the list */
+static int s_bMaterialShop;  /* the list is that of the materials dealer */
+
+int DEALSYSTEM_IsMaterialShop(void)
+{
+    return s_bMaterialShop;
+}
 
 int DEALSYSTEM_IsFairy(const ITEM *pItem)
 {
@@ -398,8 +405,11 @@ void DEALSYSTEM_MakeSaleList(int nNPCID, int nTask, int nItemClass)
     bHasStatic = DEALSYSTEM_FindStaticByNPC(nNPCID);
     for (i = 0; i < DEALINFOBASE_nRecordCount; i++)
         DEALSYSTEM_MakeSale(nNPCID, nTask, i, bHasStatic, nItemClass);
+    s_bMaterialShop = nTask == NPCTASK_MATERIALS; /* PORT */
     if (nTask == NPCTASK_GOODS)
         DEALSYSTEM_AddOfflineGoods(); /* PORT: offline */
+    else if (nTask == NPCTASK_MATERIALS)
+        MATERIALSELLER_AddGoods(); /* PORT */
 }
 
 /* 0x001a89ac size 60 */
@@ -420,6 +430,7 @@ void DEALSYSTEM_UnloadSale(void)
     int i;
 
     s_pFairy = NULL; /* PORT */
+    s_bMaterialShop = 0;
     for (i = 0; i < DEALSYSTEM_SALE_MAX; i++) {
         DEALSALE *pSale = &DEALSYSTEM_pSaleList[i];
 
