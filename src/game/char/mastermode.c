@@ -48,6 +48,7 @@
 typedef struct BOSSKILLS {
     uint16_t nMonsterID;
     uint8_t  nCount;
+    uint8_t  nGiven; /* guaranteed drops so far */
 } BOSSKILLS;
 
 static int       s_bOn;
@@ -256,6 +257,7 @@ static BOSSKILLS *bosspity_Get(BOSSKILLS *pList, int *pnCount, int nMonsterID)
     }
     pList[*pnCount].nMonsterID = (uint16_t)nMonsterID;
     pList[*pnCount].nCount = 0;
+    pList[*pnCount].nGiven = 0;
     return &pList[(*pnCount)++];
 }
 
@@ -368,7 +370,25 @@ int BOSSPITY_GetCount(int nMonsterID)
     return pBoss == NULL ? 0 : pBoss->nCount;
 }
 
-int BOSSPITY_Count(int nMonsterID, int bDropped)
+int BOSSPITY_IsDue(const CHAR *pChar)
+{
+    return MASTERMODE_IsBoss(pChar) && BOSSPITY_GetCount(pChar->nID) >= BOSSPITY_KILLS - 1;
+}
+
+/* The next guaranteed drop of a boss is rolled from the game, the boss and how many there were: whoever
+ * loads and kills it again gets the same thing. Saves of older versions have 0 for the number. */
+int64_t BOSSPITY_GetSeed(int nMonsterID)
+{
+    const BOSSKILLS *pBoss = bosspity_Find(nMonsterID);
+    uint64_t n = (uint64_t)GAMEINFO_nCreateTime;
+
+    n ^= ((uint64_t)nMonsterID << 8 | (pBoss == NULL ? 0u : pBoss->nGiven)) * 0x9e3779b97f4a7c15u;
+    n = (n ^ n >> 30) * 0xbf58476d1ce4e5b9u; /* splitmix64: neighbors must not look alike */
+    n = (n ^ n >> 27) * 0x94d049bb133111ebu;
+    return (int64_t)(n ^ n >> 31);
+}
+
+int BOSSPITY_Count(int nMonsterID)
 {
     BOSSKILLS *pBoss = bosspity_Get(s_aBoss, &s_nBossCount, nMonsterID);
     BOSSKILLS *pUnsaved;
@@ -385,7 +405,8 @@ int BOSSPITY_Count(int nMonsterID, int bDropped)
         return 0;
     }
     pBoss->nCount = 0;
-    return !bDropped;
+    pBoss->nGiven++;
+    return 1;
 }
 
 /* ---- in the save file ----------------------------------------------------------- */
@@ -435,6 +456,32 @@ void MASTERMODE_Load(const uint8_t *p, int nSize)
     for (int i = 0; i < nCount && i < BOSS_MAX && SAVE_HEADER + (i + 1) * SAVE_BOSS <= nSize; i++) {
         s_aBoss[i].nMonsterID = MEM_ReadUint16_S(&p);
         s_aBoss[i].nCount = MEM_ReadUint8_S(&p);
+        s_aBoss[i].nGiven = 0;
         s_nBossCount = i + 1;
+    }
+}
+
+/* The numbers of guaranteed drops, a byte for each boss in the order of the block above. They have
+ * their own block because older versions could not read that one with more in it. */
+#define GIVEN_VERSION 1
+#define GIVEN_HEADER  4
+
+int BOSSPITY_Save(uint8_t *p)
+{
+    uint8_t *q = p;
+
+    MEM_WriteUint16_S(&q, BOSSPITY_SAVE_MAGIC);
+    MEM_WriteUint8_S(&q, GIVEN_VERSION);
+    MEM_WriteUint8_S(&q, (uint8_t)s_nBossCount);
+    for (int i = 0; i < s_nBossCount; i++) {
+        MEM_WriteUint8_S(&q, s_aBoss[i].nGiven);
+    }
+    return (int)(q - p);
+}
+
+void BOSSPITY_Load(const uint8_t *pBlock)
+{
+    for (int i = 0; pBlock != NULL && i < s_nBossCount && i < pBlock[GIVEN_HEADER - 1]; i++) {
+        s_aBoss[i].nGiven = pBlock[GIVEN_HEADER + i];
     }
 }

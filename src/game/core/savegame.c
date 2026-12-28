@@ -620,6 +620,7 @@ int SAVE_SaveETC(uint8_t *p)
     q += HEROLOOK_Save(q);
     q += HERONAME_Save(q);
     q += FAIRY_Save(q);
+    q += BOSSPITY_Save(q);
     return (int)(q - p);
 }
 
@@ -672,6 +673,7 @@ int SAVE_LoadETC(const uint8_t *p, int nBlockSize)
     HERONAME_Read(szName, save_FindExtra(p, nSize, SAVE_EXTRA_NAME));
     HERONAME_Set(szName);
     FAIRY_Load(save_FindExtra(p, nSize, FAIRY_SAVE_MAGIC));
+    BOSSPITY_Load(save_FindExtra(p, nSize, BOSSPITY_SAVE_MAGIC));
     HEROLOOK_Load(p, nSize); /* finds its own block */
     return 1;
 }

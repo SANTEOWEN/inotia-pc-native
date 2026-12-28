@@ -59,6 +59,8 @@ What is different from the normal version
   - 34 achievements for all heroes together. The star on the start screen shows them.
   - Ten quests also give gear that could not be found in the game. The quest texts show the
     rewards; tap one to see what it does.
+New in 1.17.1: the guaranteed drop of a boss and its stats are decided before the last kill. Loading does not change
+  them any more.
 New in 1.17: a new world map in pixel art, with colored regions, an icon for every town and dungeon, and the roads between
   the areas. A round, blue mark shows where you are. The fairies have a new shape and are a little smaller.
 New in 1.16.2: the fairy floats and trails behind the hero again, in the steps of the characters.

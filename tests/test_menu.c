@@ -192,7 +192,7 @@ static void test_hero_name(void)
     const char *szOther = MEMORYTEXT_GetText(TEXT_OTHER);
     const char *szBefore;
     char szOut[HERONAME_SIZE], szText[64];
-    uint8_t aFairy[16];
+    uint8_t aFairy[16], aGiven[8];
     int nSize;
 
     CHECK(is_text(TEXT_NAME, "Kiyan") && is_text(TEXT_CALL, "Ah, Kiyan. Come over here."));
@@ -226,7 +226,7 @@ static void test_hero_name(void)
     MASTERMODE_Initialize();
     HERONAME_Set("Ann");
     nSize = SAVE_SaveETC(s_aBuffer);
-    nSize -= FAIRY_Save(aFairy); /* the last block, which older versions do not write */
+    nSize -= BOSSPITY_Save(aGiven) + FAIRY_Save(aFairy); /* the last blocks, which older versions do not write */
     memmove(s_aBuffer + nSize - 7 + 6, s_aBuffer + nSize - 7, 7);
     memcpy(s_aBuffer + nSize - 7, "XX\001\002ab", 6);
     HERONAME_Set("");
@@ -298,7 +298,7 @@ static void test_slots(void)
     CHECK(SAVE_GetSaveSlot(2)->nState == SAVESLOT_USED && !SAVE_GetSaveSlot(2)->bMaster);
     SAVE_DestroySaveSlot();
     MASTERMODE_Set(1); /* offline: the end of the last block */
-    CHECK(!BOSSPITY_Count(273, 0) && !BOSSPITY_Count(273, 0));
+    CHECK(!BOSSPITY_Count(273) && !BOSSPITY_Count(273));
     CHECK(SAVE_Save());
     MASTERMODE_Initialize();
     CHECK(SAVE_LoadFile());
@@ -306,7 +306,7 @@ static void test_slots(void)
     /* as a player does it: a kill of every boss, a lucky drop at some, save, title, continue */
     for (int i = 3; i < MONDATABASE_nRecordCount; i++)
         if (MONDATABASE_GET(i)->nFlags >= 1 && MONDATABASE_GET(i)->nFlags <= 3)
-            CHECK(!BOSSPITY_Count(i, i % 3 == 0));
+            CHECK(!BOSSPITY_Count(i));
     CHECK(SAVE_Save());
     MASTERMODE_Initialize();
     CHECK(SAVE_LoadFile());
@@ -314,15 +314,31 @@ static void test_slots(void)
     for (int i = 3; i < MONDATABASE_nRecordCount; i++)
         if (MONDATABASE_GET(i)->nFlags >= 1 && MONDATABASE_GET(i)->nFlags <= 3)
             CHECK(BOSSPITY_GetCount(i) == (i == 273 ? 3 : 1));
+    { /* the next guaranteed drop, after ten kills and through a whole save file */
+        const int64_t nFirst = BOSSPITY_GetSeed(273);
+        int64_t nSecond;
+
+        while (!BOSSPITY_Count(273))
+            ;
+        nSecond = BOSSPITY_GetSeed(273);
+        CHECK(nSecond != nFirst);
+        CHECK(SAVE_LoadFile() && BOSSPITY_GetSeed(273) == nFirst); /* not saved: the old one again */
+        BOSSPITY_Restore();
+        CHECK(BOSSPITY_GetSeed(273) == nFirst && BOSSPITY_GetCount(273) == BOSSPITY_KILLS - 1);
+        CHECK(BOSSPITY_Count(273) && SAVE_Save());
+        MASTERMODE_Initialize();
+        CHECK(SAVE_LoadFile() && BOSSPITY_GetSeed(273) == nSecond && BOSSPITY_GetCount(273) == 0);
+    }
     MASTERMODE_Initialize(); /* one boss again, for the sizes below */
     MASTERMODE_Set(1);
-    CHECK(!BOSSPITY_Count(273, 0) && !BOSSPITY_Count(273, 0));
+    CHECK(!BOSSPITY_Count(273) && !BOSSPITY_Count(273));
     {
         const int nSize = SAVE_SaveETC(s_aBuffer);
-        uint8_t aFairy[16];
+        uint8_t aFairy[16], aGiven[8];
 
         CHECK(SAVE_LoadETC(s_aBuffer, nSize) && MASTERMODE_IsOn());
-        CHECK(SAVE_LoadETC(s_aBuffer, nSize - FAIRY_Save(aFairy) - 8 - 4 - HEROLOOK_SAVE_SIZE) && !MASTERMODE_IsOn()); /* of an older version */
+        CHECK(SAVE_LoadETC(s_aBuffer, nSize - BOSSPITY_Save(aGiven) - FAIRY_Save(aFairy) - 8 - 4 - HEROLOOK_SAVE_SIZE) &&
+              !MASTERMODE_IsOn()); /* of an older version */
         CHECK(BOSSPITY_GetCount(273) == 0);
         CHECK(SAVE_LoadETC(s_aBuffer, nSize) && MASTERMODE_IsOn());
     }

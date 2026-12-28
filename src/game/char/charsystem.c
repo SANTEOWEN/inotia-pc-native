@@ -690,7 +690,8 @@ enum {
  * story, and the greatest. */
 #define CATHARSIS_LEVEL 40
 
-static int charsystem_DropPremium(CHAR *pChar)
+/* bNoGear: only the jewel. The equipment comes from charsystem_DropPity then. */
+static int charsystem_DropPremium(CHAR *pChar, int bNoGear)
 {
     static const uint8_t s_aGearChance[3] = {25, 40, 60};
     static const uint8_t s_aCatharsisChance[3] = {5, 10, 15};
@@ -706,7 +707,7 @@ static int charsystem_DropPremium(CHAR *pChar)
         return 0;
     }
     for (int i = MASTERMODE_GetDropTimes(pChar); i > 0; i--) {
-        if (MATH_GetRandom(1, 100) <= s_aGearChance[nRank - 1]) {
+        if (!bNoGear && MATH_GetRandom(1, 100) <= s_aGearChance[nRank - 1]) {
             pItem = ITEMSYSTEM_MakeShopGear(pChar->nLevel);
             if (pItem != NULL) {
                 MAPITEMSYSTEM_Add(pItem, pChar->nX, pChar->nY);
@@ -723,6 +724,19 @@ static int charsystem_DropPremium(CHAR *pChar)
     return bGear;
 }
 
+/* PORT: with its own random numbers, which are the same after loading; the others go on as before */
+static ITEM *charsystem_MakePityDrop(const CHAR *pChar, int64_t nPitySeed)
+{
+    const int64_t nSeed = MATH_GetRandomSeed();
+    ITEM *pItem;
+
+    MATH_SetRandom(nPitySeed);
+    pItem = ITEMSYSTEM_HasFixedEquip(pChar->nID) ? ITEMSYSTEM_MakeFixedEquip(pChar->nID)
+                                                 : ITEMSYSTEM_MakeShopGear(pChar->nLevel);
+    MATH_SetRandom(nSeed);
+    return pItem;
+}
+
 /* PORT: counts the kills of a boss; the last one drops the best of what it has, see
  * mastermode.h. bEpic, bGear: it dropped epic or premium equipment by itself. */
 static void charsystem_DropPity(CHAR *pChar, int bEpic, int bGear)
@@ -731,6 +745,7 @@ static void charsystem_DropPity(CHAR *pChar, int bEpic, int bGear)
     const int bHasEpic = MASTERMODE_IsBoss(pChar) && ITEMSYSTEM_HasFixedEquip(nID);
     const int bDropped = bHasEpic ? bEpic : bGear;
     const char *szKind = bHasEpic ? "epic " : "";
+    const int64_t nPitySeed = BOSSPITY_GetSeed(nID); /* before this kill is counted */
     char szText[128];
 
     if (!MASTERMODE_IsBoss(pChar)) {
@@ -740,8 +755,8 @@ static void charsystem_DropPity(CHAR *pChar, int bEpic, int bGear)
         snprintf(szText, sizeof szText, "Lucky %sdrop!", szKind);
         INSTANTMSGSYSTEM_Add(INSTANTMSG_NOTICE, szText, 0, 0, 0, 45, UTIL_TEXT_COPY, NULL);
     }
-    if (BOSSPITY_Count(nID, bDropped)) {
-        ITEM *pItem = bHasEpic ? ITEMSYSTEM_MakeFixedEquip(nID) : ITEMSYSTEM_MakeShopGear(pChar->nLevel);
+    if (BOSSPITY_Count(nID)) {
+        ITEM *pItem = charsystem_MakePityDrop(pChar, nPitySeed);
 
         if (pItem != NULL) {
             MAPITEMSYSTEM_Add(pItem, pChar->nX, pChar->nY);
@@ -859,10 +874,12 @@ void CHARSYSTEM_DropItem(CHAR *pChar)
     int nItemChance;
     int nDrop;
     int bEpic = 0;
+    int bDue; /* PORT */
 
     if (pChar == NULL || !charsystem_GetDropInfo(pChar, &nDropInfo, &nLevel, &nTimes)) {
         return;
     }
+    bDue = BOSSPITY_IsDue(pChar);
     nItemChance = PARTY_GetItemChance() + FAIRY_GetItemChance(); /* PORT: the green fairy */
     while (nTimes-- > 0) {
         for (nDrop = 0; nDrop < DROP_COUNT; nDrop++) {
@@ -897,14 +914,21 @@ void CHARSYSTEM_DropItem(CHAR *pChar)
                     continue;
                 }
                 pItem = charsystem_MakeDrop(pChar, nDropInfo, nDrop, nLevel);
+                if (pItem != NULL && nDrop == DROP_FIXED && (ITEM_GetClass(pItem)->nFlags & ITEMCLASS_EQUIP)) {
+                    if (bDue) { /* PORT: charsystem_DropPity makes one that loading does not change */
+                        ITEMPOOL_Free(pItem);
+                        continue;
+                    }
+                    bEpic = 1;
+                }
                 if (pItem != NULL) {
-                    bEpic |= nDrop == DROP_FIXED && (ITEM_GetClass(pItem)->nFlags & ITEMCLASS_EQUIP) != 0;
                     MAPITEMSYSTEM_Add(pItem, pChar->nX, pChar->nY);
                 }
             }
         }
     }
-    charsystem_DropPity(pChar, bEpic, charsystem_DropPremium(pChar)); /* PORT: offline */
+    /* PORT: offline */
+    charsystem_DropPity(pChar, bEpic, charsystem_DropPremium(pChar, bDue && !ITEMSYSTEM_HasFixedEquip(pChar->nID)));
 }
 
 /* 0x001a7104 size 556 : a mana gem, more likely from slow weapons than from

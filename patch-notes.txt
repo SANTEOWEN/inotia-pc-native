@@ -1,3 +1,7 @@
+Version 1.17.1
+- The guaranteed drop of a boss is now decided before the last kill, with all its stats, and kept with your save. Saving at 9/10 and loading again gives the same item every time.
+- This also counts for games that are already on their way to a guaranteed drop. After you have got the item and saved, the next guaranteed drop is a new one.
+
 Version 1.17
 - New world map: pixel art on old parchment, with colored regions, an icon for every town and dungeon, names that can be read, and the real roads between the areas. It is larger on the screen, too.
 - A blue, round mark with spreading rings shows where you are on the world map, instead of the yellow arrow.

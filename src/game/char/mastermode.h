@@ -12,7 +12,11 @@
  * every second to fourth kill, and a count that went back to 0 then looked like a bug. The
  * count is in the save file. Kills since
  * the last save are also in a small file of their own: many bosses live where the game
- * cannot be saved, and who went back to the title from there lost the kill. */
+ * cannot be saved, and who went back to the title from there lost the kill.
+ *
+ * What the guaranteed drop will be, with its options, is decided before (BOSSPITY_GetSeed). Else
+ * one could save before the last kill and load until the best thing falls. For the same reason
+ * nothing of that kind drops by luck at the last kill. */
 #ifndef INOTIA_GAME_CHAR_MASTERMODE_H
 #define INOTIA_GAME_CHAR_MASTERMODE_H
 
@@ -50,8 +54,9 @@ void MASTERMODE_StrikeByBoss(CHAR *pChar, CHAR *pTarget); /* after a blow that h
 void MASTERMODE_EndStrikes(const CHAR *pChar); /* it is gone: so are its burns and poison */
 int  MASTERMODE_GetTickDamage(const CHAR *pChar, const BUFF *pBuff, int nDamage);
 
-/* One more kill of a monster. 1: this one has to drop something; bDropped: it did by itself. */
-int  BOSSPITY_Count(int nMonsterID, int bDropped);
+int  BOSSPITY_Count(int nMonsterID); /* one more kill. 1: this one has to drop something */
+int  BOSSPITY_IsDue(const CHAR *pChar); /* the next kill is that one */
+int64_t BOSSPITY_GetSeed(int nMonsterID); /* for MATH_SetRandom, to make the next guaranteed drop */
 int  BOSSPITY_GetCount(int nMonsterID); /* kills without it so far */
 int  BOSSPITY_IsCounted(const CHAR *pChar); /* a boss that drops things; some of the story drop nothing at all */
 void BOSSPITY_Restore(void); /* after loading: the kills that were not saved */
@@ -62,6 +67,10 @@ int  MASTERMODE_Save(uint8_t *p); /* returns the size */
 void MASTERMODE_Load(const uint8_t *p, int nSize);
 int  MASTERMODE_GetSaveSize(const uint8_t *p, int nSize); /* 0: it is not there */
 int  MASTERMODE_IsOnInSave(const uint8_t *p, int nSize);
+/* Another block of its own. Load after MASTERMODE_Load; pBlock: the whole block or NULL */
+#define BOSSPITY_SAVE_MAGIC 0x4742 /* "BG" */
+int  BOSSPITY_Save(uint8_t *p); /* returns the size */
+void BOSSPITY_Load(const uint8_t *pBlock);
 
 #ifdef __cplusplus
 }

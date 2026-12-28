@@ -874,17 +874,105 @@ static void CheckBossPity(void)
     CHECK(!MASTERMODE_IsOnInSave(aSave, nSize));
     MASTERMODE_Set(1);
     for (int i = 0; i < 4; i++)
-        CHECK(!BOSSPITY_Count(273, 0));
-    CHECK(!BOSSPITY_Count(305, 0));
+        CHECK(!BOSSPITY_Count(273));
+    CHECK(!BOSSPITY_Count(305));
     nSize = MASTERMODE_Save(aSave);
     CHECK(MASTERMODE_IsOnInSave(aSave, nSize) && !MASTERMODE_IsOnInSave(aSave, 0));
     MASTERMODE_Load(aSave, 0); /* a file of an older version */
     CHECK(!MASTERMODE_IsOn() && BOSSPITY_GetCount(273) == 0);
     MASTERMODE_Load(aSave, nSize);
     CHECK(MASTERMODE_IsOn() && BOSSPITY_GetCount(273) == 4 && BOSSPITY_GetCount(305) == 1);
-    CHECK(!BOSSPITY_Count(273, 1) && BOSSPITY_GetCount(273) == 5);
+    CHECK(!BOSSPITY_Count(273) && BOSSPITY_GetCount(273) == 5);
     MASTERMODE_Load(aSave, nSize - 1); /* cut */
     CHECK(BOSSPITY_GetCount(273) == 4 && BOSSPITY_GetCount(305) == 0);
+    MASTERMODE_Initialize();
+}
+
+/* What the kill that has to drop something drops, as text without the number of the item; "" if nothing */
+static void KillDue(CHAR *p, int64_t nRandom, char *szText, size_t nSize)
+{
+    const int bEpic = ITEMSYSTEM_HasFixedEquip(p->nID);
+    int nFound = 0;
+
+    szText[0] = 0;
+    CHECK(BOSSPITY_IsDue(p));
+    MATH_SetRandom(nRandom);
+    CHARSYSTEM_DropItem(p);
+    for (int k = 0; k < MAPITEMSYSTEM_POOL_SIZE; k++) {
+        const ITEM *pItem = MAPITEMSYSTEM_pPool[k].pItem;
+        int bOwn = 0, n;
+
+        if (pItem == NULL || !(ITEM_GetClass(pItem)->nFlags & ITEMCLASS_EQUIP))
+            continue;
+        for (int d = 0; d < MONSTERDROPBASE_nRecordCount; d++)
+            bOwn |= MONSTERDROPBASE_GET(d)->nMonsterID == p->nID && MONSTERDROPBASE_GET(d)->nItemID == ITEM_GetID(pItem);
+        if (bEpic ? !bOwn : !ITEMSYSTEM_IsShopGear(ITEM_GetID(pItem)))
+            continue;
+        nFound++;
+        n = snprintf(szText, nSize, "%d %d %d %d %d", pItem->nInfo, (int)pItem->nValue, pItem->nMagicRate,
+                     pItem->nSocket, pItem->nEnchant);
+        for (const ITEMOPT *pOpt = pItem->pOption; pOpt != NULL; pOpt = pOpt->pNext)
+            n += snprintf(szText + n, nSize - (size_t)n, ", %d %d %d", ITEMOPT_GetID(pOpt),
+                          ITEMOPT_GetKind(pOpt), pOpt->nValue);
+    }
+    CHECK_EQ(nFound, 1); /* nothing of the kind by luck, which loading would change */
+    MAPITEMSYSTEM_Unload();
+}
+
+/* Who saves before the last kill, and loads after it, gets the same thing again. */
+static void CheckPityDropIsFixed(void)
+{
+    const int64_t nOldTime = GAMEINFO_nCreateTime;
+    int nBosses = 0, nOther = 0, nNext = 0;
+
+    for (int nID = 3; nID < MONDATABASE_nRecordCount; nID++) {
+        char szFirst[256], szText[256];
+        uint8_t aSave[1024], aGiven[256];
+        CHAR *p;
+        int nSize;
+
+        if (MONDATABASE_GET(nID)->nFlags < 1 || MONDATABASE_GET(nID)->nFlags > 3)
+            continue;
+        nBosses++;
+        GAMEINFO_nCreateTime = 1234567890123;
+        MASTERMODE_Initialize();
+        p = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, nID);
+        Place(p, s_nX, s_nY);
+        for (int i = 0; i < BOSSPITY_KILLS - 1; i++)
+            CHECK(!BOSSPITY_Count(nID));
+        nSize = MASTERMODE_Save(aSave);
+        KillDue(p, 1, szFirst, sizeof szFirst);
+        for (int i = 0; i < 12; i++) { /* a save of an older version: without the second block */
+            MASTERMODE_Load(aSave, nSize);
+            BOSSPITY_Load(NULL);
+            if (i & 1)
+                CHECK(!BOSSPITY_Count(nID == 273 ? 142 : 273)); /* another boss before */
+            s_pHero->nLevel = i & 2 ? 98 : 5;
+            KillDue(p, 1000 + 77 * i, szText, sizeof szText);
+            CHECK(strcmp(szText, szFirst) == 0);
+        }
+        /* the next one is another, and as fixed; the number is in the save */
+        for (int i = 0; i < BOSSPITY_KILLS - 1; i++)
+            CHECK(!BOSSPITY_Count(nID));
+        nSize = MASTERMODE_Save(aSave);
+        BOSSPITY_Save(aGiven);
+        KillDue(p, 5, szText, sizeof szText);
+        nNext += strcmp(szText, szFirst) != 0;
+        strcpy(szFirst, szText);
+        MASTERMODE_Load(aSave, nSize);
+        BOSSPITY_Load(aGiven);
+        KillDue(p, 6, szText, sizeof szText);
+        CHECK(strcmp(szText, szFirst) == 0);
+        GAMEINFO_nCreateTime += 60000; /* another hero has other luck */
+        MASTERMODE_Load(aSave, nSize);
+        BOSSPITY_Load(aGiven);
+        KillDue(p, 6, szText, sizeof szText);
+        nOther += strcmp(szText, szFirst) != 0;
+        CHARSYSTEM_Remove(p);
+    }
+    printf("fixed drops of %d bosses; the next one differs for %d, that of another hero for %d\n", nBosses, nNext, nOther);
+    CHECK(nNext > nBosses * 9 / 10 && nOther > nBosses * 9 / 10);
+    GAMEINFO_nCreateTime = nOldTime;
     MASTERMODE_Initialize();
 }
 
@@ -966,7 +1054,7 @@ static void CheckWhoKills(void)
         if (MONDATABASE_GET(nID)->nFlags < 1 || MONDATABASE_GET(nID)->nFlags > 3)
             continue;
         MASTERMODE_Initialize();
-        CHECK(!BOSSPITY_Count(nID, 0) && !BOSSPITY_Count(nID, 0));
+        CHECK(!BOSSPITY_Count(nID) && !BOSSPITY_Count(nID));
         p = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, nID);
         ProtectHero();
         s_pHero->nControl = 0;
@@ -1019,16 +1107,16 @@ static void CheckUnsavedKills(void)
     GAMEINFO_nActiveSlot = 3;
     GAMEINFO_nCreateTime = 1234567890123;
     MASTERMODE_Initialize();
-    CHECK(!BOSSPITY_Count(273, 0) && !BOSSPITY_Count(273, 0));
+    CHECK(!BOSSPITY_Count(273) && !BOSSPITY_Count(273));
     BOSSPITY_OnSave();
     nSize = MASTERMODE_Save(aSave); /* 273: 2 */
-    CHECK(!BOSSPITY_Count(273, 0) && !BOSSPITY_Count(142, 0));
+    CHECK(!BOSSPITY_Count(273) && !BOSSPITY_Count(142));
     MASTERMODE_Load(aSave, nSize);
     CHECK(BOSSPITY_GetCount(273) == 2 && BOSSPITY_GetCount(142) == 0);
     BOSSPITY_Restore();
     CHECK(BOSSPITY_GetCount(273) == 3 && BOSSPITY_GetCount(142) == 1);
-    CHECK(!BOSSPITY_Count(273, 0)); /* and on from there */
-    CHECK(!BOSSPITY_Count(142, 1)); /* a lucky one counts too */
+    CHECK(!BOSSPITY_Count(273)); /* and on from there */
+    CHECK(!BOSSPITY_Count(142));
     MASTERMODE_Load(aSave, nSize);
     BOSSPITY_Restore();
     CHECK(BOSSPITY_GetCount(273) == 4 && BOSSPITY_GetCount(142) == 2);
@@ -1038,8 +1126,8 @@ static void CheckUnsavedKills(void)
     CHECK(BOSSPITY_GetCount(273) == 2 && BOSSPITY_GetCount(142) == 0);
     GAMEINFO_nCreateTime--;
     while (BOSSPITY_GetCount(273) < BOSSPITY_KILLS - 1)
-        CHECK(!BOSSPITY_Count(273, 0));
-    CHECK(!BOSSPITY_Count(273, 1)); /* the last kill dropped it by itself: no second one */
+        CHECK(!BOSSPITY_Count(273));
+    CHECK(BOSSPITY_Count(273));
     BOSSPITY_OnSave();
     nSize = MASTERMODE_Save(aSave);
     MASTERMODE_Load(aSave, nSize);
@@ -1307,6 +1395,7 @@ static int Scene_Init(void *user)
     CheckMasterMode();
     CheckMasterDrops();
     CheckBossPity();
+    CheckPityDropIsFixed();
     CheckLevels();
     CheckRescale();
     CheckBosses();
