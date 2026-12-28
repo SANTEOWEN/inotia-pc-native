@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "game/char/char_util.h"
 #include "game/char/charsystem.h"
 #include "game/core/core_extern.h"
 #include "game/core/map.h"
@@ -21,6 +22,8 @@ int64_t  GENSYSTEM_nCheckTime;
 /* MAPINFOBASE nFlags read here: rarer guests on some maps (names invented) */
 #define MAPINFO_FLAG_GUEST_1 0x04 /* MONDATABASE row 1 instead of 2, everybody back 20 % sooner */
 #define MAPINFO_FLAG_GUEST_0 0x08 /* MONDATABASE row 0 */
+
+#define WALL_RADIUS 8 /* cells, gensystem_LeaveWall */
 
 #define QUEST_STATE_GEN 1 /* QUESTSYSTEM_pState: in progress */
 
@@ -167,9 +170,32 @@ CHAR *GENSYSTEM_ProduceMonster(const GENSLOT *pSlot)
     return pChar;
 }
 
+/* PORT: some places of the original maps are inside a wall (maps 92 and 205), and who appears
+ * there can never move: the nearest free cell then */
+static void gensystem_LeaveWall(int *pnCX, int *pnCY)
+{
+    if (!MAP_IsBlocking(*pnCX, *pnCY)) {
+        return;
+    }
+    for (int nRadius = 1; nRadius <= WALL_RADIUS; nRadius++) {
+        for (int y = *pnCY - nRadius; y <= *pnCY + nRadius; y++) {
+            for (int x = *pnCX - nRadius; x <= *pnCX + nRadius; x++) {
+                if (x > 0 && y > 0 && x < MAP_nW - 1 && y < MAP_nH - 1 && !MAP_IsBlocking(x, y)) {
+                    *pnCX = x;
+                    *pnCY = y;
+                    return;
+                }
+            }
+        }
+    }
+}
+
 /* Puts a monster in a cell, where it fades in (inlined, name invented) */
 static void gensystem_PlaceMonster(CHAR *pChar, int nCX, int nCY)
 {
+    if (!CHAR_IsFixed(pChar)) {
+        gensystem_LeaveWall(&nCX, &nCY);
+    }
     pChar->nX = (int16_t)(nCX << 4 | 8);
     pChar->nY = (int16_t)(nCY << 4 | 8);
     pChar->nEventState = 1;

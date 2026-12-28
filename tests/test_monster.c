@@ -5,13 +5,14 @@
  *
  * RAW_DIR is the output of "assetx --raw". Loads a field map, waits until its
  * monsters are there, kills one and waits for the next; lets every monster
- * that has skills use each of them, fights every boss to its end; then draws
- * a fight. Exits 77 (skipped) when RAW_DIR has no packs. */
+ * that has skills use each of them, fights every boss to its end; hits one that
+ * finds no way to the hero; then draws a fight. Exits 77 (skipped) when RAW_DIR has no packs. */
 #include "game/char/act.h"
 #include "game/char/bossrescale.h"
 #include "game/char/char.h"
 #include "game/char/char_util.h"
 #include "game/char/charsystem.h"
+#include "game/char/evade.h"
 #include "game/char/fairy.h"
 #include "game/char/mastermode.h"
 #include "game/char/mercenary.h"
@@ -1387,11 +1388,101 @@ static void CheckMaps(void)
         }
         GENSYSTEM_Process();
         CHECK(CountMonsters() > 0 || MAP_bInfiniteMap);
+        CHAR_FOR_EACH (p) { /* nobody starts inside a wall */
+            CHECK(p->nType != CHAR_TYPE_MONSTER || CHAR_IsFixed(p) || !MAP_IsBlockingByPixel(p->nX, p->nY));
+        }
         for (int i = 0; i < 12; i++)
             CHARSYSTEM_Process();
     }
     printf("%d maps have monsters\n", nMaps);
     CHECK(nMaps > 100);
+}
+
+/* ---- out of reach (char/evade.c) ----------------------------------------------------- */
+
+/* A monster and the hero, who stands where it finds no way to; coordinates in cells */
+static CHAR *PlaceApart(int nMap, int nID, int nCX, int nCY, int nHeroCX, int nHeroCY)
+{
+    CHAR *p;
+
+    RemoveMonsters();
+    GENSYSTEM_Initialize();
+    GAME_ChangeMap();
+    MAP_Load(nMap, 1);
+    CHECK_EQ(MAP_nID, nMap);
+    GENSYSTEM_Initialize();
+    p = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, nID);
+    CHECK(p != NULL);
+    if (p == NULL)
+        return NULL;
+    p->nTeam = CHAR_TEAM_ENEMY;
+    s_pHero->nLevel = p->nLevel;
+    CHAR_ResetAttrUpdatedAll(p);
+    p->nLife = CHAR_GetAttr(p, CHAR_ATTR_MAX_HP);
+    Place(p, nCX * 16 + 8, nCY * 16 + 8);
+    ProtectHero();
+    Place(s_pHero, nHeroCX * 16 + 8, nHeroCY * 16 + 8);
+    s_pHero->nControl = CHAR_CONTROL_EVENT; /* does nothing by itself */
+    MAP_SetFocus(s_pHero->nX, s_pHero->nY);
+    CHECK(!CHAR_SearchPathAsTarget(p, s_pHero, CHAR_GetActDistance(p, p->pDefaultAttack)));
+    return p;
+}
+
+#define BOW_REACH 12
+
+static void CheckEvade(int bMaster)
+{
+    const int nHomeX = 11, nHomeY = 19; /* Hanun Forest 3, below the rocks */
+    CHAR *p;
+    int nHits = 0, nX, nY, bMoved = 0;
+
+    /* hit once a second for 20 seconds: soon it is too far away for that */
+    MASTERMODE_Set(bMaster);
+    MATH_SetRandom(1);
+    p = PlaceApart(170, 187, nHomeX, nHomeY, 10, 24);
+    if (p == NULL)
+        return;
+    for (int f = 0; f < 300; f++) {
+        ProtectHero();
+        if (f % 15 == 0 && CHAR_GetDistance(p, s_pHero) <= BOW_REACH) {
+            CHAR_AddDamage(s_pHero, p, 1, CHAR_HIT_NORMAL, 0);
+            nHits++;
+        }
+        Tick();
+        CHECK(MATH_Abs(p->nX - nHomeX * 16 - 8) <= EVADE_LEASH * 8 && MATH_Abs(p->nY - nHomeY * 16 - 8) <= EVADE_LEASH * 8);
+    }
+    printf("out of reach, master %d: hit %d times of 20, then %d steps away\n", bMaster, nHits, CHAR_GetDistance(p, s_pHero));
+    CHECK(nHits >= 1 && nHits <= 5);
+    CHECK(CHAR_GetDistance(p, s_pHero) > BOW_REACH);
+
+    /* left alone it calms down */
+    s_pHero->nState = CHAR_STATE_EVENT;
+    for (int f = 0; f < 2 * EVADE_FRAMES; f++)
+        Tick();
+    CHECK(!EVADE_IsHurt(p) && !(p->nFlags & CHAR_FLAG_COMBAT));
+
+    /* a blow of somebody beside it: it fights */
+    ProtectHero();
+    Place(s_pHero, p->nX, p->nY);
+    CHAR_AddDamage(s_pHero, p, 1, CHAR_HIT_NORMAL, 0);
+    for (int f = 0; f < 60 && p->pAction != p->pDefaultAttack; f++)
+        Tick();
+    CHECK(p->pAction == p->pDefaultAttack);
+
+    /* seen, but not hit: it does not stand still either */
+    p = PlaceApart(170, 187, nHomeX, nHomeY, 10, 24);
+    if (p == NULL)
+        return;
+    nX = p->nX;
+    nY = p->nY;
+    HATESYSTEM_Add(p, s_pHero, 1000);
+    for (int f = 0; f < 450 && !bMoved; f++) {
+        ProtectHero();
+        Tick();
+        bMoved = p->nX != nX || p->nY != nY;
+    }
+    CHECK(bMoved);
+    MASTERMODE_Set(0);
 }
 
 static int Scene_Init(void *user)
@@ -1412,6 +1503,12 @@ static int Scene_Init(void *user)
     PLAYER_SetMainPlayer(s_pHero);
     PLAYER_SetActivePlayer(s_pHero);
     CheckMaps();
+    CheckEvade(0);
+    CheckEvade(1);
+    MATH_SetRandom(1);
+    s_pHero->nControl = CHAR_CONTROL_AI;
+    s_pHero->nLevel = 1;
+    CHAR_ResetAttrUpdatedAll(s_pHero);
     RemoveMonsters();
     GENSYSTEM_Initialize();
     GAME_ChangeMap();

@@ -8,6 +8,7 @@
 #include "game/char/char_extern.h"
 #include "game/char/char_util.h"
 #include "game/char/charsystem.h"
+#include "game/char/evade.h"
 #include "game/char/mastermode.h"
 #include "game/char/monsterai.h"
 #include "game/char/player.h"
@@ -616,6 +617,9 @@ void CHAR_ProcessAIOnCombat(CHAR *pChar, int nMoment)
         pAct = pChar->pDefaultAttack;
     }
     if (!CHAR_StartActionEx(pChar, pAct, 1)) {
+        if (EVADE_Process(pChar)) { /* PORT: hit by somebody it has no way to */
+            return;
+        }
         /* PORT: in Master Mode it does not forget somebody it cannot get to at the moment */
         if (MASTERMODE_IsFoe(pChar) && HATESYSTEM_GetMaxHateSlot(pChar) >= 0) {
             pChar->nAIWait = RETRY_FRAMES;
@@ -709,6 +713,7 @@ void CHAR_ProcessAI(CHAR *pChar)
         char_ProcessPlayerKey(pChar);
         return;
     }
+    EVADE_SetHome(pChar); /* PORT */
     if ((pChar->nFlags & CHAR_FLAG_COMBAT) == 0) {
         CHAR *pEnemy;
 
@@ -734,9 +739,10 @@ void CHAR_ProcessAI(CHAR *pChar)
         HATESYSTEM_Add(pChar, pEnemy, pChar->nLevel + 10);
         nMoment = 1;
     }
-    if (nMoment == 0 && pChar->nAIWait != 0 && MASTERMODE_IsFoe(pChar)) { /* PORT: see above */
+    /* PORT: see above; walks about meanwhile, it must not look frozen */
+    if (nMoment == 0 && pChar->nAIWait != 0 && MASTERMODE_IsFoe(pChar) && !EVADE_IsHurt(pChar)) {
         pChar->nAIWait--;
-        CHAR_SetActionID(pChar, ACT_STAND, NULL);
+        CHAR_Wander(pChar);
         return;
     }
     CHAR_ProcessAIOnCombat(pChar, nMoment);

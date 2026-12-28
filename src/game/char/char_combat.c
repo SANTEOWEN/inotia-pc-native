@@ -8,6 +8,7 @@
 #include "game/char/char_extern.h"
 #include "game/char/char_util.h"
 #include "game/char/charsystem.h"
+#include "game/char/evade.h"
 #include "game/char/fairy.h"
 #include "game/char/mastermode.h"
 #include "game/char/mercenary.h"
@@ -221,6 +222,9 @@ int CHAR_AddDamage(CHAR *pChar, CHAR *pTarget, int nDamage, int nHit, int bSkill
         nHate = nDamage * 80 / 100;
     }
     HATESYSTEM_Add(pTarget, pChar, CHAR_GetAttr(pChar, CHAR_ATTR_HATE) * nHate / 1000);
+    if (nHit != CHAR_HIT_TICK) {
+        EVADE_OnHit(pChar, pTarget); /* PORT */
+    }
     char_AddHitEffect(pChar, pTarget, nHit, bSkill);
     pTarget->bHit |= 1;
     if (char_IsActivePlayerIn(pChar, pTarget) || CHAR_GetPartyIndex(pTarget) >= 0) {
