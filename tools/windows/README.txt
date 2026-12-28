@@ -60,7 +60,8 @@ What is different from the normal version
   - Ten quests also give gear that could not be found in the game. The quest texts show the
     rewards; tap one to see what it does.
 New in 1.18: stacks go up to 999, the merchandise store costs half as much, and the burning after Firestorm is heard
-  once instead of every two seconds.
+  once instead of every two seconds. A Materials Dealer beside every merchandise dealer sells crafting materials and
+  recipes. "Edit controls" has opacity, up to 6 more skill buttons, and the small map.
 New in 1.17.1: the guaranteed drop of a boss and its stats are decided before the last kill. Loading does not change
   them any more.
 New in 1.17: a new world map in pixel art, with colored regions, an icon for every town and dungeon, and the roads between

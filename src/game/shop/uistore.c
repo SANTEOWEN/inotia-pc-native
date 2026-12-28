@@ -100,7 +100,8 @@ void UIStore_FreeItemClassArray(void)
 /* 0x17aa74 size 92 */
 void UIStore_SetBuyType(void)
 {
-    if (NPCTASKLIST_nSelectedID >= NPCTASK_GOODS && NPCTASKLIST_nSelectedID <= NPCTASK_RANDOM_HERO) {
+    if ((NPCTASKLIST_nSelectedID >= NPCTASK_GOODS && NPCTASKLIST_nSelectedID <= NPCTASK_RANDOM_HERO) ||
+        NPCTASKLIST_nSelectedID == NPCTASK_MATERIALS) { /* PORT */
         UIStore_ui8BuyType = UISTORE_LIST;
     } else if (NPCTASKLIST_nSelectedID == NPCTASK_WEAPON || NPCTASKLIST_nSelectedID == NPCTASK_ARMOUR) {
         UIStore_ui8BuyType = UISTORE_CLASSES;

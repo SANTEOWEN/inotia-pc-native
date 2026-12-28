@@ -256,6 +256,9 @@ static void uinpc_ExeFunction(int nFuncID)
         else
             UINpcRevive_Revive_Confirm();
         break;
+    case NPCFUNC_MATERIALS: /* PORT */
+        uinpc_OpenInstead(POPUP_SC_STORE);
+        break;
     case NPCFUNC_LEGEND_SWORD:
         uinpc_CloseWindow();
         ITEMSYSTEM_ProcessLegendSword();

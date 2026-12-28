@@ -6,6 +6,7 @@
 #include "game/core/map.h"
 #include "game/core/util.h"
 #include "game/data/tables.h"
+#include "game/event/materialseller.h"
 #include "game/sys/cal.h"
 #include "game/sys/math.h"
 #include "game/sys/memorytext.h"
@@ -304,6 +305,12 @@ int DEALSYSTEM_IsMerchandise(void)
 }
 
 static const ITEM *s_pFairy; /* the one in the list */
+static int s_bMaterialShop;  /* the list is that of the materials dealer */
+
+int DEALSYSTEM_IsMaterialShop(void)
+{
+    return s_bMaterialShop;
+}
 
 int DEALSYSTEM_IsFairy(const ITEM *pItem)
 {
@@ -406,8 +413,11 @@ void DEALSYSTEM_MakeSaleList(int nNPCID, int nTask, int nItemClass)
     for (i = 0; i < DEALINFOBASE_nRecordCount; i++)
         DEALSYSTEM_MakeSale(nNPCID, nTask, i, bHasStatic, nItemClass);
     s_bMerchandise = nTask == NPCTASK_GOODS;
+    s_bMaterialShop = nTask == NPCTASK_MATERIALS; /* PORT */
     if (s_bMerchandise)
         DEALSYSTEM_AddOfflineGoods(); /* PORT: offline */
+    else if (s_bMaterialShop)
+        MATERIALSELLER_AddGoods(); /* PORT */
 }
 
 /* 0x001a89ac size 60 */
@@ -429,6 +439,7 @@ void DEALSYSTEM_UnloadSale(void)
 
     s_pFairy = NULL; /* PORT */
     s_bMerchandise = 0;
+    s_bMaterialShop = 0;
     for (i = 0; i < DEALSYSTEM_SALE_MAX; i++) {
         DEALSALE *pSale = &DEALSYSTEM_pSaleList[i];
 

@@ -7,6 +7,7 @@
 #include "game/item/item.h"
 #include "game/char/char.h"
 #include "game/char/fairy.h"
+#include "game/event/materialseller.h"
 #include "game/event/npc.h"
 #include "game/item/item_extern.h"
 #include "game/shop/dealsystem.h"
@@ -392,6 +393,8 @@ int64_t ITEM_GetBuyPrice(const ITEM *pItem)
         return FAIRY_PRICE;
     if (pItem != NULL && DEALSYSTEM_GetOfflinePrice(ITEM_GetID(pItem)) > 0) /* PORT: offline */
         nPrice = DEALSYSTEM_GetOfflinePrice(ITEM_GetID(pItem));
+    if (MATERIALSELLER_GetPrice(pItem) > 0) /* PORT */
+        nPrice = MATERIALSELLER_GetPrice(pItem);
     if (ITEM_IsRealBroken(pItem)) {
         /* what is inside is a surprise: the price goes by the hero's level */
         const ITEMCLASSBASE_Record *pClass = ITEM_GetClass(pItem);

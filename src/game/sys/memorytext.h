@@ -10,13 +10,16 @@ extern "C" {
 void MEMORYTEXT_Create(const char *szFile);
 void MEMORYTEXT_Destroy(void);
 const char *MEMORYTEXT_GetText(int nTextID); /* NULL when out of range */
-/* PORT: texts of ours, behind all of the files. For the quest in extraquest.h; English in every
- * language. */
+/* PORT: texts of ours, behind all of the files. For the quest in extraquest.h and the seller in
+ * materialseller.h; English in every language. */
 enum {
     MEMORYTEXT_LIGHT_NAME = 60000,
     MEMORYTEXT_LIGHT_TASK,
     MEMORYTEXT_LIGHT_OFFER,
     MEMORYTEXT_LIGHT_DONE,
+    MEMORYTEXT_MATERIAL_NAME,
+    MEMORYTEXT_MATERIAL_SHOP,
+    MEMORYTEXT_MATERIAL_TALK,
     MEMORYTEXT_EXTRA_END
 };
 /* PORT: puts the name from HERONAME_Get into the texts. What GetText gave out before stays
