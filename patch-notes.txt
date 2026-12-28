@@ -2,6 +2,9 @@ Version 1.18
 - Potions and everything else that stacks now go up to 999 in one slot, instead of 99. Games you have saved keep their items.
 - Hold an arrow beside the number to count faster when you buy, sell or craft.
 - The merchandise store costs half as much, the Gold Fairy too. What you sell brings the same as before.
+- Edit controls: set the opacity of all buttons or of a single one.
+- Edit controls: add up to 6 more skill buttons, so all 12 places of the bar are on the screen.
+- Edit controls: move and resize the small map, or hide it. The world map is then in the last tab of the menu. Your own button layout is kept.
 - The burning after Firestorm is heard once when it starts, and no longer every two seconds until it ends. The same goes for poison and other lasting damage.
 
 Version 1.17.1

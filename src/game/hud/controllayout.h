@@ -1,6 +1,7 @@
 /* controllayout.h - PORT: where the controls of the play screen are, how large and how opaque, and
- * which of them are there, chosen by the player (menu/controlsedit.h). Kept with the settings of the app in a file of its own,
- * controls.dat in the save folder; no hero has a part in it. Nothing of it is in the original. */
+ * which of them are there, chosen by the player (menu/controlsedit.h). Kept with the settings of the
+ * app in a file of its own, controls.dat in the save folder; no hero has a part in it. Nothing of it
+ * is in the original. */
 #ifndef INOTIA_GAME_HUD_CONTROLLAYOUT_H
 #define INOTIA_GAME_HUD_CONTROLLAYOUT_H
 

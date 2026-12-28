@@ -46,8 +46,8 @@
 #define COLOR_TEXT 0xffffff
 
 #define TEXT_FONT 1
-#define TEXT_MAX  4096
-#define NOTE_LINES  256
+#define TEXT_MAX  16384 /* also PATCHNOTES_TEXT must fit */
+#define NOTE_LINES  1024
 
 typedef struct {
     int16_t nStart, nLen; /* in s_szText */

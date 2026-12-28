@@ -1088,7 +1088,8 @@ static void CheckMoreControls(void)
     CheckOnScreen();
     extra = GetUIRect(UIPLAY_ID_EXTRA);
     CHECK_EQ(PressPlayAt(extra), nKey);
-    CHECK(ControlObject_GetActive(ControlObject_FindByID(InputLayer_GetUI(), UIPLAY_ID_EXTRA + 1)) != CONTROL_ACTIVE_ON);
+    CHECK(ControlObject_GetActive(ControlObject_FindByID(InputLayer_GetUI(), UIPLAY_ID_EXTRA + 1)) !=
+          CONTROL_ACTIVE_ON);
 
     /* it is the page that the first six do not show, whichever that is */
     CHECK(pPotion != NULL);
