@@ -1,9 +1,9 @@
 {
- "versionCode": 30,
- "versionName": "1.18",
- "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- Potions and everything else that stacks now go up to 999 in one slot, instead of 99. Games you have saved keep their items.\n- Hold an arrow beside the number to count faster when you buy, sell or craft.\n- The merchandise store costs half as much, the Gold Fairy too. What you sell brings the same as before.\n- New: a Materials Dealer stands beside every merchandise dealer and sells crafting materials: mithril, magic cloth, bloody fur and more.\n- The Materials Dealer also sells the Combo Units (recipes) for the Fusion Machine, which were only quest rewards before. The lvl D Weapon Combo Unit still comes only from its quest.\n- Edit controls: set the opacity of all buttons or of a single one.\n- Edit controls: add up to 6 more skill buttons, so all 12 places of the bar are on the screen.\n- Edit controls: move and resize the small map, or hide it. The world map is then in the last tab of the menu. Your own button layout is kept.\n- The burning after Firestorm is heard once when it starts, and no longer every two seconds until it ends. The same goes for poison and other lasting damage.",
- "news": "- Potions and everything else that stacks now go up to 999 in one slot, instead of 99. Games you have saved keep their items.\n- Hold an arrow beside the number to count faster when you buy, sell or craft.\n- The merchandise store costs half as much, the Gold Fairy too. What you sell brings the same as before.\n- New: a Materials Dealer stands beside every merchandise dealer and sells crafting materials: mithril, magic cloth, bloody fur and more.\n- The Materials Dealer also sells the Combo Units (recipes) for the Fusion Machine, which were only quest rewards before. The lvl D Weapon Combo Unit still comes only from its quest.\n- Edit controls: set the opacity of all buttons or of a single one.\n- Edit controls: add up to 6 more skill buttons, so all 12 places of the bar are on the screen.\n- Edit controls: move and resize the small map, or hide it. The world map is then in the last tab of the menu. Your own button layout is kept.\n- The burning after Firestorm is heard once when it starts, and no longer every two seconds until it ends. The same goes for poison and other lasting damage.",
- "apkSha256": "640e88d00cbf5662b5c580315a888a269572fabc121092948866b11ef098a281",
+ "versionCode": 31,
+ "versionName": "1.19",
+ "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- The Materials Dealer sells materials only. The Combo Units (recipes) for the Fusion Machine come from their quests again; each of these quests can be repeated until you know all recipes of its Combo Unit.\n- Monsters that are hit by someone they cannot reach, for example from high ground, now run out of range. If they can reach another member of your party, they attack that one instead.\n- Master Mode: monsters that see you but find no way to you no longer stand frozen.\n- Monsters that were stuck inside a wall on two maps, one of them South Pendrik, can move now.",
+ "news": "- The Materials Dealer sells materials only. The Combo Units (recipes) for the Fusion Machine come from their quests again; each of these quests can be repeated until you know all recipes of its Combo Unit.\n- Monsters that are hit by someone they cannot reach, for example from high ground, now run out of range. If they can reach another member of your party, they attack that one instead.\n- Master Mode: monsters that see you but find no way to you no longer stand frozen.\n- Monsters that were stuck inside a wall on two maps, one of them South Pendrik, can move now.",
+ "apkSha256": "3d748b0e092520405da4e3d8fac8dca89ce1190f5759d5c543d03b1689d81a4f",
  "patches": [
   {
    "from": [
@@ -29,11 +29,12 @@
     26,
     27,
     28,
-    29
+    29,
+    30
    ],
-   "file": "inotia4-7-to-30.patch",
-   "size": 3470802,
-   "sha256": "aca6ce65c42868be9dfa0d6abf04aec4cfdf61c7c2e5fd70729dc7854ef455bf"
+   "file": "inotia4-7-to-31.patch",
+   "size": 3478994,
+   "sha256": "4734a9918caa43a3b4a335573c948896139ae7eb35bd0d5d2da3db3551e1ed88"
   }
  ]
 }
