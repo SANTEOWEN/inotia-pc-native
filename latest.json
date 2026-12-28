@@ -1,9 +1,9 @@
 {
- "versionCode": 28,
- "versionName": "1.17",
- "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- New world map: pixel art on old parchment, with colored regions, an icon for every town and dungeon, names that can be read, and the real roads between the areas. It is larger on the screen, too.\n- A blue, round mark with spreading rings shows where you are on the world map, instead of the yellow arrow.\n- The fairies have a new shape: a small ball of light with one long and one short wing. They are a little smaller, too.",
- "news": "- New world map: pixel art on old parchment, with colored regions, an icon for every town and dungeon, names that can be read, and the real roads between the areas. It is larger on the screen, too.\n- A blue, round mark with spreading rings shows where you are on the world map, instead of the yellow arrow.\n- The fairies have a new shape: a small ball of light with one long and one short wing. They are a little smaller, too.",
- "apkSha256": "6b4faf7c16fe2f709162b95ec080e6b6b0a991edfa11b125591146a5a2c341e7",
+ "versionCode": 29,
+ "versionName": "1.17.1",
+ "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- The guaranteed drop of a boss is now decided before the last kill, with all its stats, and kept with your save. Saving at 9/10 and loading again gives the same item every time.\n- This also counts for games that are already on their way to a guaranteed drop. After you have got the item and saved, the next guaranteed drop is a new one.",
+ "news": "- The guaranteed drop of a boss is now decided before the last kill, with all its stats, and kept with your save. Saving at 9/10 and loading again gives the same item every time.\n- This also counts for games that are already on their way to a guaranteed drop. After you have got the item and saved, the next guaranteed drop is a new one.",
+ "apkSha256": "36b8a6cb00eae4cb79a8815c2400a1fe4eaf5289e1555d6eb4421f0163ef5885",
  "patches": [
   {
    "from": [
@@ -27,11 +27,12 @@
     24,
     25,
     26,
-    27
+    27,
+    28
    ],
-   "file": "inotia4-7-to-28.patch",
-   "size": 3454418,
-   "sha256": "e7e053a146a999652c4bf5cdf3094bde0567f2c58d66b0bf17e2826af33fe0e8"
+   "file": "inotia4-7-to-29.patch",
+   "size": 3458514,
+   "sha256": "eba0af97ec73e12addd034561dce1081a22a2bc7a5ff19a97393b3f23d8cf0f5"
   }
  ]
 }
