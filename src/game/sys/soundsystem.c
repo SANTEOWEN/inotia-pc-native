@@ -7,6 +7,7 @@
 #include "game/core/appinfo.h"
 #include "game/core/mem.h"
 #include "game/data/tables.h"
+#include "game/state/clet.h"
 #include "game/state/gameloader.h"
 #include "game/state/state.h"
 #include "game/core/map.h"
@@ -434,6 +435,20 @@ void SOUNDSYSTEM_PlayTestSound(void)
 void SOUNDPLAY_MainMenu(void)
 {
     SOUNDSYSTEM_PlayBGM_IPHONE(SOUND_BGM_TITLE);
+}
+
+/* PORT: new. The original plays the sound at every tick of every burning or
+ * poisoned monster, so after a Firestorm it goes on for ten seconds and with
+ * several of them all the time. Now it is heard when the burning begins, and
+ * again only after nothing has burnt for a while. */
+void SOUNDPLAY_TickDamage(void)
+{
+    enum { QUIET_FRAMES = 45 }; /* the ticks are up to 30 frames apart */
+    static int64_t s_nLastFrame = -QUIET_FRAMES;
+
+    if (g_nGlobalFrame - s_nLastFrame >= QUIET_FRAMES)
+        SOUNDSYSTEM_Play(SOUND_TICK_DAMAGE);
+    s_nLastFrame = g_nGlobalFrame;
 }
 
 /* The monster's sound set, MONDATABASE +4. */

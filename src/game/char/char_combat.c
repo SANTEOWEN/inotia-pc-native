@@ -232,7 +232,7 @@ int CHAR_AddDamage(CHAR *pChar, CHAR *pTarget, int nDamage, int nHit, int bSkill
     }
     if (pTarget->nType == CHAR_TYPE_MONSTER) {
         if (nHit == CHAR_HIT_TICK) {
-            SOUNDSYSTEM_Play(0x39);
+            SOUNDPLAY_TickDamage(); /* PORT: not at every tick */
         }
         SOUNDPLAY_MonsterDeath(pTarget);
     }

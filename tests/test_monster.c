@@ -27,6 +27,7 @@
 #include "game/core/snasys.h"
 #include "game/data/tables.h"
 #include "game/draw/effect.h"
+#include "game/draw/imgsys.h"
 #include "game/draw/instanteffect.h"
 #include "game/draw/map_draw.h"
 #include "game/draw/mappalette.h"
@@ -49,7 +50,9 @@
 #include "game/sys/math.h"
 #include "game/sys/memorytext.h"
 #include "game/sys/notifier.h"
+#include "game/sys/soundsystem.h"
 #include "platform/cs/cs.h"
+#include "platform/cs/jni.h"
 #include "platform/platform.h"
 #include "test_char_systems.h"
 #include "test_platform.h"
@@ -817,6 +820,48 @@ static void CheckMasterMode(void)
     ProtectHero();
 }
 
+/* 1: an effect has been played since the last call */
+static int WasSoundPlayed(void)
+{
+    const int bPlayed = jGetCurrentPlaying(0) != -1;
+
+    jStopAll(0);
+    return bPlayed;
+}
+
+/* A burning monster is heard once, not at every tick (Firestorm). */
+static void CheckBurnSound(void)
+{
+    const int nOldVolume = APPINFO_SetVolume(1);
+    CHAR *pMonster = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, 163); /* does not die of it */
+    int nTicks = 0, nSounds = 0, nProgress = 0;
+
+    IMGSYS_LoadTitleImg(); /* the progress bar */
+    SOUNDSYSTEM_Create(&nProgress);
+    IMGSYS_UnLoadTitleImg();
+    Place(pMonster, s_nX, s_nY);
+    CHECK(CHAR_CreateBuff(s_pHero, pMonster, 0x08, 0x18 << 16 | 1));
+    WasSoundPlayed();
+    for (int i = 0; i < 160; i++) {
+        BUFF *pBuff = CHAR_FindBuff(pMonster, 0x08);
+        const int nLife = pMonster->nLife;
+
+        g_nGlobalFrame++;
+        if (pBuff != NULL && pBuff->nFrame++ % 30 == 0) {
+            CHAR_ApplyDot(pMonster, pBuff);
+        }
+        nTicks += pMonster->nLife < nLife;
+        nSounds += WasSoundPlayed();
+    }
+    CHECK(nTicks >= 5);
+    CHECK_EQ(nSounds, 1);
+    g_nGlobalFrame += 60; /* it has stopped burning: the next one is heard */
+    CHAR_AddDamage(s_pHero, pMonster, 1, CHAR_HIT_TICK, 0);
+    CHECK(WasSoundPlayed());
+    CHARSYSTEM_Remove(pMonster);
+    APPINFO_SetVolume(nOldVolume);
+}
+
 static void CheckBossPity(void)
 {
     int nBosses = 0, nByCount = 0, nByLuck = 0;
@@ -1394,6 +1439,7 @@ static int Scene_Init(void *user)
     CheckPremiumDrops();
     CheckMasterMode();
     CheckMasterDrops();
+    CheckBurnSound();
     CheckBossPity();
     CheckPityDropIsFixed();
     CheckLevels();

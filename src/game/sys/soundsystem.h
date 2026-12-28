@@ -12,6 +12,7 @@ extern "C" {
 #endif
 
 #define SOUND_EFFECT_COUNT 169 /* rows of SOUNDEFFECTBASE */
+#define SOUND_TICK_DAMAGE 57   /* 1.1 s: burning, poison and the like */
 #define SOUND_BGM_TITLE 8      /* row of SOUNDBGMBASE */
 
 /* A clip resource for the leftover player (layout from SOUNDPLAYER_Play). */
@@ -76,6 +77,7 @@ void SOUNDSYSTEM_PlayTestSound(void);
 
 void SOUNDPLAY_MainMenu(void);
 struct CHAR;
+void SOUNDPLAY_TickDamage(void);
 void SOUNDPLAY_MonsterAttack(const struct CHAR *pMonster);
 void SOUNDPLAY_MonsterDeath(const struct CHAR *pMonster);
 
