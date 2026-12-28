@@ -60,6 +60,7 @@ What is different from the normal version
   - Ten quests also give gear that could not be found in the game. The quest texts show the
     rewards; tap one to see what it does.
 New in 1.19: the Materials Dealer sells materials only. The Combo Units (recipes) come from their quests.
+  Monsters that are hit by someone they cannot reach run out of range; some that stood still for good can move now.
 New in 1.18: stacks go up to 999, the merchandise store costs half as much, and the burning after Firestorm is heard
   once instead of every two seconds. A Materials Dealer beside every merchandise dealer sells crafting materials and
   recipes. "Edit controls" has opacity, up to 6 more skill buttons, and the small map.

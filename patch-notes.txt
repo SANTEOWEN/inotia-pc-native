@@ -1,5 +1,8 @@
 Version 1.19
 - The Materials Dealer sells materials only. The Combo Units (recipes) for the Fusion Machine come from their quests again; each of these quests can be repeated until you know all recipes of its Combo Unit.
+- Monsters that are hit by someone they cannot reach, for example from high ground, now run out of range. If they can reach another member of your party, they attack that one instead.
+- Master Mode: monsters that see you but find no way to you no longer stand frozen.
+- Monsters that were stuck inside a wall on two maps, one of them South Pendrik, can move now.
 
 Version 1.18
 - Potions and everything else that stacks now go up to 999 in one slot, instead of 99. Games you have saved keep their items.
