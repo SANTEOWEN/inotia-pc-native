@@ -1,9 +1,9 @@
 {
- "versionCode": 29,
- "versionName": "1.17.1",
- "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- The guaranteed drop of a boss is now decided before the last kill, with all its stats, and kept with your save. Saving at 9/10 and loading again gives the same item every time.\n- This also counts for games that are already on their way to a guaranteed drop. After you have got the item and saved, the next guaranteed drop is a new one.",
- "news": "- The guaranteed drop of a boss is now decided before the last kill, with all its stats, and kept with your save. Saving at 9/10 and loading again gives the same item every time.\n- This also counts for games that are already on their way to a guaranteed drop. After you have got the item and saved, the next guaranteed drop is a new one.",
- "apkSha256": "36b8a6cb00eae4cb79a8815c2400a1fe4eaf5289e1555d6eb4421f0163ef5885",
+ "versionCode": 30,
+ "versionName": "1.18",
+ "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- Potions and everything else that stacks now go up to 999 in one slot, instead of 99. Games you have saved keep their items.\n- Hold an arrow beside the number to count faster when you buy, sell or craft.\n- The merchandise store costs half as much, the Gold Fairy too. What you sell brings the same as before.\n- New: a Materials Dealer stands beside every merchandise dealer and sells crafting materials: mithril, magic cloth, bloody fur and more.\n- The Materials Dealer also sells the Combo Units (recipes) for the Fusion Machine, which were only quest rewards before. The lvl D Weapon Combo Unit still comes only from its quest.\n- Edit controls: set the opacity of all buttons or of a single one.\n- Edit controls: add up to 6 more skill buttons, so all 12 places of the bar are on the screen.\n- Edit controls: move and resize the small map, or hide it. The world map is then in the last tab of the menu. Your own button layout is kept.\n- The burning after Firestorm is heard once when it starts, and no longer every two seconds until it ends. The same goes for poison and other lasting damage.",
+ "news": "- Potions and everything else that stacks now go up to 999 in one slot, instead of 99. Games you have saved keep their items.\n- Hold an arrow beside the number to count faster when you buy, sell or craft.\n- The merchandise store costs half as much, the Gold Fairy too. What you sell brings the same as before.\n- New: a Materials Dealer stands beside every merchandise dealer and sells crafting materials: mithril, magic cloth, bloody fur and more.\n- The Materials Dealer also sells the Combo Units (recipes) for the Fusion Machine, which were only quest rewards before. The lvl D Weapon Combo Unit still comes only from its quest.\n- Edit controls: set the opacity of all buttons or of a single one.\n- Edit controls: add up to 6 more skill buttons, so all 12 places of the bar are on the screen.\n- Edit controls: move and resize the small map, or hide it. The world map is then in the last tab of the menu. Your own button layout is kept.\n- The burning after Firestorm is heard once when it starts, and no longer every two seconds until it ends. The same goes for poison and other lasting damage.",
+ "apkSha256": "640e88d00cbf5662b5c580315a888a269572fabc121092948866b11ef098a281",
  "patches": [
   {
    "from": [
@@ -28,11 +28,12 @@
     25,
     26,
     27,
-    28
+    28,
+    29
    ],
-   "file": "inotia4-7-to-29.patch",
-   "size": 3458514,
-   "sha256": "eba0af97ec73e12addd034561dce1081a22a2bc7a5ff19a97393b3f23d8cf0f5"
+   "file": "inotia4-7-to-30.patch",
+   "size": 3470802,
+   "sha256": "aca6ce65c42868be9dfa0d6abf04aec4cfdf61c7c2e5fd70729dc7854ef455bf"
   }
  ]
 }
