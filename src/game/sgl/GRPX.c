@@ -19,6 +19,7 @@ intptr_t          GRPX_FontHeight[GRPX_FONT_COUNT];     /* 0x2d8d38 */
 
 const GRPX_ZOOM   GRPX_ZOOM_NONE = { 0, 0, 100 };          /* PORT */
 static GRPX_ZOOM  s_Zoom = { 0, 0, 100 };
+static int        s_nOpacity = 100;
 
 /* 0xade38: point sizes of GRPX_Font[0..3] */
 static const intptr_t s_aFontSize[4] = { 20, 24, 38, 28 };
@@ -84,6 +85,16 @@ GRPX_ZOOM GRPX_SetZoom(GRPX_ZOOM zoom)
     if (old.nPercent != 100 || zoom.nPercent != 100)
         SGL_SetZoom(zoom.nX, zoom.nY, zoom.nPercent);
     return old;
+}
+
+/* PORT: not in the original */
+int GRPX_SetOpacity(int nPercent)
+{
+    const int nOld = s_nOpacity;
+
+    s_nOpacity = nPercent;
+    SGL_SetOpacity(nPercent);
+    return nOld;
 }
 
 /* 0x0012c82c size 12 */

@@ -10,38 +10,66 @@
 #include "game/sgl/sgl.h"
 #include "game/core/core_extern.h"
 
-/* The file: "I4CL", version, number of controls, six bytes for each (edge, percent, x, y; low
- * bytes first), a check sum of all that */
-#define FILE_VERSION 1
+/* The file: "I4CL", version, number of controls, eight bytes for each (edge, percent, x, y; low
+ * bytes first; opacity, hidden), a check sum of all that. Version 1, up to 1.17.1, had six bytes
+ * for each, without the last two, and the first eleven controls. */
+#define FILE_VERSION 2
 #define HEADER_SIZE  6
-#define PLACE_SIZE   6
-#define FILE_SIZE    (HEADER_SIZE + CONTROLLAYOUT_COUNT * PLACE_SIZE + 4)
+#define PLACE_SIZE   8
+#define PLACE_SIZE_1 6
+#define SUM_SIZE     4
+#define FILE_SIZE    (HEADER_SIZE + CONTROLLAYOUT_COUNT * PLACE_SIZE + SUM_SIZE)
 
 static const struct {
     int16_t      nWidth, nHeight;
     CONTROLPLACE place;
-} s_aDefault[CONTROLLAYOUT_COUNT] = { /* the places of UIPlay_Create in the original */
-    {0xfc, 0xfc, {CONTROLPLACE_BOTTOM, 100, 10, 0}},
-    {0x9f, 0xa0, {CONTROLPLACE_RIGHT | CONTROLPLACE_BOTTOM, 100, 3, 0}},
-    {0x50, 0x50, {CONTROLPLACE_RIGHT | CONTROLPLACE_BOTTOM, 100, 385, 7}},
-    {0x50, 0x50, {CONTROLPLACE_RIGHT | CONTROLPLACE_BOTTOM, 100, 285, 7}},
-    {0x50, 0x50, {CONTROLPLACE_RIGHT | CONTROLPLACE_BOTTOM, 100, 185, 7}},
-    {0x50, 0x50, {CONTROLPLACE_RIGHT | CONTROLPLACE_BOTTOM, 100, 172, 97}},
-    {0x50, 0x50, {CONTROLPLACE_RIGHT | CONTROLPLACE_BOTTOM, 100, 104, 160}},
-    {0x50, 0x50, {CONTROLPLACE_RIGHT | CONTROLPLACE_BOTTOM, 100, 10, 163}},
-    {0x4b, 0x4b, {CONTROLPLACE_RIGHT | CONTROLPLACE_BOTTOM, 100, 3, 252}},
-    {0x4b, 0x4b, {0, 100, 1, 0x9b}},
-    {0x4b, 0x4b, {0, 100, 1, 0xe8}},
+} s_aDefault[CONTROLLAYOUT_COUNT] = { /* the first eleven and the map: UIPlay_Create in the original */
+    {0xfc, 0xfc, {CONTROLPLACE_BOTTOM, 100, 10, 0, 100, 0}},
+    {0x9f, 0xa0, {CONTROLPLACE_RIGHT | CONTROLPLACE_BOTTOM, 100, 3, 0, 100, 0}},
+    {0x50, 0x50, {CONTROLPLACE_RIGHT | CONTROLPLACE_BOTTOM, 100, 385, 7, 100, 0}},
+    {0x50, 0x50, {CONTROLPLACE_RIGHT | CONTROLPLACE_BOTTOM, 100, 285, 7, 100, 0}},
+    {0x50, 0x50, {CONTROLPLACE_RIGHT | CONTROLPLACE_BOTTOM, 100, 185, 7, 100, 0}},
+    {0x50, 0x50, {CONTROLPLACE_RIGHT | CONTROLPLACE_BOTTOM, 100, 172, 97, 100, 0}},
+    {0x50, 0x50, {CONTROLPLACE_RIGHT | CONTROLPLACE_BOTTOM, 100, 104, 160, 100, 0}},
+    {0x50, 0x50, {CONTROLPLACE_RIGHT | CONTROLPLACE_BOTTOM, 100, 10, 163, 100, 0}},
+    {0x4b, 0x4b, {CONTROLPLACE_RIGHT | CONTROLPLACE_BOTTOM, 100, 3, 252, 100, 0}},
+    {0x4b, 0x4b, {0, 100, 1, 0x9b, 100, 0}},
+    {0x4b, 0x4b, {0, 100, 1, 0xe8, 100, 0}},
+    /* around the first six */
+    {0x50, 0x50, {CONTROLPLACE_RIGHT | CONTROLPLACE_BOTTOM, 100, 272, 97, 100, 1}},
+    {0x50, 0x50, {CONTROLPLACE_RIGHT | CONTROLPLACE_BOTTOM, 100, 372, 97, 100, 1}},
+    {0x50, 0x50, {CONTROLPLACE_RIGHT | CONTROLPLACE_BOTTOM, 100, 194, 187, 100, 1}},
+    {0x50, 0x50, {CONTROLPLACE_RIGHT | CONTROLPLACE_BOTTOM, 100, 94, 250, 100, 1}},
+    {0x50, 0x50, {CONTROLPLACE_RIGHT | CONTROLPLACE_BOTTOM, 100, 294, 187, 100, 1}},
+    {0x50, 0x50, {CONTROLPLACE_RIGHT | CONTROLPLACE_BOTTOM, 100, 194, 277, 100, 1}},
+    {190, 140, {0, 100, 7, 7, 100, 0}},
 };
+
+/* Android's key codes of the skill buttons that were added; no other key has them */
+static const struct {
+    uint8_t nCode;
+    char    szName[2];
+} s_aExtraKey[CONTROLLAYOUT_EXTRA_COUNT] = {{11, "4"}, {13, "6"}, {7, "0"}, {45, "Q"}, {33, "E"}, {46, "R"}};
 
 static CONTROLPLACE s_aPlace[CONTROLLAYOUT_COUNT];
 static int          s_bLoaded;
+static int          s_nMapW = 190, s_nMapH = 140;
 
 /* ---- places ------------------------------------------------------------------------ */
 
 static int controllayout_Clamp(int n, int nMin, int nMax)
 {
     return n > nMax ? (nMax < nMin ? nMin : nMax) : n < nMin ? nMin : n;
+}
+
+/* What is out of range is put right */
+static CONTROLPLACE controllayout_Check(int nControl, CONTROLPLACE place)
+{
+    place.nPercent = (uint8_t)controllayout_Clamp(place.nPercent, CONTROLPLACE_PERCENT_MIN,
+                                                  CONTROLLAYOUT_GetPercentMax(nControl));
+    place.nOpacity = (uint8_t)controllayout_Clamp(place.nOpacity, CONTROLPLACE_OPACITY_MIN, 100);
+    place.bHidden = place.bHidden && CONTROLLAYOUT_CanHide(nControl);
+    return place;
 }
 
 CONTROLPLACE CONTROLLAYOUT_GetDefault(int nControl)
@@ -70,8 +98,7 @@ void CONTROLLAYOUT_Set(int nControl, CONTROLPLACE place)
     if (!s_bLoaded) {
         CONTROLLAYOUT_Load();
     }
-    place.nPercent = (uint8_t)controllayout_Clamp(place.nPercent, CONTROLPLACE_PERCENT_MIN, CONTROLPLACE_PERCENT_MAX);
-    s_aPlace[nControl] = place;
+    s_aPlace[nControl] = controllayout_Check(nControl, place);
 }
 
 int CONTROLLAYOUT_IsDefault(int nControl)
@@ -82,10 +109,47 @@ int CONTROLLAYOUT_IsDefault(int nControl)
            place.nY == usual.nY;
 }
 
+int CONTROLLAYOUT_CanHide(int nControl)
+{
+    return nControl == CONTROLLAYOUT_MAP ||
+           (nControl >= CONTROLLAYOUT_EXTRA && nControl < CONTROLLAYOUT_EXTRA + CONTROLLAYOUT_EXTRA_COUNT);
+}
+
+int CONTROLLAYOUT_GetPercentMax(int nControl)
+{
+    return nControl == CONTROLLAYOUT_MAP ? CONTROLPLACE_PERCENT_MAX_MAP : CONTROLPLACE_PERCENT_MAX;
+}
+
+int CONTROLLAYOUT_FindExtraKey(int nCode)
+{
+    for (int i = 0; i < CONTROLLAYOUT_EXTRA_COUNT; i++) {
+        if (s_aExtraKey[i].nCode == nCode) {
+            return CONTROLLAYOUT_Get(CONTROLLAYOUT_EXTRA + i).bHidden ? -1 : i;
+        }
+    }
+    return -1;
+}
+
+int CONTROLLAYOUT_GetExtraKey(int nExtra)
+{
+    return s_aExtraKey[nExtra].nCode;
+}
+
+const char *CONTROLLAYOUT_GetExtraKeyName(int nExtra)
+{
+    return s_aExtraKey[nExtra].szName;
+}
+
+void CONTROLLAYOUT_SetMapSize(int nWidth, int nHeight)
+{
+    s_nMapW = nWidth;
+    s_nMapH = nHeight;
+}
+
 void CONTROLLAYOUT_GetSize(int nControl, int *pnWidth, int *pnHeight)
 {
-    *pnWidth = s_aDefault[nControl].nWidth;
-    *pnHeight = s_aDefault[nControl].nHeight;
+    *pnWidth = nControl == CONTROLLAYOUT_MAP ? s_nMapW : s_aDefault[nControl].nWidth;
+    *pnHeight = nControl == CONTROLLAYOUT_MAP ? s_nMapH : s_aDefault[nControl].nHeight;
 }
 
 int64_t CONTROLLAYOUT_GetAnchor(CONTROLPLACE place)
@@ -99,12 +163,14 @@ UIRECT CONTROLLAYOUT_GetRect(int nControl, CONTROLPLACE place, int bInset)
     const int nScreenW = SGL_GetScreenWidth(), nScreenH = SGL_GetScreenHeight();
     const int nLeft = SGL_GetSafeInsetLogical(0), nTop = SGL_GetSafeInsetLogical(1);
     const int nRight = SGL_GetSafeInsetLogical(2), nBottom = SGL_GetSafeInsetLogical(3);
-    const int w = s_aDefault[nControl].nWidth * place.nPercent / 100;
-    const int h = s_aDefault[nControl].nHeight * place.nPercent / 100;
-    const int nX = controllayout_Clamp(place.nX, 0, nScreenW - nLeft - nRight - w);
-    const int nY = controllayout_Clamp(place.nY, 0, nScreenH - nTop - nBottom - h);
-    UIRECT    rect;
+    int    w, h, nX, nY;
+    UIRECT rect;
 
+    CONTROLLAYOUT_GetSize(nControl, &w, &h);
+    w = w * place.nPercent / 100;
+    h = h * place.nPercent / 100;
+    nX = controllayout_Clamp(place.nX, 0, nScreenW - nLeft - nRight - w);
+    nY = controllayout_Clamp(place.nY, 0, nScreenH - nTop - nBottom - h);
     rect.nX = place.nEdge & CONTROLPLACE_RIGHT ? nScreenW - nX - w - (bInset ? nRight : 0) : nX + (bInset ? nLeft : 0);
     rect.nY = place.nEdge & CONTROLPLACE_BOTTOM ? nScreenH - nY - h - (bInset ? nBottom : 0) : nY + (bInset ? nTop : 0);
     rect.nW = w;
@@ -120,9 +186,13 @@ CONTROLPLACE CONTROLLAYOUT_MakePlace(int nControl, int nMidX, int nMidY, int nPe
     CONTROLPLACE place;
     int w, h, x, y;
 
-    place.nPercent = (uint8_t)controllayout_Clamp(nPercent, CONTROLPLACE_PERCENT_MIN, CONTROLPLACE_PERCENT_MAX);
-    w = s_aDefault[nControl].nWidth * place.nPercent / 100;
-    h = s_aDefault[nControl].nHeight * place.nPercent / 100;
+    place.nPercent = (uint8_t)controllayout_Clamp(nPercent, CONTROLPLACE_PERCENT_MIN,
+                                                  CONTROLLAYOUT_GetPercentMax(nControl));
+    place.nOpacity = 100;
+    place.bHidden = 0;
+    CONTROLLAYOUT_GetSize(nControl, &w, &h);
+    w = w * place.nPercent / 100;
+    h = h * place.nPercent / 100;
     x = controllayout_Clamp(nMidX - w / 2 - nLeft, 0, nWidth - w);
     y = controllayout_Clamp(nMidY - h / 2 - nTop, 0, nHeight - h);
     place.nEdge = 0;
@@ -152,40 +222,51 @@ static uint32_t controllayout_GetSum(const uint8_t *pData, int nSize)
     return nSum;
 }
 
-/* What surrounds the places in the file */
-static void controllayout_Frame(uint8_t aData[FILE_SIZE])
+/* The check sum at the end of the file; bWrite: puts it there. Result: it is the right one */
+static int controllayout_Sum(uint8_t *pData, int nSize, int bWrite)
 {
-    uint32_t nSum;
+    const uint32_t nSum = controllayout_GetSum(pData, nSize - SUM_SIZE);
+    int bSame = 1;
 
-    memcpy(aData, "I4CL", 4);
-    aData[4] = FILE_VERSION;
-    aData[5] = CONTROLLAYOUT_COUNT;
-    nSum = controllayout_GetSum(aData, FILE_SIZE - 4);
-    for (int i = 0; i < 4; i++) {
-        aData[FILE_SIZE - 4 + i] = (uint8_t)(nSum >> 8 * i);
+    for (int i = 0; i < SUM_SIZE; i++) {
+        uint8_t *p = pData + nSize - SUM_SIZE + i;
+
+        if (bWrite) {
+            *p = (uint8_t)(nSum >> 8 * i);
+        }
+        bSame &= *p == (uint8_t)(nSum >> 8 * i);
     }
+    return bSame;
 }
 
-static int controllayout_Parse(const uint8_t *pData, int nSize)
+/* Controls that the file does not have stay at their usual places */
+static int controllayout_Parse(uint8_t *pData, int nSize)
 {
-    uint8_t aCheck[FILE_SIZE];
+    int nCount, nPlaceSize;
 
-    if (nSize != FILE_SIZE) {
+    if (nSize < HEADER_SIZE + SUM_SIZE || memcmp(pData, "I4CL", 4) != 0 || pData[4] < 1 || pData[4] > FILE_VERSION) {
         return 0;
     }
-    memcpy(aCheck, pData, FILE_SIZE);
-    controllayout_Frame(aCheck);
-    if (memcmp(aCheck, pData, FILE_SIZE) != 0) {
+    nCount = pData[5];
+    nPlaceSize = pData[4] == 1 ? PLACE_SIZE_1 : PLACE_SIZE;
+    if (nCount > CONTROLLAYOUT_COUNT || nSize != HEADER_SIZE + nCount * nPlaceSize + SUM_SIZE ||
+        !controllayout_Sum(pData, nSize, 0)) {
         return 0;
     }
-    for (int i = 0; i < CONTROLLAYOUT_COUNT; i++) {
-        const uint8_t *p = pData + HEADER_SIZE + i * PLACE_SIZE;
+    for (int i = 0; i < nCount; i++) {
+        const uint8_t *p = pData + HEADER_SIZE + i * nPlaceSize;
         const int nX = p[2] | p[3] << 8, nY = p[4] | p[5] << 8;
+        CONTROLPLACE place = s_aDefault[i].place;
 
-        s_aPlace[i].nEdge = p[0] & (CONTROLPLACE_RIGHT | CONTROLPLACE_BOTTOM);
-        s_aPlace[i].nPercent = (uint8_t)controllayout_Clamp(p[1], CONTROLPLACE_PERCENT_MIN, CONTROLPLACE_PERCENT_MAX);
-        s_aPlace[i].nX = (int16_t)controllayout_Clamp(nX, 0, INT16_MAX);
-        s_aPlace[i].nY = (int16_t)controllayout_Clamp(nY, 0, INT16_MAX);
+        place.nEdge = p[0] & (CONTROLPLACE_RIGHT | CONTROLPLACE_BOTTOM);
+        place.nPercent = p[1];
+        place.nX = (int16_t)controllayout_Clamp(nX, 0, INT16_MAX);
+        place.nY = (int16_t)controllayout_Clamp(nY, 0, INT16_MAX);
+        if (nPlaceSize == PLACE_SIZE) {
+            place.nOpacity = p[6];
+            place.bHidden = p[7];
+        }
+        s_aPlace[i] = controllayout_Check(i, place);
     }
     return 1;
 }
@@ -221,8 +302,13 @@ int CONTROLLAYOUT_Save(void)
         p[3] = (uint8_t)(place.nX >> 8 & 0xff);
         p[4] = (uint8_t)(place.nY & 0xff);
         p[5] = (uint8_t)(place.nY >> 8 & 0xff);
+        p[6] = place.nOpacity;
+        p[7] = place.bHidden;
     }
-    controllayout_Frame(aData);
+    memcpy(aData, "I4CL", 4);
+    aData[4] = FILE_VERSION;
+    aData[5] = CONTROLLAYOUT_COUNT;
+    controllayout_Sum(aData, FILE_SIZE, 1);
     hFile = FILE_Open(szTemp, 4, 1); /* as APPINFO_SaveEnv */
     if (hFile < 0) {
         return 0;

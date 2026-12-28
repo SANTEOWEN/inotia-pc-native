@@ -215,6 +215,7 @@ static void tutorial_DrawText(int nText, int nWidth, int y)
 {
     static X_TEXTCTRL s_Text; /* on the stack in the original */
     const GRPX_ZOOM   zoom = GRPX_SetZoom(GRPX_ZOOM_NONE); /* PORT: drawn while a button is */
+    const int         nOpacity = GRPX_SetOpacity(100);
 
     X_TEXTCTRL_InitTextControl(&s_Text);
     X_TEXTCTRL_SetTextControl(&s_Text, nText == 0 ? "" : MEMORYTEXT_GetText(TEXTDATABASE_GET(nText)->nText), nWidth,
@@ -224,6 +225,7 @@ static void tutorial_DrawText(int nText, int nWidth, int y)
     X_TEXTCTRL_DrawTextControl(&s_Text, 0x6e, y + 10);
     X_TEXTCTRL_DestroyTextControl(&s_Text);
     GRPX_SetZoom(zoom);
+    GRPX_SetOpacity(nOpacity);
 }
 
 /* 0x00228d78 size 664 */

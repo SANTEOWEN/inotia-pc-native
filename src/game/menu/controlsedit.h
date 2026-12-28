@@ -1,5 +1,5 @@
-/* controlsedit.h - PORT: "Edit controls": the player moves the controls of the play screen and
- * changes their size (hud/controllayout.h). Opened from the settings, whose scene draws what is
+/* controlsedit.h - PORT: "Edit controls": the player moves the controls of the play screen, changes
+ * their size and opacity, adds skill buttons and removes the small map (hud/controllayout.h). Opened from the settings, whose scene draws what is
  * behind it. Nothing of it is in the original. */
 #ifndef INOTIA_GAME_MENU_CONTROLSEDIT_H
 #define INOTIA_GAME_MENU_CONTROLSEDIT_H
@@ -25,6 +25,10 @@ int64_t CONTROLSEDIT_ButtonResetExe(ControlObject *pControl);
 int64_t CONTROLSEDIT_ButtonDoneExe(ControlObject *pControl);
 int64_t CONTROLSEDIT_ButtonMinusExe(ControlObject *pControl);
 int64_t CONTROLSEDIT_ButtonPlusExe(ControlObject *pControl);
+int64_t CONTROLSEDIT_ButtonFainterExe(ControlObject *pControl); /* the opacity: of the chosen control, */
+int64_t CONTROLSEDIT_ButtonClearerExe(ControlObject *pControl); /* or of all but the small map */
+int64_t CONTROLSEDIT_ButtonAddExe(ControlObject *pControl);     /* one more skill button */
+int64_t CONTROLSEDIT_ButtonRemoveExe(ControlObject *pControl);  /* the chosen one, or the small map */
 
 #ifdef __cplusplus
 }

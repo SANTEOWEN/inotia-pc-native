@@ -8,6 +8,8 @@
 #include "game/char/fairy.h"
 #include "game/core/autosave.h"
 #include "game/core/save.h"
+#include "game/hud/controllayout.h"
+#include "game/hud/hud.h"
 #include "game/hud/hud_extern.h"
 #include "game/menu/gamemenu.h"
 #include "game/menu/menu.h"
@@ -44,6 +46,12 @@ static UI_BUTTON_NODE  s_aNode[LIST_COUNT];   /* 0x304688 */
 static UI_BUTTON_GRAPH s_Graph;               /* 0x304700 */
 static ControlObject  *s_pFairy;              /* PORT: below the list */
 static UI_BUTTON_NODE  s_FairyNode;
+/* PORT: beside it, only when the player removed the small map: it is what opens the world map on a
+ * touch screen. Otherwise NULL */
+static ControlObject  *s_pWorldMap;
+static UI_BUTTON_NODE  s_WorldMapNode;
+#define PLATE_PAIR_WIDTH 240
+#define PLATE_PAIR_SCALE 80 /* percent */
 
 /* 0x208464 size 60 */
 void SystemMenu_SetControlState(void)
@@ -114,13 +122,23 @@ int64_t SystemMenu_ButtonFairyExe(ControlObject *pButton)
 }
 
 /* PORT */
-static void SystemMenu_ButtonFairyDraw(ControlObject *pButton)
+int64_t SystemMenu_ButtonWorldMapExe(ControlObject *pButton)
+{
+    return UIPlay_CallWorldMap(pButton);
+}
+
+/* PORT */
+static void SystemMenu_ButtonPlateDraw(ControlObject *pButton)
 {
     const int bSelected = KEY_usingInputCategory == 0 && ControlObject_GetCursor(s_pListGroup) == pButton;
     char szText[32];
 
-    snprintf(szText, sizeof szText, "Fairies  %d/%d", FAIRY_GetCount(), FAIRY_COUNT);
-    GAMEMENU_DrawPlate(pButton, szText, 100, bSelected || MENU_IsPressed(pButton), COLOR_FAIRY);
+    if (pButton == s_pWorldMap)
+        snprintf(szText, sizeof szText, "World map");
+    else
+        snprintf(szText, sizeof szText, "Fairies  %d/%d", FAIRY_GetCount(), FAIRY_COUNT);
+    GAMEMENU_DrawPlate(pButton, szText, s_pWorldMap != NULL ? PLATE_PAIR_SCALE : 100,
+                       bSelected || MENU_IsPressed(pButton), COLOR_FAIRY);
 }
 
 /* 0x208440 size 32 */
@@ -194,6 +212,10 @@ void UISystemMenu_InitGraph(void)
         UI_BUTTON_NODE_LinkNodeUpDown(&s_aNode[nFirst + i], &s_aNode[nFirst + i + 1]);
     UI_BUTTON_NODE_LinkNodeUpDown(&s_aNode[LIST_EXIT], &s_FairyNode); /* PORT */
     UI_BUTTON_NODE_LinkNodeUpDown(&s_FairyNode, &s_aNode[nFirst]);
+    if (s_pWorldMap != NULL) {
+        UI_BUTTON_NODE_LinkNodeLeftRight(&s_FairyNode, &s_WorldMapNode);
+        UI_BUTTON_NODE_LinkNodeLeftRight(&s_WorldMapNode, &s_FairyNode);
+    }
     UISystemMenu_OnEnterNode(s_Graph.pCurrent);
 }
 
@@ -206,6 +228,10 @@ void UISystemMenu_PressButtonEvent(void)
         UI_BUTTON_GRAPH_MoveUp(&s_Graph);
     if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_DOWN))
         UI_BUTTON_GRAPH_MoveDown(&s_Graph);
+    if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_LEFT)) /* PORT */
+        UI_BUTTON_GRAPH_MoveLeft(&s_Graph);
+    if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_RIGHT))
+        UI_BUTTON_GRAPH_MoveRight(&s_Graph);
     if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_OK))
         UI_BUTTON_GRAPH_PressSelectedObject(&s_Graph);
 }
@@ -223,6 +249,7 @@ void UISystemMenu_Terminate(void)
     memset(&s_Graph, 0, sizeof s_Graph);
     memset(s_aNode, 0, sizeof s_aNode);
     memset(&s_FairyNode, 0, sizeof s_FairyNode);
+    memset(&s_WorldMapNode, 0, sizeof s_WorldMapNode);
 }
 
 /* ---- the scene ---------------------------------------------------------------------- */
@@ -232,6 +259,8 @@ void Scene_Init_POPUP_SC_SYSTEMMENU(void)
 {
     static const CONTROL_EXECUTEPROC s_apExe[LIST_COUNT] = {
         SystemMenu_ButtonSaveExe, SystemMenu_ButtonHelpExe, SystemMenu_ButtonExitExe};
+    const int bPair = CONTROLLAYOUT_Get(CONTROLLAYOUT_MAP).bHidden;
+    const int nPlateY = (LIST_COUNT - LIST_FIRST) * LIST_STEP;
     ControlObject *pMain;
 
     UI_SetRefreshLCDFlag(1);
@@ -248,8 +277,13 @@ void Scene_Init_POPUP_SC_SYSTEMMENU(void)
         ControlButton_SetDrawID(s_apList[i], i + 1);
         s_aNode[i].pControl = s_apList[i];
     }
-    s_pFairy = GAMEMENU_CreateButton(s_pListGroup, SystemMenu_ButtonFairyExe, SystemMenu_ButtonFairyDraw,
-                                     CONTROL_CALL_ON_RELEASE, 50, (LIST_COUNT - LIST_FIRST) * LIST_STEP, 300, 0x49);
+    s_pFairy = GAMEMENU_CreateButton(s_pListGroup, SystemMenu_ButtonFairyExe, SystemMenu_ButtonPlateDraw,
+                                     CONTROL_CALL_ON_RELEASE, bPair ? 200 - PLATE_PAIR_WIDTH : 50, nPlateY,
+                                     bPair ? PLATE_PAIR_WIDTH : 300, 0x49);
+    s_pWorldMap = !bPair ? NULL
+                         : GAMEMENU_CreateButton(s_pListGroup, SystemMenu_ButtonWorldMapExe, SystemMenu_ButtonPlateDraw,
+                                                 CONTROL_CALL_ON_RELEASE, 200, nPlateY, PLATE_PAIR_WIDTH, 0x49);
+    s_WorldMapNode.pControl = s_pWorldMap;
     s_FairyNode.pControl = s_pFairy;
     s_pHelp = UIHelp_CreateMainControl(pMain);
     s_bHelp = 0;
@@ -272,8 +306,10 @@ static void Scene_Draw_POPUP_SC_SYSTEMMENU(void)
         for (int i = LIST_FIRST; i < LIST_COUNT; i++)
             ControlButton_Draw(s_apList[i]);
         ControlButton_Draw(s_pFairy);
+        if (s_pWorldMap != NULL)
+            ControlButton_Draw(s_pWorldMap);
         pCursor = ControlObject_GetCursor(s_pListGroup);
-        if (KEY_usingInputCategory == 0 && pCursor != NULL && pCursor != s_pFairy) {
+        if (KEY_usingInputCategory == 0 && pCursor != NULL && pCursor != s_pFairy && pCursor != s_pWorldMap) {
             UIRECT rect = ControlObject_GetAbsoluteRect(pCursor);
 
             GAMEMENU_DrawAlpha((int)UI_GetButtonImgGroup(2), 0, (int)rect.nX - 0x23,

@@ -84,6 +84,7 @@ static GLuint  s_nWhiteTexture;     /* 0x2de3b8: 1x1 white, texture unit 1 */
 static GLfixed s_aMaskTexCoord[8];  /* 0x2de3bc: texture unit 1 */
 
 static bool s_bZoom;               /* PORT: SGL_SetZoom */
+static GLfixed s_fxOpacity = 0x10000; /* PORT: SGL_SetOpacity */
 static intptr_t s_nClipX = -1;      /* 0x2de440: SGL_grpSetClip, < 0 = no clip */
 static intptr_t s_nClipY = -1;      /* 0x2de448 */
 static intptr_t s_nClipWidth;       /* 0x2de450 */
@@ -270,6 +271,12 @@ static void SGL_SetRotatedQuad(int x, int y, int ox, int oy, int w, int h, int d
     s_aVertex[7] = baseY + fxSin * (w + ox) + fxCos * (h + oy);
 }
 
+/* PORT: how much of an alpha value is left with SGL_SetOpacity */
+static GLfixed SGL_FadeAlpha(GLfixed alpha)
+{
+    return (GLfixed)((int64_t)alpha * s_fxOpacity >> 16);
+}
+
 /* The tail shared by every SGL_DrawTexture*: colour and blend by texture
  * format and draw mode (SGL_DRAW_*), then the quad as a strip. GL_ALPHA
  * textures are tinted with g_DefaultContext's colour. */
@@ -277,11 +284,19 @@ static void SGL_DrawQuad(SGL_Texture *texture, int mode, GLfixed alpha)
 {
     GLenum src;
     GLenum dst = GL_ONE;
+    /* PORT: these blend functions leave out the alpha value, so the colour itself is made darker */
+    const bool bNoAlpha = mode == SGL_DRAW_ADD || (mode == SGL_DRAW_ALPHA && texture->m_eFormat == GL_RGB);
+    const GLfixed light = bNoAlpha ? s_fxOpacity : 0x10000;
 
+    alpha = SGL_FadeAlpha(alpha);
     switch (texture->m_eFormat) {
     case GL_ALPHA:
-        glColor4x(g_DefaultContext.m_fxRed, g_DefaultContext.m_fxGreen, g_DefaultContext.m_fxBlue,
-                  alpha);
+        if (bNoAlpha)
+            glColor4x(SGL_FadeAlpha(g_DefaultContext.m_fxRed), SGL_FadeAlpha(g_DefaultContext.m_fxGreen),
+                      SGL_FadeAlpha(g_DefaultContext.m_fxBlue), alpha);
+        else
+            glColor4x(g_DefaultContext.m_fxRed, g_DefaultContext.m_fxGreen, g_DefaultContext.m_fxBlue,
+                      alpha);
         if (mode == SGL_DRAW_NORMAL) {
             glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
             return;
@@ -294,9 +309,10 @@ static void SGL_DrawQuad(SGL_Texture *texture, int mode, GLfixed alpha)
             return;
         break;
     case GL_RGB:
-        glColor4x(0x10000, 0x10000, 0x10000, alpha);
+        glColor4x(light, light, light, alpha);
         if (mode == SGL_DRAW_NORMAL) {
-            glDisable(GL_BLEND);
+            if (s_fxOpacity == 0x10000) /* PORT: always */
+                glDisable(GL_BLEND);
             glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
             glEnable(GL_BLEND);
             return;
@@ -309,7 +325,7 @@ static void SGL_DrawQuad(SGL_Texture *texture, int mode, GLfixed alpha)
             return;
         break;
     case GL_RGBA:
-        glColor4x(0x10000, 0x10000, 0x10000, alpha);
+        glColor4x(light, light, light, alpha);
         if (mode == SGL_DRAW_NORMAL) {
             glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
             return;
@@ -339,7 +355,7 @@ static void SGL_SetPrimitiveColor(unsigned int color)
     glColor4x((GLfixed)((uint64_t)((color & 0xff) << 16) / 0xff),
               (GLfixed)((uint64_t)((color & 0xff00) << 8) / 0xff),
               (GLfixed)((uint64_t)(color & 0xff0000) / 0xff),
-              (GLfixed)((uint64_t)((color >> 8) & 0xff0000) / 0xff));
+              SGL_FadeAlpha((GLfixed)((uint64_t)((color >> 8) & 0xff0000) / 0xff)));
 }
 
 /* Clips a sprite draw against the SGL_grpSetClip rectangle (shared by
@@ -1124,6 +1140,13 @@ void SGL_SetZoom(int x, int y, int percent)
         glScalex(factor, factor, 0x10000);
         glTranslatex(-x * 0x10000, -y * 0x10000, 0);
     }
+}
+
+/* PORT, not in the original: everything drawn from here on lets what is behind it shine through.
+ * 100 ends it. SGL_DRAW_MULTIPLY does not know it. */
+void SGL_SetOpacity(int percent)
+{
+    s_fxOpacity = (GLfixed)((percent << 16) / 100);
 }
 
 /* 0x001364a4 size 464
@@ -2006,7 +2029,7 @@ void SGL_grpDrawStringImage(void *fb, int x, int y, SGL_Texture *texture, int al
     s_aVertex[7] = s_aVertex[1];
     glBindTexture(GL_TEXTURE_2D, texture->m_aName[0]);
     glColor4x(g_FontContext.m_fxRed, g_FontContext.m_fxGreen, g_FontContext.m_fxBlue,
-              g_FontContext.m_fxAlpha);
+              SGL_FadeAlpha(g_FontContext.m_fxAlpha));
     glDrawArrays(GL_TRIANGLE_FAN, 0, 4);
 }
 
@@ -2119,7 +2142,7 @@ void SGL_grpDrawStringImageEx(void *fb, intptr_t x, intptr_t y, intptr_t sx, int
     s_aVertex[7] = s_aVertex[1];
     glBindTexture(GL_TEXTURE_2D, texture->m_aName[0]);
     glColor4x(g_FontContext.m_fxRed, g_FontContext.m_fxGreen, g_FontContext.m_fxBlue,
-              g_FontContext.m_fxAlpha);
+              SGL_FadeAlpha(g_FontContext.m_fxAlpha));
     glDrawArrays(GL_TRIANGLE_FAN, 0, 4);
 }
 

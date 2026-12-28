@@ -532,8 +532,8 @@ void CHARSYSTEM_Process(void)
     int nEY = MAP_nH * 16 - 1;
     int i;
 
-    for (i = 0; i < 6; i++) {
-        PLAYERSHORTCUT *pShortcut = &PLAYER_ShortcutBar[PLAYER_nShortcutIndex + i];
+    for (i = 0; i < CHAR_SHORTCUT_COUNT; i++) { /* PORT: only the six shown; the others can be shown too */
+        PLAYERSHORTCUT *pShortcut = &PLAYER_ShortcutBar[i];
 
         if (pShortcut->nType != CHAR_SHORTCUT_NONE) {
             SHORTCUT_ResetState(pShortcut);

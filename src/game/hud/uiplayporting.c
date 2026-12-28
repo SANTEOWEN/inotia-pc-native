@@ -64,6 +64,8 @@ static int GetLayoutControl(int64_t nID)
 {
     if (nID >= UIPLAY_ID_SKILL && nID < UIPLAY_ID_SKILL + UIPLAY_SKILL_COUNT)
         return CONTROLLAYOUT_SKILL + (int)(nID - UIPLAY_ID_SKILL);
+    if (nID >= UIPLAY_ID_EXTRA && nID < UIPLAY_ID_EXTRA + CONTROLLAYOUT_EXTRA_COUNT)
+        return CONTROLLAYOUT_EXTRA + (int)(nID - UIPLAY_ID_EXTRA);
     switch (nID) {
     case UIPLAY_ID_SAVE:
         return CONTROLLAYOUT_SAVE;
@@ -71,6 +73,8 @@ static int GetLayoutControl(int64_t nID)
         return CONTROLLAYOUT_MENU;
     case UIPLAY_ID_SWAP:
         return CONTROLLAYOUT_SWAP;
+    case UIPLAY_ID_MINIMAP:
+        return CONTROLLAYOUT_MAP;
     case UIPLAY_ID_OK:
         return CONTROLLAYOUT_OK;
     case UIPLAY_ID_DIRECTION:
@@ -102,12 +106,24 @@ static void ZoomRect(UIRECT *pRect, int nPercent)
     GRPX_SetZoom(zoom);
 }
 
-static void ZoomControl(UIRECT *pRect, int64_t nID)
+/* The size and the opacity of a control, until EndControl. Result 0: it is hidden */
+static int BeginControl(UIRECT *pRect, int64_t nID)
 {
     const int nControl = GetLayoutControl(nID);
 
-    if (nControl >= 0)
-        ZoomRect(pRect, CONTROLLAYOUT_Get(nControl).nPercent);
+    if (nControl < 0)
+        return 1;
+    if (CONTROLLAYOUT_Get(nControl).bHidden)
+        return 0;
+    ZoomRect(pRect, CONTROLLAYOUT_Get(nControl).nPercent);
+    GRPX_SetOpacity(CONTROLLAYOUT_Get(nControl).nOpacity);
+    return 1;
+}
+
+static void EndControl(void)
+{
+    GRPX_SetZoom(GRPX_ZOOM_NONE);
+    GRPX_SetOpacity(100);
 }
 
 /* Name invented: name, level and life of what the active player attacks */
@@ -143,11 +159,11 @@ static void DrawTarget(const UIRECT *pRect, int x)
 
 static const char *const s_aShortcutKey[UIPLAY_SKILL_COUNT] = {"1", "2", "3", "7", "8", "9"};
 
-/* Name invented: a shortcut button; nSlot 0..5 */
+/* Name invented: a shortcut button; nSlot 0..5, PORT: and 6..11 of the ones that were added */
 static void DrawShortcutButton(const ControlObject *pButton, const UIRECT *pRect, int nSlot, int x,
                                int y)
 {
-    PLAYERSHORTCUT *pShortcut = &PLAYER_ShortcutBar[PLAYER_nShortcutIndex + nSlot];
+    PLAYERSHORTCUT *pShortcut = &PLAYER_ShortcutBar[(PLAYER_nShortcutIndex + nSlot) % CHAR_SHORTCUT_COUNT];
 
     if (!t_hpsaveinfo && nSlot == 0) {
         if (Tutorialpotioncheck()) {
@@ -166,7 +182,9 @@ static void DrawShortcutButton(const ControlObject *pButton, const UIRECT *pRect
         GRPX_SetFontColorFromRGB(0xe2, 0xcb, 0x9e);
         UIPorting_DrawNumber(pShortcut->u.nCount, x + 0x21, y + 0xb, CENTER, 0);
     }
-    UIPlayPorting_DrawKeyName(s_aShortcutKey[nSlot], x, (int)pRect->nY + 8);
+    UIPlayPorting_DrawKeyName(nSlot < UIPLAY_SKILL_COUNT ? s_aShortcutKey[nSlot]
+                                                         : CONTROLLAYOUT_GetExtraKeyName(nSlot - UIPLAY_SKILL_COUNT),
+                              x, (int)pRect->nY + 8);
 }
 
 /* PORT: life, mana and experience of a party member, larger and brighter than the
@@ -257,7 +275,8 @@ static void DrawUIControl(const ControlObject *pControl)
     int     y = (int)(rect.nY + (rect.nH >> 1));
     int64_t nID = ControlObject_GetID(pControl);
 
-    ZoomControl(&rect, nID); /* PORT */
+    if (!BeginControl(&rect, nID)) /* PORT */
+        return;
     switch (nID) {
     case UIPLAY_ID_SAVE:
         MENU_DrawLoc(IMGSYS_UI_015, LOC_SAVE, x, y, CENTER, 1);
@@ -290,11 +309,13 @@ static void DrawUIControl(const ControlObject *pControl)
     default:
         if (nID >= UIPLAY_ID_SKILL && nID < UIPLAY_ID_SKILL + UIPLAY_SKILL_COUNT)
             DrawShortcutButton(pControl, &rect, (int)nID - UIPLAY_ID_SKILL, x, y);
+        else if (nID >= UIPLAY_ID_EXTRA && nID < UIPLAY_ID_EXTRA + CONTROLLAYOUT_EXTRA_COUNT) /* PORT */
+            DrawShortcutButton(pControl, &rect, (int)nID - UIPLAY_ID_EXTRA + UIPLAY_SKILL_COUNT, x, y);
         else if (nID >= UIPLAY_ID_PORTRAIT && nID < UIPLAY_ID_PORTRAIT + PARTY_MAX)
             DrawPortrait(pControl, (int)nID - UIPLAY_ID_PORTRAIT, x, y);
         break;
     }
-    GRPX_SetZoom(GRPX_ZOOM_NONE); /* PORT */
+    EndControl(); /* PORT */
 }
 
 /* Name invented: the round light over the whole pad */
@@ -324,7 +345,8 @@ static void DrawVirtualKey(const ControlObject *pControl)
     int    nID = (int)ControlObject_GetID(pControl);
     int    nArrow = nID - UIPLAY_ID_RIGHT;
 
-    ZoomControl(&rect, nID); /* PORT */
+    if (!BeginControl(&rect, nID)) /* PORT */
+        return;
     if (nID == UIPLAY_ID_DIRECTION) {
         MENU_DrawLoc(IMGSYS_UI_015, LOC_PAD, x, y, CENTER, 1);
         if (IsLessonFlash(tutorialstate == 0))
@@ -352,11 +374,11 @@ static void DrawVirtualKey(const ControlObject *pControl)
         if (KEY_bPressed && KEY_nCode == s_aArrow[nArrow].nCode)
             MENU_DrawLoc(IMGSYS_UI_015, s_aArrow[nArrow].nPressed, x, y, CENTER, 2);
     }
-    GRPX_SetZoom(GRPX_ZOOM_NONE); /* PORT */
+    EndControl(); /* PORT */
 }
 
 /* PORT: see hud.h */
-void UIPlayPorting_DrawSample(int nControl, const UIRECT *pRect, int nPercent, int bLit)
+void UIPlayPorting_DrawSample(int nControl, const UIRECT *pRect, int nPercent, int nOpacity, int bLit)
 {
     static const int8_t s_aArrowPlace[4][2] = {{76, 0}, {0, 76}, {-76, 0}, {0, -76}}; /* as s_aArrow */
     const int x = (int)(pRect->nX + (pRect->nW >> 1));
@@ -364,6 +386,7 @@ void UIPlayPorting_DrawSample(int nControl, const UIRECT *pRect, int nPercent, i
     UIRECT    rect = *pRect;
 
     ZoomRect(&rect, nPercent);
+    GRPX_SetOpacity(nOpacity);
     switch (nControl) {
     case CONTROLLAYOUT_PAD:
         MENU_DrawLoc(IMGSYS_UI_015, LOC_PAD, x, y, CENTER, 1);
@@ -394,14 +417,23 @@ void UIPlayPorting_DrawSample(int nControl, const UIRECT *pRect, int nPercent, i
         if (bLit)
             MENU_DrawLoc(IMGSYS_UI_015, LOC_GLOW, x, y, CENTER, 2);
         break;
+    case CONTROLLAYOUT_MAP:
+        GRPX_FillRectRGBAlpha((int)rect.nX, (int)rect.nY, (int)rect.nW, (int)rect.nH, 0x80, 0x80, 0x80, 51);
+        UIPlay_DrawMinimapFrame((int)rect.nX, (int)rect.nY, (int)rect.nW, (int)rect.nH);
+        MENU_DrawLoc(IMGSYS_UI_002, 7, x, y, CENTER, 1);
+        UIPlayPorting_DrawKeyName(UIPLAY_KEY_WORLDMAP_NAME, x, (int)(rect.nY + rect.nH));
+        break;
     default:
         SHORTCUTPorting_Draw(NULL, NULL, x, y, (int)rect.nW, (int)rect.nH);
         if (bLit)
             MENU_DrawLoc(IMGSYS_UI_015, LOC_GLOW_SKILL, x, y, CENTER, 2);
-        UIPlayPorting_DrawKeyName(s_aShortcutKey[nControl - CONTROLLAYOUT_SKILL], x, (int)rect.nY + 8);
+        UIPlayPorting_DrawKeyName(nControl >= CONTROLLAYOUT_EXTRA
+                                      ? CONTROLLAYOUT_GetExtraKeyName(nControl - CONTROLLAYOUT_EXTRA)
+                                      : s_aShortcutKey[nControl - CONTROLLAYOUT_SKILL],
+                                  x, (int)rect.nY + 8);
         break;
     }
-    GRPX_SetZoom(GRPX_ZOOM_NONE);
+    EndControl();
 }
 
 /* Name invented: next to the active portrait: points to spend, buffs */
@@ -440,9 +472,12 @@ void UIPlayPorting_Draw(void)
         MAPITEMSYSTEM_DrawMsg();
     if (MAPITEMSYSTEM_IsPickupMsgOn())
         MAPITEMSYSTEM_DrawPickupMsg();
-    if (CONTROLLAYOUT_IsDefault(CONTROLLAYOUT_OK)) /* PORT: the shade in the corner behind it */
+    if (CONTROLLAYOUT_IsDefault(CONTROLLAYOUT_OK)) { /* PORT: the shade in the corner behind it */
+        GRPX_SetOpacity(CONTROLLAYOUT_Get(CONTROLLAYOUT_OK).nOpacity);
         MENU_DrawLoc(IMGSYS_UI_014, 1, SGL_GetScreenWidth() - 0x114, SGL_GetScreenHeight() - 0x10b,
                      GRPX_ALIGN_LEFT, 1);
+        EndControl();
+    }
     for (ControlObject *p = ControlObject_GetHead(InputLayer_GetUI()); p != NULL;
          p = ControlObject_GetNext(p))
         DrawUIControl(p);
