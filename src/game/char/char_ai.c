@@ -82,7 +82,7 @@ void CHAR_SetTarget(CHAR *pChar, CHAR *pTarget)
     pChar->pTarget = pTarget;
 }
 
-/* name invented: up, not hidden and on the other side. PORT: true sight finds hidden ones */
+/* name invented: up, not hidden and on the other side. PORT: bosses see who is hidden */
 static int char_IsEnemyInSight(const CHAR *pChar, const CHAR *pTarget)
 {
     return pTarget->nState == CHAR_STATE_NORMAL &&
@@ -458,13 +458,15 @@ int CHAR_MakeTargetList(CHAR *pChar, CHAR *pTarget, int nX, int nY, int nType, i
 /* 0x0018fbf4 size 360 : what a monster that is not peaceful sees */
 CHAR *CHAR_LookAroundEnemy(CHAR *pChar)
 {
+    int nSight;
+
     if (pChar->nType == CHAR_TYPE_MONSTER &&
         (MONDATABASE_GET(pChar->nID)->nDrawFlags & MONSTER_DRAWFLAG_PEACEFUL) != 0) {
         return NULL;
     }
+    nSight = CHAR_GetAttr(pChar, CHAR_ATTR_SIGHT);
     CHAR_FOR_EACH (pOther) {
-        if (char_IsEnemyInSight(pChar, pOther) &&
-            char_IsNear(pOther, pChar->nX, pChar->nY, TRUESIGHT_GetSight(pChar, pOther) /* PORT */)) {
+        if (char_IsEnemyInSight(pChar, pOther) && char_IsNear(pOther, pChar->nX, pChar->nY, nSight)) {
             return pOther;
         }
     }
