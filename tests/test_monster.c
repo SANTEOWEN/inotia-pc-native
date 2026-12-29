@@ -1624,8 +1624,6 @@ static void CheckEye(void)
     CHECK(nBosses > 130);
 }
 
-#define ACT_WHIST 41 /* ACTDATABASE row */
-
 static void HideHero(CHAR *p)
 {
     HATESYSTEM_Initialize();

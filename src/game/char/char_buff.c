@@ -71,7 +71,7 @@ static int char_GetSkillOfBuff(int nBuffID)
 {
     switch (nBuffID) {
     case 0x05: return 27; /* Guardian of Darkness */
-    case 0x11: return 41; /* Whist */
+    case BUFF_WHIST: return ACT_WHIST;
     case 0x15: return 45; /* Dark Sense */
     case 0x16: return 48; /* Deep Breath */
     case 0x19: return 83; /* Celestial Armor */

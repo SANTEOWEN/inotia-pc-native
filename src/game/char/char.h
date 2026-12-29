@@ -654,6 +654,8 @@ int      CHAR_IsNoMove(CHAR *pChar);
 int      CHAR_CanLocate(CHAR *pChar, int nX, int nY);
 int      CHAR_Move(CHAR *pChar, int nDirection, int nDistance, int bForce);
 int      CHAR_MoveAsBlock(CHAR *pChar);
+#define CHAR_WHIST_SPEED 15 /* PORT: permille, so much faster is who is hidden by Whist */
+int      CHAR_HasExtraStep(CHAR *pChar); /* PORT: walks twice as far in this frame */
 int      CHAR_MoveAsPath(CHAR *pChar); /* 0: arrived or stuck */
 void     CHAR_MoveOnWaitCoord(CHAR *pChar);
 int      CHAR_MakeMove(CHAR *pChar, int nDirection, int nDistance);

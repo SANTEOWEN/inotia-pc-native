@@ -281,6 +281,49 @@ static void CheckPath(CHAR *p)
     CHAR_RemovePath(p);
 }
 
+/* Pixels p walks in nFrames, again and again over the same free cells */
+static int WalkFar(CHAR *p, int nFrames, int bPath, int bWhist)
+{
+    int nSum = 0;
+
+    for (int i = 0; i < nFrames;) {
+        Place(p, s_nX, s_nY);
+        if (bWhist) {
+            CHAR_RemoveBuffbyID(p, BUFF_WHIST);
+            CHAR_ProcessActionDirect(p, p, p->nX, p->nY, ACT_WHIST, 1);
+            CHECK(p->nStateMask & CHARSTATE_BIT(CHARSTATE_HIDDEN));
+        }
+        if (bPath) {
+            CHECK(CHAR_SearchPathAsLocation(p, s_nX + 64, s_nY, 0));
+            CHAR_SetActionID(p, ACT_WALK, NULL);
+        }
+        for (int k = 0; k < (bPath ? 6 : 3) && i < nFrames; k++, i++) {
+            const int nOldX = p->nX;
+
+            g_nGlobalCoolTimeCount++;
+            Tick(bPath ? -1 : DIR_RIGHT);
+            nSum += p->nX - nOldX;
+        }
+    }
+    CHAR_RemovePath(p);
+    CHAR_RemoveBuffbyID(p, BUFF_WHIST);
+    CHECK(!(p->nStateMask & CHARSTATE_BIT(CHARSTATE_HIDDEN)));
+    return nSum;
+}
+
+/* Whist: 1.5% faster, though a speed is a whole number of pixels */
+static void CheckWhistSpeed(CHAR *p)
+{
+    for (int bPath = 0; bPath < 2; bPath++) {
+        const int nPlain = WalkFar(p, 6000, bPath, 0);
+        const int nWhist = WalkFar(p, 6000, bPath, 1);
+
+        printf("whist, %s: %d pixels, %d without\n", bPath ? "path" : "keys", nWhist, nPlain);
+        CHECK_EQ(nPlain, 6000 * 8);
+        CHECK(abs(nWhist - nPlain * 1015 / 1000) <= 16);
+    }
+}
+
 /* A buff changes the attributes while it lasts. */
 static void CheckBuff(CHAR *p)
 {
@@ -1280,6 +1323,7 @@ static int Scene_Init(void *user)
     CHECK(FindPlace(s_apHero[0], &s_nX, &s_nY));
     CheckWalk(s_apHero[0]);
     CheckPath(s_apHero[0]);
+    CheckWhistSpeed(s_apHero[0]);
     CheckBuff(s_apHero[0]);
     CheckFight(s_apHero[0]);
     CheckItems();

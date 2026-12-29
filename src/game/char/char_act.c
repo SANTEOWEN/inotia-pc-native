@@ -489,7 +489,7 @@ static void char_ProcessWalk(CHAR *pChar)
     }
     if (pChar->pPath != NULL) {
         if (CHAR_MoveAsPath(pChar)) {
-            if (MASTERMODE_HasExtraStep(pChar) && !pChar->bWaitCoord) { /* PORT */
+            if (CHAR_HasExtraStep(pChar)) { /* PORT */
                 CHAR_MoveAsPath(pChar);
             }
             char_NextAniFrame(pChar);

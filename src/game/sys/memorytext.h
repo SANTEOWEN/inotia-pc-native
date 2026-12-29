@@ -22,6 +22,7 @@ enum {
     MEMORYTEXT_MATERIAL_TALK,
     MEMORYTEXT_TELEPORT_NAME, /* teleport.h */
     MEMORYTEXT_TELEPORT_DESC,
+    MEMORYTEXT_WHIST_SPEED, /* a line of its description, before the value */
     MEMORYTEXT_EXTRA_END
 };
 /* PORT: puts the name from HERONAME_Get into the texts. What GetText gave out before stays

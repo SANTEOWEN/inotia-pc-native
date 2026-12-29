@@ -8,6 +8,7 @@
 #include "game/char/char_extern.h"
 #include "game/char/char_util.h"
 #include "game/char/charsystem.h"
+#include "game/char/mastermode.h"
 #include "game/char/player.h"
 #include "game/core/map.h"
 #include "game/core/util.h"
@@ -15,6 +16,7 @@
 #include "game/draw/gobj.h"
 #include "game/draw/map_draw.h"
 #include "game/draw/mapfeature.h"
+#include "game/state/clet.h"
 #include "game/sys/math.h"
 
 /* ---- place and direction -------------------------------------------------------------- */
@@ -568,6 +570,22 @@ int CHAR_Move(CHAR *pChar, int nDirection, int nDistance, int bForce)
         }
     }
     return 0;
+}
+
+/* PORT: a speed is a small whole number of pixels, so who is some permille faster goes a second
+ * step in some of the frames: bosses in Master Mode, and who is hidden by Whist */
+int CHAR_HasExtraStep(CHAR *pChar)
+{
+    const uint64_t nTime = (uint64_t)g_nGlobalCoolTimeCount;
+
+    if (GAMESTATE_nState == 1 || pChar->bWaitCoord) {
+        return 0;
+    }
+    if (CHAR_FindBuff(pChar, BUFF_WHIST) != NULL) {
+        return EVTSYSTEM_nState == 0 &&
+               (nTime + 1) * CHAR_WHIST_SPEED / 1000 != nTime * CHAR_WHIST_SPEED / 1000;
+    }
+    return MASTERMODE_HasExtraStep(pChar);
 }
 
 /* Could it get around what is in front of it on this side (name invented)? */

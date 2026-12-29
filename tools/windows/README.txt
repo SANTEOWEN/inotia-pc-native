@@ -59,6 +59,7 @@ What is different from the normal version
   - 34 achievements for all heroes together. The star on the start screen shows them.
   - Ten quests also give gear that could not be found in the game. The quest texts show the
     rewards; tap one to see what it does.
+New in 1.24: whoever is hidden by Whist walks 1.5% faster.
 New in 1.23: bosses cast true sight at random moments, for 4 seconds, instead of having it all the time. The blue
   eye above a boss shows when. In between, Whist hides you from bosses as well.
 New in 1.22: every skill upgrade from level 5 to 8 adds something, for all classes and mercenaries. Some changed

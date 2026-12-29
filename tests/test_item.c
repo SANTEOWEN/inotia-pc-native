@@ -18,6 +18,7 @@
 #include "game/core/snasys.h"
 #include "game/draw/imgsys.h"
 #include "game/draw/effect.h"
+#include "game/char/act.h"
 #include "game/item/act.h"
 #include "game/item/acttrans.h"
 #include "game/item/buff.h"
@@ -277,6 +278,9 @@ static void test_skill_descriptions(void)
             if (nLevel == pTrain->nMaxLevel)
                 info.nFlags |= SKILLINFO_MAXED;
             UIDesc_MakeSkill(&info, &s_sHero);
+            CHECK((strstr(UIDesc_GetText(), "while hidden: $S+1.5%$B") != NULL) == (pTrain->nActID == ACT_WHIST));
+            if (pTrain->nActID == ACT_WHIST && nLevel == 1)
+                printf("%s\n", UIDesc_GetText());
             CHECK(strncmp(UIDesc_GetText(), szName, strlen(szName)) == 0);
             CHECK(strlen(UIDesc_GetText()) < 511 && balanced_text(UIDesc_GetText()));
             if (nLevel == pTrain->nMaxLevel) {

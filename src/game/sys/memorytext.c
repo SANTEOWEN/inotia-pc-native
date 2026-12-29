@@ -172,6 +172,7 @@ static const char *memorytext_GetExtra(int nTextID)
         "something of it. I have $Srecipes$B, too.",
         "Portal Scroll",
         "Takes the party to a village where you have already been.",
+        "Movement speed while hidden:",
     };
 
     return nTextID >= MEMORYTEXT_LIGHT_NAME && nTextID < MEMORYTEXT_EXTRA_END ? aszText[nTextID - MEMORYTEXT_LIGHT_NAME]

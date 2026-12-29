@@ -52,6 +52,7 @@ enum { /* more ACTDATABASE rows */
     ACT_COMBO2        = 6, /* second and third blow of the default attack */
     ACT_COMBO3        = 7,
     ACT_DOUBLE_ATTACK = 0x13,
+    ACT_WHIST         = 0x29,
     ACT_CHAIN_ATTACK  = 0x70, /* by the chance CHAR_ATTR_CHAIN_RATE */
     ACT_FALL          = 0x74  /* mercenaries die with it */
 };
@@ -66,6 +67,7 @@ enum {
 };
 
 enum { /* BUFFDATABASE rows with a meaning in the code (names invented) */
+    BUFF_WHIST  = 0x11,
     BUFF_FROZEN = 0x4e, /* CHAR_Process does nothing else; heals three times the level per tick */
     BUFF_DOOM   = 0x50, /* kills when it ends */
     BUFF_BOMB   = 0x55

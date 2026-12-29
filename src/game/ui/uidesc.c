@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "game/char/act.h"
 #include "game/char/fairy.h"
 #include "game/char/player.h"
 #include "game/data/tables.h"
@@ -702,6 +703,10 @@ void UIDesc_MakeSkill(SKILLINFO *pSkill, struct CHAR *pChar)
                 MEMORYTEXT_GetText(pDesc->nAbilityText[SKILL_ABILITY_COUNT + i]),
                 MEMORYTEXT_GetText_E(pDesc->nValueExpr[i]), pDesc->nFlags4 >> i & 1,
                 pDesc->nFlags5 >> i & 1, pChar, pSkill->nActID, nLevel);
+        if (pSkill->nActID == ACT_WHIST) { /* PORT */
+            Desc_Print(&pOut, "%s $%c+%d.%d%%$B&N", MEMORYTEXT_GetText(MEMORYTEXT_WHIST_SPEED),
+                       TEXTCTRL2_GetCodeFromColorID(3), CHAR_WHIST_SPEED / 10, CHAR_WHIST_SPEED % 10);
+        }
         if (!(pSkill->nFlags & SKILLINFO_MAXED)) {
             pOut = g_szNextText;
             Desc_Print(&pOut, "%s (%s %d)&N", szName, Desc_GetSymbol(SYMBOL_SKILL_LEVEL),

@@ -349,6 +349,12 @@ void PLAYER_WalkByKey(int nDirection)
         return;
     }
     nBlock = CHAR_Move(pChar, nDirection, CHAR_GetAttr(pChar, CHAR_ATTR_MOVE_SPEED), 0);
+    if (nBlock == 0 && CHAR_HasExtraStep(pChar)) { /* PORT */
+        if (GAMEPLAY_GoMapLinkByChar(pChar, pChar->nX >> 4, pChar->nY >> 4, 1)) {
+            return;
+        }
+        CHAR_Move(pChar, nDirection, CHAR_GetAttr(pChar, CHAR_ATTR_MOVE_SPEED), 0);
+    }
     if (nBlock != 0) {
         if ((pChar->nX & 7) != 0 || (pChar->nY & 7) != 0) {
             pChar->bWaitCoord = 1;
