@@ -25,6 +25,10 @@
 #define SPEED_MAX         12
 #define HATE_MARGIN       110 /* as in the original */
 #define HATE_MARGIN_MASTER 200
+#define STRONG_CHANCE        2 /* percent of the ordinary monsters, as in the original */
+#define STRONG_CHANCE_MASTER 5
+#define STRONG_LIMIT         1 /* on the map at a time, as in the original */
+#define STRONG_LIMIT_MASTER  2
 
 #define FRAMES_PER_SECOND 15
 #define STRIKE_CHANCE     20                      /* percent of a boss's blows */
@@ -105,6 +109,16 @@ int MASTERMODE_GetLife(int nLife)
 int MASTERMODE_GetDamage(const CHAR *pChar, const CHAR *pTarget, int nDamage)
 {
     return MASTERMODE_IsFoe(pChar) && pTarget->nTeam == CHAR_TEAM_PARTY ? nDamage * DAMAGE_RATE / 100 : nDamage;
+}
+
+int MASTERMODE_GetStrongChance(void)
+{
+    return s_bOn ? STRONG_CHANCE_MASTER : STRONG_CHANCE;
+}
+
+int MASTERMODE_GetStrongLimit(void)
+{
+    return s_bOn ? STRONG_LIMIT_MASTER : STRONG_LIMIT;
 }
 
 int MASTERMODE_GetExperience(const CHAR *pDead, int nExperience)

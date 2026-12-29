@@ -7,6 +7,7 @@
 
 #include "game/char/char_util.h"
 #include "game/char/charsystem.h"
+#include "game/char/mastermode.h"
 #include "game/core/core_extern.h"
 #include "game/core/map.h"
 #include "game/core/mem.h"
@@ -128,22 +129,25 @@ static int gensystem_ChooseMonster(int nMonster)
     return nDice < 17 && pInfo->nGenMonster >= 0 ? pInfo->nGenMonster : nMonster;
 }
 
-/* A strong monster is on the map already (part of the next function) */
+/* As many strong monsters as may be are on the map already (part of the next function) */
 static int gensystem_IsStrongOut(void)
 {
+    int nCount = 0;
+
     for (int i = 0; i < CHARSYSTEM_POOL_SIZE; i++) {
         const CHAR *pChar = &CHARSYSTEM_pPool[i];
 
         if (pChar->nState != CHAR_STATE_FREE && pChar->nType == CHAR_TYPE_MONSTER &&
             (pChar->nTownFlags & CHAR_TOWNFLAG_HARD)) {
-            return 1;
+            nCount++;
         }
     }
-    return 0;
+    return nCount >= MASTERMODE_GetStrongLimit();
 }
 
 /* 0x001b30e0 size 700 : 2 in 100 ordinary monsters are a few levels stronger,
- * but only one on the map at a time */
+ * but only one on the map at a time.
+ * PORT: more of both in Master Mode */
 CHAR *GENSYSTEM_ProduceMonster(const GENSLOT *pSlot)
 {
     int nMonster;
@@ -155,7 +159,7 @@ CHAR *GENSYSTEM_ProduceMonster(const GENSLOT *pSlot)
     nMonster = gensystem_ChooseMonster(pSlot->nID);
     pChar = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, nMonster);
     if (nMonster != pSlot->nID || pChar == NULL || MONDATABASE_GET(nMonster)->nFlags != 0 ||
-        MATH_GetRandom(0, 99) >= 2) {
+        MATH_GetRandom(0, 99) >= MASTERMODE_GetStrongChance()) {
         return pChar;
     }
     if (!gensystem_IsStrongOut() && pChar->nLevel > 2) {
