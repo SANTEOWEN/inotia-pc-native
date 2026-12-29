@@ -1,3 +1,8 @@
+Version 1.25
+- Fixed: you could get locked out of the dungeon after using the Portal Scroll. The holes in Smugglers Secret Entrance 2 now stay open until the story takes you out of the Land of Exile. Walk into one and you fall down again. This also works for saves that are already stuck.
+- The Portal Scroll now shows "Back to the story" when the story goes on in a place that you cannot reach from any village you know. This covers all other places of this kind.
+- Fixed: a scene could leave your party inside a wall if you had used the Portal Scroll in the scorpion fight in the Maze of Death.
+
 Version 1.24
 - Whist: you walk 1.5% faster for as long as it hides you. The skill window shows it.
 - True sight is as in 1.22 again: bosses and standard bosses see through Whist all the time, and the blue eye is always above them.

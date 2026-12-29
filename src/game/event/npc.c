@@ -12,6 +12,7 @@
 #include "game/data/tables.h"
 #include "game/draw/snasys_draw.h"
 #include "game/event/materialseller.h"
+#include "game/event/storyway.h"
 #include "game/event/quest.h"
 #include "game/sgl/grp.h"
 #include "game/sys/color.h"
@@ -192,6 +193,7 @@ int NPCTASKLIST_MakeDlg(int nIndex)
 void NPCSYSTEM_Create(void)
 {
     MATERIALSELLER_Create(); /* PORT */
+    STORYWAY_Create();       /* PORT */
 }
 
 /* 0x001d2cac size 4: empty in the original */

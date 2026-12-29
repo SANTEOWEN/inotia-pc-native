@@ -59,6 +59,9 @@ What is different from the normal version
   - 34 achievements for all heroes together. The star on the start screen shows them.
   - Ten quests also give gear that could not be found in the game. The quest texts show the
     rewards; tap one to see what it does.
+New in 1.25: the holes in Smugglers Secret Entrance 2 stay open, so the Portal Scroll cannot lock you out of the
+  Land of Exile any more, also in old saves. Where the story goes on far from every village you know, the scroll
+  has the line "Back to the story".
 New in 1.24: whoever is hidden by Whist walks 1.5% faster. Bosses have true sight all the time again,
   as in 1.22, not only at random moments as in 1.23.
 New in 1.23: bosses cast true sight at random moments, for 4 seconds, instead of having it all the time. The blue

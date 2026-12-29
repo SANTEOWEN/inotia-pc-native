@@ -114,7 +114,7 @@ void UINpcQuest_MakeTextEndPopup(int nQuestID);   /* "... completed" and the rew
 
 /* ---- UIChoice ------------------------------------------------------------------------------ */
 #define UICHOICE_ITEM_MAX 6
-#define UICHOICE_TEXT_MAX 11 /* PORT: the villages of teleport.h are more */
+#define UICHOICE_TEXT_MAX 12 /* PORT: the villages of teleport.h are more */
 extern int16_t UICHOICE_nID;         /* CHOICEBASE row, -1 none */
 extern int8_t  UICHOICE_nFocusIndex; /* the answer */
 extern uint8_t UICHOICE_nItemCount;

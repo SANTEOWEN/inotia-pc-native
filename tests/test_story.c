@@ -5,13 +5,15 @@
  *
  * RAW_DIR is the output of "assetx --raw". Starts the game as main.c does and
  * then runs MainProcess frame by frame without waiting. INOTIA_TEST_STORY names
- * the part to run; with INOTIA_TEST_STORY_LOOT auto loot is on. Exits 77 (skipped) when RAW_DIR has no packs. */
+ * the part to run; with INOTIA_TEST_STORY_LOOT auto loot is on, with
+ * INOTIA_TEST_STORY_SCROLL the hero goes to a village and back all the time. Exits 77 (skipped) when RAW_DIR has no packs. */
 #include "game/char/char.h"
 #include "game/char/char_extern.h"
 #include "game/char/charsystem.h"
 #include "game/char/fairy.h"
 #include "game/char/mercenary.h"
 #include "game/char/player.h"
+#include "game/char/teleport.h"
 #include "game/core/appinfo.h"
 #include "game/core/map.h"
 #include "game/core/save.h"
@@ -1193,6 +1195,7 @@ static void WholeStory(int bAll)
     s_bAll = bAll;
     s_bLog = getenv("INOTIA_TEST_STORY_LOG") != NULL;
     s_bDraw = getenv("INOTIA_TEST_STORY_DRAW") != NULL;
+    s_bScroll = getenv("INOTIA_TEST_STORY_SCROLL") != NULL;
     s_nWay = getenv("INOTIA_TEST_STORY_WAY") != NULL ? atoi(getenv("INOTIA_TEST_STORY_WAY")) : WAY_SKIP;
     LoadScripts();
     FindHomes();
@@ -1219,6 +1222,10 @@ static void WholeStory(int bAll)
         printf("%d of %d quests are not done\n", nLeft, QUESTINFOBASE_nRecordCount);
     printf("%d events, %d maps, %d kills, %d times the whole party died\n", s_nEventsRunTotal, s_nMapsSeen, s_nKills,
            s_nWipeouts);
+    if (s_bScroll) {
+        printf("%d times to a village, %d of them back with the scroll\n", s_nScrolls, s_nWaysBack);
+        CHECK(s_nWaysBack > 0);
+    }
 }
 
 static void PartMain(void)

@@ -21,6 +21,7 @@
 #include "game/draw/effect.h"
 #include "game/draw/map_draw.h"
 #include "game/event/event_extern.h"
+#include "game/event/storyway.h"
 #include "game/event/npc.h"
 #include "game/event/quest.h"
 #include "game/event/tutorial.h"
@@ -617,6 +618,7 @@ static void evtsystem_End(void)
     EVTSYSTEM_nState = EVTSTATE_NONE;
     GAMESTATE_SetState(UICHOICE_nID < 0 ? GAMESTATE_PLAY : GAMESTATE_CHOICE);
     CHARSYSTEM_ResetInfoState();
+    STORYWAY_LeaveWalls(); /* PORT */
     if (UICHOICE_nID < 0)
         EVTSYSTEM_DoCheckAllEvent(EVTWHEN_EVENT);
     if (GAMESTATE_nState == GAMESTATE_PLAY && (int8_t)MAP_nBGM >= 0)

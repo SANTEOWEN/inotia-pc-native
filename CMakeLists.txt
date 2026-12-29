@@ -439,7 +439,7 @@ if(BUILD_TESTING)
     target_link_options(test_shop PRIVATE -static -static-libgcc -static-libstdc++)
   endif()
   inotia_target_flags(test_shop)
-  foreach(part store goods fairy materials portal mercenary mix service help wipeout select) # each in a new game
+  foreach(part store goods fairy materials portal storyway mercenary mix service help wipeout select) # each in a new game
     add_test(NAME shop_${part} COMMAND test_shop --data ${INOTIA_TEST_RAW_DATA}
              --save ${CMAKE_CURRENT_BINARY_DIR}/test_shop_save_${part}
              --frames 1 --screenshot ${CMAKE_CURRENT_BINARY_DIR}/shop_${part}.png)
@@ -467,6 +467,10 @@ if(BUILD_TESTING)
              --save ${CMAKE_CURRENT_BINARY_DIR}/test_story_save_${part} --frames 1)
     set_tests_properties(story_${part} PROPERTIES SKIP_RETURN_CODE 77 ENVIRONMENT "INOTIA_TEST_STORY=${part}")
   endforeach()
+  add_test(NAME story_scroll COMMAND test_story --data ${INOTIA_TEST_RAW_DATA}
+           --save ${CMAKE_CURRENT_BINARY_DIR}/test_story_save_scroll --frames 1)
+  set_tests_properties(story_scroll PROPERTIES SKIP_RETURN_CODE 77
+                       ENVIRONMENT "INOTIA_TEST_STORY=main;INOTIA_TEST_STORY_SCROLL=1")
   set_tests_properties(draw_map PROPERTIES ENVIRONMENT "INOTIA_TEST_SCENE=map20")
   set_tests_properties(draw_title PROPERTIES ENVIRONMENT "INOTIA_TEST_SCENE=title")
   if(INOTIA_TEST_DATA)

@@ -2,6 +2,7 @@
 #include "game/char/teleport.h"
 
 #include <stddef.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "game/char/char.h"
@@ -21,6 +22,7 @@
 #include "game/draw/effect.h"
 #include "game/draw/map_draw.h"
 #include "game/draw/weather.h"
+#include "game/event/storyway.h"
 #include "game/hud/hud.h"
 #include "game/item/item.h"
 #include "game/sgl/grp.h"
@@ -162,10 +164,7 @@ SGL_Texture *TELEPORT_GetIconSheet(void)
 
 /* In the order of the save file: new ones only at the end. The cells are those where one comes out of
  * a house, mostly the inn. */
-static const struct {
-    int16_t nMapID;
-    uint8_t nCX, nCY, nDirection;
-} s_aVillage[TELEPORT_VILLAGE_COUNT] = {
+static const STORYPLACE s_aVillage[TELEPORT_VILLAGE_COUNT] = {
     {37, 37, 21, DIR_LEFT},  /* Berkel Capital */
     {59, 15, 20, DIR_UP},    /* Oasis */
     {63, 19, 20, DIR_LEFT},  /* Kamuran Village */
@@ -481,8 +480,9 @@ void TELEPORT_Draw(int bFront)
 
 /* ---- using it ------------------------------------------------------------------------ */
 
-static uint8_t s_anChoice[TELEPORT_VILLAGE_COUNT]; /* rows of s_aVillage */
+static STORYPLACE s_aChoice[TELEPORT_VILLAGE_COUNT + 1];
 static int s_nChoices;
+static int s_bWayBack; /* the last of them is no village: there the story goes on */
 
 static void teleport_Say(const char *szText)
 {
@@ -495,6 +495,8 @@ static void teleport_Say(const char *szText)
 
 void TELEPORT_Open(void)
 {
+    const STORYPLACE *pWayBack;
+
     if (GAMESTATE_nState != GAMESTATE_PLAY || s_bChoosing || PLAYER_pActivePlayer == NULL ||
         PLAYER_pActivePlayer->nLife < 1) {
         return;
@@ -506,8 +508,13 @@ void TELEPORT_Open(void)
     s_nChoices = 0;
     for (int i = 0; i < TELEPORT_VILLAGE_COUNT; i++) {
         if ((s_nVisited >> i & 1) && s_aVillage[i].nMapID != MAP_nID) {
-            s_anChoice[s_nChoices++] = (uint8_t)i;
+            s_aChoice[s_nChoices++] = s_aVillage[i];
         }
+    }
+    pWayBack = STORYWAY_Get(s_nVisited);
+    s_bWayBack = pWayBack != NULL && pWayBack->nMapID != MAP_nID;
+    if (s_bWayBack) {
+        s_aChoice[s_nChoices++] = *pWayBack;
     }
     if (s_nChoices == 0) {
         teleport_Say("You have not been to another village yet.");
@@ -525,9 +532,15 @@ int TELEPORT_IsChoosing(void)
 
 int TELEPORT_GetChoices(const char **pszText, const char **pszTitle)
 {
+    static char s_szWayBack[80];
+
     *pszTitle = "Where do you want to go?";
     for (int i = 0; i < s_nChoices; i++) {
-        pszText[i] = MEMORYTEXT_GetText(MAPINFOBASE_GET(s_aVillage[s_anChoice[i]].nMapID)->nNameText);
+        pszText[i] = MEMORYTEXT_GetText(MAPINFOBASE_GET(s_aChoice[i].nMapID)->nNameText);
+    }
+    if (s_bWayBack) {
+        snprintf(s_szWayBack, sizeof s_szWayBack, "Back to the story: %s", pszText[s_nChoices - 1]);
+        pszText[s_nChoices - 1] = s_szWayBack;
     }
     pszText[s_nChoices] = "Stay here";
     return s_nChoices + 1;
@@ -549,9 +562,8 @@ void TELEPORT_Choose(int nIndex)
     PLAYER_UpdateShortcut(s_nScrollID);
     SOUNDSYSTEM_Play(5);
     UI_SetPopupProcessInfo(UIPOPUPPROCESS_CLEAR, 0); /* the bags too */
-    nIndex = s_anChoice[nIndex];
-    MAPCHANGE_Set(s_aVillage[nIndex].nMapID, s_aVillage[nIndex].nCX, s_aVillage[nIndex].nCY,
-                  s_aVillage[nIndex].nDirection);
+    MAPCHANGE_Set(s_aChoice[nIndex].nMapID, s_aChoice[nIndex].nCX, s_aChoice[nIndex].nCY,
+                  s_aChoice[nIndex].nDirection);
     GAMESTATE_SetState(GAMESTATE_MAPCHANGE); /* waits for the circle */
     teleport_StartCast();
 }

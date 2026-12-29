@@ -3,7 +3,8 @@
  * It takes the party to a village where the hero has been. Using it opens the list of these villages
  * (the scene CHOICE, uichoice.c); the scroll is used up when one is chosen. It does nothing where the
  * game cannot be saved: those are the rooms of bosses and of the story. Which villages the hero has
- * seen is in the save file. Merchandise dealers sell it (dealsystem.c).
+ * seen is in the save file. Merchandise dealers sell it (dealsystem.c). Where the story goes on far from
+ * all these villages, it also takes the party back there (storyway.h).
  *
  * A circle of light (teleportart.h) shows below each member of the party, blue in towns and villages and
  * yellow everywhere else, and the light takes them away. In the village they come out of it again. */
@@ -20,7 +21,7 @@ extern "C" {
 #endif
 
 #define TELEPORT_VILLAGE_COUNT 10
-#define TELEPORT_CHOICE_MAX    (TELEPORT_VILLAGE_COUNT + 1) /* and "Stay here" */
+#define TELEPORT_CHOICE_MAX    (TELEPORT_VILLAGE_COUNT + 2) /* the way back to the story, and "Stay here" */
 
 /* ---- the item: a row of ours behind those of ITEMDATABASE */
 void TELEPORT_Create(void);
@@ -41,7 +42,7 @@ void TELEPORT_Load(const uint8_t *pBlock); /* NULL: not in the file */
 
 /* ---- using it */
 void TELEPORT_Open(void);       /* the list, or a message that says why not */
-int  TELEPORT_IsChoosing(void); /* the scene CHOICE shows the villages */
+int  TELEPORT_IsChoosing(void); /* the scene CHOICE shows the places */
 int  TELEPORT_GetChoices(const char **pszText, const char **pszTitle); /* returns how many */
 void TELEPORT_Choose(int nIndex); /* closes the list. One that is no village: stays */
 

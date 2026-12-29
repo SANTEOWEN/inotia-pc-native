@@ -167,6 +167,7 @@ static void FindWays(void)
 /* ---- the player -------------------------------------------------------------- */
 
 static int s_bLog;
+static int s_bScroll, s_nScrolls, s_nWaysBack;
 static int s_nWay; /* WAY_*, or 2: in turn */
 static int s_nMapsSeen, s_nKills;
 static uint8_t s_abMapSeen[MAP_COUNT];
@@ -947,6 +948,61 @@ static void LogMap(void)
     }
 }
 
+/* ---- the Portal Scroll (teleport.h) ------------------------------------------------------ */
+
+/* To one of the places, nPick counts from the last one: the way back when there is one. 0: the scroll
+ * does not work here */
+static int UseScroll(int nPick)
+{
+    const char *apText[TELEPORT_CHOICE_MAX], *szTitle;
+    const int nOldMap = MAP_nID;
+    int nCount;
+
+    if (INVEN_FindItem(TELEPORT_GetScrollID()) == NULL) {
+        if (!INVEN_IsHavingEmptySlot(12, 0))
+            EmptyBags();
+        INVEN_SaveItem(ITEMSYSTEM_CreateItem(TELEPORT_GetScrollID()));
+    }
+    TELEPORT_Open();
+    if (!TELEPORT_IsChoosing())
+        return 0;
+    nCount = TELEPORT_GetChoices(apText, &szTitle) - 1; /* without "Stay here" */
+    TELEPORT_Choose(nCount - 1 - nPick % nCount);
+    for (int i = 0; i < 200 && (MAP_nID == nOldMap || !IsQuiet()) && GAMESTATE_nState != GAMESTATE_EVENT; i++)
+        Frame();
+    LOG("  scroll from map %d to map %d\n", nOldMap, MAP_nID);
+    return MAP_nID != nOldMap;
+}
+
+/* From where he is he takes the scroll to a village. He must be able to come back: on foot, or with the
+ * scroll again. In Berkel Capital somebody brings him to the memory layers, that is taken as given */
+#define MAP_FIRST_LAYER 364
+static void TestWayBack(void)
+{
+    const int nHere = NODE(MAP_nID, PLAYER_pMainPlayer->nX >> 4, PLAYER_pMainPlayer->nY >> 4);
+    static int s_nEventsThen;
+    int nEvents = 0; /* those that come again and again count once */
+
+    for (int i = 0; i < s_nEvents; i++)
+        nEvents += s_anRuns[i] > 0;
+    if (s_nEventsThen == nEvents || (NODE_MAP(nHere) >= MAP_FIRST_LAYER && EVTSYSTEM_GetEventState(445)))
+        return;
+    if (!UseScroll(1 + nEvents) || !IsQuiet()) /* not yet, or it is no place for it */
+        return;
+    s_nEventsThen = nEvents;
+    s_nScrolls++;
+    FindWays();
+    if (s_anDist[nHere] >= 0)
+        return;
+    s_nWaysBack++;
+    for (int i = 0; i < 100 && s_anDist[nHere] < 0; i++) { /* the one where he is, is not in the list: any order */
+        UseScroll(i == 0 ? 0 : rand());
+        FindWays();
+    }
+    if (s_anDist[nHere] < 0)
+        BAD("the scroll knows no way back to %d,%d of map %d", NODE_X(nHere), NODE_Y(nHere), NODE_MAP(nHere));
+}
+
 /* One thing after the other. nEnd: the event that ends it. 1 when it came to it */
 static int Play(int nEnd, int nMaxSteps)
 {
@@ -966,6 +1022,10 @@ static int Play(int nEnd, int nMaxSteps)
             return 1;
         if (!INVEN_IsHavingEmptySlot(12, 0))
             EmptyBags();
+        if (s_bScroll && IsQuiet())
+            TestWayBack();
+        if (!IsQuiet())
+            continue;
         if (!FindGoal()) {
             if (s_bAll) {
                 s_bLogFar = s_bLog;

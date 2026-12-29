@@ -21,7 +21,9 @@
 #include "game/core/util.h"
 #include "game/data/tables.h"
 #include "game/event/materialseller.h"
+#include "game/event/event.h"
 #include "game/event/npc.h"
+#include "game/event/storyway.h"
 #include "game/item/item.h"
 #include "game/item/mixsystem.h"
 #include "game/menu/menu.h"
@@ -1690,6 +1692,73 @@ static void TestPortal(void)
     CHECK_EQ(GAMESTATE_nState, GAMESTATE_PLAY);
 }
 
+/* The story goes on where no village is (storyway.h): the pits stay open, and the scroll goes there */
+static int CountPits(void)
+{
+    int nCount = 0;
+
+    for (int i = 0; i < CHARSYSTEM_POOL_SIZE; i++)
+        nCount += CHARSYSTEM_pPool[i].nState == CHAR_STATE_NORMAL && CHARSYSTEM_pPool[i].nType == CHAR_TYPE_NPC &&
+                  CHARSYSTEM_pPool[i].nID == 308;
+    return nCount;
+}
+
+static void TestStoryWay(void)
+{
+    const char *apText[TELEPORT_CHOICE_MAX], *szTitle;
+    CHAR *pHero = PLAYER_pActivePlayer;
+
+    CHECK(STORYWAY_Get(~0u) == NULL); /* nothing has happened yet */
+    MAPSYSTEM_ChangeMap(98, 4, 30, DIR_DOWN);
+    CHECK_EQ(CountPits(), 0);
+    CHECK_EQ(MAPSYSTEM_nLinkCount, 4); /* those of the file */
+
+    EVTSYSTEM_SetEventState(125, 1); /* the part with Pendrik Village */
+    CHECK(STORYWAY_Get(0) != NULL && STORYWAY_Get(0)->nMapID == 85);
+    CHECK(STORYWAY_Get(1 << 4) == NULL);
+    EVTSYSTEM_SetEventState(148, 1); /* they have fallen */
+    CHECK(STORYWAY_Get(~0u) != NULL && STORYWAY_Get(~0u)->nMapID == 100);
+    MAPSYSTEM_ChangeMap(93, 33, 28, DIR_LEFT); /* the same map would not be loaded again */
+    MAPSYSTEM_ChangeMap(98, 4, 30, DIR_DOWN);
+    CHECK_EQ(CountPits(), 2);
+    pHero->nLife = CHAR_GetAttr(pHero, CHAR_ATTR_MAX_HP);
+    CHAR_SetDirection(pHero, DIR_DOWN);
+    Frames(20);
+    Shot("pit");
+    for (int i = 0; i < 40 && MAP_nID == 98; i++) { /* walks into it */
+        pHero->nLife = CHAR_GetAttr(pHero, CHAR_ATTR_MAX_HP);
+        Key(AKEY_DPAD_DOWN);
+    }
+    WaitForMap(100);
+    CHECK(!MAP_IsBlocking(pHero->nX >> 4, pHero->nY >> 4));
+    CHECK(EVTSYSTEM_GetEventState(148));
+
+    TELEPORT_SetVisited(1 << 4 | 1 << 0);
+    INVEN_SaveItemData(TELEPORT_GetScrollID(), 2);
+    MAPSYSTEM_ChangeMap(93, 33, 28, DIR_LEFT);
+    Frames(5);
+    TELEPORT_Open();
+    CHECK(TELEPORT_IsChoosing());
+    CHECK_EQ(TELEPORT_GetChoices(apText, &szTitle), 3); /* Berkel Capital, the way back, "Stay here" */
+    CHECK(strstr(apText[1], "Land of Exile") != NULL);
+    Frames(10);
+    Shot("way_back");
+    TELEPORT_Choose(1);
+    Frames(40);
+    WaitForMap(100);
+
+    EVTSYSTEM_SetEventState(156, 1); /* they are back in Berkel Capital: nobody needs to go there any more */
+    CHECK(STORYWAY_Get(1) == NULL);
+    MAPSYSTEM_ChangeMap(98, 4, 30, DIR_DOWN);
+    CHECK_EQ(CountPits(), 0);
+
+    pHero->nX = 0 * 16 + 8; /* an event for another map has left him in a wall */
+    pHero->nY = 0 * 16 + 8;
+    CHECK(MAP_IsBlocking(0, 0));
+    STORYWAY_LeaveWalls();
+    CHECK(!MAP_IsBlocking(pHero->nX >> 4, pHero->nY >> 4));
+}
+
 /* -------------------------------------------------------------------------------- */
 
 static const struct {
@@ -1701,6 +1770,7 @@ static const struct {
     { "fairy", TestGoldFairy },
     { "materials", TestMaterials },
     { "portal", TestPortal },
+    { "storyway", TestStoryWay },
     { "mercenary", TestMercenary },
     { "mix", TestMix },
     { "service", TestService },

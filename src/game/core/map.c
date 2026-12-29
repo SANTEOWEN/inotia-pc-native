@@ -15,6 +15,7 @@
 #include "game/core/mem.h"
 #include "game/event/event.h"
 #include "game/event/materialseller.h"
+#include "game/event/storyway.h"
 #include "game/event/quest.h"
 #include "game/event/tutorial.h"
 #include "game/core/res.h"
@@ -539,6 +540,7 @@ void MAP_Load(int nID, int bForce)
         }
     }
     MATERIALSELLER_OnMapLoad(); /* PORT */
+    STORYWAY_OnMapLoad();       /* PORT */
     MAP_LoadDeadMercenary();
 
     pInfo = MAPINFOBASE_GET(MAP_nID);
