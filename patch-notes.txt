@@ -1,4 +1,6 @@
 Version 1.21
+- Bosses and standard bosses now have true sight: they see and attack characters hidden by Whist. Other monsters still lose sight of you.
+- A small golden eye above the head marks every enemy with true sight.
 - Skill sounds no longer repeat forever. Firestorm, Sword of Hell, Summon Hellfire, Freeze Extreme and Swirling Storm had this problem, whichever class used them.
 - The sound of a place, such as the wind or a cave, is heard once when you enter, as in the original game.
 
