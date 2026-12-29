@@ -29,6 +29,7 @@
 #include "game/data/tables.h"
 #include "game/draw/effect.h"
 #include "game/draw/map_draw.h"
+#include "game/draw/imgsys.h"
 #include "game/draw/mappalette.h"
 #include "game/draw/objviewpool.h"
 #include "game/event/tutorial.h"
@@ -48,6 +49,9 @@
 #include "game/sys/memorytext.h"
 #include "game/sys/notifier.h"
 #include "game/sys/securevar.h"
+#include "game/sys/soundsystem.h"
+#include "platform/cs/cs.h"
+#include "platform/cs/jni.h"
 #include "platform/platform.h"
 #include "test_char_systems.h"
 #include "test_platform.h"
@@ -341,12 +345,73 @@ static void CheckFight(CHAR *p)
     CHECK(p->nExperience > nExperience);
 }
 
+/* ---- sounds: the test itself is the device ------------------------------------------- */
+
+#define SOUND_FRAMES (44100 / 15) /* in a frame of the game */
+
+static void MixSound(int nFrames)
+{
+    static int16_t s_aOut[SOUND_FRAMES * 2];
+
+    for (; nFrames > 0; nFrames -= SOUND_FRAMES)
+        cs_audio_mix(s_aOut, MATH_Min(nFrames, SOUND_FRAMES));
+}
+
+/* Each effect ends where its file ends, the long ones too. */
+static void CheckSoundsEnd(void)
+{
+    int nSounds = 0, nLong = 0;
+
+    cs_audio_init();
+    cs_audio_pause_all(1);
+    for (int i = 0; i < SOUND_EFFECT_COUNT; i++) {
+        const char *szFile = MEMORYTEXT_GetText_E(
+            MEM_ReadUint16(SOUNDEFFECTBASE_pData + i * SOUNDEFFECTBASE_nRecordSize));
+        char szPath[512];
+        intptr_t nSound;
+        int nLength;
+
+        snprintf(szPath, sizeof szPath, "SOUND/SE/%s", szFile);
+        nSound = jSoundCreate(szPath, 0);
+        nLength = cs_audio_get_length(nSound);
+        if (nLength == 0)
+            continue;
+        jSoundPlay(nSound, 0);
+        MixSound(nLength * 9 / 10);
+        CHECK(cs_audio_is_playing(nSound));
+        MixSound(nLength / 10 + 44);
+        if (cs_audio_is_playing(nSound)) {
+            fprintf(stderr, "sound %d %s does not end\n", i, szFile);
+            s_nFailed++;
+        }
+        jSoundDestroy(nSound);
+        nSounds++;
+        nLong += nLength > 65536;
+    }
+    printf("%d sounds end, %d of them long\n", nSounds, nLong);
+    CHECK(nSounds > 150 && nLong > 10);
+}
+
+static int IsSoundPlaying(void)
+{
+    for (int i = 1; i < 256; i++) {
+        if (cs_audio_is_playing(i))
+            return 1;
+    }
+    return 0;
+}
+
 /* Every action of the player classes once against a strong monster: it ends by
- * itself, and nobody lands in a wall. */
+ * itself, its sounds too, and nobody lands in a wall. */
 static void CheckSkills(void)
 {
-    int nCount = 0, nHurt = 0;
+    const int nOldVolume = APPINFO_SetVolume(1);
+    CHAR *const pOldPlayer = PLAYER_pActivePlayer;
+    int nCount = 0, nHurt = 0, nHeard = 0, nProgress = 0;
 
+    IMGSYS_LoadTitleImg(); /* the progress bar */
+    SOUNDSYSTEM_Create(&nProgress);
+    IMGSYS_UnLoadTitleImg();
     for (int i = 0; i < SKILLTRAINBASE_nRecordCount; i++) {
         const SKILLTRAINBASE_Record *pTrain = SKILLTRAINBASE_GET(i);
         CHAR *p, *pMonster;
@@ -371,18 +436,32 @@ static void CheckSkills(void)
         pAct = CHAR_LearnAction(p, pTrain->nActID, 1);
         CHECK(pAct != NULL);
         if (pAct != NULL && !(ACTDATABASE_GET(pAct->nID)->nFlags & ACT_FLAG_PASSIVE)) {
+            int bHeard = 0;
+
+            PLAYER_pActivePlayer = p; /* only his are heard */
+            jStopAll(0);
             CHAR_SetTarget(p, pMonster);
             CHAR_BeginAction(p, pAct, pMonster);
             CHECK(p->pAction != NULL);
             for (f = 0; f < 300 && p->pAction == pAct; f++) {
                 Tick(-1);
+                bHeard |= IsSoundPlaying();
+                MixSound(SOUND_FRAMES);
                 CHECK(!MAP_IsBlockingByPixel(p->nX, p->nY));
             }
             if (f == 300)
                 fprintf(stderr, "act %d does not end\n", pAct->nID);
             CHECK(f < 300);
-            for (f = 0; f < 60; f++) /* arrows are still flying */
+            for (f = 0; f < 60; f++) { /* arrows are still flying */
                 Tick(-1);
+                MixSound(SOUND_FRAMES);
+            }
+            MixSound(45 * SOUND_FRAMES); /* nothing happens any more, and nothing is heard */
+            if (IsSoundPlaying()) {
+                fprintf(stderr, "class %d act %d: its sound does not end\n", pTrain->nClass, pAct->nID);
+                s_nFailed++;
+            }
+            nHeard += bHeard;
             nCount++;
             nHurt += pMonster->nLife < nLife;
         }
@@ -393,8 +472,10 @@ static void CheckSkills(void)
                 CHARSYSTEM_Remove(pChar);
         }
     }
-    printf("%d skills used, %d of them hurt\n", nCount, nHurt);
-    CHECK(nCount > 30 && nHurt > 15);
+    PLAYER_pActivePlayer = pOldPlayer;
+    APPINFO_SetVolume(nOldVolume);
+    printf("%d skills used, %d of them hurt, %d heard\n", nCount, nHurt, nHeard);
+    CHECK(nCount > 30 && nHurt > 15 && nHeard > 20);
 }
 
 /* Every skill that is open goes up to level 8, also with the 4 or 3 of an older save. */
@@ -1095,6 +1176,7 @@ static int Scene_Init(void *user)
     CheckFairyFlight();
     CheckAutoAssist();
     CheckFairies();
+    CheckSoundsEnd();
     CheckSkills();
     CheckSkillCap();
     CheckSkillDamage();

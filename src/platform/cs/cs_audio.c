@@ -49,7 +49,7 @@ typedef struct {
     int          channels;
     /* common */
     int          rate;
-    uint32_t     pos_fp;     /* frame position, 16.16 (non-streaming) */
+    uint64_t     pos_fp;     /* frame position, 48.16 (non-streaming); 32 bits hold only 1.5 seconds */
     uint32_t     frac;       /* resampler fraction (streaming) */
 } cs_sound;
 
@@ -108,8 +108,8 @@ static void mix_static(cs_sound *s, int *acc, int frames)
 {
     uint32_t step = (uint32_t)(((uint64_t)s->rate << 16) / AUDIO_RATE);
     for (int i = 0; i < frames; i++) {
-        int idx = (int)(s->pos_fp >> 16);
-        if (idx >= s->frames) {
+        uint64_t idx = s->pos_fp >> 16;
+        if (idx >= (uint64_t)s->frames) {
             if (!s->loop) { s->state = SND_STOPPED; s->pos_fp = 0; return; }
             s->pos_fp = 0;
             idx = 0;
@@ -122,10 +122,9 @@ static void mix_static(cs_sound *s, int *acc, int frames)
     }
 }
 
-static void SDLCALL audio_callback(void *ud, Uint8 *stream, int len)
+/* The next frames of everything that plays, stereo s16. Not at the same time as the device. */
+void cs_audio_mix(int16_t *out, int frames)
 {
-    (void)ud;
-    int frames = len / 4;
     static int acc[8192 * 2];
     while (frames > 0) {
         int n = frames > 8192 ? 8192 : frames;
@@ -136,14 +135,19 @@ static void SDLCALL audio_callback(void *ud, Uint8 *stream, int len)
             if (s->streaming) mix_stream(s, acc, n);
             else mix_static(s, acc, n);
         }
-        Sint16 *out = (Sint16 *)stream;
         for (int i = 0; i < n * 2; i++) {
             int v = acc[i];
-            out[i] = (Sint16)(v > 32767 ? 32767 : v < -32768 ? -32768 : v);
+            out[i] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v);
         }
-        stream += n * 4;
+        out += n * 2;
         frames -= n;
     }
+}
+
+static void SDLCALL audio_callback(void *ud, Uint8 *stream, int len)
+{
+    (void)ud;
+    cs_audio_mix((int16_t *)stream, len / 4);
 }
 
 int cs_audio_init(void)
@@ -310,6 +314,19 @@ int jSoundStop(intptr_t id)
     s->pos_fp = 0;
     unlock();
     return 1;
+}
+
+/* The length in frames of the device, 0 for a stream */
+int cs_audio_get_length(intptr_t id)
+{
+    const cs_sound *s = get(id);
+    return s && s->rate ? (int)((int64_t)s->frames * AUDIO_RATE / s->rate) : 0;
+}
+
+int cs_audio_is_playing(intptr_t id)
+{
+    const cs_sound *s = get(id);
+    return s && s->state == SND_PLAYING;
 }
 
 /* 0x002724a8 size 100 */

@@ -197,6 +197,9 @@ void jStopCurrent(int streaming);
 int  cs_audio_init(void);
 void cs_audio_shutdown(void);
 void cs_audio_pause_all(int paused);
+void cs_audio_mix(int16_t *out, int frames); /* 44100 Hz stereo; for tests, without a device */
+int  cs_audio_get_length(intptr_t id);
+int  cs_audio_is_playing(intptr_t id);
 
 /* ---- text input overlay (CTextInput) -------------------------------------- */
 typedef void (*juicTextInputCB)(intptr_t id, intptr_t event, void *param);
