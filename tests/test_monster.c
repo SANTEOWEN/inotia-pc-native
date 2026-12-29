@@ -1485,6 +1485,86 @@ static void CheckEvade(int bMaster)
     MASTERMODE_Set(0);
 }
 
+/* Pixels of the gold of the eye that are there after p has been drawn */
+static int CountEyePixels(CHAR *p)
+{
+    int nCount = 0;
+
+    GRPX_Start();
+    GRP_nColor = 0;
+    GRP_FillRect(0, 0, GRP_nDisplayW, GRP_nDisplayH);
+    CHAR_Draw(p, GRP_nDisplayW / 2, GRP_nDisplayH / 2);
+    for (int y = 0; y < GRP_nDisplayH; y++) {
+        const uint16_t *pLine = (const uint16_t *)(const void *)((const uint8_t *)GRP_GetFrameBufferPtr() +
+                                                                 (ptrdiff_t)GRP_nBPL * (GRP_nDisplayBY + y));
+
+        for (int x = 0; x < GRP_nDisplayW; x++)
+            nCount += pLine[GRP_nDisplayBX + x] == (0xf0 >> 3 << 11 | 0xb8 >> 2 << 5 | 0x3c >> 3);
+    }
+    GRPX_End();
+    return nCount;
+}
+
+#define ACT_WHIST 41 /* ACTDATABASE row */
+
+/* Whist hides from all monsters but bosses, in both modes. */
+static void CheckTrueSight(void)
+{
+    for (int nRank = 0; nRank <= 3; nRank++) {
+        const int bSees = nRank != 0;
+        CHAR *p, *apTarget[4];
+        int nBlows = 0;
+
+        MASTERMODE_Set(nRank & 1);
+        ProtectHero();
+        p = ProduceRank(nRank, 20);
+        CHECK(p != NULL);
+        if (p == NULL)
+            return;
+        Place(p, s_nX, s_nY);
+        Place(s_pHero, s_nX + 32, s_nY);
+        s_pHero->nControl = CHAR_CONTROL_EVENT; /* does nothing by itself */
+        CHECK(CHAR_LookAroundEnemy(p) == s_pHero);
+
+        /* in the middle of a fight */
+        HATESYSTEM_Add(p, s_pHero, 1000);
+        CHAR_SetTarget(p, s_pHero);
+        CHAR_ProcessActionDirect(s_pHero, s_pHero, s_pHero->nX, s_pHero->nY, ACT_WHIST, 1);
+        CHECK(s_pHero->nStateMask & CHARSTATE_BIT(CHARSTATE_HIDDEN));
+        CHECK_EQ(p->pTarget == s_pHero, bSees);
+        CHECK_EQ(HATESYSTEM_GetMaxHateSlot(p) >= 0, bSees);
+        CHECK_EQ(CHAR_LookAroundEnemy(p) == s_pHero, bSees);
+        CHECK_EQ(CHAR_MakeTargetList(p, NULL, p->nX, p->nY, ACT_TARGET_AREA, 64, apTarget, 4), bSees);
+
+        /* one that comes by, not in a fight yet */
+        HATESYSTEM_Initialize();
+        CHAR_SetTarget(p, NULL);
+        CHAR_StopCombat(p);
+        for (int f = 0; f < 80; f++) {
+            ProtectHero();
+            Tick();
+            nBlows += p->pAction == p->pDefaultAttack && p->pTarget == s_pHero;
+        }
+        CHECK(s_pHero->nStateMask & CHARSTATE_BIT(CHARSTATE_HIDDEN));
+        CHECK_EQ(nBlows > 0, bSees);
+
+        /* not farther than it sees anyway */
+        s_pHero->nX = (int16_t)(p->nX + 8 * CHAR_GetAttr(p, CHAR_ATTR_SIGHT) + 100);
+        CHECK(CHAR_LookAroundEnemy(p) == NULL);
+
+        /* the eye says so, but not above one that fights for the party, nor in a scene */
+        CHECK_EQ(CountEyePixels(p) >= 10, bSees);
+        GAMESTATE_nState = 1;
+        CHECK(CountEyePixels(p) < 10);
+        GAMESTATE_nState = 0;
+        p->nTeam = CHAR_TEAM_PARTY;
+        CHECK(CountEyePixels(p) < 10);
+        s_pHero->nControl = CHAR_CONTROL_AI;
+        RemoveMonsters();
+    }
+    MASTERMODE_Set(0);
+}
+
 static int Scene_Init(void *user)
 {
     int w, h;
@@ -1536,6 +1616,7 @@ static int Scene_Init(void *user)
     CheckPremiumDrops();
     CheckMasterMode();
     CheckMasterDrops();
+    CheckTrueSight();
     CheckBurnSound();
     CheckBossPity();
     CheckPityDropIsFixed();

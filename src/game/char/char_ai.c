@@ -12,6 +12,7 @@
 #include "game/char/mastermode.h"
 #include "game/char/monsterai.h"
 #include "game/char/player.h"
+#include "game/char/truesight.h"
 #include "game/core/map.h"
 #include "game/core/util.h"
 #include "game/data/tables.h"
@@ -81,11 +82,11 @@ void CHAR_SetTarget(CHAR *pChar, CHAR *pTarget)
     pChar->pTarget = pTarget;
 }
 
-/* name invented: up, not hidden and on the other side */
+/* name invented: up, not hidden and on the other side. PORT: bosses see who is hidden */
 static int char_IsEnemyInSight(const CHAR *pChar, const CHAR *pTarget)
 {
     return pTarget->nState == CHAR_STATE_NORMAL &&
-           (pTarget->nStateMask & CHARSTATE_BIT(CHARSTATE_HIDDEN)) == 0 && CHAR_IsHostile(pChar, pTarget);
+           !TRUESIGHT_IsHiddenFrom(pTarget, pChar) && CHAR_IsHostile(pChar, pTarget);
 }
 
 /* name invented: nDistance below 1 is any */

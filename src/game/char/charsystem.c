@@ -12,6 +12,7 @@
 #include "game/char/mercenary.h"
 #include "game/char/monsterai.h"
 #include "game/char/player.h"
+#include "game/char/truesight.h"
 #include "game/core/save.h"
 #include "game/core/map.h"
 #include "game/core/mem.h"
@@ -418,6 +419,9 @@ void CHARSYSTEM_ForgetMeAsTarget(CHAR *pChar, int bEnemies)
     }
     CHAR_FOR_EACH (pOther) {
         if (pOther == pChar || (bEnemies && !CHAR_IsHostile(pOther, pChar))) {
+            continue;
+        }
+        if (bEnemies && TRUESIGHT_Has(pOther)) { /* PORT: pChar hides, but not from this one */
             continue;
         }
         if (pOther->pTarget == pChar) {

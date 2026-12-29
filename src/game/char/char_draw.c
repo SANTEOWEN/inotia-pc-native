@@ -13,6 +13,7 @@
 #include "game/char/charsystem.h"
 #include "game/char/herolook.h"
 #include "game/char/player.h"
+#include "game/char/truesight.h"
 #include "game/core/core_extern.h"
 #include "game/core/map.h"
 #include "game/core/snasys.h"
@@ -971,6 +972,9 @@ void CHAR_Draw(CHAR *pChar, int x, int y)
     }
     for (const CHARSTATE *pState = pChar->pStateList; pState != NULL; pState = pState->pNext) {
         CHAR_DrawLoopEffect(CHARACTERSTATEBASE_GET(pState->nID)->nEffectID, pState->nFrame, x, y, nFaceY);
+    }
+    if (GAMESTATE_nState != 1) {
+        TRUESIGHT_Draw(pChar, x, y); /* PORT */
     }
     /* PORT: the original draws a bar of 16x2 with the life of the player's target here,
      * see FIGHTINFO_Draw */
