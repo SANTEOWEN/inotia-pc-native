@@ -1,9 +1,9 @@
 {
- "versionCode": 32,
- "versionName": "1.20",
- "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- New: the Portal Scroll. It takes your party to any village where you have already been. Use it, pick a village, and the scroll is used up. \"Stay here\" keeps it.\n- Every merchandise dealer sells it for 5 silver.\n- A circle of light opens below your hero and every mercenary with you, and a pillar of light takes all of them along. The circle is blue in towns and villages and yellow everywhere else. Monsters stand still until you are gone.\n- The scroll knows the villages you enter from this version on: with an older save, walk into each village once more. It does not work where the game cannot be saved.",
- "news": "- New: the Portal Scroll. It takes your party to any village where you have already been. Use it, pick a village, and the scroll is used up. \"Stay here\" keeps it.\n- Every merchandise dealer sells it for 5 silver.\n- A circle of light opens below your hero and every mercenary with you, and a pillar of light takes all of them along. The circle is blue in towns and villages and yellow everywhere else. Monsters stand still until you are gone.\n- The scroll knows the villages you enter from this version on: with an older save, walk into each village once more. It does not work where the game cannot be saved.",
- "apkSha256": "2934f01584f5861e6b43b9a3935d6851d3c8973c170c892354e50d39e62dd1be",
+ "versionCode": 33,
+ "versionName": "1.21",
+ "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- Bosses and standard bosses now have true sight: they see and attack characters hidden by Whist. Other monsters still lose sight of you.\n- A small blue eye above a boss marks true sight.\n- Master Mode: strong monsters appear more often (5 in 100 instead of 2), and two can be on a map at the same time.\n- Checked all damage, magic resist and equipment against the original game: the numbers are the same.\n- Skill sounds no longer repeat forever. Firestorm, Sword of Hell, Summon Hellfire, Freeze Extreme and Swirling Storm had this problem, whichever class used them.\n- The sound of a place, such as the wind or a cave, is heard once when you enter, as in the original game.",
+ "news": "- Bosses and standard bosses now have true sight: they see and attack characters hidden by Whist. Other monsters still lose sight of you.\n- A small blue eye above a boss marks true sight.\n- Master Mode: strong monsters appear more often (5 in 100 instead of 2), and two can be on a map at the same time.\n- Checked all damage, magic resist and equipment against the original game: the numbers are the same.\n- Skill sounds no longer repeat forever. Firestorm, Sword of Hell, Summon Hellfire, Freeze Extreme and Swirling Storm had this problem, whichever class used them.\n- The sound of a place, such as the wind or a cave, is heard once when you enter, as in the original game.",
+ "apkSha256": "c2b662a703242918e6a1ec60829fccc282208a9e5004c88f828837859e651887",
  "patches": [
   {
    "from": [
@@ -33,9 +33,17 @@
     30,
     31
    ],
-   "file": "inotia4-7-to-32.patch",
-   "size": 3544872,
-   "sha256": "0d4cdff6a0ca8f57da0df5c72f5c735ecbe0ae105287212771b8ca3c49b80d42"
+   "file": "inotia4-7-to-33.patch",
+   "size": 3548968,
+   "sha256": "3e6a297329838c7585c79e2e8dff819a6c555a7a113ea595f3877e0c240bfed8"
+  },
+  {
+   "from": [
+    32
+   ],
+   "file": "inotia4-32-to-33.patch",
+   "size": 3503570,
+   "sha256": "4f4d75eaa7ce7b4f83d3a403c83289b6aab1e02bfc93e7698fadee3fe676081c"
   }
  ]
 }
