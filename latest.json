@@ -1,9 +1,9 @@
 {
- "versionCode": 35,
- "versionName": "1.23",
- "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- Bosses and standard bosses no longer see through Whist all the time. During a fight they cast true sight at a random moment. It lasts 4 seconds, then Whist hides you from them again.\n- During the cast a boss finds hidden characters up to 6 tiles away.\n- The blue eye above a boss shows when true sight is active. No eye: Whist works.\n- The first cast comes 5 to 15 seconds after the fight begins, the next ones 12 to 20 seconds after the last one ended. A boss that is stunned or silenced cannot cast it.",
- "news": "- Bosses and standard bosses no longer see through Whist all the time. During a fight they cast true sight at a random moment. It lasts 4 seconds, then Whist hides you from them again.\n- During the cast a boss finds hidden characters up to 6 tiles away.\n- The blue eye above a boss shows when true sight is active. No eye: Whist works.\n- The first cast comes 5 to 15 seconds after the fight begins, the next ones 12 to 20 seconds after the last one ended. A boss that is stunned or silenced cannot cast it.",
- "apkSha256": "dc1d35a0a38b297a628bb203f0e4a4f17c3b8fbf67aa7c7bcf4e413dbdcdd410",
+ "versionCode": 36,
+ "versionName": "1.24",
+ "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- Whist: you walk 1.5% faster for as long as it hides you. The skill window shows it.\n- True sight is as in 1.22 again: bosses and standard bosses see through Whist all the time, and the blue eye is always above them.",
+ "news": "- Whist: you walk 1.5% faster for as long as it hides you. The skill window shows it.\n- True sight is as in 1.22 again: bosses and standard bosses see through Whist all the time, and the blue eye is always above them.",
+ "apkSha256": "fe665be5cf215806d52553f46d841db72475d4faaa0a447ec5b1c010f75edbd3",
  "patches": [
   {
    "from": [
@@ -33,19 +33,20 @@
     30,
     31
    ],
-   "file": "inotia4-7-to-35.patch",
-   "size": 3557160,
-   "sha256": "291995b05b0b734d4fb82dac510f1f873dcab1f9f9af2509ffa6037e9335a4a0"
+   "file": "inotia4-7-to-36.patch",
+   "size": 3553064,
+   "sha256": "60b4150e2b72b81efb7e3c4b5ba3ac7b3a57bfba31277ba6031842b2120746cd"
   },
   {
    "from": [
     32,
     33,
-    34
+    34,
+    35
    ],
-   "file": "inotia4-32-to-35.patch",
-   "size": 3511762,
-   "sha256": "7346bfcf02ede8388b36bffc85f9e320ebd8055cd90ce5cee5a11141ea8cb28a"
+   "file": "inotia4-32-to-36.patch",
+   "size": 3507666,
+   "sha256": "72b09a3de2b3f96aa5c1bdcbe31ef7bc60e055c787e4bd9f3fd8c80595c10230"
   }
  ]
 }
