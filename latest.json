@@ -1,9 +1,9 @@
 {
- "versionCode": 33,
- "versionName": "1.21",
- "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- Bosses and standard bosses now have true sight: they see and attack characters hidden by Whist. Other monsters still lose sight of you.\n- A small blue eye above a boss marks true sight.\n- Master Mode: strong monsters appear more often (5 in 100 instead of 2), and two can be on a map at the same time.\n- Checked all damage, magic resist and equipment against the original game: the numbers are the same.\n- Skill sounds no longer repeat forever. Firestorm, Sword of Hell, Summon Hellfire, Freeze Extreme and Swirling Storm had this problem, whichever class used them.\n- The sound of a place, such as the wind or a cave, is heard once when you enter, as in the original game.",
- "news": "- Bosses and standard bosses now have true sight: they see and attack characters hidden by Whist. Other monsters still lose sight of you.\n- A small blue eye above a boss marks true sight.\n- Master Mode: strong monsters appear more often (5 in 100 instead of 2), and two can be on a map at the same time.\n- Checked all damage, magic resist and equipment against the original game: the numbers are the same.\n- Skill sounds no longer repeat forever. Firestorm, Sword of Hell, Summon Hellfire, Freeze Extreme and Swirling Storm had this problem, whichever class used them.\n- The sound of a place, such as the wind or a cave, is heard once when you enter, as in the original game.",
- "apkSha256": "c2b662a703242918e6a1ec60829fccc282208a9e5004c88f828837859e651887",
+ "versionCode": 34,
+ "versionName": "1.22",
+ "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- Every skill upgrade from level 5 to 8 now adds something, for all six classes and for mercenaries. Some upgrades changed nothing before, because the game rounded the numbers down.\n- Dark Sense: each level above 4 adds 1% evasion, up to 19%, and at least half a second.\n- Celestial Armor, Guardian of Darkness, Whist, Deep Breath, Storm of Frenzy, Net Shackles and stuns: parts of a second count now, and the skill window shows them.\n- Mage's Claw: 1 more mana per level above 4.\n- Multiple Shot and Touch of Agony: each arrow and each hit gets stronger with every level above 4.\n- Monster's Scream and Lightning of Hell: the damage did not grow with any level. Now it grows from level 5 (Lightning of Hell from level 4).\n- Skill levels 1 to 4 are as in the original game (1 to 3 for the last skills).",
+ "news": "- Every skill upgrade from level 5 to 8 now adds something, for all six classes and for mercenaries. Some upgrades changed nothing before, because the game rounded the numbers down.\n- Dark Sense: each level above 4 adds 1% evasion, up to 19%, and at least half a second.\n- Celestial Armor, Guardian of Darkness, Whist, Deep Breath, Storm of Frenzy, Net Shackles and stuns: parts of a second count now, and the skill window shows them.\n- Mage's Claw: 1 more mana per level above 4.\n- Multiple Shot and Touch of Agony: each arrow and each hit gets stronger with every level above 4.\n- Monster's Scream and Lightning of Hell: the damage did not grow with any level. Now it grows from level 5 (Lightning of Hell from level 4).\n- Skill levels 1 to 4 are as in the original game (1 to 3 for the last skills).",
+ "apkSha256": "cfe685a7d9982e9bf55460e3a1b44ffa25898ee87c204582005e14f7d636d3b2",
  "patches": [
   {
    "from": [
@@ -33,17 +33,18 @@
     30,
     31
    ],
-   "file": "inotia4-7-to-33.patch",
-   "size": 3548968,
-   "sha256": "3e6a297329838c7585c79e2e8dff819a6c555a7a113ea595f3877e0c240bfed8"
+   "file": "inotia4-7-to-34.patch",
+   "size": 3553064,
+   "sha256": "356dd3eacd887d54e63199b37b644abae646bbe4a6452fbf79bb9bb1f0aba234"
   },
   {
    "from": [
-    32
+    32,
+    33
    ],
-   "file": "inotia4-32-to-33.patch",
-   "size": 3503570,
-   "sha256": "4f4d75eaa7ce7b4f83d3a403c83289b6aab1e02bfc93e7698fadee3fe676081c"
+   "file": "inotia4-32-to-34.patch",
+   "size": 3507666,
+   "sha256": "53e13f7386011cb6f02e46a3dc18f0203778e6e18f7d975e55597980e0543fae"
   }
  ]
 }
