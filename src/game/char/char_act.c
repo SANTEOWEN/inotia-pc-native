@@ -9,6 +9,7 @@
 #include "game/char/mastermode.h"
 #include "game/char/monsterai.h"
 #include "game/char/player.h"
+#include "game/char/truesight.h"
 #include "game/core/map.h"
 #include "game/core/snasys.h"
 #include "game/core/util.h"
@@ -626,6 +627,7 @@ void CHAR_Process(CHAR *pChar)
         }
         return;
     }
+    TRUESIGHT_Process(pChar); /* PORT */
     char_ProcessStates(pChar);
     if (GAMESTATE_nState != 1 && char_ProcessBuffs(pChar)) {
         return;

@@ -1,3 +1,9 @@
+Version 1.23
+- Bosses and standard bosses no longer see through Whist all the time. During a fight they cast true sight at a random moment. It lasts 4 seconds, then Whist hides you from them again.
+- During the cast a boss finds hidden characters up to 6 tiles away.
+- The blue eye above a boss shows when true sight is active. No eye: Whist works.
+- The first cast comes 5 to 15 seconds after the fight begins, the next ones 12 to 20 seconds after the last one ended. A boss that is stunned or silenced cannot cast it.
+
 Version 1.22
 - Every skill upgrade from level 5 to 8 now adds something, for all six classes and for mercenaries. Some upgrades changed nothing before, because the game rounded the numbers down.
 - Dark Sense: each level above 4 adds 1% evasion, up to 19%, and at least half a second.

@@ -421,7 +421,7 @@ void CHARSYSTEM_ForgetMeAsTarget(CHAR *pChar, int bEnemies)
         if (pOther == pChar || (bEnemies && !CHAR_IsHostile(pOther, pChar))) {
             continue;
         }
-        if (bEnemies && TRUESIGHT_Has(pOther)) { /* PORT: pChar hides, but not from this one */
+        if (bEnemies && TRUESIGHT_IsOn(pOther)) { /* PORT: pChar hides, but not from this one */
             continue;
         }
         if (pOther->pTarget == pChar) {

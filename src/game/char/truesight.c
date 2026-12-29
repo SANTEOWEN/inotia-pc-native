@@ -2,19 +2,160 @@
 #include "game/char/truesight.h"
 
 #include <stddef.h>
+#include <string.h>
 
+#include "game/char/act.h"
+#include "game/char/char_util.h"
+#include "game/char/charsystem.h"
 #include "game/char/mastermode.h"
+#include "game/char/player.h"
+#include "game/core/map.h"
+#include "game/data/tables.h"
 #include "game/sgl/grp.h"
+#include "game/state/state.h"
 #include "game/sys/math.h"
 
-int TRUESIGHT_Has(const CHAR *pChar)
+/* ---- the spell -------------------------------------------------------------------------- */
+
+/* 2 and 3: asleep and stunned, 8 cannot do anything either (CHAR_ProcessAI) */
+#define NO_CAST_STATES \
+    (CHARSTATE_BIT(CHARSTATE_SLEEP) | CHARSTATE_BIT(CHARSTATE_STUN) | CHARSTATE_BIT(8) | \
+     CHARSTATE_BIT(CHARSTATE_SILENCE))
+
+enum { PHASE_IDLE, PHASE_WAIT, PHASE_CAST, PHASE_ON }; /* idle: nobody is there */
+
+typedef struct TRUESIGHT {
+    uint8_t nPhase;
+    int16_t nLeft; /* frames */
+} TRUESIGHT;
+
+static TRUESIGHT s_aSight[CHARSYSTEM_POOL_SIZE];
+
+static TRUESIGHT *truesight_Get(const CHAR *pChar)
+{
+    return pChar >= CHARSYSTEM_pPool && pChar < CHARSYSTEM_pPool + CHARSYSTEM_POOL_SIZE
+               ? &s_aSight[pChar - CHARSYSTEM_pPool]
+               : NULL;
+}
+
+static int truesight_IsBoss(const CHAR *pChar)
 {
     return MASTERMODE_IsBoss(pChar) && pChar->nTeam == CHAR_TEAM_ENEMY;
 }
 
+/* It fights, or somebody whom it would attack is near, hidden or not. bBegun: the fight has
+ * begun, and it still looks for somebody who went a few steps away */
+static int truesight_IsAwake(CHAR *pChar, int bBegun)
+{
+    int nSight;
+
+    if (pChar->nFlags & CHAR_FLAG_COMBAT) {
+        return 1;
+    }
+    if (MONDATABASE_GET(pChar->nID)->nDrawFlags & MONSTER_DRAWFLAG_PEACEFUL) {
+        return 0;
+    }
+    nSight = CHAR_GetAttr(pChar, CHAR_ATTR_SIGHT);
+    if (bBegun) {
+        nSight = MATH_Max(nSight, TRUESIGHT_RANGE);
+    }
+    for (int i = 0; i < PARTY_MAX; i++) {
+        const CHAR *pMember = PARTY_GetMember(i);
+
+        if (pMember != NULL && pMember->nState == CHAR_STATE_NORMAL &&
+            MAP_GetWaitCoordDistance(pChar->nX, pChar->nY, pMember->nX, pMember->nY) <= nSight) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static void truesight_SetPhase(TRUESIGHT *pSight, int nPhase, int nFrames)
+{
+    pSight->nPhase = (uint8_t)nPhase;
+    pSight->nLeft = (int16_t)nFrames;
+}
+
+/* As when somebody hides (CHARSYSTEM_ForgetMeAsTarget): it looks for another one */
+static void truesight_ForgetHidden(CHAR *pChar)
+{
+    if (pChar->pTarget != NULL && TRUESIGHT_IsHiddenFrom(pChar->pTarget, pChar)) {
+        CHAR_SetTarget(pChar, NULL);
+    }
+    if (pChar->pNextTarget != NULL && TRUESIGHT_IsHiddenFrom(pChar->pNextTarget, pChar)) {
+        pChar->pNextTarget = NULL;
+        pChar->pNextAction = CHAR_FindAction(pChar, ACT_STAND);
+    }
+}
+
+void TRUESIGHT_Reset(const CHAR *pChar)
+{
+    TRUESIGHT *pSight = truesight_Get(pChar);
+
+    if (pSight != NULL) {
+        memset(pSight, 0, sizeof *pSight);
+    }
+}
+
+void TRUESIGHT_Process(CHAR *pChar)
+{
+    TRUESIGHT *pSight = truesight_Get(pChar);
+
+    if (pSight == NULL || GAMESTATE_nState == 1 || !truesight_IsBoss(pChar)) {
+        return;
+    }
+    if (pSight->nLeft > 0) {
+        pSight->nLeft--;
+    }
+    switch (pSight->nPhase) {
+    case PHASE_IDLE:
+        if (truesight_IsAwake(pChar, 0)) {
+            truesight_SetPhase(pSight, PHASE_WAIT, MATH_GetRandom(TRUESIGHT_FIRST_MIN, TRUESIGHT_FIRST_MAX));
+        }
+        break;
+    case PHASE_WAIT:
+        if (pSight->nLeft > 0) {
+            break;
+        }
+        if (!truesight_IsAwake(pChar, 1)) {
+            pSight->nPhase = PHASE_IDLE;
+        } else if ((pChar->nStateMask & NO_CAST_STATES) == 0 && CHAR_FindBuff(pChar, BUFF_FROZEN) == NULL) {
+            truesight_SetPhase(pSight, PHASE_CAST, TRUESIGHT_CAST);
+        }
+        break;
+    case PHASE_CAST:
+        if (pSight->nLeft == 0) {
+            truesight_SetPhase(pSight, PHASE_ON, TRUESIGHT_TIME);
+        }
+        break;
+    case PHASE_ON:
+        if (pSight->nLeft == 0) {
+            truesight_SetPhase(pSight, PHASE_WAIT, MATH_GetRandom(TRUESIGHT_BREAK_MIN, TRUESIGHT_BREAK_MAX));
+            truesight_ForgetHidden(pChar);
+        }
+        break;
+    }
+}
+
+int TRUESIGHT_IsOn(const CHAR *pChar)
+{
+    const TRUESIGHT *pSight = truesight_Get(pChar);
+
+    return pSight != NULL && pSight->nPhase == PHASE_ON && truesight_IsBoss(pChar);
+}
+
+int TRUESIGHT_GetSight(CHAR *pChar, const CHAR *pTarget)
+{
+    const int nSight = CHAR_GetAttr(pChar, CHAR_ATTR_SIGHT);
+
+    return (pTarget->nStateMask & CHARSTATE_BIT(CHARSTATE_HIDDEN)) != 0 && TRUESIGHT_IsOn(pChar)
+               ? MATH_Max(nSight, TRUESIGHT_RANGE)
+               : nSight;
+}
+
 int TRUESIGHT_IsHiddenFrom(const CHAR *pTarget, const CHAR *pWho)
 {
-    return (pTarget->nStateMask & CHARSTATE_BIT(CHARSTATE_HIDDEN)) != 0 && !TRUESIGHT_Has(pWho);
+    return (pTarget->nStateMask & CHARSTATE_BIT(CHARSTATE_HIDDEN)) != 0 && !TRUESIGHT_IsOn(pWho);
 }
 
 /* ---- the eye --------------------------------------------------------------------------- */
@@ -22,7 +163,7 @@ int TRUESIGHT_IsHiddenFrom(const CHAR *pTarget, const CHAR *pWho)
 #define EYE_W     17
 #define EYE_H     13
 #define EYE_GAP   4  /* pixels between it and the boss */
-#define EYE_ALPHA 60 /* percent */
+#define EYE_ALPHA 60 /* percent, when it is there in full */
 
 static const char s_aEye[EYE_H][EYE_W + 1] = {
     "....ooooo........",
@@ -88,17 +229,32 @@ static unsigned truesight_GetColor(char c)
     }
 }
 
-static unsigned truesight_Mix(unsigned nUnder, unsigned nOver)
+/* Percent. It comes slowly, as a warning */
+static unsigned truesight_GetAlpha(const CHAR *pChar)
 {
-    return (nUnder * (100 - EYE_ALPHA) + nOver * EYE_ALPHA) / 100;
+    const TRUESIGHT *pSight = truesight_Get(pChar);
+
+    if (pSight == NULL || !truesight_IsBoss(pChar)) {
+        return 0;
+    }
+    if (pSight->nPhase == PHASE_CAST) {
+        return (unsigned)(EYE_ALPHA * (TRUESIGHT_CAST - pSight->nLeft) / TRUESIGHT_CAST);
+    }
+    return pSight->nPhase == PHASE_ON ? EYE_ALPHA : 0;
+}
+
+static unsigned truesight_Mix(unsigned nUnder, unsigned nOver, unsigned nAlpha)
+{
+    return (nUnder * (100 - nAlpha) + nOver * nAlpha) / 100;
 }
 
 /* Into the picture of the map, which has 565 */
 void TRUESIGHT_Draw(CHAR *pChar, int x, int y)
 {
+    const unsigned nAlpha = truesight_GetAlpha(pChar);
     int nLeft, nTop;
 
-    if (!TRUESIGHT_Has(pChar) || pChar->nState != CHAR_STATE_NORMAL || GRP_nBPP != 2) {
+    if (nAlpha == 0 || pChar->nState != CHAR_STATE_NORMAL || GRP_nBPP != 2) {
         return;
     }
     nLeft = GRP_nDisplayBX + x - EYE_W / 2;
@@ -114,9 +270,9 @@ void TRUESIGHT_Draw(CHAR *pChar, int x, int y)
                 continue;
             }
             nColor = truesight_GetColor(s_aEye[j][i]);
-            pLine[nLeft + i] = (uint16_t)(truesight_Mix(nUnder >> 11, nColor >> 19) << 11 |
-                                          truesight_Mix(nUnder >> 5 & 63, nColor >> 10 & 63) << 5 |
-                                          truesight_Mix(nUnder & 31, nColor >> 3 & 31));
+            pLine[nLeft + i] = (uint16_t)(truesight_Mix(nUnder >> 11, nColor >> 19, nAlpha) << 11 |
+                                          truesight_Mix(nUnder >> 5 & 63, nColor >> 10 & 63, nAlpha) << 5 |
+                                          truesight_Mix(nUnder & 31, nColor >> 3 & 31, nAlpha));
         }
     }
 }
