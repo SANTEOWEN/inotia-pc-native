@@ -4,7 +4,8 @@
  * The mode is chosen with the class of the hero and kept in the save file. In it,
  * monsters have twice the life and do twice the damage, see twice as far, chase longer
  * and stick to a target; they give more experience and money and drop half as many
- * things again. Bosses are a little faster, and their blows may stun, burn or poison.
+ * things again. Strong monsters come more often, and two at a time. Bosses are a little
+ * faster, and their blows may stun, burn or poison.
  *
  * In both modes, every BOSSPITY_KILLS-th kill of a boss drops its best kind of thing for
  * certain (one of its own epic pieces if it has any, else a piece of the premium equipment).
@@ -43,6 +44,8 @@ int  MASTERMODE_IsBoss(const CHAR *pChar); /* in either mode */
 
 int  MASTERMODE_GetLife(int nLife);
 int  MASTERMODE_GetDamage(const CHAR *pChar, const CHAR *pTarget, int nDamage);
+int  MASTERMODE_GetStrongChance(void); /* percent of the ordinary monsters that come a few levels stronger */
+int  MASTERMODE_GetStrongLimit(void);  /* so many of them on the map at a time */
 int  MASTERMODE_GetExperience(const CHAR *pDead, int nExperience);
 int  MASTERMODE_GetMoney(const CHAR *pDead, int nMoney);
 int  MASTERMODE_GetDropTimes(const CHAR *pDead); /* so often is each kind of item drawn */

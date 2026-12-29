@@ -934,6 +934,51 @@ static void CheckBossPity(void)
     MASTERMODE_Initialize();
 }
 
+/* Strong monsters: how many of nTimes, each alone on the map, or how many at once (bStay) */
+static int CountStrong(int nTimes, int bStay)
+{
+    GENSLOT Slot = {0};
+    int nStrong = 0;
+
+    Slot.nID = 3;
+    while (MONDATABASE_GET(Slot.nID)->nFlags != 0 || MONDATABASE_GET(Slot.nID)->nLevel < 10)
+        Slot.nID++;
+    Slot.nFlags = GENSLOT_TYPE_MONSTER;
+    RemoveMonsters();
+    MATH_SetRandom(1);
+    for (int i = 0; i < nTimes; i++) {
+        CHAR *p = GENSYSTEM_ProduceMonster(&Slot);
+
+        CHECK(p != NULL);
+        if (p == NULL)
+            break;
+        if (p->nTownFlags & CHAR_TOWNFLAG_HARD)
+            nStrong++;
+        if (!bStay || !(p->nTownFlags & CHAR_TOWNFLAG_HARD))
+            CHARSYSTEM_Remove(p);
+    }
+    RemoveMonsters();
+    return nStrong;
+}
+
+static void CheckStrongMonsters(void)
+{
+    int anStrong[2], anAtOnce[2];
+
+    for (int bMaster = 0; bMaster < 2; bMaster++) {
+        MASTERMODE_Set(bMaster);
+        anStrong[bMaster] = CountStrong(10000, 0);
+        anAtOnce[bMaster] = CountStrong(2000, 1);
+    }
+    MASTERMODE_Initialize();
+    printf("strong of 10000: %d %d, at once: %d %d\n", anStrong[0], anStrong[1], anAtOnce[0], anAtOnce[1]);
+    /* 2 and 5 in 100, less the guests */
+    CHECK(anStrong[0] > 130 && anStrong[0] < 250);
+    CHECK(anStrong[1] > 380 && anStrong[1] < 600);
+    CHECK_EQ(anAtOnce[0], 1);
+    CHECK_EQ(anAtOnce[1], 2);
+}
+
 /* What the kill that has to drop something drops, as text without the number of the item; "" if nothing */
 static void KillDue(CHAR *p, int64_t nRandom, char *szText, size_t nSize)
 {
@@ -1615,6 +1660,7 @@ static int Scene_Init(void *user)
     CheckMonsterSkills();
     CheckPremiumDrops();
     CheckMasterMode();
+    CheckStrongMonsters();
     CheckMasterDrops();
     CheckTrueSight();
     CheckBurnSound();
