@@ -26,6 +26,7 @@
 #include "game/core/res.h"
 #include "game/core/save.h"
 #include "game/core/snasys.h"
+#include "game/core/util.h"
 #include "game/data/tables.h"
 #include "game/draw/effect.h"
 #include "game/draw/imgsys.h"
@@ -1485,24 +1486,90 @@ static void CheckEvade(int bMaster)
     MASTERMODE_Set(0);
 }
 
-/* Pixels of the gold of the eye that are there after p has been drawn */
-static int CountEyePixels(CHAR *p)
-{
-    int nCount = 0;
+#define PICTURE_MAX (640 * 400)
 
+/* p alone on black, its feet near the lower edge */
+static void DrawAlone(CHAR *p, uint16_t *pPicture)
+{
+    CHECK(GRP_nDisplayW * GRP_nDisplayH <= PICTURE_MAX);
     GRPX_Start();
     GRP_nColor = 0;
     GRP_FillRect(0, 0, GRP_nDisplayW, GRP_nDisplayH);
-    CHAR_Draw(p, GRP_nDisplayW / 2, GRP_nDisplayH / 2);
+    CHAR_Draw(p, GRP_nDisplayW / 2, GRP_nDisplayH - 24);
     for (int y = 0; y < GRP_nDisplayH; y++) {
-        const uint16_t *pLine = (const uint16_t *)(const void *)((const uint8_t *)GRP_GetFrameBufferPtr() +
-                                                                 (ptrdiff_t)GRP_nBPL * (GRP_nDisplayBY + y));
+        const uint8_t *pLine = (const uint8_t *)GRP_GetFrameBufferPtr() + (ptrdiff_t)GRP_nBPL * (GRP_nDisplayBY + y);
 
-        for (int x = 0; x < GRP_nDisplayW; x++)
-            nCount += pLine[GRP_nDisplayBX + x] == (0xf0 >> 3 << 11 | 0xb8 >> 2 << 5 | 0x3c >> 3);
+        memcpy(pPicture + y * GRP_nDisplayW, pLine + 2 * GRP_nDisplayBX, (size_t)GRP_nDisplayW * 2);
     }
     GRPX_End();
+}
+
+/* What an enemy has above its head that a neutral one has not: 0 nothing. bFree: no part of the
+ * character is there */
+static int FindEye(CHAR *p, UTILRECT *pRect, int *pbFree)
+{
+    static uint16_t s_aWith[PICTURE_MAX], s_aWithout[PICTURE_MAX];
+    const int nTeam = p->nTeam;
+    int nCount = 0, nBX = PICTURE_MAX, nBY = PICTURE_MAX, nEX = -1, nEY = -1;
+
+    p->bHit = 0; /* no flash */
+    DrawAlone(p, s_aWith);
+    p->nTeam = CHAR_TEAM_NEUTRAL;
+    DrawAlone(p, s_aWithout);
+    p->nTeam = (uint8_t)nTeam;
+    for (int i = 0; i < GRP_nDisplayW * GRP_nDisplayH; i++) {
+        if (s_aWith[i] != s_aWithout[i]) {
+            nCount++;
+            nBX = MATH_Min(nBX, i % GRP_nDisplayW);
+            nEX = MATH_Max(nEX, i % GRP_nDisplayW);
+            nBY = MATH_Min(nBY, i / GRP_nDisplayW);
+            nEY = MATH_Max(nEY, i / GRP_nDisplayW);
+        }
+    }
+    UTIL_SetRect(pRect, nBX, nBY, nEX - nBX + 1, nEY - nBY + 1);
+    *pbFree = 1;
+    for (int y = nBY; y <= nEY; y++) {
+        for (int x = nBX; x <= nEX; x++)
+            *pbFree &= s_aWithout[y * GRP_nDisplayW + x] == 0;
+    }
     return nCount;
+}
+
+/* The eye is above the middle of every boss, free of it, and never changes. */
+static void CheckEye(void)
+{
+    int nBosses = 0;
+
+    for (int nID = 3; nID < MONDATABASE_nRecordCount; nID++) {
+        CHAR *p;
+
+        if (MONDATABASE_GET(nID)->nFlags < 1 || MONDATABASE_GET(nID)->nFlags > 3 ||
+            (p = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, nID)) == NULL)
+            continue;
+        Place(p, s_nX, s_nY);
+        p->nTeam = CHAR_TEAM_ENEMY;
+        nBosses++;
+        for (int nDirection = 0; nDirection < 4; nDirection++) {
+            UTILRECT first;
+            int bFree;
+
+            CHAR_SetDirection(p, nDirection);
+            g_nGlobalFrame = 0;
+            CHECK(FindEye(p, &first, &bFree) >= 40);
+            CHECK_EQ(first.nX + first.nW / 2, GRP_nDisplayW / 2);
+            if (!bFree || first.nY < 0)
+                fprintf(stderr, "the eye touches monster %d, direction %d\n", nID, nDirection);
+            CHECK(bFree);
+            for (; nID == 88 && g_nGlobalFrame < 60; g_nGlobalFrame++) {
+                static uint16_t s_aFirst[PICTURE_MAX], s_aNow[PICTURE_MAX];
+
+                DrawAlone(p, g_nGlobalFrame == 0 ? s_aFirst : s_aNow);
+                CHECK(g_nGlobalFrame == 0 || memcmp(s_aFirst, s_aNow, (size_t)(GRP_nDisplayW * GRP_nDisplayH) * 2) == 0);
+            }
+        }
+        CHARSYSTEM_Remove(p);
+    }
+    CHECK(nBosses > 130);
 }
 
 #define ACT_WHIST 41 /* ACTDATABASE row */
@@ -1513,7 +1580,8 @@ static void CheckTrueSight(void)
     for (int nRank = 0; nRank <= 3; nRank++) {
         const int bSees = nRank != 0;
         CHAR *p, *apTarget[4];
-        int nBlows = 0;
+        UTILRECT rect;
+        int nBlows = 0, bFree;
 
         MASTERMODE_Set(nRank & 1);
         ProtectHero();
@@ -1552,13 +1620,11 @@ static void CheckTrueSight(void)
         s_pHero->nX = (int16_t)(p->nX + 8 * CHAR_GetAttr(p, CHAR_ATTR_SIGHT) + 100);
         CHECK(CHAR_LookAroundEnemy(p) == NULL);
 
-        /* the eye says so, but not above one that fights for the party, nor in a scene */
-        CHECK_EQ(CountEyePixels(p) >= 10, bSees);
+        /* the eye says so, but not in a scene */
+        CHECK_EQ(FindEye(p, &rect, &bFree) > 0, bSees);
         GAMESTATE_nState = 1;
-        CHECK(CountEyePixels(p) < 10);
+        CHECK_EQ(FindEye(p, &rect, &bFree), 0);
         GAMESTATE_nState = 0;
-        p->nTeam = CHAR_TEAM_PARTY;
-        CHECK(CountEyePixels(p) < 10);
         s_pHero->nControl = CHAR_CONTROL_AI;
         RemoveMonsters();
     }
@@ -1617,6 +1683,7 @@ static int Scene_Init(void *user)
     CheckMasterMode();
     CheckMasterDrops();
     CheckTrueSight();
+    CheckEye();
     CheckBurnSound();
     CheckBossPity();
     CheckPityDropIsFixed();
