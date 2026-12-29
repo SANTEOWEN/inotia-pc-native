@@ -59,6 +59,8 @@ What is different from the normal version
   - 34 achievements for all heroes together. The star on the start screen shows them.
   - Ten quests also give gear that could not be found in the game. The quest texts show the
     rewards; tap one to see what it does.
+New in 1.21: bosses and standard bosses see who is hidden by Whist; a small golden eye above the head marks them. Strong
+  monsters appear more often in Master Mode. Long skill sounds such as Firestorm no longer repeat forever.
 New in 1.20: the Portal Scroll, sold by every merchandise dealer for 5 silver, takes the party to a village where you
   have already been. With an older save, walk into each village once more so that the scroll knows it.
 New in 1.19: the Materials Dealer sells materials only. The Combo Units (recipes) come from their quests.
