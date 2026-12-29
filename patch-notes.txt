@@ -1,3 +1,7 @@
+Version 1.21
+- Skill sounds no longer repeat forever. Firestorm, Sword of Hell, Summon Hellfire, Freeze Extreme and Swirling Storm had this problem, whichever class used them.
+- The sound of a place, such as the wind or a cave, is heard once when you enter, as in the original game.
+
 Version 1.20
 - New: the Portal Scroll. It takes your party to any village where you have already been. Use it, pick a village, and the scroll is used up. "Stay here" keeps it.
 - Every merchandise dealer sells it for 5 silver.
