@@ -1,3 +1,12 @@
+Version 1.22
+- Every skill upgrade from level 5 to 8 now adds something, for all six classes and for mercenaries. Some upgrades changed nothing before, because the game rounded the numbers down.
+- Dark Sense: each level above 4 adds 1% evasion, up to 19%, and at least half a second.
+- Celestial Armor, Guardian of Darkness, Whist, Deep Breath, Storm of Frenzy, Net Shackles and stuns: parts of a second count now, and the skill window shows them.
+- Mage's Claw: 1 more mana per level above 4.
+- Multiple Shot and Touch of Agony: each arrow and each hit gets stronger with every level above 4.
+- Monster's Scream and Lightning of Hell: the damage did not grow with any level. Now it grows from level 5 (Lightning of Hell from level 4).
+- Skill levels 1 to 4 are as in the original game (1 to 3 for the last skills).
+
 Version 1.21
 - Bosses and standard bosses now have true sight: they see and attack characters hidden by Whist. Other monsters still lose sight of you.
 - A small blue eye above a boss marks true sight.

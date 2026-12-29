@@ -516,7 +516,7 @@ static int GetUnitValue(const CHAR *p, int nActID, const ACTUNITBASE_Record *pUn
 }
 
 /* Up to the original last level a skill is as strong as it was; after it blows gain half, the
- * rest gains all of it. */
+ * rest gains all of it, and nothing of that is rounded away. */
 static void CheckSkillDamage(void)
 {
     int nBlow = 0, nOther = 0;
@@ -541,11 +541,15 @@ static void CheckSkillDamage(void)
 
                 ACTSYSTEM_GetSkillParam(p, pTrain->nActID, nLevel, anParam);
                 nFull = CAL_Calculate(MEMORYTEXT_GetText_E(pUnit->nExpr1), anParam, 4);
+                if (nLevel > pTrain->nInitLevel && (pTrain->nActID == 50 || pTrain->nActID == 59 ||
+                                                    (pTrain->nActID == 96 && bBlow)))
+                    continue; /* CheckSkillGrowth */
                 if (nLevel == pTrain->nInitLevel)
                     nLast = nFull;
                 if (nLevel <= pTrain->nInitLevel || (!bBlow && pUnit->nBuffID != CHAR_ATTR_CRITICAL_DMG &&
                                                      pUnit->nBuffID != CHAR_ATTR_MULTISHOT_COUNT)) {
-                    CHECK(nValue == nFull);
+                    CHECK(nLevel <= pTrain->nInitLevel || !bBlow ? nValue >= nFull : 0);
+                    CHECK(nValue - nFull <= (nLevel <= pTrain->nInitLevel ? 0 : 9));
                     nOther++;
                 } else {
                     CHECK(nValue == nLast + (nFull - nLast) / 2);
@@ -556,6 +560,112 @@ static void CheckSkillDamage(void)
     }
     printf("%d values of blows above the original levels, %d others\n", nBlow, nOther);
     CHECK(nBlow > 80 && nOther > 300);
+}
+
+static int GetBuffFrames(CHAR *p, int nBuffID, int nActID, int nLevel)
+{
+    int anParam[4], nFrames = -1;
+
+    ACTSYSTEM_GetSkillParam(p, nActID, nLevel, anParam);
+    CHAR_RemoveBuffbyID(p, nBuffID);
+    if (CHAR_CreateBuff(p, p, nBuffID, anParam[0] * 100 + anParam[1]))
+        nFrames = CHAR_FindBuff(p, nBuffID)->nDuration;
+    return nFrames;
+}
+
+/* Every level of every skill shows a higher value than the one before, for the hero and for
+ * mercenaries, and what is behind the texts grows with them. */
+static void CheckSkillGrowth(void)
+{
+    static const struct { uint8_t nBuffID, nActID, nValue; } aBuff[] = {
+        { 0x05, 27, 2 }, { 0x11, 41, 2 }, { 0x15, 45, 1 }, { 0x19, 83, 0 }, { 0x20, 98, 1 }, { 0x2a, 72, 2 },
+    };
+    int nLevels = 0;
+
+    for (int i = 0; i < SKILLTRAINBASE_nRecordCount * 2; i++) {
+        const SKILLTRAINBASE_Record *pTrain = SKILLTRAINBASE_GET(i / 2);
+        const SKILLDESCBASE_Record *pDesc;
+        CHAR *p;
+        int nOldSlot;
+
+        if (pTrain->nMaxLevel == 0 || pTrain->nClass < 0 || pTrain->nClass >= CHAR_CLASS_COUNT)
+            continue;
+        pDesc = SKILLDESCBASE_GET(ACTSYSTEM_FindDescID(pTrain->nActID));
+        p = s_apHero[pTrain->nClass];
+        nOldSlot = p->nMercenarySlot;
+        p->nMercenarySlot = (int8_t)(i % 2);
+        for (int nLevel = pTrain->nInitLevel + 1; nLevel <= pTrain->nMaxLevel; nLevel++) {
+            int nMore = 0;
+
+            for (int k = 0; k < 3; k++) {
+                const char *szExpr = MEMORYTEXT_GetText_E(pDesc->nValueExpr[k]);
+                const char *szFormat = MEMORYTEXT_GetText(pDesc->nAbilityText[3 + k]);
+                char aszText[2][64];
+                int anParam[4], anValue[2];
+
+                if (szExpr == NULL || *szExpr == '\0' || szFormat == NULL)
+                    continue;
+                for (int j = 0; j < 2; j++) {
+                    ACTSYSTEM_GetSkillParam(p, pTrain->nActID, nLevel - 1 + j, anParam);
+                    anValue[j] = ACTSYSTEM_CalculateSkillScaled(p, pTrain->nActID, szExpr, anParam, 10);
+                    ACTSYSTEM_FormatSkill(aszText[j], sizeof aszText[j], szFormat, p, pTrain->nActID, szExpr,
+                                          anParam, pDesc->nFlags4 >> k & 1);
+                }
+                CHECK(anValue[1] >= anValue[0]);
+                nMore += anValue[1] > anValue[0] && strcmp(aszText[0], aszText[1]) != 0;
+                if (getenv("INOTIA_SKILLS") != NULL)
+                    printf("%s %s %d %s: %s > %s\n", i % 2 ? "mercenary" : "hero",
+                           MEMORYTEXT_GetText(ACTDATABASE_GET(pTrain->nActID)->nNameText), nLevel,
+                           MEMORYTEXT_GetText(pDesc->nAbilityText[k]), aszText[0], aszText[1]);
+            }
+            if (nMore == 0)
+                printf("%s: level %d adds nothing\n",
+                       MEMORYTEXT_GetText(ACTDATABASE_GET(pTrain->nActID)->nNameText), nLevel);
+            CHECK(nMore > 0);
+            nLevels++;
+        }
+        for (size_t j = 0; j < sizeof aBuff / sizeof aBuff[0]; j++) {
+            if (aBuff[j].nActID != pTrain->nActID)
+                continue;
+            for (int nLevel = 1; nLevel <= 8; nLevel++) {
+                const char *szExpr = MEMORYTEXT_GetText_E(pDesc->nValueExpr[aBuff[j].nValue]);
+                int anParam[4], nTenths;
+
+                ACTSYSTEM_GetSkillParam(p, pTrain->nActID, nLevel, anParam);
+                nTenths = ACTSYSTEM_CalculateSkillScaled(p, pTrain->nActID, szExpr, anParam, 10);
+                CHECK_EQ(GetBuffFrames(p, aBuff[j].nBuffID, pTrain->nActID, nLevel), nTenths * 15 / 10);
+                if (aBuff[j].nBuffID == 0x15) { /* 1% more evasion each from level 5 on */
+                    int nWith = CHAR_GetAttr(p, CHAR_ATTR_EVASION_RATE);
+
+                    CHAR_RemoveBuffbyID(p, 0x15);
+                    CHECK_EQ(nWith - CHAR_GetAttr(p, CHAR_ATTR_EVASION_RATE), 150 + (nLevel > 4 ? nLevel - 4 : 0) * 10);
+                }
+            }
+            CHAR_RemoveBuffbyID(p, aBuff[j].nBuffID);
+        }
+        if (pTrain->nActID == 58 || pTrain->nActID == 64) { /* the blow is a second act */
+            const int nSecond = pTrain->nActID == 58 ? 110 : 111;
+
+            for (int j = 0; j < ACTDATABASE_GET(nSecond)->nActUnitCount; j++) {
+                const ACTUNITBASE_Record *pUnit = ACTDATA_GetActUnit(ACTDATABASE_GET(nSecond), j);
+                const char *szExpr = MEMORYTEXT_GetText_E(pUnit->nType == ACTUNIT_STATE ? pUnit->nExpr2 : pUnit->nExpr1);
+                int nBefore = 0;
+
+                for (int nLevel = 1; nLevel <= 8 && pUnit->nType != ACTUNIT_TAUNT; nLevel++) {
+                    int anParam[4], nValue;
+
+                    CHECK(ACTSYSTEM_GetSkillParam(p, nSecond, nLevel, anParam));
+                    nValue = ACTSYSTEM_CalculateSkill(p, nSecond, szExpr, anParam);
+                    if (nLevel > 1)
+                        CHECK(nLevel <= pTrain->nInitLevel ? nValue == nBefore : nValue > nBefore);
+                    nBefore = nValue;
+                }
+            }
+        }
+        p->nMercenarySlot = (int8_t)nOldSlot;
+    }
+    printf("%d skill levels above the original last one, each adds something\n", nLevels);
+    CHECK(nLevels > 600);
 }
 
 /* Lifting items from the ground, the bag, potions, changing weapons, a skill, a spring. */
@@ -1180,6 +1290,7 @@ static int Scene_Init(void *user)
     CheckSkills();
     CheckSkillCap();
     CheckSkillDamage();
+    CheckSkillGrowth();
     CheckMercenaries();
     CheckLook(s_apHero[0]);
     for (int i = 0; i < CHAR_CLASS_COUNT; i++)

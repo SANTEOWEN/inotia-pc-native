@@ -59,6 +59,8 @@ What is different from the normal version
   - 34 achievements for all heroes together. The star on the start screen shows them.
   - Ten quests also give gear that could not be found in the game. The quest texts show the
     rewards; tap one to see what it does.
+New in 1.22: every skill upgrade from level 5 to 8 adds something, for all classes and mercenaries. Some changed
+  nothing before, because the numbers were rounded down. Dark Sense also gets 1% more evasion with each of them.
 New in 1.21: bosses and standard bosses see who is hidden by Whist; a small blue eye above them marks it. Strong
   monsters appear more often in Master Mode. Long skill sounds such as Firestorm no longer repeat forever.
 New in 1.20: the Portal Scroll, sold by every merchandise dealer for 5 silver, takes the party to a village where you

@@ -66,6 +66,49 @@ void CHAR_AddBuff(CHAR *pChar, BUFF *pBuff)
     }
 }
 
+/* PORT: the skill of a buff whose duration the original rounds to seconds, -1 for any other buff */
+static int char_GetSkillOfBuff(int nBuffID)
+{
+    switch (nBuffID) {
+    case 0x05: return 27; /* Guardian of Darkness */
+    case 0x11: return 41; /* Whist */
+    case 0x15: return 45; /* Dark Sense */
+    case 0x16: return 48; /* Deep Breath */
+    case 0x19: return 83; /* Celestial Armor */
+    case 0x20: return 98; /* Net Shackles */
+    case 0x2a: return 72; /* Storm of Frenzy */
+    default:   return -1;
+    }
+}
+
+/* PORT: a formula of a buff with the level of its skill */
+static int char_CalculateBuff(const CHAR *pCaster, int nBuffID, int nLevel, int nText)
+{
+    const char *szExpr = MEMORYTEXT_GetText_E(nText);
+    const int nActID = char_GetSkillOfBuff(nBuffID);
+    int aParam[4];
+
+    BUFFSYSTEM_GetBuffParam(nLevel, aParam);
+    if (nActID < 0 || pCaster == NULL || pCaster->nType != CHAR_TYPE_PLAYER ||
+        aParam[0] != SKILLTRAINBASE_GET(ACTDATABASE_GET(nActID)->nLevelStep)->nNeedLevel) {
+        return CAL_Calculate(szExpr, aParam, 4);
+    }
+    return ACTSYSTEM_CalculateSkill(pCaster, nActID, szExpr, aParam);
+}
+
+/* PORT: BUFFUNIT_GetValue, but Dark Sense gets more evasion with the levels after the original last */
+int CHAR_GetBuffUnitValue(const CHAR *pChar, const BUFF *pBuff, const BUFFUNITBASE_Record *pUnit)
+{
+    static const char s_szEvasion[] = "15 10*"; /* as in the description; the buff has it as 150 */
+    int aParam[4];
+
+    if (pBuff->nID != 0x15 || pUnit->nAttr != CHAR_ATTR_EVASION_RATE || pChar->nType != CHAR_TYPE_PLAYER) {
+        return BUFFUNIT_GetValue(pUnit, pBuff->nLevel);
+    }
+    BUFFSYSTEM_GetBuffParam(pBuff->nLevel, aParam);
+    return ACTSYSTEM_CalculateSkill(pChar, 45, s_szEvasion, aParam);
+}
+
 /* 0x00191c64 size 944 : pCaster gives pChar the buff; nLevel is the act and its
  * level (BUFF.nLevel). 0 when it cannot have it or has a better one. */
 int CHAR_CreateBuff(CHAR *pCaster, CHAR *pChar, int nBuffID, int nLevel)
@@ -73,7 +116,6 @@ int CHAR_CreateBuff(CHAR *pCaster, CHAR *pChar, int nBuffID, int nLevel)
     const BUFFDATABASE_Record *pData;
     BUFF *pBuff;
     const BUFF *pOther;
-    int aParam[4];
     int nStack = 0;
 
     if (pChar == NULL || nBuffID < 0 || nBuffID >= BUFFDATABASE_nRecordCount) {
@@ -88,7 +130,6 @@ int CHAR_CreateBuff(CHAR *pCaster, CHAR *pChar, int nBuffID, int nLevel)
             return 0;
         }
     }
-    BUFFSYSTEM_GetBuffParam(nLevel, aParam);
     pBuff = CHAR_FindBuff(pChar, nBuffID);
     if (pBuff != NULL) {
         BUFF *pPrev = NULL;
@@ -110,7 +151,7 @@ int CHAR_CreateBuff(CHAR *pCaster, CHAR *pChar, int nBuffID, int nLevel)
     pData = BUFFDATABASE_GET(nBuffID);
     pBuff->nID = (uint16_t)nBuffID;
     pBuff->nDuration =
-        (int16_t)(CAL_Calculate(MEMORYTEXT_GetText_E(pData->nDurationExpr), aParam, 4) * 15 / 10);
+        (int16_t)(char_CalculateBuff(pCaster, nBuffID, nLevel, pData->nDurationExpr) * 15 / 10);
     switch (nBuffID) {
     case 0xe: /* as long as the caster has 0xc */
         pOther = CHAR_FindBuff(pCaster, 0xc);

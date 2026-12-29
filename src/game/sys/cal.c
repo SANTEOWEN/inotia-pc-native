@@ -106,6 +106,50 @@ int CAL_Calculate(const char *szExpr, const int *pnArg, int nArg)
     return CAL_Pop();
 }
 
+/* PORT */
+int CAL_CalculateExact(const char *szExpr, const int *pnArg, int nArg, int nScale)
+{
+    double aStack[CAL_STACK_SIZE];
+    int    nIndex = 0;
+
+    if (szExpr == NULL)
+        return 0;
+    for (const char *p = szExpr; *p != '\0'; p++) {
+        double fRight;
+
+        if (*p == ' ')
+            continue;
+        if (CAL_IsDigit(*p) || (*p >= 'a' && *p < 'a' + nArg)) {
+            if (nIndex == CAL_STACK_SIZE)
+                return 0;
+            if (!CAL_IsDigit(*p)) {
+                aStack[nIndex++] = pnArg[*p - 'a'];
+                continue;
+            }
+            aStack[nIndex] = *p - '0';
+            while (CAL_IsDigit(p[1]))
+                aStack[nIndex] = aStack[nIndex] * 10 + (*++p - '0');
+            nIndex++;
+            continue;
+        }
+        if (nIndex < 2 || strchr("+-*/", *p) == NULL) /* '%' and '^' are for whole numbers */
+            return CAL_Calculate(szExpr, pnArg, nArg) * nScale;
+        fRight = aStack[--nIndex];
+        switch (*p) {
+        case '+': aStack[nIndex - 1] += fRight; break;
+        case '-': aStack[nIndex - 1] -= fRight; break;
+        case '*': aStack[nIndex - 1] *= fRight; break;
+        default:
+            if (fRight == 0)
+                return 0;
+            aStack[nIndex - 1] /= fRight;
+            break;
+        }
+    }
+    /* 10 / 3 * 3 has to be 10; no formula of the game is below 0 */
+    return nIndex > 0 ? (int)(aStack[nIndex - 1] * nScale + 1e-6) : 0;
+}
+
 /* 0x1853c0 size 152: CAL_Calculate has this inlined; nothing else calls it. */
 void CAL_GetType(const char *szExpr, int *pnType, int *pnValue)
 {

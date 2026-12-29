@@ -297,7 +297,7 @@ void CHAR_UpdateAttrFromBuff(CHAR *pChar, int nAttr)
 
             if (pUnit->nType == 0 && pUnit->nAttr == nAttr) {
                 pChar->aAttr[nAttr] = UTIL_Calculate(pUnit->nCalcOp, pChar->aAttr[nAttr],
-                                                     BUFFUNIT_GetValue(pUnit, pBuff->nLevel) * pBuff->nStack);
+                                                     CHAR_GetBuffUnitValue(pChar, pBuff, pUnit) * pBuff->nStack);
             }
         }
     }

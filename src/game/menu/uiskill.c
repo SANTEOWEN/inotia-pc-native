@@ -853,15 +853,6 @@ void UISkill_DrawValueCompare(int x, int y, const char *szNow, const char *szNex
     GRPX_DrawStringWithFont(szNext, x + (int)(nDistance / 2), y, LEFT, 0);
 }
 
-/* Name invented */
-static void FormatValue(char *szOut, size_t nSize, const char *szFormat, int nValue, int bPermille)
-{
-    if (bPermille)
-        snprintf(szOut, nSize, szFormat, nValue / 10, nValue % 10);
-    else
-        snprintf(szOut, nSize, szFormat, nValue);
-}
-
 /* PORT: where the second line of a label starts that is wider than the description
  * box, or 0. The original draws it in one line, and the box cuts off both ends. */
 int UISkill_GetLabelBreak(const char *szLabel)
@@ -897,7 +888,6 @@ int UISkill_DrawAbility(int x, int y, int nLineHeight, const char *szLabel, cons
                         const char *szExpr, int bPermille, CHAR *pChar, int nActID, int nLevel)
 {
     int  anParam[4];
-    int  nNow = 0;
     int  nBreak;
     char szNow[32], szNext[32];
 
@@ -906,13 +896,15 @@ int UISkill_DrawAbility(int x, int y, int nLineHeight, const char *szLabel, cons
     if (nLevel >= 1) {
         if (!ACTSYSTEM_GetSkillParam(pChar, nActID, nLevel, anParam))
             return 0;
-        nNow = ACTSYSTEM_CalculateSkill(pChar, nActID, szExpr, anParam);
+        ACTSYSTEM_FormatSkill(szNow, sizeof szNow, szFormat, pChar, nActID, szExpr, anParam, bPermille);
+    } else if (bPermille) {
+        snprintf(szNow, sizeof szNow, szFormat, 0, 0);
+    } else {
+        snprintf(szNow, sizeof szNow, szFormat, 0);
     }
     if (!ACTSYSTEM_GetSkillParam(pChar, nActID, nLevel + 1, anParam))
         return 0;
-    FormatValue(szNow, sizeof szNow, szFormat, nNow, bPermille);
-    FormatValue(szNext, sizeof szNext, szFormat, ACTSYSTEM_CalculateSkill(pChar, nActID, szExpr, anParam),
-                bPermille);
+    ACTSYSTEM_FormatSkill(szNext, sizeof szNext, szFormat, pChar, nActID, szExpr, anParam, bPermille);
     GRPX_SetFontColorFromRGB(0xff, 0xff, 0xff);
     nBreak = UISkill_GetLabelBreak(szLabel);
     if (nBreak != 0) {

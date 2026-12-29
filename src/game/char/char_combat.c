@@ -1153,7 +1153,10 @@ static void char_ProcessUnit(CHAR *pChar, const ACTUNITBASE_Record *pUnit, int n
 {
     const CHAR *pMaster = char_GetActMaster(pChar, nActID);
     int nValue1 = ACTSYSTEM_CalculateSkill(pMaster, nActID, MEMORYTEXT_GetText_E(pUnit->nExpr1), aParam);
-    int nValue2 = CAL_Calculate(MEMORYTEXT_GetText_E(pUnit->nExpr2), aParam, 4);
+    /* PORT: how long a state lasts is not rounded after the original last level */
+    int nValue2 = pUnit->nType == ACTUNIT_STATE
+                      ? ACTSYSTEM_CalculateSkill(pMaster, nActID, MEMORYTEXT_GetText_E(pUnit->nExpr2), aParam)
+                      : CAL_Calculate(MEMORYTEXT_GetText_E(pUnit->nExpr2), aParam, 4);
     int nStatValue = 0;
 
     for (int i = 0; i < CHAR_STAT_COUNT; i++) {

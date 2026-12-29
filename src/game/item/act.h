@@ -3,6 +3,7 @@
 #ifndef INOTIA_GAME_ITEM_ACT_H
 #define INOTIA_GAME_ITEM_ACT_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 #include "game/char/char.h" /* ACT */
@@ -37,8 +38,13 @@ void ACTPOOL_FreeList(ACT *pList);
  * no training row. */
 int  ACTSYSTEM_GetSkillParam(const struct CHAR *pChar, int nActID, int nLevel, int anParam[4]);
 /* PORT: a formula of nActID with those arguments; levels above the original 4 or 3 add half of
- * the damage */
+ * the damage, and what they add to the rest is not rounded away */
 int  ACTSYSTEM_CalculateSkill(const struct CHAR *pChar, int nActID, const char *szExpr, int anParam[4]);
+int  ACTSYSTEM_CalculateSkillScaled(const struct CHAR *pChar, int nActID, const char *szExpr, int anParam[4],
+                                    int nScale);
+/* PORT: writes such a value for a description, as snprintf */
+int  ACTSYSTEM_FormatSkill(char *szOut, size_t nSize, const char *szFormat, const struct CHAR *pChar, int nActID,
+                           const char *szExpr, int anParam[4], int bPermille);
 void ACTSYSTEM_Create(void);
 void ACTSYSTEM_Destroy(void);
 ACT *ACTSYSTEM_CreateAction(int nActID);

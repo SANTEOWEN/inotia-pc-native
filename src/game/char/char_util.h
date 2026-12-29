@@ -37,6 +37,9 @@ static inline int EXPRESS_Calculate(int nRow, const int *aValue, int nCount)
     return CAL_Calculate(MEMORYTEXT_GetText_E(EXPRESSBASE_GET(nRow)->nExpr), aValue, nCount);
 }
 
+/* PORT: char_buff.c */
+int CHAR_GetBuffUnitValue(const CHAR *pChar, const BUFF *pBuff, const BUFFUNITBASE_Record *pUnit);
+
 /* ITEMCLASSBASE row of what is in the slot, -1 nothing */
 static inline int CHAR_GetEquipClassID(const CHAR *pChar, int nSlot)
 {

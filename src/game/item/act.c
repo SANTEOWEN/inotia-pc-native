@@ -3,6 +3,7 @@
 #include "game/char/act.h"
 
 #include <stddef.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "game/core/mem.h"
@@ -40,12 +41,33 @@ int ACT_GetMana(const CHAR *pChar, int nActID, int nLevel)
     return CAL_CalculateText(ACTDATABASE_GET(nActID)->nManaExpr, anParam, 4);
 }
 
+/* PORT: what these skills do is in a second act. That one has no levels: the original reads the
+ * row before its own and is as strong at level 1 as at level 8. */
+static const struct {
+    uint8_t nActID;
+    uint8_t nSkill; /* the act the player learns */
+} s_aSecondAct[] = {
+    { 110, 58 }, /* the blow of Monster's Scream */
+    { 111, 64 }, /* the bolt of Lightning of Hell */
+};
+
+static int act_GetSkillOfSecond(int nActID)
+{
+    for (size_t i = 0; i < sizeof s_aSecondAct / sizeof s_aSecondAct[0]; i++)
+        if (s_aSecondAct[i].nActID == nActID)
+            return s_aSecondAct[i].nSkill;
+    return -1;
+}
+
 /* 0x1828cc size 340 */
 int ACTSYSTEM_GetSkillParam(const CHAR *pChar, int nActID, int nLevel, int anParam[4])
 {
     const SKILLTRAINBASE_Record      *pTrain;
     const SKILLTRAINPOINTBASE_Record *pPoint;
     int nTrain = ACTDATABASE_GET(nActID)->nLevelStep; /* a SKILLTRAINBASE id, see tables.h */
+    int nSkill = act_GetSkillOfSecond(nActID);
+    int anSkill[4], anFirst[4];
+    const int nOldLevel = nLevel;
 
     if (nLevel < 1 || nTrain < 0)
         return 0;
@@ -57,13 +79,22 @@ int ACTSYSTEM_GetSkillParam(const CHAR *pChar, int nActID, int nLevel, int anPar
     anParam[1] = pChar->nMercenarySlot == 0 ? pPoint->nTotalPoint : pPoint->unk_3;
     anParam[2] = 200;
     anParam[3] = 10;
+    /* PORT: the levels after the original last one add what they add to the skill */
+    if (nSkill >= 0) {
+        int nFirst = SKILLTRAINBASE_GET(ACTDATABASE_GET(nSkill)->nLevelStep)->nInitLevel;
+
+        if (nOldLevel > nFirst && ACTSYSTEM_GetSkillParam(pChar, nSkill, nOldLevel, anSkill) &&
+            ACTSYSTEM_GetSkillParam(pChar, nSkill, nFirst, anFirst))
+            anParam[1] += anSkill[1] - anFirst[1];
+    }
     return 1;
 }
 
-/* PORT: is this formula what a level adds to the damage of nActID? The factor of a blow, the
- * critical damage of Twin Blade and the arrows of Multiple Shot. */
-static int act_IsDamageFormula(const ACTDATABASE_Record *pData, const char *szExpr)
+/* name invented */
+static int act_HasDamageFormula(int nActID, const char *szExpr)
 {
+    const ACTDATABASE_Record *pData = ACTDATABASE_GET(nActID);
+
     for (int i = 0; i < pData->nActUnitCount; i++) {
         const ACTUNITBASE_Record *pUnit = ACTDATA_GetActUnit(pData, i);
 
@@ -76,23 +107,99 @@ static int act_IsDamageFormula(const ACTDATABASE_Record *pData, const char *szEx
     return 0;
 }
 
-/* PORT: the value of a formula of nActID. The original ends at level 4 or 3 with skill points;
- * what the levels after it add to the damage counts half. The descriptions use it too. */
-int ACTSYSTEM_CalculateSkill(const CHAR *pChar, int nActID, const char *szExpr, int anParam[4])
+/* PORT: is this formula what a level adds to the damage of nActID? The factor of a blow, the
+ * critical damage of Twin Blade and the arrows of Multiple Shot. */
+static int act_IsDamageFormula(int nActID, const char *szExpr)
 {
-    const ACTDATABASE_Record *pData = ACTDATABASE_GET(nActID);
-    const int nValue = CAL_Calculate(szExpr, anParam, 4);
-    int anFirst[4];
-    int nFirst;
+    for (size_t i = 0; i < sizeof s_aSecondAct / sizeof s_aSecondAct[0]; i++)
+        if (s_aSecondAct[i].nSkill == nActID && act_HasDamageFormula(s_aSecondAct[i].nActID, szExpr))
+            return 1;
+    return act_HasDamageFormula(nActID, szExpr);
+}
+
+/* PORT: values that are the same at every level, or a whole number that some levels do not
+ * raise, in skills where nothing else grows. So much more for each level after the original last. */
+static const struct {
+    uint8_t nActID;
+    uint8_t nAdd;
+    const char *szExpr;
+} s_aLevelBonus[] = {
+    { 45, 10, "15 10*" },  /* Dark Sense: 1% evasion */
+    { 50, 5, "560" },      /* Touch of Agony: 0.5% damage of each blow */
+    { 59, 1, "b3/1+" },    /* Mage's Claw: 1 mana, instead of what the formula adds */
+    { 96, 10, "520" },     /* Multiple Shot: 1% damage of each arrow */
+};
+
+/* PORT: how many levels after the original last one, 4 or 3, anParam is; anFirst is that one.
+ * 0 for what is not a skill with levels. */
+static int act_GetLevelsAbove(const CHAR *pChar, int nActID, const int anParam[4], int anFirst[4])
+{
+    int nSkill = act_GetSkillOfSecond(nActID);
+    int nTrain = ACTDATABASE_GET(nSkill >= 0 ? nSkill : nActID)->nLevelStep;
+    int anLevel[4];
+    int nLevel;
 
     /* without a row anParam has no level; the extra blows (188 and the like) have a fixed one */
-    if (pData->nLevelStep < 0 || SKILLTRAINBASE_GET(pData->nLevelStep)->nMaxLevel == 0 ||
-        !act_IsDamageFormula(pData, szExpr) ||
-        !ACTSYSTEM_GetSkillParam(pChar, nActID, SKILLTRAINBASE_GET(pData->nLevelStep)->nInitLevel, anFirst) ||
-        anParam[1] <= anFirst[1])
-        return nValue;
+    if (nTrain < 0 || SKILLTRAINBASE_GET(nTrain)->nMaxLevel == 0)
+        return 0;
+    nLevel = SKILLTRAINBASE_GET(nTrain)->nInitLevel;
+    if (!ACTSYSTEM_GetSkillParam(pChar, nActID, nLevel, anFirst))
+        return 0;
+    for (int i = SKILLTRAINBASE_GET(nTrain)->nMaxLevel; i > nLevel; i--)
+        if (ACTSYSTEM_GetSkillParam(pChar, nActID, i, anLevel) && anParam[1] >= anLevel[1])
+            return i - nLevel;
+    return 0;
+}
+
+/* PORT: nScale times the value of a formula of nActID. The original ends at level 4 or 3 with
+ * skill points. A level after it adds less than those before, and the original's rounding (7 and
+ * 7.5 seconds are both 7) would leave some of them without any effect, so they are not rounded
+ * in between. What they add to the damage counts half. */
+int ACTSYSTEM_CalculateSkillScaled(const CHAR *pChar, int nActID, const char *szExpr, int anParam[4],
+                                   int nScale)
+{
+    const int nValue = CAL_Calculate(szExpr, anParam, 4);
+    int anFirst[4];
+    int nAbove = act_GetLevelsAbove(pChar, nActID, anParam, anFirst);
+    int nFirst;
+
+    if (nAbove == 0)
+        return nValue * nScale;
     nFirst = CAL_Calculate(szExpr, anFirst, 4);
-    return nFirst + (nValue - nFirst) / 2;
+    for (size_t i = 0; i < sizeof s_aLevelBonus / sizeof s_aLevelBonus[0]; i++)
+        if (s_aLevelBonus[i].nActID == nActID && strcmp(s_aLevelBonus[i].szExpr, szExpr) == 0)
+            return (nFirst + s_aLevelBonus[i].nAdd * nAbove) * nScale;
+    if (act_IsDamageFormula(nActID, szExpr))
+        return (nFirst + (nValue - nFirst) / 2) * nScale;
+    return CAL_CalculateExact(szExpr, anParam, 4, nScale);
+}
+
+int ACTSYSTEM_CalculateSkill(const CHAR *pChar, int nActID, const char *szExpr, int anParam[4])
+{
+    return ACTSYSTEM_CalculateSkillScaled(pChar, nActID, szExpr, anParam, 1);
+}
+
+/* PORT: a value of a description. bPermille: szFormat has two numbers; else it has one "%d",
+ * which gets a decimal for a part of a second. */
+int ACTSYSTEM_FormatSkill(char *szOut, size_t nSize, const char *szFormat, const CHAR *pChar, int nActID,
+                          const char *szExpr, int anParam[4], int bPermille)
+{
+    /* what these count is whole: blows, mana, arrows */
+    const int bCount = nActID == 50 || nActID == 59 || nActID == 90 || nActID == 96;
+    const char *pNumber = strstr(szFormat, "%d");
+    int nValue = ACTSYSTEM_CalculateSkill(pChar, nActID, szExpr, anParam);
+    int nTenths;
+
+    if (bPermille)
+        return snprintf(szOut, nSize, szFormat, nValue / 10, nValue % 10);
+    nTenths = ACTSYSTEM_CalculateSkillScaled(pChar, nActID, szExpr, anParam, 10);
+    if (!bCount && nTenths % 10 != 0 && pNumber != NULL) {
+        char szTenths[96];
+
+        snprintf(szTenths, sizeof szTenths, "%.*s%%d.%s", (int)(pNumber - szFormat), szFormat, pNumber);
+        return snprintf(szOut, nSize, szTenths, nTenths / 10, nTenths % 10);
+    }
+    return snprintf(szOut, nSize, szFormat, nValue);
 }
 
 /* 0x182d9c size 132 */

@@ -753,17 +753,13 @@ int64_t UIDesc_MakeSkillAbility(char *szOut, const char *szLabel, const char *sz
     size_t nSpace = Desc_GetSpace(szOut);
     int    anParam[4];
     char   szColored[64], szValue[100];
-    int    nValue, nLength;
+    int    nLength;
 
     if (szLabel == NULL || szFormat == NULL || szExpr == NULL || *szExpr == '\0' ||
         !ACTSYSTEM_GetSkillParam(pChar, nActID, (int)nLevel, anParam))
         return 0;
-    nValue = ACTSYSTEM_CalculateSkill(pChar, nActID, szExpr, anParam);
     snprintf(szColored, sizeof szColored, "$%c%s$B", TEXTCTRL2_GetCodeFromColorID(3), szFormat);
-    if (bPermille)
-        snprintf(szValue, sizeof szValue, szColored, nValue / 10, nValue % 10);
-    else
-        snprintf(szValue, sizeof szValue, szColored, nValue);
+    ACTSYSTEM_FormatSkill(szValue, sizeof szValue, szColored, pChar, nActID, szExpr, anParam, bPermille);
     nLength = snprintf(szOut, nSpace, "%s%s%s&N", szLabel, bNewLine ? " " : "", szValue);
     return (size_t)nLength < nSpace ? nLength : (int64_t)nSpace - 1;
 }
