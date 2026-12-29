@@ -1,9 +1,9 @@
 {
- "versionCode": 36,
- "versionName": "1.24",
- "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- Whist: you walk 1.5% faster for as long as it hides you. The skill window shows it.\n- True sight is as in 1.22 again: bosses and standard bosses see through Whist all the time, and the blue eye is always above them.",
- "news": "- Whist: you walk 1.5% faster for as long as it hides you. The skill window shows it.\n- True sight is as in 1.22 again: bosses and standard bosses see through Whist all the time, and the blue eye is always above them.",
- "apkSha256": "fe665be5cf215806d52553f46d841db72475d4faaa0a447ec5b1c010f75edbd3",
+ "versionCode": 37,
+ "versionName": "1.25",
+ "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- Fixed: you could get locked out of the dungeon after using the Portal Scroll. The holes in Smugglers Secret Entrance 2 now stay open until the story takes you out of the Land of Exile. Walk into one and you fall down again. This also works for saves that are already stuck.\n- The Portal Scroll now shows \"Back to the story\" when the story goes on in a place that you cannot reach from any village you know. This covers all other places of this kind.\n- Fixed: a scene could leave your party inside a wall if you had used the Portal Scroll in the scorpion fight in the Maze of Death.",
+ "news": "- Fixed: you could get locked out of the dungeon after using the Portal Scroll. The holes in Smugglers Secret Entrance 2 now stay open until the story takes you out of the Land of Exile. Walk into one and you fall down again. This also works for saves that are already stuck.\n- The Portal Scroll now shows \"Back to the story\" when the story goes on in a place that you cannot reach from any village you know. This covers all other places of this kind.\n- Fixed: a scene could leave your party inside a wall if you had used the Portal Scroll in the scorpion fight in the Maze of Death.",
+ "apkSha256": "345a5f0c0b70c63138327dae7d296cae1d4a8ad78003d8347ecff2a5397a59c9",
  "patches": [
   {
    "from": [
@@ -33,20 +33,21 @@
     30,
     31
    ],
-   "file": "inotia4-7-to-36.patch",
-   "size": 3553064,
-   "sha256": "60b4150e2b72b81efb7e3c4b5ba3ac7b3a57bfba31277ba6031842b2120746cd"
+   "file": "inotia4-7-to-37.patch",
+   "size": 3557160,
+   "sha256": "c1b1941164138c5d0b20416487a5ecb21157bffc0f2ff8816268ec3b56b45f89"
   },
   {
    "from": [
     32,
     33,
     34,
-    35
+    35,
+    36
    ],
-   "file": "inotia4-32-to-36.patch",
-   "size": 3507666,
-   "sha256": "72b09a3de2b3f96aa5c1bdcbe31ef7bc60e055c787e4bd9f3fd8c80595c10230"
+   "file": "inotia4-32-to-37.patch",
+   "size": 3511762,
+   "sha256": "b30728d58e7a78d986a58eb984ef810766e66897e32a52b6a2744b470aa87bb0"
   }
  ]
 }
