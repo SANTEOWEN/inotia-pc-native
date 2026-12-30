@@ -949,6 +949,88 @@ static void CheckBossParry(void)
     ProtectHero();
 }
 
+/* The skills that stun by themselves (bossparry.c): each is announced, stuns without a parry and does not
+ * with one. In the original game mode nothing is announced. */
+static void CheckStunSkills(void)
+{
+    int nMonsters = 0, nSkills = 0, nOrdinary = 0;
+
+    for (int nID = 3; nID < MONDATABASE_nRecordCount; nID++) {
+        CHAR *pBoss = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, nID);
+        int bHas = 0;
+
+        if (pBoss == NULL)
+            continue;
+        s_pHero->nControl = CHAR_CONTROL_EVENT;
+        s_pHero->nLevel = pBoss->nLevel;
+        for (ACT *pAct = pBoss->pActList; pAct != NULL; pAct = pAct->pNext) {
+            const int n = pAct->nID;
+            int nLanded = 0, nWarned = 0;
+
+            if (n != 157 && n != 160 && n != 169 && n != 172 && n != 173)
+                continue;
+            bHas = 1;
+            nSkills++;
+            /* 0: normal mode; 1 to 6: nobody parries, and it may miss; 7: parried */
+            for (int k = 0; k < 8; k++) {
+                int nStunned = 0, bParried = 0, nFrames = 0;
+
+                MASTERMODE_Set(k > 0);
+                BOSSPARRY_Reset(pBoss);
+                pBoss->nFlags |= CHAR_FLAG_COMBAT;
+                pBoss->nMana = CHAR_GetAttr(pBoss, CHAR_ATTR_MAX_MP);
+                Place(s_pHero, s_nX, s_nY);
+                Place(pBoss, s_nX + 24, s_nY);
+                HATESYSTEM_Add(pBoss, s_pHero, 1000000);
+                CHAR_SetTarget(pBoss, s_pHero);
+                g_nGlobalCoolTimeCount += 1000;
+                CHAR_RemoveBuffAll(s_pHero);
+                CHAR_RemoveStateAll(s_pHero);
+                CHAR_SetAction(pBoss, pAct, s_pHero);
+                for (int f = 0; f < 60 && !nStunned; f++) {
+                    const BOSSPARRY *q = BOSSPARRY_Get(pBoss);
+
+                    if (q != NULL && q->bWarns && q->bSkill) {
+                        nFrames += !q->bStruck;
+                        if (k == 7 && nFrames == 8)
+                            bParried = BOSSPARRY_Press();
+                    }
+                    if (bParried && f > 50)
+                        break;
+                    ProtectHero();
+                    g_nGlobalCoolTimeCount++;
+                    Tick();
+                    nStunned = (s_pHero->nStateMask & CHARSTATE_BIT(CHARSTATE_STUN)) != 0;
+                }
+                if (k == 0) {
+                    CHECK_EQ(nFrames, 0);
+                } else if (k == 7) {
+                    CHECK_EQ(bParried, 1);
+                    CHECK_EQ(nStunned, 0);
+                } else {
+                    nLanded += nStunned;
+                    nWarned += nFrames >= BOSSPARRY_WARN - 1;
+                }
+            }
+            if (nLanded < 1 || nWarned != 6)
+                printf("%d %s, skill %d: %d of 6 stunned, %d announced\n", nID, CHAR_GetName(pBoss), n, nLanded, nWarned);
+            CHECK_EQ(nWarned, 6);
+            CHECK(nLanded >= 1);
+        }
+        CHECK_EQ(BOSSPARRY_HasStunSkill(pBoss), bHas);
+        nMonsters += bHas;
+        nOrdinary += bHas && !MASTERMODE_IsBoss(pBoss);
+        RemoveMonsters();
+    }
+    printf("%d monsters with %d skills that stun, %d of them no boss\n", nMonsters, nSkills, nOrdinary);
+    CHECK(nMonsters > 25);
+    CHECK_EQ(nOrdinary, 1);
+    CHAR_RemoveBuffAll(s_pHero);
+    CHAR_RemoveStateAll(s_pHero);
+    MASTERMODE_Initialize();
+    ProtectHero();
+}
+
 /* 1: an effect has been played since the last call */
 static int WasSoundPlayed(void)
 {
@@ -2000,6 +2082,7 @@ static int Scene_Init(void *user)
     CheckPremiumDrops();
     CheckMasterMode();
     CheckBossParry();
+    CheckStunSkills();
     CheckStrongMonsters();
     CheckMasterDrops();
     CheckTrueSight();

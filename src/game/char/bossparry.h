@@ -5,8 +5,12 @@
  * BOSSPARRY_WARN and the screen shows what is coming. The blow that ends this is the one that brings
  * it, so that the warning ends when it lands. Who has stepped out of its reach by then is not hit
  * (not from what flies). A parry in time breaks the stun off and leaves the boss open for a while:
- * it does nothing, takes more damage, and the first blow of the character the player steers is critical. That is no CHARSTATE_STUN, to which the great bosses are
- * immune. */
+ * it does nothing, takes more damage, and the first blow of the character the player steers is
+ * critical. That is no CHARSTATE_STUN, to which the great bosses are immune.
+ *
+ * The skills of its own that stun (Shin's landshake, Cornette's stun attack, the hammer of Tindalrose
+ * and others) are announced and parried in the same way, each time one is used. Here an ordinary
+ * monster with such a skill counts too: the Dark Warrior. */
 #ifndef INOTIA_GAME_CHAR_BOSSPARRY_H
 #define INOTIA_GAME_CHAR_BOSSPARRY_H
 
@@ -36,6 +40,8 @@ typedef struct BOSSPARRY {
     uint8_t bStruck;
     uint8_t bLate;     /* its attack strikes in its first frame: that is put off */
     uint8_t bCounter;  /* parried, and the player has not hit it yet */
+    uint8_t bSkill;    /* it winds up for a skill that stuns by itself */
+    uint8_t bAround;   /* and that one hits everybody around it */
     CHAR   *pTarget;
 } BOSSPARRY;
 
@@ -49,6 +55,7 @@ int  BOSSPARRY_GetMissed(void);   /* frames since a parry that came to nothing *
 int  BOSSPARRY_IsFight(void); /* a boss fights: the button is there */
 /* A blow is about to be thrown. 1: it is the first one of the player after a parry, a critical one */
 int  BOSSPARRY_TakeCounter(const CHAR *pChar, const CHAR *pTarget);
+int  BOSSPARRY_HasStunSkill(const CHAR *pChar);
 int  BOSSPARRY_CanWarn(const CHAR *pChar); /* 0: it has no attack to wind up for */
 int  BOSSPARRY_GetDamage(const CHAR *pTarget, int nDamage);
 const BOSSPARRY *BOSSPARRY_Get(const CHAR *pChar); /* NULL: nothing to show */
