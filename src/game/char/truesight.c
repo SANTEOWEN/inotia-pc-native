@@ -274,3 +274,8 @@ void TRUESIGHT_Draw(CHAR *pChar, int x, int y)
         }
     }
 }
+
+int TRUESIGHT_GetEyeTop(CHAR *pChar)
+{
+    return truesight_GetHeight(pChar) + EYE_GAP + EYE_H;
+}

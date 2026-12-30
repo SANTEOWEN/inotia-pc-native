@@ -29,6 +29,7 @@ int  TRUESIGHT_IsOn(const CHAR *pChar);  /* the eye is open: it sees who is hidd
 int  TRUESIGHT_IsSearching(const CHAR *pChar); /* has lost somebody: it only looks to all sides */
 int  TRUESIGHT_GetSight(CHAR *pChar);    /* how far it looks around */
 int  TRUESIGHT_IsHiddenFrom(const CHAR *pTarget, const CHAR *pWho);
+int  TRUESIGHT_GetEyeTop(CHAR *pChar); /* the upper edge of the eye, so high above where it stands */
 void TRUESIGHT_Draw(CHAR *pChar, int x, int y); /* x, y: as CHAR_Draw */
 
 #ifdef __cplusplus

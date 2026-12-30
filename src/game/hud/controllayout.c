@@ -43,6 +43,7 @@ static const struct {
     {0x50, 0x50, {CONTROLPLACE_RIGHT | CONTROLPLACE_BOTTOM, 100, 294, 187, 100, 1}},
     {0x50, 0x50, {CONTROLPLACE_RIGHT | CONTROLPLACE_BOTTOM, 100, 194, 277, 100, 1}},
     {190, 140, {0, 100, 7, 7, 100, 0}},
+    {0x50, 0x50, {CONTROLPLACE_RIGHT | CONTROLPLACE_BOTTOM, 100, 272, 97, 100, 0}}, /* parry */
 };
 
 /* Android's key codes of the skill buttons that were added; no other key has them */
@@ -107,6 +108,41 @@ int CONTROLLAYOUT_IsDefault(int nControl)
 
     return place.nEdge == usual.nEdge && place.nPercent == usual.nPercent && place.nX == usual.nX &&
            place.nY == usual.nY;
+}
+
+static int controllayout_Overlaps(const CONTROLPLACE *pPlace, CONTROLPLACE place)
+{
+    const UIRECT a = CONTROLLAYOUT_GetRect(CONTROLLAYOUT_PARRY, place, 0);
+
+    for (int i = 0; i < CONTROLLAYOUT_COUNT; i++) {
+        const UIRECT b = CONTROLLAYOUT_GetRect(i, pPlace[i], 0);
+
+        if (i != CONTROLLAYOUT_PARRY && i != CONTROLLAYOUT_PAD && !pPlace[i].bHidden && a.nX < b.nX + b.nW &&
+            b.nX < a.nX + a.nW && a.nY < b.nY + b.nH && b.nY < a.nY + a.nH) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+void CONTROLLAYOUT_ClearParry(CONTROLPLACE *pPlace)
+{
+    /* from the lower right corner; the first one is where Skill 7 comes when it is added */
+    static const int16_t s_aFree[][2] = {{272, 97}, {376, 187}, {472, 97}, {485, 7}, {94, 340}};
+    CONTROLPLACE place = pPlace[CONTROLLAYOUT_PARRY];
+
+    if (place.nEdge != (CONTROLPLACE_RIGHT | CONTROLPLACE_BOTTOM) || place.nX != s_aFree[0][0] ||
+        place.nY != s_aFree[0][1]) {
+        return; /* the player has put it there */
+    }
+    for (size_t i = 0; i < sizeof s_aFree / sizeof s_aFree[0]; i++) {
+        place.nX = s_aFree[i][0];
+        place.nY = s_aFree[i][1];
+        if (!controllayout_Overlaps(pPlace, place)) {
+            pPlace[CONTROLLAYOUT_PARRY] = place;
+            return;
+        }
+    }
 }
 
 int CONTROLLAYOUT_CanHide(int nControl)
@@ -283,6 +319,7 @@ int CONTROLLAYOUT_Load(void)
     }
     bRead = controllayout_Parse(pData, nSize);
     MEM_Free(pData);
+    CONTROLLAYOUT_ClearParry(s_aPlace);
     return bRead;
 }
 

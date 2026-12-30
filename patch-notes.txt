@@ -1,3 +1,12 @@
+Version 1.28
+- New in Master Mode: bosses warn you before they stun, burn or poison. An icon appears above the boss one second before the hit, and a ring closes around it. The hit lands when the ring is closed.
+- Gold icon: a stun is coming, and you can parry it. Press the new button with the crossed blades (key F on PC) while the icon is there. The button shows only while you fight a boss.
+- A parry cancels the hit and leaves the boss off guard for 3 seconds. It does nothing, takes 50% more damage, and the first hit of the character you play is always a critical hit. This also works on bosses that are immune to stuns.
+- A parry at the wrong time does nothing, and the button rests for 5 seconds.
+- Red icon: burn or poison. You cannot parry these, but you can step away from a boss that fights close by. Shots follow you.
+- These attacks come about every 8 seconds, as often as before. The Tethered Oogle Queen gives no warning: her effects stay random.
+- "Edit controls" can move the new button. If you add Skill 7, the parry button makes room for it.
+
 Version 1.27
 - New: "Reset" in the skill window, beside your skill points (key R on PC). All your hero's skills are unlearned and every point you spent on them comes back, points from elixirs included.
 - It costs 50 copper for each point that comes back: 5 silver for 10 points, 50 silver for 100. The game asks first and shows the price.

@@ -3,6 +3,7 @@
 
 #include <stdio.h>
 
+#include "game/char/bossparry.h"
 #include "game/char/char_extern.h"
 #include "game/char/charsystem.h"
 #include "game/char/player.h"
@@ -196,28 +197,34 @@ static int mastermode_CreateBuff(CHAR *pChar, CHAR *pTarget, int nBuffID, int nF
 void MASTERMODE_StrikeByBoss(CHAR *pChar, CHAR *pTarget)
 {
     const uint64_t nTime = (uint64_t)g_nGlobalCoolTimeCount;
+    int nBlow;
     int bDone;
 
     if (!MASTERMODE_IsFoe(pChar) || !MASTERMODE_IsBoss(pChar) || GAMESTATE_nState == 1 ||
         CHAR_GetPartyIndex(pTarget) < 0 || pTarget->nState != CHAR_STATE_NORMAL || pTarget->nLife < 1) {
         return;
     }
-    if (s_nStrikeTime != 0 && nTime >= s_nStrikeTime && nTime - s_nStrikeTime < STRIKE_PAUSE) {
-        return;
+    if (BOSSPARRY_CanWarn(pChar)) {
+        nBlow = BOSSPARRY_Take(pChar, pTarget);
+    } else { /* the Tethered Oogle Queen only: at random */
+        if ((s_nStrikeTime != 0 && nTime >= s_nStrikeTime && nTime - s_nStrikeTime < STRIKE_PAUSE) ||
+            MATH_GetRandom(1, 100) > STRIKE_CHANCE) {
+            return;
+        }
+        nBlow = MATH_GetRandom(0, BOSSBLOW_COUNT - 1);
     }
-    if (MATH_GetRandom(1, 100) > STRIKE_CHANCE) {
-        return;
-    }
-    switch (MATH_GetRandom(0, 2)) {
-    case 0:
+    switch (nBlow) {
+    case BOSSBLOW_STUN:
         bDone = CHAR_Act_State(pChar, pTarget, CHARSTATE_STUN, STUN_FRAMES, 1000);
         break;
-    case 1:
+    case BOSSBLOW_BURN:
         bDone = mastermode_CreateBuff(pChar, pTarget, BUFF_BURN, BURN_FRAMES);
         break;
-    default:
+    case BOSSBLOW_POISON:
         bDone = mastermode_CreateBuff(pChar, pTarget, BUFF_POISON, POISON_FRAMES);
         break;
+    default:
+        return;
     }
     if (bDone) {
         s_nStrikeTime = nTime;

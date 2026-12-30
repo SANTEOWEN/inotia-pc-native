@@ -8,6 +8,7 @@
  * that has skills use each of them, fights every boss to its end; hits one that
  * finds no way to the hero; then draws a fight. Exits 77 (skipped) when RAW_DIR has no packs. */
 #include "game/char/act.h"
+#include "game/char/bossparry.h"
 #include "game/char/bossrescale.h"
 #include "game/char/char.h"
 #include "game/char/char_util.h"
@@ -769,9 +770,10 @@ static void CheckMasterMode(void)
     }
     CHARSYSTEM_Remove(pFriend);
 
-    /* the blows of a boss */
+    /* the blows of the one boss that has no attack to give a warning with (Tethered Oogle Queen) */
     MASTERMODE_Set(1);
-    pBoss = ProduceRank(1, 40);
+    pBoss = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, 331);
+    CHECK(pBoss != NULL && MASTERMODE_IsBoss(pBoss) && !BOSSPARRY_CanWarn(pBoss));
     s_pHero->nLevel = pBoss->nLevel;
     Place(pBoss, s_nX + 32, s_nY);
     for (nBlows = 0; nBlows < 3000; nBlows++) {
@@ -819,6 +821,130 @@ static void CheckMasterMode(void)
     CHARSYSTEM_Remove(pBoss);
     CHECK(CHAR_FindBuff(s_pHero, 0x08) == NULL && CHAR_FindBuff(s_pHero, 0x3c) == NULL);
     RemoveMonsters();
+    MASTERMODE_Initialize();
+    ProtectHero();
+}
+
+/* Until this boss warns of a blow of this kind. 0: it never does */
+static int WaitForWarning(CHAR *pBoss, int nBlow)
+{
+    for (int f = 0; f < 6000; f++) {
+        const BOSSPARRY *q;
+
+        ProtectHero();
+        CHAR_RemoveStateAll(s_pHero);
+        CHAR_RemoveBuffAll(s_pHero);
+        g_nGlobalCoolTimeCount++;
+        Tick();
+        q = BOSSPARRY_Get(pBoss);
+        if (q != NULL && q->bWarns && !q->bStruck && q->nWarn > 3 && q->nBlow == nBlow)
+            return 1;
+    }
+    return 0;
+}
+
+/* Frames until the warning is over; *pnStunned: the hero is stunned then */
+static int WaitForBlow(CHAR *pBoss, int *pnStunned)
+{
+    int f;
+
+    for (f = 0; f < 200; f++) {
+        const BOSSPARRY *q = BOSSPARRY_Get(pBoss);
+
+        if (q == NULL || !q->bWarns)
+            break;
+        ProtectHero();
+        g_nGlobalCoolTimeCount++;
+        Tick();
+    }
+    *pnStunned = (s_pHero->nStateMask & CHARSTATE_BIT(CHARSTATE_STUN)) != 0;
+    return f;
+}
+
+/* The warning of a boss, the parry and what it brings (bossparry.c): one that is immune to a stun and
+ * fights close by, and one that throws */
+static void CheckBossParry(void)
+{
+    static const int s_anBoss[] = {52, 120};
+
+    MASTERMODE_Set(1);
+    for (size_t i = 0; i < sizeof s_anBoss / sizeof s_anBoss[0]; i++) {
+        CHAR *pBoss = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, s_anBoss[i]);
+        CHAR *pFriend = CHARSYSTEM_Produce(CHAR_TYPE_NPC, 3);
+        int nLanded = 0, nOpen = 0, nCritical = 0, nActive = 0, nStunned;
+
+        CHECK(pBoss != NULL && pFriend != NULL && BOSSPARRY_CanWarn(pBoss));
+        if (pBoss == NULL || pFriend == NULL)
+            return;
+        pFriend->nTeam = CHAR_TEAM_PARTY;
+        Place(pFriend, s_nX - 200, s_nY);
+        s_pHero->nControl = CHAR_CONTROL_EVENT; /* stands there */
+        s_pHero->nLevel = pBoss->nLevel;
+        Place(s_pHero, s_nX, s_nY);
+        Place(pBoss, s_nX + 24, s_nY);
+        HATESYSTEM_Add(pBoss, s_pHero, 1000000);
+        CHAR_SetTarget(pBoss, s_pHero);
+
+        /* without a parry it lands, unless it misses as any blow may */
+        for (int k = 0; k < 8; k++) {
+            CHECK(WaitForWarning(pBoss, BOSSBLOW_STUN));
+            CHECK((s_pHero->nStateMask & CHARSTATE_BIT(CHARSTATE_STUN)) == 0);
+            CHECK(WaitForBlow(pBoss, &nStunned) < 60);
+            nLanded += nStunned;
+        }
+        CHECK(nLanded >= 3);
+
+        /* the others cannot be parried, and a parry for nothing makes the button rest */
+        CHECK(WaitForWarning(pBoss, BOSSBLOW_BURN));
+        CHECK_EQ(BOSSPARRY_GetCoolTime(), 0);
+        CHECK_EQ(BOSSPARRY_Press(), 0);
+        CHECK_EQ(BOSSPARRY_GetCoolTime(), 75);
+
+        g_nGlobalCoolTimeCount += 75;
+        CHECK(WaitForWarning(pBoss, BOSSBLOW_STUN));
+        CHECK_EQ(BOSSPARRY_GetDamage(pBoss, 1000), 1000);
+        CHECK_EQ(BOSSPARRY_TakeCounter(s_pHero, pBoss), 0);
+        CHECK_EQ(BOSSPARRY_Press(), 1);
+        CHECK_EQ(BOSSPARRY_GetCoolTime(), 0);
+        CHECK_EQ(BOSSPARRY_GetDamage(pBoss, 1000), 1500);
+        /* the first blow is critical, once, and only that of the hero */
+        CHECK_EQ(BOSSPARRY_TakeCounter(pFriend, pBoss), 0);
+        for (int k = 0; k < 2; k++) {
+            const int nMana = pBoss->nMana;
+
+            pBoss->nLife = CHAR_GetAttr(pBoss, CHAR_ATTR_MAX_HP);
+            nCritical += CHAR_Act_DD(s_pHero, pBoss, 1000, s_pHero->pDefaultAttack->nID) > 0;
+            pBoss->nMana = nMana;
+            CHECK_EQ(BOSSPARRY_TakeCounter(s_pHero, pBoss), 0);
+        }
+        CHECK(nCritical >= 1);
+        for (nOpen = 0; nOpen < 200 && BOSSPARRY_GetDamage(pBoss, 1000) == 1500; nOpen++) {
+            const int nX = pBoss->nX, nY = pBoss->nY;
+
+            pBoss->nLife = CHAR_GetAttr(pBoss, CHAR_ATTR_MAX_HP);
+            ProtectHero();
+            Tick();
+            nActive += s_pHero->nLife < CHAR_GetAttr(s_pHero, CHAR_ATTR_MAX_HP) || /* or it gets some back */
+                       pBoss->nX != nX || pBoss->nY != nY;
+        }
+        CHECK_EQ(nOpen, 45); /* three seconds */
+        CHECK_EQ(nActive, 0); /* in which it does nothing */
+
+        /* with magic as well, and without a miss or a shield */
+        for (int k = 0; k < 20; k++) {
+            CHECK(WaitForWarning(pBoss, BOSSBLOW_STUN));
+            CHECK_EQ(BOSSPARRY_Press(), 1);
+            pBoss->nLife = CHAR_GetAttr(pBoss, CHAR_ATTR_MAX_HP);
+            if (k % 2 == 0)
+                CHECK(CHAR_Act_M_DD(s_pHero, pBoss, 1000, s_pHero->pDefaultAttack->nID) > 0);
+            else
+                CHECK(CHAR_Act_DD(s_pHero, pBoss, 1000, s_pHero->pDefaultAttack->nID) > 0);
+        }
+        CHARSYSTEM_Remove(pFriend);
+        RemoveMonsters();
+    }
+    CHAR_RemoveBuffAll(s_pHero);
+    CHAR_RemoveStateAll(s_pHero);
     MASTERMODE_Initialize();
     ProtectHero();
 }
@@ -1873,6 +1999,7 @@ static int Scene_Init(void *user)
     CheckMonsterSkills();
     CheckPremiumDrops();
     CheckMasterMode();
+    CheckBossParry();
     CheckStrongMonsters();
     CheckMasterDrops();
     CheckTrueSight();

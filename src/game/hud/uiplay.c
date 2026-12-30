@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "game/char/bossparry.h"
 #include "game/char/char_extern.h"
 #include "game/char/charsystem.h"
 #include "game/core/autosave.h"
@@ -184,6 +185,7 @@ void UIPlay_ApplyLayout(void)
             ControlObject_SetActive(ControlObject_FindByID(pUI, UIPLAY_ID_EXTRA + i),
                                     !CONTROLLAYOUT_Get(CONTROLLAYOUT_EXTRA + i).bHidden);
         }
+        PlaceControl(pUI, UIPLAY_ID_PARRY, CONTROLLAYOUT_PARRY);
         PlaceControl(pUI, UIPLAY_ID_MINIMAP, CONTROLLAYOUT_MAP);
         PlaceControl(pUI, UIPLAY_ID_MAPNAME, CONTROLLAYOUT_MAP);
         ControlObject_SetActive(ControlObject_FindByID(pUI, UIPLAY_ID_MAPNAME),
@@ -237,6 +239,9 @@ void UIPlay_Create(int bVirtualKey)
                                        UIPLAY_ID_EXTRA + i);
             ControlObject_SetControlEventCallType(pControl, CONTROL_CALL_ON_PRESS);
         }
+
+        pControl = CreateKeyButton(pUI, UIPlay_SkillEventProc, UIPlay_ButtonParry, UIPLAY_ID_PARRY); /* PORT */
+        ControlObject_SetControlEventCallType(pControl, CONTROL_CALL_ON_PRESS);
 
         if (bVirtualKey) {
             ControlObject *pKeys = InputLayer_GetVirtualKey();
@@ -421,6 +426,16 @@ int64_t UIPlay_ButtonSKill(ControlObject *pControl, int64_t nEvent, const TOUCHP
 
     (void)pPoint;
     return ProcessKeyButton(pControl, nEvent, pParam, KEYSET_nData[KEYSET_SHORTCUT + nSlot][0]);
+}
+
+/* PORT: it is only there while a boss fights */
+int64_t UIPlay_ButtonParry(ControlObject *pControl, int64_t nEvent, const TOUCHPOINT *pPoint,
+                           void *pParam)
+{
+    (void)pPoint;
+    if (!BOSSPARRY_IsFight() && ControlObject_GetValue(pControl) == 0)
+        return CONTROL_NOT_HANDLED;
+    return ProcessKeyButton(pControl, nEvent, pParam, KEY_PARRY);
 }
 
 /* PORT */

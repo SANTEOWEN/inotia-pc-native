@@ -9,6 +9,7 @@
 Keys
   W A S D or arrows  walk            Enter or 5  attack, talk, confirm
   1 2 3 7 8 9        skills, items   Tab         save
+  F                  parry the stun of a boss (Master Mode)
   C I K P M X        character, items, skills, party, quests, system
   N                  world map (or click the small map); arrows choose an area
   Esc                back, skip a story scene
@@ -40,7 +41,8 @@ What is different from the normal version
     shop. Drag the goods up to see them all.
   - A new game is Normal or Master Mode, chosen after the class, the name
     and the look. In Master Mode enemies have twice the HP and damage, notice you from twice as
-    far, chase longer and keep their target. Bosses are 6 to 12% faster and may stun, burn or poison. Kills give twice the XP,
+    far, chase longer and keep their target. Bosses are 6 to 12% faster and may stun, burn or poison.
+    An icon above the boss warns you, and a stun can be parried. Kills give twice the XP,
     3 times the coins and 1.5 times the items. Games from older versions are Normal Mode.
   - Every 10th kill of a boss with its own purple gear drops a piece of it for certain. Other
     bosses do the same with the gear of the online shop.
@@ -60,6 +62,10 @@ What is different from the normal version
   - 34 achievements for all heroes together. The star on the start screen shows them.
   - Ten quests also give gear that could not be found in the game. The quest texts show the
     rewards; tap one to see what it does.
+New in 1.28: in Master Mode an icon above a boss warns you one second before it stuns, burns or poisons. Gold is a
+  stun: parry it with F or the button with the crossed blades. The boss is then off guard for 3 seconds, takes 50%
+  more damage, and your first hit is a critical one. A parry at the wrong time makes the button rest for 5 seconds.
+  Red is burn or poison: step away from a boss that fights close by.
 New in 1.27: "Reset" in the skill window gives your hero back all the skill points you spent, for 50 copper each. The
   first skill stays at level 1. Mercenaries learn by themselves and need no reset.
 New in 1.26: Whist is a short escape from bosses. A boss loses you for 3 seconds, then the blue eye opens above it

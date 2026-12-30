@@ -9,6 +9,7 @@
 #include "game/char/mastermode.h"
 #include "game/char/monsterai.h"
 #include "game/char/player.h"
+#include "game/char/bossparry.h"
 #include "game/char/truesight.h"
 #include "game/core/map.h"
 #include "game/core/snasys.h"
@@ -630,6 +631,9 @@ void CHAR_Process(CHAR *pChar)
     TRUESIGHT_Process(pChar); /* PORT */
     char_ProcessStates(pChar);
     if (GAMESTATE_nState != 1 && char_ProcessBuffs(pChar)) {
+        return;
+    }
+    if (BOSSPARRY_Process(pChar)) { /* PORT: winds up, or is open after a parry */
         return;
     }
     pAct = pChar->pAction;

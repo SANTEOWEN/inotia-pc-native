@@ -2,12 +2,14 @@
 #include <stddef.h>
 #include <stdio.h>
 
+#include "game/char/bossparry.h"
 #include "game/char/char_extern.h"
 #include "game/char/mastermode.h"
 #include "game/core/map.h"
 #include "game/data/tables.h"
 #include "game/draw/draw_extern.h"
 #include "game/hud/controllayout.h"
+#include "game/hud/bossparrydraw.h"
 #include "game/hud/fightinfo.h"
 #include "game/hud/hud.h"
 #include "game/hud/hud_extern.h"
@@ -73,6 +75,8 @@ static int GetLayoutControl(int64_t nID)
         return CONTROLLAYOUT_MENU;
     case UIPLAY_ID_SWAP:
         return CONTROLLAYOUT_SWAP;
+    case UIPLAY_ID_PARRY:
+        return CONTROLLAYOUT_PARRY;
     case UIPLAY_ID_MINIMAP:
         return CONTROLLAYOUT_MAP;
     case UIPLAY_ID_OK:
@@ -301,6 +305,12 @@ static void DrawUIControl(const ControlObject *pControl)
         /* PORT: the key of the world map */
         UIPlayPorting_DrawKeyName(UIPLAY_KEY_WORLDMAP_NAME, x, (int)(rect.nY + rect.nH));
         break;
+    case UIPLAY_ID_PARRY: /* PORT */
+        if (BOSSPARRY_IsFight()) {
+            BOSSPARRYPORTING_DrawButton(x, y, ControlObject_GetValue(pControl) == 1, 0);
+            UIPlayPorting_DrawKeyName("F", x, (int)rect.nY + 8);
+        }
+        break;
     case UIPLAY_ID_SWAP:
         MENU_DrawLoc(IMGSYS_UI_015, LOC_SWAP, x, y, CENTER, 1);
         if (ControlObject_GetValue(pControl) == 1)
@@ -417,6 +427,10 @@ void UIPlayPorting_DrawSample(int nControl, const UIRECT *pRect, int nPercent, i
         if (bLit)
             MENU_DrawLoc(IMGSYS_UI_015, LOC_GLOW, x, y, CENTER, 2);
         break;
+    case CONTROLLAYOUT_PARRY:
+        BOSSPARRYPORTING_DrawButton(x, y, bLit, 1);
+        UIPlayPorting_DrawKeyName("F", x, (int)rect.nY + 8);
+        break;
     case CONTROLLAYOUT_MAP:
         GRPX_FillRectRGBAlpha((int)rect.nX, (int)rect.nY, (int)rect.nW, (int)rect.nH, 0x80, 0x80, 0x80, 51);
         UIPlay_DrawMinimapFrame((int)rect.nX, (int)rect.nY, (int)rect.nW, (int)rect.nH);
@@ -468,6 +482,7 @@ static void DrawActivePlayerInfo(void)
 void UIPlayPorting_Draw(void)
 {
     FIGHTINFO_Draw(); /* PORT */
+    BOSSPARRYPORTING_Draw(); /* PORT */
     if (MAPITEMSYSTEM_nCount > 0)
         MAPITEMSYSTEM_DrawMsg();
     if (MAPITEMSYSTEM_IsPickupMsgOn())

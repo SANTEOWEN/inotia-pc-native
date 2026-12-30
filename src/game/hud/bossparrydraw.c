@@ -1,0 +1,149 @@
+/* bossparrydraw.c - PORT: the warning above a boss, what a parry has brought, and the button for it
+ * (see bossparry.h). In the pixels of the screen, as FIGHTINFO. */
+#include "game/hud/bossparrydraw.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+
+#include "game/char/bossparry.h"
+#include "game/char/char_extern.h"
+#include "game/char/charsystem.h"
+#include "game/char/player.h"
+#include "game/char/truesight.h"
+#include "game/draw/imgsys.h"
+#include "game/draw/map_draw.h"
+#include "game/hud/hud.h"
+#include "game/menu/menu.h"
+#include "game/sgl/grpx.h"
+#include "game/sgl/sgl.h"
+#include "game/ui/ui.h"
+
+#define ICON       46
+#define ICON_FULL  75 /* in the picture */
+#define RING_MORE  70 /* so much wider is the ring when it begins */
+#define MARGIN     8
+#define FPS        15
+
+#define COLOR_PARRY 0xffd23c /* gold: this one can be parried */
+#define COLOR_DODGE 0xf0432c /* red: it cannot */
+
+static const struct {
+    int16_t     nImage, nLoc;
+    unsigned    nColor;
+    const char *szName;
+} s_aBlow[BOSSBLOW_COUNT] = {
+    [BOSSBLOW_STUN] = {IMGSYS_UI_ICONSKILL75_003, 18, COLOR_PARRY, "Parry!"},
+    [BOSSBLOW_BURN] = {IMGSYS_UI_ICONSKILL75_004, 0, COLOR_DODGE, "Burn"},
+    [BOSSBLOW_POISON] = {IMGSYS_UI_ICONSKILL75_001, 26, COLOR_DODGE, "Poison"},
+};
+
+static void DrawDisc(int x, int y, int nSize, unsigned nColor, int nAlpha)
+{
+    UI_FillSmoothRect(x - nSize / 2, y - nSize / 2, nSize, nSize, nSize / 2, nSize, nColor, nColor, nAlpha);
+}
+
+static void DrawIcon(int nImage, int nLoc, int x, int y, int nSize)
+{
+    const GRPX_ZOOM zoom = {x, y, nSize * 100 / ICON_FULL};
+
+    GRPX_SetZoom(zoom);
+    MENU_DrawLoc(nImage, nLoc, x, y, GRPX_ALIGN_CENTER, 1);
+    GRPX_SetZoom(GRPX_ZOOM_NONE);
+}
+
+/* y: the upper edge */
+static void DrawText(const char *szText, int x, int y, int nAlign, int nFont, unsigned nRGB)
+{
+    static const int8_t s_aOffset[6][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}, {1, 1}, {1, 2}};
+
+    GRPX_SetFontColorFromRGB(0, 0, 0);
+    for (int i = 0; i < 6; i++)
+        GRPX_DrawStringWithFont(szText, x + s_aOffset[i][0], y + s_aOffset[i][1], nAlign, nFont);
+    GRPX_SetFontColorFromRGB((int)(nRGB >> 16), (int)(nRGB >> 8 & 0xff), (int)(nRGB & 0xff));
+    GRPX_DrawStringWithFont(szText, x, y, nAlign, nFont);
+}
+
+/* The ring closes on the icon; when they meet, the blow lands */
+static void DrawWarning(const BOSSPARRY *p, int x, int y)
+{
+    const int nRing = ICON + 6 + RING_MORE * p->nWarn / BOSSPARRY_WARN;
+    const unsigned nColor = s_aBlow[p->nBlow].nColor;
+
+    DrawDisc(x, y, nRing, nColor, 40);
+    DrawDisc(x, y, ICON + 6, nColor, 100);
+    DrawIcon(s_aBlow[p->nBlow].nImage, s_aBlow[p->nBlow].nLoc, x, y, ICON);
+    DrawText(s_aBlow[p->nBlow].szName, x + ICON / 2 + 10, y - (int)GRPX_GetFontHeight(1) / 2, GRPX_ALIGN_LEFT, 1,
+             nColor);
+}
+
+static void DrawOpen(const BOSSPARRY *p, int x, int y)
+{
+    const int w = 84, nFill = w * p->nOpen / BOSSPARRY_OPEN;
+
+    if (p->nParried < 9)
+        DrawText("Parried!", x, y - 20, GRPX_ALIGN_CENTER, p->nParried < 4 ? 2 : 3, COLOR_PARRY);
+    else
+        DrawText("Off guard!", x, y - 14, GRPX_ALIGN_CENTER, 1, 0x9fe8ff);
+    UI_FillSmoothRect(x - w / 2 - 2, y + 12, w + 4, 10, 5, w + 4, 0x100c08, 0x100c08, 100);
+    if (nFill > 2)
+        UI_FillSmoothRect(x - w / 2, y + 14, w, 6, 3, nFill, 0xbdf2ff, 0x46a8ff, 100);
+}
+
+void BOSSPARRYPORTING_Draw(void)
+{
+    const CHAR *pHero = PLAYER_pActivePlayer;
+
+    for (int i = 0; i < CHARSYSTEM_POOL_SIZE; i++) {
+        CHAR *pBoss = &CHARSYSTEM_pPool[i];
+        const BOSSPARRY *p = BOSSPARRY_Get(pBoss);
+        int x, y;
+
+        if (p == NULL)
+            continue;
+        x = MAP_SCREEN_X(pBoss->nX);
+        y = MAP_SCREEN_Y(pBoss->nY) - TRUESIGHT_GetEyeTop(pBoss); /* the eye stays free */
+        Point_ChangeGameBufferPosToUIBufferPos(&x, &y);
+        y -= ICON / 2 + 8;
+        if (y < ICON / 2 + MARGIN) { /* no room above it: beside its head, away from the middle */
+            y = ICON / 2 + MARGIN;
+            x += x < SGL_GetScreenWidth() / 2 ? 80 : -170;
+        }
+        if (p->nOpen > 0)
+            DrawOpen(p, x, y);
+        else
+            DrawWarning(p, x, y);
+    }
+    if (pHero != NULL && BOSSPARRY_GetMissed() < 12) {
+        int x = MAP_SCREEN_X(pHero->nX), y = MAP_SCREEN_Y(pHero->nY);
+
+        Point_ChangeGameBufferPosToUIBufferPos(&x, &y);
+        DrawText("Missed parry", x, y + 14 - BOSSPARRY_GetMissed() / 2, GRPX_ALIGN_CENTER, 1, 0xc8c8c8);
+    }
+}
+
+void BOSSPARRYPORTING_DrawButton(int x, int y, int bLit, int bSample)
+{
+    const int nCool = bSample ? 0 : BOSSPARRY_GetCoolTime();
+    int bNow = 0;
+    char szText[16];
+
+    for (int i = 0; i < CHARSYSTEM_POOL_SIZE && !bSample; i++) {
+        const BOSSPARRY *p = BOSSPARRY_Get(&CHARSYSTEM_pPool[i]);
+
+        bNow |= p != NULL && p->bWarns && p->nBlow == BOSSBLOW_STUN;
+    }
+    if (bNow && nCool == 0)
+        DrawDisc(x, y, 96, COLOR_PARRY, 60);
+    DrawDisc(x, y, 78, bNow && nCool == 0 ? COLOR_PARRY : 0x9c8660, 100);
+    DrawDisc(x, y, 72, 0x120e0a, 100);
+    if (nCool > 0)
+        GRPX_SetOpacity(35);
+    DrawIcon(IMGSYS_UI_ICONSKILL75_001, 4, x, y, 66); /* two crossed blades */
+    if (nCool > 0) {
+        GRPX_SetOpacity(100);
+        snprintf(szText, sizeof szText, "%d", (nCool + FPS - 1) / FPS);
+        DrawText(szText, x, y - (int)GRPX_GetFontHeight(1) / 2, GRPX_ALIGN_CENTER, 1, 0xffffff);
+    }
+    if (bLit)
+        MENU_DrawLoc(IMGSYS_UI_015, 0x11, x, y, GRPX_ALIGN_CENTER, 2);
+}

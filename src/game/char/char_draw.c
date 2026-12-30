@@ -13,6 +13,7 @@
 #include "game/char/charsystem.h"
 #include "game/char/herolook.h"
 #include "game/char/player.h"
+#include "game/char/bossparry.h"
 #include "game/char/truesight.h"
 #include "game/core/core_extern.h"
 #include "game/core/map.h"
@@ -972,6 +973,10 @@ void CHAR_Draw(CHAR *pChar, int x, int y)
     }
     for (const CHARSTATE *pState = pChar->pStateList; pState != NULL; pState = pState->pNext) {
         CHAR_DrawLoopEffect(CHARACTERSTATEBASE_GET(pState->nID)->nEffectID, pState->nFrame, x, y, nFaceY);
+    }
+    if (BOSSPARRY_Get(pChar) != NULL && BOSSPARRY_Get(pChar)->nOpen > 0) { /* PORT: as if stunned */
+        CHAR_DrawLoopEffect(CHARACTERSTATEBASE_GET(CHARSTATE_STUN)->nEffectID, BOSSPARRY_Get(pChar)->nParried, x, y,
+                            nFaceY);
     }
     if (GAMESTATE_nState != 1) {
         TRUESIGHT_Draw(pChar, x, y); /* PORT */

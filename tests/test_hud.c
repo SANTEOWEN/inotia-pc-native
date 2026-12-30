@@ -1136,12 +1136,16 @@ static void CheckMoreControls(void)
     ITEM *pPotion = ITEMSYSTEM_CreateItem(5);
     CHAR *pHero = PLAYER_pActivePlayer;
     UIRECT extra;
+    const int w = SGL_GetScreenWidth(), h = SGL_GetScreenHeight();
     int nCount;
 
     /* as it always was: no more buttons, their keys do nothing */
     CHECK_RECT(map, 7, 7, UIPlay_nMiniMapRate * MAP_nW, UIPlay_nMiniMapRate * MAP_nH);
     CHECK_EQ(PressPlayAt(GetUIRect(UIPLAY_ID_EXTRA)), 0);
     CHECK_EQ(CHAR_ProcessShortcut(pHero, nKey), 0);
+
+    /* the parry button makes room for the first one */
+    CHECK_RECT(GetUIRect(UIPLAY_ID_PARRY), w - 272 - 80, h - 97 - 80, 80, 80);
 
     /* two more; the second one goes again; all buttons at 50 percent, the attack at 80 */
     OpenEditor();
@@ -1161,6 +1165,7 @@ static void CheckMoreControls(void)
     LeaveMenu();
     CHECK_EQ(CONTROLLAYOUT_Load(), 1);
     CHECK_EQ(CONTROLLAYOUT_Get(CONTROLLAYOUT_SKILL).nOpacity, 50);
+    CHECK_RECT(GetUIRect(UIPLAY_ID_PARRY), w - 376 - 80, h - 187 - 80, 80, 80);
     CHECK_EQ(CONTROLLAYOUT_Get(CONTROLLAYOUT_EXTRA).nOpacity, 50);
     CHECK_EQ(CONTROLLAYOUT_Get(CONTROLLAYOUT_OK).nOpacity, 80);
     CHECK_EQ(CONTROLLAYOUT_Get(CONTROLLAYOUT_MAP).nOpacity, 100);
@@ -1205,6 +1210,12 @@ static void CheckMoreControls(void)
     CHECK(ControlObject_GetActive(ControlObject_FindByID(InputLayer_GetUI(), UIPLAY_ID_MAPNAME)) != CONTROL_ACTIVE_ON);
     CHECK_EQ(CONTROLLAYOUT_Load(), 1);
     CHECK_EQ(CONTROLLAYOUT_Get(CONTROLLAYOUT_MAP).bHidden, 1);
+    for (int i = 0; i < CONTROLLAYOUT_COUNT; i++) {
+        const UIRECT a = GetUIRect(UIPLAY_ID_PARRY), b = CONTROLLAYOUT_GetRect(i, CONTROLLAYOUT_Get(i), 1);
+
+        CHECK(i == CONTROLLAYOUT_PARRY || a.nX + a.nW <= b.nX || b.nX + b.nW <= a.nX || a.nY + a.nH <= b.nY ||
+              b.nY + b.nH <= a.nY);
+    }
     for (int i = 0; i < CONTROLLAYOUT_EXTRA_COUNT; i++)
         CHECK_EQ(PressPlayAt(GetUIRect(UIPLAY_ID_EXTRA + i)), CONTROLLAYOUT_GetExtraKey(i));
     for (int i = 0; i < UIPLAY_SKILL_COUNT; i++)

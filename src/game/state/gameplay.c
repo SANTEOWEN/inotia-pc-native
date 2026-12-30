@@ -5,13 +5,16 @@
 #include <stddef.h>
 
 #include "game/char/act.h"
+#include "game/char/bossparry.h"
 #include "game/char/char_extern.h"
+#include "game/char/mastermode.h"
 #include "game/char/player.h"
 #include "game/char/teleport.h"
 #include "game/data/tables.h"
 #include "game/draw/map_draw.h"
 #include "game/draw/snasys_draw.h"
 #include "game/draw/spr_draw.h"
+#include "game/hud/hud.h"
 #include "game/sgl/grp.h"
 #include "game/state/state.h"
 #include "game/sys/key.h"
@@ -115,6 +118,13 @@ void GAMESTATE_PressKeyPlay(int nCode)
     CHAR *pChar = PLAYER_pActivePlayer;
 
     if (pChar == NULL || pChar->nLife < 1) { /* PORT: first check */
+        return;
+    }
+    if (nCode == KEY_PARRY && MASTERMODE_IsOn()) { /* PORT: once for each press */
+        KEY_bPressed = 0;
+        if (BOSSPARRY_IsFight()) {
+            BOSSPARRY_Press();
+        }
         return;
     }
     if (KEYSET_HasCodeImpl(nCode, KEYSET_SCROLL_SHORTCUT)) {

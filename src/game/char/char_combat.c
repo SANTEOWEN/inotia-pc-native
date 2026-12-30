@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "game/char/bossparry.h"
 #include "game/char/act.h"
 #include "game/char/char.h"
 #include "game/char/char_extern.h"
@@ -208,6 +209,7 @@ int CHAR_AddDamage(CHAR *pChar, CHAR *pTarget, int nDamage, int nHit, int bSkill
     int nHate;
 
     nDamage = FAIRY_GetDamage(pChar, pTarget, MASTERMODE_GetDamage(pChar, pTarget, nDamage)); /* PORT */
+    nDamage = BOSSPARRY_GetDamage(pTarget, nDamage);
     nHate = nDamage;
     if (nDamage < 1 || (pTarget->nStateMask & CHARSTATE_BIT(CHARSTATE_IMMUNE)) != 0) {
         return 0;
@@ -792,7 +794,8 @@ int CHAR_Act_DD(CHAR *pChar, CHAR *pTarget, int nDamage, int nActID)
     if (pChar == NULL || pTarget == NULL) {
         return 0;
     }
-    nHit = char_RollHit(pChar, pTarget, nActID);
+    nHit = BOSSPARRY_TakeCounter(pChar, pTarget) ? CHAR_HIT_CRITICAL /* PORT */
+                                                 : char_RollHit(pChar, pTarget, nActID);
     if (nHit == CHAR_HIT_MISS) {
         CHAR_SuccessOnMiss(pChar, pTarget);
         return 0;
@@ -839,6 +842,7 @@ int CHAR_Act_M_DD(CHAR *pChar, CHAR *pTarget, int nDamage, int nActID)
     int nEnd = 0;
     int nHit = CHAR_HIT_NORMAL;
     int nRate;
+    int bCounter;
 
     if (pChar == NULL || pTarget == NULL) {
         return 0;
@@ -846,12 +850,15 @@ int CHAR_Act_M_DD(CHAR *pChar, CHAR *pTarget, int nDamage, int nActID)
     nRandom = MATH_GetRandom(0, 999);
     nLevels = MATH_Abs(pChar->nLevel - pTarget->nLevel);
     nLevels = nLevels / (nLevels + 100) * 10; /* (sic) always 0 */
-    if (char_IsInSlice(nRandom, char_GetMissRate(pChar, pTarget), &nEnd)) {
+    bCounter = BOSSPARRY_TakeCounter(pChar, pTarget); /* PORT */
+    if (!bCounter && char_IsInSlice(nRandom, char_GetMissRate(pChar, pTarget), &nEnd)) {
         CHAR_SuccessOnMiss(pChar, pTarget);
         return 0;
     }
     nRate = CHAR_GetAttr(pTarget, CHAR_ATTR_SHIELD_BLOCK_RATE);
-    if (nRate > 0 && char_IsInSlice(nRandom, nRate - nLevels, &nEnd)) {
+    if (bCounter) {
+        nHit = CHAR_HIT_CRITICAL;
+    } else if (nRate > 0 && char_IsInSlice(nRandom, nRate - nLevels, &nEnd)) {
         nHit = CHAR_HIT_SHIELD;
     } else if (char_IsInSlice(nRandom,
                               CHAR_GetAttr(pChar, CHAR_ATTR_CRITICAL_RATE) + nLevels -
@@ -1326,6 +1333,9 @@ void CHAR_ProcessAction(CHAR *pChar)
     int bReveal = (pChar->nStateMask & CHARSTATE_BIT(CHARSTATE_HIDDEN)) != 0 && (pData->nFlags & ACT_FLAG_REVEAL) != 0;
 
     if (pData->nProcess == 0) {
+        return;
+    }
+    if (BOSSPARRY_OnStrike(pChar)) { /* PORT: nobody is there any more */
         return;
     }
     if (pData->nProcess == 2) {

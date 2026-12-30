@@ -23,7 +23,8 @@ enum { /* also the order in the file */
     CONTROLLAYOUT_EXTRA = 11, /* and the next five: more skill buttons, for the page of the bar that
                                * the first six do not show. Hidden until the player adds them. */
     CONTROLLAYOUT_MAP   = 17, /* the small map */
-    CONTROLLAYOUT_COUNT = 18
+    CONTROLLAYOUT_PARRY = 18, /* only seen while a boss fights in Master Mode */
+    CONTROLLAYOUT_COUNT = 19
 };
 #define CONTROLLAYOUT_EXTRA_COUNT 6
 
@@ -54,6 +55,8 @@ int  CONTROLLAYOUT_IsDefault(int nControl); /* its place and size */
 int  CONTROLLAYOUT_CanHide(int nControl); /* the small map and the skill buttons that were added */
 int  CONTROLLAYOUT_GetPercentMax(int nControl);
 void CONTROLLAYOUT_Reset(void);
+/* pPlace: of all controls. The parry button leaves its usual place when another button is there */
+void CONTROLLAYOUT_ClearParry(CONTROLPLACE *pPlace);
 /* No file, or one that is damaged: all are at their usual places; result 0 */
 int  CONTROLLAYOUT_Load(void);
 int  CONTROLLAYOUT_Save(void);

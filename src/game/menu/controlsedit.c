@@ -66,7 +66,7 @@ enum {
 static const char *const s_aszName[CONTROLLAYOUT_COUNT] = {
     "Direction pad", "Attack / OK", "Skill 1", "Skill 2", "Skill 3", "Skill 4",
     "Skill 5", "Skill 6", "Other skills", "Save", "Menu", "Skill 7", "Skill 8",
-    "Skill 9", "Skill 10", "Skill 11", "Skill 12", "Map"};
+    "Skill 9", "Skill 10", "Skill 11", "Skill 12", "Map", "Parry"};
 
 static ControlObject *s_pRoot;
 static ControlObject *s_apButton[BUTTON_COUNT];
@@ -121,8 +121,8 @@ static int controlsedit_GetOpacity(int *pbSame)
     const int nFirst = s_nChosen < 0 ? 0 : s_nChosen;
 
     *pbSame = 1;
-    for (int i = 0; s_nChosen < 0 && i < CONTROLLAYOUT_MAP; i++) {
-        if (controlsedit_IsThere(i) && s_aPlace[i].nOpacity != s_aPlace[nFirst].nOpacity) {
+    for (int i = 0; s_nChosen < 0 && i < CONTROLLAYOUT_COUNT; i++) {
+        if (i != CONTROLLAYOUT_MAP && controlsedit_IsThere(i) && s_aPlace[i].nOpacity != s_aPlace[nFirst].nOpacity) {
             *pbSame = 0;
         }
     }
@@ -288,6 +288,7 @@ int64_t CONTROLSEDIT_ButtonAddExe(ControlObject *pControl)
     if (nFree >= 0) {
         SOUNDSYSTEM_Play(2);
         s_aPlace[nFree].bHidden = 0;
+        CONTROLLAYOUT_ClearParry(s_aPlace);
         s_nChosen = nFree;
     }
     return CONTROL_HANDLED;

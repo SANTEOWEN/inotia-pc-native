@@ -24,6 +24,7 @@ enum {
     UIPLAY_ID_SWAP      = 7, /* the other six shortcuts */
     UIPLAY_ID_SKILL     = 8, /* and the next five */
     UIPLAY_ID_EXTRA     = 0x40, /* PORT: and the next five: the skill buttons that the player added */
+    UIPLAY_ID_PARRY     = 0x50, /* PORT */
     UIPLAY_ID_PORTRAIT  = 0x65 /* and the next two */
 };
 #define UIPLAY_SKILL_COUNT 6
@@ -64,6 +65,8 @@ int64_t UIPlay_ButtonSwap(ControlObject *pControl, int64_t nEvent, const TOUCHPO
                           void *pParam);
 int64_t UIPlay_ButtonSKill(ControlObject *pControl, int64_t nEvent, const TOUCHPOINT *pPoint,
                            void *pParam);
+#define KEY_PARRY 34 /* PORT: F, as Android counts */
+int64_t UIPlay_ButtonParry(ControlObject *pControl, int64_t nEvent, const TOUCHPOINT *pPoint, void *pParam);
 int64_t UIPlay_ButtonExtra(ControlObject *pControl, int64_t nEvent, const TOUCHPOINT *pPoint,
                            void *pParam); /* PORT */
 int64_t UIPlay_CallMenu(ControlObject *pControl);
