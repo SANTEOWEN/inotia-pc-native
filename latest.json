@@ -1,9 +1,9 @@
 {
- "versionCode": 39,
- "versionName": "1.27",
- "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- New: \"Reset\" in the skill window, beside your skill points (key R on PC). All your hero's skills are unlearned and every point you spent on them comes back, points from elixirs included.\n- It costs 50 copper for each point that comes back: 5 silver for 10 points, 50 silver for 100. The game asks first and shows the price.\n- Your very first skill was free, so it stays at level 1. Levels from skill books come back as points too.\n- Skills that are reset leave the skill bar; put them there again after learning them.\n- Mercenaries have no skill points. They learn by themselves, so there is nothing to reset for them.",
- "news": "- New: \"Reset\" in the skill window, beside your skill points (key R on PC). All your hero's skills are unlearned and every point you spent on them comes back, points from elixirs included.\n- It costs 50 copper for each point that comes back: 5 silver for 10 points, 50 silver for 100. The game asks first and shows the price.\n- Your very first skill was free, so it stays at level 1. Levels from skill books come back as points too.\n- Skills that are reset leave the skill bar; put them there again after learning them.\n- Mercenaries have no skill points. They learn by themselves, so there is nothing to reset for them.",
- "apkSha256": "3fb6700730a2be953c21a5352f0defc3a044f3305c512704d05e29a43a28f16c",
+ "versionCode": 40,
+ "versionName": "1.28",
+ "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- New in Master Mode: bosses warn you before they stun, burn or poison. An icon appears above the boss one second before the hit, and a ring closes around it. The hit lands when the ring is closed.\n- Gold icon: a stun is coming, and you can parry it. Press the new button with the crossed blades (key F on PC) while the icon is there. The button shows only while you fight a boss.\n- A parry cancels the hit and leaves the boss off guard for 3 seconds. It does nothing, takes 50% more damage, and the first hit of the character you play is always a critical hit. This also works on bosses that are immune to stuns.\n- A parry at the wrong time does nothing, and the button rests for 5 seconds.\n- Red icon: burn or poison. You cannot parry these, but you can step away from a boss that fights close by. Shots follow you.\n- These attacks come about every 8 seconds, as often as before. The Tethered Oogle Queen gives no warning: her effects stay random.\n- \"Edit controls\" can move the new button. If you add Skill 7, the parry button makes room for it.",
+ "news": "- New in Master Mode: bosses warn you before they stun, burn or poison. An icon appears above the boss one second before the hit, and a ring closes around it. The hit lands when the ring is closed.\n- Gold icon: a stun is coming, and you can parry it. Press the new button with the crossed blades (key F on PC) while the icon is there. The button shows only while you fight a boss.\n- A parry cancels the hit and leaves the boss off guard for 3 seconds. It does nothing, takes 50% more damage, and the first hit of the character you play is always a critical hit. This also works on bosses that are immune to stuns.\n- A parry at the wrong time does nothing, and the button rests for 5 seconds.\n- Red icon: burn or poison. You cannot parry these, but you can step away from a boss that fights close by. Shots follow you.\n- These attacks come about every 8 seconds, as often as before. The Tethered Oogle Queen gives no warning: her effects stay random.\n- \"Edit controls\" can move the new button. If you add Skill 7, the parry button makes room for it.",
+ "apkSha256": "e776ee12b1e8ccc0eb3b0f7e1df4b3af4344aa3a4e147d16ab77917c862ac7c9",
  "patches": [
   {
    "from": [
@@ -33,9 +33,9 @@
     30,
     31
    ],
-   "file": "inotia4-7-to-39.patch",
-   "size": 3565352,
-   "sha256": "0add1f415e55a5c0ac84a22516faffe61d0444f2076ef9d936c5098a49736b99"
+   "file": "inotia4-7-to-40.patch",
+   "size": 3577640,
+   "sha256": "f3a54b880a3b22f521f77d3e6a3a751436c08c1c5438bca29280ed54391f03aa"
   },
   {
    "from": [
@@ -45,11 +45,12 @@
     35,
     36,
     37,
-    38
+    38,
+    39
    ],
-   "file": "inotia4-32-to-39.patch",
-   "size": 3519954,
-   "sha256": "1bda7636c728dfcd8ac6651e6388ade3e738e202fdccb49b17c147aa86b02d83"
+   "file": "inotia4-32-to-40.patch",
+   "size": 3532242,
+   "sha256": "c527e4c358525eac8349b3abd6f4c08063fa49aca6f565bd336e247a63415dd7"
   }
  ]
 }
