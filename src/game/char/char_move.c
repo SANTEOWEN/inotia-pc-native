@@ -10,6 +10,7 @@
 #include "game/char/charsystem.h"
 #include "game/char/mastermode.h"
 #include "game/char/player.h"
+#include "game/char/truesight.h"
 #include "game/core/map.h"
 #include "game/core/util.h"
 #include "game/data/tables.h"
@@ -397,7 +398,7 @@ void CHAR_Wander(CHAR *pChar)
     int nDirection = pChar->nDirection;
 
     if (!CHAR_IsNoMove(pChar) && CHAR_IsCurrentActionStand(pChar)) {
-        int bMove = MATH_GetRandom(0, 99) < 30;
+        int bMove = MATH_GetRandom(0, 99) < 30 && !TRUESIGHT_IsSearching(pChar); /* PORT: that */
         int nTurn = MATH_GetRandom(0, 99);
 
         if (nTurn < (bMove ? 50 : 30)) {

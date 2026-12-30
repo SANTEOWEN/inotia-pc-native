@@ -9,6 +9,7 @@
 #include "game/char/char_util.h"
 #include "game/char/charsystem.h"
 #include "game/char/evade.h"
+#include "game/char/truesight.h"
 #include "game/char/mercenary.h"
 #include "game/char/player.h"
 #include "game/core/core_extern.h"
@@ -27,6 +28,7 @@
 void CHAR_Initialize(CHAR *pChar)
 {
     EVADE_Reset(pChar); /* PORT */
+    TRUESIGHT_Reset(pChar); /* PORT */
     pChar->nLevel = 1;
     pChar->pActList = NULL;
     pChar->pAction = NULL;

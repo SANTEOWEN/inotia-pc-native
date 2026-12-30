@@ -1,3 +1,9 @@
+Version 1.26
+- Whist is now a short escape from bosses and standard bosses. A boss loses you for 3 seconds. Then the blue eye opens above it, and it sees you again, even if Whist is still running.
+- The eye stays open for 15 seconds. As long as it is open, Whist does not hide you from that boss. When it has closed, Whist works again.
+- When the eye opens, the boss finds you up to 6 tiles away. Each boss has its own eye.
+- Other monsters lose you for as long as Whist lasts, as before, and you still walk 1.5% faster.
+
 Version 1.25
 - Fixed: you could get locked out of the dungeon after using the Portal Scroll. The holes in Smugglers Secret Entrance 2 now stay open until the story takes you out of the Land of Exile. Walk into one and you fall down again. This also works for saves that are already stuck.
 - The Portal Scroll now shows "Back to the story" when the story goes on in a place that you cannot reach from any village you know. This covers all other places of this kind.

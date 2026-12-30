@@ -59,6 +59,8 @@ What is different from the normal version
   - 34 achievements for all heroes together. The star on the start screen shows them.
   - Ten quests also give gear that could not be found in the game. The quest texts show the
     rewards; tap one to see what it does.
+New in 1.26: Whist is a short escape from bosses. A boss loses you for 3 seconds, then the blue eye opens above it
+  for 15 seconds, and it sees you. When the eye has closed, Whist works against it again.
 New in 1.25: the holes in Smugglers Secret Entrance 2 stay open, so the Portal Scroll cannot lock you out of the
   Land of Exile any more, also in old saves. Where the story goes on far from every village you know, the scroll
   has the line "Back to the story".

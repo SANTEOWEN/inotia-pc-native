@@ -82,7 +82,7 @@ void CHAR_SetTarget(CHAR *pChar, CHAR *pTarget)
     pChar->pTarget = pTarget;
 }
 
-/* name invented: up, not hidden and on the other side. PORT: bosses see who is hidden */
+/* name invented: up, not hidden and on the other side. PORT: a boss may see hidden ones */
 static int char_IsEnemyInSight(const CHAR *pChar, const CHAR *pTarget)
 {
     return pTarget->nState == CHAR_STATE_NORMAL &&
@@ -461,12 +461,14 @@ CHAR *CHAR_LookAroundEnemy(CHAR *pChar)
     int nSight;
 
     if (pChar->nType == CHAR_TYPE_MONSTER &&
-        (MONDATABASE_GET(pChar->nID)->nDrawFlags & MONSTER_DRAWFLAG_PEACEFUL) != 0) {
+        (MONDATABASE_GET(pChar->nID)->nDrawFlags & MONSTER_DRAWFLAG_PEACEFUL) != 0 &&
+        !TRUESIGHT_IsOn(pChar)) { /* PORT: a boss looks for whom it has lost */
         return NULL;
     }
-    nSight = CHAR_GetAttr(pChar, CHAR_ATTR_SIGHT);
+    nSight = TRUESIGHT_GetSight(pChar); /* PORT */
     CHAR_FOR_EACH (pOther) {
-        if (char_IsEnemyInSight(pChar, pOther) && char_IsNear(pOther, pChar->nX, pChar->nY, nSight)) {
+        if (char_IsEnemyInSight(pChar, pOther) &&
+            char_IsNear(pOther, pChar->nX, pChar->nY, nSight)) {
             return pOther;
         }
     }
@@ -726,6 +728,9 @@ void CHAR_ProcessAI(CHAR *pChar)
                 CHAR_StartActionNext(pChar);
             }
             return;
+        }
+        if (TRUESIGHT_IsSearching(pChar)) { /* PORT: stays where it has lost somebody */
+            pChar->nAIWait = 0;
         }
         if (pChar->nAIWait != 0) {
             pChar->nAIWait--;

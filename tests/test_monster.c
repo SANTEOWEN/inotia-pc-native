@@ -18,6 +18,7 @@
 #include "game/char/mercenary.h"
 #include "game/char/monsterai.h"
 #include "game/char/player.h"
+#include "game/char/truesight.h"
 #include "game/core/appinfo.h"
 #include "game/core/exceldata.h"
 #include "game/core/filepack.h"
@@ -1594,6 +1595,18 @@ static void CheckEye(void)
         Place(p, s_nX, s_nY);
         p->nTeam = CHAR_TEAM_ENEMY;
         nBosses++;
+        {
+            UTILRECT rect;
+            int bFree;
+
+            CHECK_EQ(FindEye(p, &rect, &bFree), 0); /* closed */
+        }
+        CHAR_SetTarget(p, s_pHero);
+        TRUESIGHT_OnHide(p, s_pHero);
+        for (int f = 0; f < TRUESIGHT_ESCAPE; f++)
+            TRUESIGHT_Process(p);
+        CHECK(TRUESIGHT_IsOn(p));
+        CHAR_SetActionID(p, ACT_STAND, NULL);
         for (int nDirection = 0; nDirection < 4; nDirection++) {
             UTILRECT first;
             int bFree;
@@ -1617,14 +1630,60 @@ static void CheckEye(void)
     CHECK(nBosses > 130);
 }
 
-/* Whist hides from all monsters but bosses, in both modes. */
+static void HideHero(CHAR *p)
+{
+    HATESYSTEM_Initialize();
+    CHAR_SetTarget(p, NULL);
+    CHAR_StopCombat(p);
+    HATESYSTEM_Add(p, s_pHero, 1000);
+    CHAR_SetTarget(p, s_pHero);
+    CHAR_ProcessActionDirect(s_pHero, s_pHero, s_pHero->nX, s_pHero->nY, ACT_WHIST, 1);
+    CHECK(s_pHero->nStateMask & CHARSTATE_BIT(CHARSTATE_HIDDEN));
+    CHAR_RemoveState(s_pHero, CHARSTATE_HIDDEN); /* and once more without its end */
+    CHECK(CHAR_SetCharState(s_pHero, s_pHero, CHARSTATE_HIDDEN, 20000));
+}
+
+/* Does p lose or keep sight of the hidden hero? */
+static void CheckSees(CHAR *p, int bSees)
+{
+    CHAR *apTarget[4];
+    UTILRECT rect;
+    int bFree;
+
+    CHECK_EQ(p->pTarget == s_pHero, bSees);
+    CHECK_EQ(HATESYSTEM_GetMaxHateSlot(p) >= 0, bSees);
+    CHECK_EQ(CHAR_LookAroundEnemy(p) == s_pHero, bSees);
+    CHECK_EQ(CHAR_MakeTargetList(p, NULL, p->nX, p->nY, ACT_TARGET_AREA, 64, apTarget, 4), bSees);
+    CHECK_EQ(FindEye(p, &rect, &bFree) > 0, bSees);
+}
+
+/* One frame. 1: p strikes at the hero */
+static int TickBlow(CHAR *p)
+{
+    ProtectHero();
+    Tick();
+    return p->pAction == p->pDefaultAttack && p->pTarget == s_pHero;
+}
+
+/* Frames until the eye of p is open, or closed */
+static int WaitEye(CHAR *p, int bOpen, int *pnBlows)
+{
+    int f = 0;
+
+    for (; f < 1000 && TRUESIGHT_IsOn(p) != bOpen; f++) {
+        const int nBlow = TickBlow(p);
+
+        *pnBlows += TRUESIGHT_IsOn(p) != bOpen && nBlow; /* at once when it opens */
+    }
+    return f;
+}
+
+/* Whist hides from all monsters, but from bosses only for a short time, and then not again for a while */
 static void CheckTrueSight(void)
 {
     for (int nRank = 0; nRank <= 3; nRank++) {
-        const int bSees = nRank != 0;
-        CHAR *p, *apTarget[4];
-        UTILRECT rect;
-        int nBlows = 0, bFree;
+        CHAR *p;
+        int nBlows = 0, f;
 
         MASTERMODE_Set(nRank & 1);
         ProtectHero();
@@ -1637,37 +1696,127 @@ static void CheckTrueSight(void)
         s_pHero->nControl = CHAR_CONTROL_EVENT; /* does nothing by itself */
         CHECK(CHAR_LookAroundEnemy(p) == s_pHero);
 
-        /* in the middle of a fight */
-        HATESYSTEM_Add(p, s_pHero, 1000);
-        CHAR_SetTarget(p, s_pHero);
-        CHAR_ProcessActionDirect(s_pHero, s_pHero, s_pHero->nX, s_pHero->nY, ACT_WHIST, 1);
-        CHECK(s_pHero->nStateMask & CHARSTATE_BIT(CHARSTATE_HIDDEN));
-        CHECK_EQ(p->pTarget == s_pHero, bSees);
-        CHECK_EQ(HATESYSTEM_GetMaxHateSlot(p) >= 0, bSees);
-        CHECK_EQ(CHAR_LookAroundEnemy(p) == s_pHero, bSees);
-        CHECK_EQ(CHAR_MakeTargetList(p, NULL, p->nX, p->nY, ACT_TARGET_AREA, 64, apTarget, 4), bSees);
-
-        /* one that comes by, not in a fight yet */
-        HATESYSTEM_Initialize();
-        CHAR_SetTarget(p, NULL);
-        CHAR_StopCombat(p);
-        for (int f = 0; f < 80; f++) {
-            ProtectHero();
-            Tick();
-            nBlows += p->pAction == p->pDefaultAttack && p->pTarget == s_pHero;
+        /* a fight without Whist: the eye never opens */
+        for (f = 0; f < 2 * TRUESIGHT_ESCAPE; f++) {
+            nBlows += TickBlow(p);
+            CHECK(!TRUESIGHT_IsOn(p));
         }
-        CHECK(s_pHero->nStateMask & CHARSTATE_BIT(CHARSTATE_HIDDEN));
-        CHECK_EQ(nBlows > 0, bSees);
+        CHECK(nBlows > 0);
 
-        /* not farther than it sees anyway */
-        s_pHero->nX = (int16_t)(p->nX + 8 * CHAR_GetAttr(p, CHAR_ATTR_SIGHT) + 100);
-        CHECK(CHAR_LookAroundEnemy(p) == NULL);
+        /* hidden in the middle of a fight: lost */
+        HideHero(p);
+        CheckSees(p, 0);
+        nBlows = 0;
+        if (nRank == 0) { /* for as long as it lasts */
+            for (f = 0; f < 2 * (TRUESIGHT_ESCAPE + TRUESIGHT_OPEN); f++)
+                nBlows += TickBlow(p);
+            CHECK_EQ(nBlows, 0);
+            CheckSees(p, 0);
+        } else {
+            const int nX = s_pHero->nX;
+            UTILRECT rect;
+            int bFree;
 
-        /* the eye says so, but not in a scene */
-        CHECK_EQ(FindEye(p, &rect, &bFree) > 0, bSees);
-        GAMESTATE_nState = 1;
-        CHECK_EQ(FindEye(p, &rect, &bFree), 0);
-        GAMESTATE_nState = 0;
+            CHECK_EQ(WaitEye(p, 1, &nBlows), TRUESIGHT_ESCAPE);
+            CHECK_EQ(nBlows, 0);
+            CHECK(p->nX == s_nX && p->nY == s_nY); /* it has not walked away meanwhile */
+            CHECK(CHAR_LookAroundEnemy(p) == s_pHero);
+            s_pHero->nX = (int16_t)(p->nX + 8 * CHAR_GetAttr(p, CHAR_ATTR_SIGHT) + 100); /* not from any distance */
+            CHECK(CHAR_LookAroundEnemy(p) == NULL);
+            s_pHero->nX = (int16_t)nX;
+            CHECK(p->pTarget == s_pHero); /* at once */
+            for (f = 0; f < 60; f++)
+                nBlows += TickBlow(p);
+            CHECK(nBlows > 0);
+            CheckSees(p, 1);
+
+            /* to hide again is of no use, and does not make it longer */
+            CHAR_RemoveState(s_pHero, CHARSTATE_HIDDEN);
+            HideHero(p);
+            CheckSees(p, 1);
+            GAMESTATE_nState = 1;
+            CHECK_EQ(FindEye(p, &rect, &bFree), 0); /* not in a scene */
+            GAMESTATE_nState = 0;
+            CHECK_EQ(WaitEye(p, 0, &nBlows), TRUESIGHT_OPEN - 60);
+
+            /* it has closed: who is still hidden is lost, for the same time */
+            CheckSees(p, 0);
+            nBlows = 0;
+            CHECK_EQ(WaitEye(p, 1, &nBlows), TRUESIGHT_ESCAPE);
+            CHECK_EQ(nBlows, 0);
+
+            /* it closes with nobody hidden, and stays closed until the next Whist */
+            CHAR_RemoveState(s_pHero, CHARSTATE_HIDDEN);
+            CHECK_EQ(WaitEye(p, 0, &nBlows), TRUESIGHT_OPEN);
+            nBlows = 0;
+            for (f = 0; f < 2 * TRUESIGHT_ESCAPE; f++) {
+                nBlows += TickBlow(p);
+                CHECK(!TRUESIGHT_IsOn(p));
+            }
+            CHECK(nBlows > 0);
+
+            /* a few steps away, farther than it sees: found when the eye opens */
+            for (int bShown = 0; bShown < 2; bShown++) { /* 1: hidden no more by then */
+                Place(p, s_nX, s_nY);
+                Place(s_pHero, s_nX + 32, s_nY);
+                HideHero(p);
+                CheckSees(p, 0);
+                nBlows = 0;
+                for (f = 0; f < TRUESIGHT_ESCAPE; f++) {
+                    if (bShown && f == TRUESIGHT_ESCAPE - 5)
+                        CHAR_RemoveState(s_pHero, CHARSTATE_HIDDEN);
+                    CHECK(!TRUESIGHT_IsOn(p));
+                    CHECK(p->pTarget == NULL || CHAR_GetAttr(p, CHAR_ATTR_SIGHT) >= 10);
+                    Place(p, s_nX, s_nY);
+                    Place(s_pHero, s_nX + 80, s_nY);
+                    if (CHAR_GetAttr(p, CHAR_ATTR_SIGHT) < 10)
+                        CHECK(CHAR_LookAroundEnemy(p) == NULL);
+                    TickBlow(p);
+                }
+                CHECK(TRUESIGHT_IsOn(p));
+                CHECK(p->pTarget == s_pHero);
+                for (f = 0; f < 100; f++)
+                    nBlows += TickBlow(p);
+                CHECK(nBlows > 0);
+                CHAR_RemoveState(s_pHero, CHARSTATE_HIDDEN);
+                WaitEye(p, 0, &nBlows);
+            }
+
+            /* each has a time of its own */
+            {
+                CHAR *pOther = ProduceRank(nRank, 20);
+
+                CHECK(pOther != NULL);
+                if (pOther != NULL) {
+                    Place(pOther, s_nX - 400, s_nY); /* far away, sees nothing of it */
+                    HideHero(p);
+                    for (f = 0; f < TRUESIGHT_ESCAPE; f++) {
+                        TRUESIGHT_Process(p);
+                        TRUESIGHT_Process(pOther);
+                    }
+                    CHECK(TRUESIGHT_IsOn(p));
+                    CHECK(!TRUESIGHT_IsOn(pOther));
+                    CHAR_RemoveState(s_pHero, CHARSTATE_HIDDEN);
+                }
+            }
+
+            /* who comes hidden is seen as well after that time */
+            RemoveMonsters();
+            ProtectHero();
+            CHECK(CHAR_SetCharState(s_pHero, s_pHero, CHARSTATE_HIDDEN, 20000));
+            p = ProduceRank(nRank, 20);
+            CHECK(p != NULL);
+            if (p == NULL)
+                return;
+            Place(p, s_nX, s_nY);
+            Place(s_pHero, s_nX + 32, s_nY);
+            CHECK(!TRUESIGHT_IsOn(p));
+            for (f = 0; f < TRUESIGHT_ESCAPE + 1; f++)
+                TRUESIGHT_Process(p);
+            CHECK(TRUESIGHT_IsOn(p));
+            CHAR_RemoveState(s_pHero, CHARSTATE_HIDDEN);
+        }
+        CHAR_RemoveState(s_pHero, CHARSTATE_HIDDEN);
         s_pHero->nControl = CHAR_CONTROL_AI;
         RemoveMonsters();
     }
