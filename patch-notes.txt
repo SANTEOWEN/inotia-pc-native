@@ -2,7 +2,8 @@ Version 1.32
 - The parry is now in Normal Mode too, for all classes. While you fight a boss, the parry button is there (key F on PC), and gold rings above the boss show when a hit lands. A parry in time leaves the boss off guard for 3 seconds: it does nothing, takes 50% more damage, and your first hit is a critical one.
 - Normal Mode does not get harder: the random stuns, burn and poison stay in Master Mode only. The gold rings announce a usual hit about every 20 seconds, and every stun skill a boss already had.
 - A parry at the wrong time makes the button rest for 5 seconds, as in Master Mode.
-- Master Mode is not changed.
+- The rings are no longer cut off when a boss stands at the top of the screen.
+- Everything else in Master Mode is as before.
 
 Version 1.31
 - Playing solo: when your hero has no companions in the party, fast bosses are slower, in Normal and Master Mode. You can outrun every boss, and its normal attack comes once a second at most. Before, many bosses ran faster than you in Master Mode, and some attacked every 0.7 seconds.

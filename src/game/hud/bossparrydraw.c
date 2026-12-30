@@ -22,7 +22,8 @@
 
 #define ICON       46
 #define ICON_FULL  75 /* in the picture */
-#define MARGIN     8
+#define TOP        64 /* the widest ring has room above */
+#define LOWER_MAX  24 /* so much lower than usual it may be without hiding the head */
 #define TARGET_H   118 /* the name, life bar and stars of the target, in the middle of the upper edge */
 #define TARGET_W   220
 #define NAME_X     72  /* of the name of a blow, right of the widest ring */
@@ -268,9 +269,10 @@ void BOSSPARRYPORTING_Draw(void)
             if (y < TARGET_H + ICON / 2)
                 y = TARGET_H + ICON / 2;
             x += 80;
-        } else if (y < ICON / 2 + MARGIN) { /* no room above it: beside its head, away from the middle */
-            y = ICON / 2 + MARGIN;
-            x += x < SGL_GetScreenWidth() / 2 ? 80 : -170;
+        } else if (y < TOP) {
+            if (y < TOP - LOWER_MAX) /* no room above it: beside its head, away from the middle */
+                x += x < SGL_GetScreenWidth() / 2 ? 80 : -170;
+            y = TOP;
         }
         if (p->nOpen > 0)
             DrawOpen(p, x, y);
