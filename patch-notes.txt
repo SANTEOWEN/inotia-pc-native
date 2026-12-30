@@ -1,3 +1,9 @@
+Version 1.29
+- The settings have a new, plain look, sorted into Game, Display and About. Nothing was removed. "Update" and the patch notes are under About.
+- Keys in the settings on PC: up and down move, left and right change what is marked, Enter switches or opens it.
+- Fairies: turn auto loot on or off in the Fairies window.
+- Fairies: choose the potion they use, from Healing Potion (S) to (XL) or Elixir. "Auto potion" picks the best fit, as before. When the chosen potion runs out, the fairy tells you and does not touch your other potions.
+
 Version 1.28
 - New in Master Mode: bosses warn you before they stun, burn or poison. An icon appears above the boss one second before the hit, and a ring closes around it. The hit lands when the ring is closed.
 - Gold icon: a stun is coming, and you can parry it. Press the new button with the crossed blades (key F on PC) while the icon is there. The button shows only while you fight a boss.

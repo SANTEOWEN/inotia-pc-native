@@ -35,7 +35,7 @@ What is different from the normal version
     The unique (purple) drops of the bosses are not changed.
   - The settings (gear on the start screen) have a resolution, which also changes the window,
     and a font: Silver, the one of the original game, or that of the system.
-  - "Edit controls" in the settings of the start screen: drag the direction pad and the buttons
+  - "Edit controls" in the settings of the start screen (Game): drag the direction pad and the buttons
     to other places and change their size.
   - Merchandise dealers sell the Infinity Bag (16 slots), scrolls and potions of the online
     shop. Drag the goods up to see them all.
@@ -62,6 +62,8 @@ What is different from the normal version
   - 34 achievements for all heroes together. The star on the start screen shows them.
   - Ten quests also give gear that could not be found in the game. The quest texts show the
     rewards; tap one to see what it does.
+New in 1.29: the settings are plain and sorted into Game, Display and About. In the Fairies window you can turn auto
+  loot off and choose the potion that the fairies use.
 New in 1.28: in Master Mode an icon above a boss warns you one second before it stuns, burns or poisons. Gold is a
   stun: parry it with F or the button with the crossed blades. The boss is then off guard for 3 seconds, takes 50%
   more damage, and your first hit is a critical one. A parry at the wrong time makes the button rest for 5 seconds.
