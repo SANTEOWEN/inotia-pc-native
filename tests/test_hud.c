@@ -10,6 +10,7 @@
 #include "game/char/char.h"
 #include "game/char/charsystem.h"
 #include "game/char/act.h"
+#include "game/char/herolook.h"
 #include "game/char/player.h"
 #include "game/char/skillreset.h"
 #include "game/core/appinfo.h"
@@ -29,7 +30,9 @@
 #include "game/hud/lifebar.h"
 #include "game/item/item.h"
 #include "game/menu/controlsedit.h"
+#include "game/menu/entername.h"
 #include "game/menu/gamemenu.h"
+#include "game/menu/herolookmenu.h"
 #include "game/menu/menu.h"
 #include "game/menu/patchnotes.h"
 #include "game/sgl/grp.h"
@@ -301,6 +304,55 @@ static void CheckStats(void)
     for (int i = 0; i < CHAR_STAT_COUNT; i++)
         CHECK_EQ(CHAR_GetStat(pHero, i), aBefore[i] + (i == 0 || i == 3));
     CHECK_EQ(CHAR_GetStatusPoint(pHero), 3);
+}
+
+static void SendKey(int bPress, int nCode);
+
+/* Another name and look for the hero, with only the pictures that the running game has. L and N: Android's codes */
+static void CheckNewNameAndLook(void)
+{
+    enum { CODE_L = 40, CODE_N = 42 };
+    const TOUCHPOINT back = {20, 40, 0};
+    const HEROLOOK   before = *HEROLOOK_Get();
+
+    TOUCH(UIGameMenu_ButtonMenuExe, GAMEMENU_CHARACTER);
+    Frame();
+    HERONAME_Set("Ann");
+    for (int i = 0; i < 2; i++) { /* the look screen loads one of these pictures for itself */
+        if (i == 0) {
+            IMGSYS_UnLoadTitleImg();
+            IMGSYS_UnitUnload(IMGSYS_UI_TITLESLOT_01);
+        }
+        SendKey(0, CODE_N);
+        Frame();
+        CHECK(ENTERNAME_IsOpen() && strcmp(MAINMENU_szHeroName, "Ann") == 0);
+        POPUPSTATE_Event(CONTROL_INPUT_PRESS, (intptr_t)&back, 0);
+        Frame(); /* also the light of the button */
+        POPUPSTATE_Event(CONTROL_INPUT_RELEASE, (intptr_t)&back, 0);
+        Frame();
+        CHECK(!ENTERNAME_IsOpen() && strcmp(HERONAME_Get(), "Ann") == 0);
+
+        SendKey(0, CODE_L);
+        Frame();
+        CHECK(HEROLOOKMENU_IsOpen());
+        SendKey(1, KEYSET_nData[KEYSET_RIGHT][0]);
+        Frame();
+        if (i == 0) {
+            SendKey(0, KEYSET_nData[KEYSET_BACK][0]);
+            CHECK(memcmp(&before, HEROLOOK_Get(), sizeof before) == 0);
+        } else {
+            SendKey(1, KEYSET_nData[KEYSET_OK][0]);
+            CHECK_EQ(HEROLOOK_Get()->aStyle[HEROLOOK_HAIR], before.aStyle[HEROLOOK_HAIR] + 1);
+            SendKey(0, KEYSET_nData[KEYSET_OK][0]); /* does not reach the tab */
+            CHECK(Find(CharacterInfo_ButtonOpenAdjustExe, 0) != NULL);
+        }
+        Frame();
+        CHECK(!HEROLOOKMENU_IsOpen());
+        CHECK_EQ(POPUPSTATE_GetCurrentID(), POPUP_SC_CHARACTER_INFO);
+    }
+    HEROLOOK_Set(&before);
+    HERONAME_Set("");
+    IMGSYS_LoadTitleImg();
 }
 
 /* The box of the equipment tab that shows pItem */
@@ -1385,6 +1437,7 @@ static int Scene_Init(void *user)
     CheckTabs();
     CheckEquipment();
     CheckStats();
+    CheckNewNameAndLook();
     CheckSkills();
     CheckSkillReset();
     CheckSkillPages();

@@ -34,6 +34,9 @@
 #define BUTTON_H      60
 #define BUTTON_Y      168
 #define HINT_Y        140
+#define BACK_Y        6 /* the back button in the running game, as in its menu */
+#define BACK_W        78
+#define BACK_H        86
 #define OPEN_FRAMES   5
 #define TYPED_SIZE    256 /* what the platform may hand over */
 #define SYMBOL_HERO   0x82 /* SYMBOLBASE: the usual name */
@@ -299,6 +302,9 @@ void ENTERNAME_OpenInGame(void)
 {
     strcpy(MAINMENU_szHeroName, HERONAME_Get());
     s_bInGame = 1;
+    /* that of the menu: the pictures of the main menu are not there in the game */
+    UIGameMenu_InitBackButton(s_pBack);
+    ControlObject_SetRect(s_pBack, 0, BACK_Y, BACK_W, BACK_H);
     ENTERNAME_Open();
 }
 
