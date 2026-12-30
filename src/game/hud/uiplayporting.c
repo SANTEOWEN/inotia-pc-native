@@ -144,7 +144,7 @@ static void DrawTarget(const UIRECT *pRect, int x)
     nColor = UIPlay_GetMonNameColor(PLAYER_pMainPlayer, pTarget);
     MENU_DrawLoc(IMGSYS_UI_014, 0, x, (int)(pRect->nY + (pRect->nH >> 1)), CENTER, 1);
     /* PORT: with numbers; the original has UIPorting_DrawMonHP, 225 wide, at the same place */
-    FIGHTINFO_DrawLifeBar(pTarget->nLife, CHAR_GetAttr(pTarget, CHAR_ATTR_MAX_HP), x, y + 0x27, 260);
+    LIFEBAR_DrawEnemy(pTarget->nLife, CHAR_GetAttr(pTarget, CHAR_ATTR_MAX_HP), x, y + 0x24);
     if (pTarget->nTownFlags & CHAR_TOWNFLAG_HARD)
         snprintf(szText, sizeof szText, "%s %s (Lv.%d)",
                  MEMORYTEXT_GetText(SYMBOLBASE_GET(SYMBOL_HARD_MONSTER)->nText),

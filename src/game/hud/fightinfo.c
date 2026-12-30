@@ -13,9 +13,6 @@
 #include "game/sgl/sgl.h"
 #include "game/ui/ui.h"
 
-#define BAR_EDGE  1
-#define BAR_LEAST 5 /* seen in the round end */
-
 #define GAIN_COUNT  8
 #define GAIN_FRAMES 26
 #define GAIN_FADE   8
@@ -43,35 +40,6 @@ static void FIGHTINFO_DrawOutlined(const char *szText, int x, int y, int nFont, 
         GRPX_DrawStringWithFont(szText, x + aOffset[i][0], y + aOffset[i][1], GRPX_ALIGN_CENTER, nFont);
     GRPX_SetFontColorFromRGB(r, g, b);
     GRPX_DrawStringWithFont(szText, x, y, GRPX_ALIGN_CENTER, nFont);
-}
-
-/* ---- the life bar --------------------------------------------------------------------- */
-
-/* x, y: the upper left corner */
-static void FIGHTINFO_DrawBar(int64_t nLife, int64_t nMax, int x, int y, int w, int h)
-{
-    const int nInner = w - 2 * BAR_EDGE;
-    int nFill;
-
-    if (nMax <= 0)
-        return;
-    nLife = nLife < 0 ? 0 : nLife > nMax ? nMax : nLife;
-    nFill = (int)(nInner * nLife / nMax);
-    if (nFill < BAR_LEAST && nLife > 0)
-        nFill = BAR_LEAST;
-    UI_FillSmoothRect(x - 1, y - 1, w + 2, h + 2, h / 2 + 1, w + 2, 0x7d6a46, 0x7d6a46, 100); /* a thin frame like the panels' */
-    UI_FillSmoothRect(x, y, w, h, h / 2, w, 0x0c100a, 0x1c2416, 100);
-    UI_FillSmoothRect(x + BAR_EDGE, y + BAR_EDGE, nInner, h - 2 * BAR_EDGE, h / 2 - BAR_EDGE, nFill, 0xd3ff3d, 0x70d500,
-                      100); /* the green of the original bar (IMGSYS_UI_015) */
-}
-
-void FIGHTINFO_DrawLifeBar(int64_t nLife, int64_t nMax, int nCenterX, int y, int nWidth)
-{
-    char szText[48];
-
-    FIGHTINFO_DrawBar(nLife, nMax, nCenterX - nWidth / 2, y, nWidth, FIGHTINFO_BAR_HEIGHT);
-    snprintf(szText, sizeof szText, "%" PRId64 "/%" PRId64, nLife < 0 ? 0 : nLife, nMax);
-    FIGHTINFO_DrawNumbers(szText, nCenterX, y + FIGHTINFO_BAR_HEIGHT / 2);
 }
 
 void FIGHTINFO_DrawNumbers(const char *szText, int nMidX, int nMidY)

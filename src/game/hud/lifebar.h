@@ -1,5 +1,5 @@
 /* lifebar.h - PORT: LIFEBAR_*: life and mana of the hero in two large bars beside the portraits,
- * and the small bars below the portraits in the same colors. Not part of the original. */
+ * that of an enemy, and the small bars below the portraits in the same colors. Not part of the original. */
 #ifndef INOTIA_GAME_HUD_LIFEBAR_H
 #define INOTIA_GAME_HUD_LIFEBAR_H
 
@@ -9,6 +9,8 @@
 extern "C" {
 #endif
 
+/* Life of an enemy; y: the upper edge of the frame */
+void LIFEBAR_DrawEnemy(int64_t nLife, int64_t nMax, int nMidX, int y);
 /* On the right of the upper edge of the screen, beside the first portrait */
 void LIFEBAR_Draw(CHAR *pChar);
 /* The middle of the free place left of the mana bar */

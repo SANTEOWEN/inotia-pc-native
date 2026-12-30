@@ -22,6 +22,9 @@
 #define ICON_FULL  75 /* in the picture */
 #define RING_MORE  70 /* so much wider is the ring when it begins */
 #define MARGIN     8
+#define TARGET_H   118 /* the name, life bar and stars of the target, in the middle of the upper edge */
+#define TARGET_W   220
+#define NAME_W     120 /* of the name of a blow, right of its icon */
 #define FPS        15
 
 #define COLOR_PARRY 0xffd23c /* gold: this one can be parried */
@@ -61,6 +64,15 @@ static void DrawText(const char *szText, int x, int y, int nAlign, int nFont, un
         GRPX_DrawStringWithFont(szText, x + s_aOffset[i][0], y + s_aOffset[i][1], nAlign, nFont);
     GRPX_SetFontColorFromRGB((int)(nRGB >> 16), (int)(nRGB >> 8 & 0xff), (int)(nRGB & 0xff));
     GRPX_DrawStringWithFont(szText, x, y, nAlign, nFont);
+}
+
+/* A warning at this place is below what is drawn of the target */
+static int IsBehindTarget(int x, int y)
+{
+    const int nLeft = (SGL_GetScreenWidth() - TARGET_W) / 2;
+
+    return PLAYER_pActivePlayer != NULL && PLAYER_pActivePlayer->pTarget != NULL && y < TARGET_H + ICON / 2 &&
+           x + ICON / 2 + NAME_W > nLeft && x - ICON / 2 < nLeft + TARGET_W;
 }
 
 /* The ring closes on the icon; when they meet, the blow lands */
@@ -104,7 +116,12 @@ void BOSSPARRYPORTING_Draw(void)
         y = MAP_SCREEN_Y(pBoss->nY) - TRUESIGHT_GetEyeTop(pBoss); /* the eye stays free */
         Point_ChangeGameBufferPosToUIBufferPos(&x, &y);
         y -= ICON / 2 + 8;
-        if (y < ICON / 2 + MARGIN) { /* no room above it: beside its head, away from the middle */
+        if (IsBehindTarget(x, y)) { /* beside its head, and lower */
+            y += ICON;
+            if (y < TARGET_H + ICON / 2)
+                y = TARGET_H + ICON / 2;
+            x += 80;
+        } else if (y < ICON / 2 + MARGIN) { /* no room above it: beside its head, away from the middle */
             y = ICON / 2 + MARGIN;
             x += x < SGL_GetScreenWidth() / 2 ? 80 : -170;
         }
