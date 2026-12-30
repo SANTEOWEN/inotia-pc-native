@@ -1,3 +1,10 @@
+Version 1.30
+- Every stun skill of a boss now gives the gold warning and can be parried in Master Mode, not only the random stuns: Landshake, Stun Attack, Hammer of Elimination and Strong Landshake. That covers 29 bosses, among them Shin, Cornette, Golem, Tindalrose, Minotaur and Alexander, and also the Dark Warrior.
+- The warning above a boss has two thin rings instead of the filled circle. The outer one closes, and the hit lands when the two meet. Gold can be parried, red is burn or poison.
+- New picture for the parry: a round one in grey, the same on the button and above the boss.
+- You now hear a parry that works.
+- Fixed: "Purple Glow" and "One of a Kind" no longer unlock because of the gear a story companion wears. You get them for your own items only.
+
 Version 1.29
 - New HP and mana bars in pixel art beside your hero's portrait, with a heart and a star. The portrait shows your experience in percent.
 - The HP bar of an enemy has the same look, with a skull.

@@ -62,6 +62,8 @@ What is different from the normal version
   - 34 achievements for all heroes together. The star on the start screen shows them.
   - Ten quests also give gear that could not be found in the game. The quest texts show the
     rewards; tap one to see what it does.
+New in 1.30: in Master Mode every stun skill of a boss gives the gold warning and can be parried, not only the random
+  stuns. Two thin rings show when the hit lands: when the outer one meets the inner one.
 New in 1.29: new HP and mana bars in pixel art, also for enemies, and a blue shield as the picture of the parry. The
   settings are plain and sorted into Game, Display and About. In the Fairies window you can turn auto loot off and
   choose the potion that the fairies use.
