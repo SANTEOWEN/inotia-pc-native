@@ -2,8 +2,10 @@
  * (see bossparry.h). In the pixels of the screen, as FIGHTINFO. */
 #include "game/hud/bossparrydraw.h"
 
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "game/char/bossparry.h"
 #include "game/char/char_extern.h"
@@ -30,12 +32,59 @@
 #define COLOR_PARRY 0xffd23c /* gold: this one can be parried */
 #define COLOR_DODGE 0xf0432c /* red: it cannot */
 
+/* The shield of the parry, drawn with Codixel */
+#define SHIELD_W     17
+#define SHIELD_H     19
+#define SHIELD_ZOOM  10  /* pixels of the texture for one of the picture, so that they stay sharp */
+#define TEXTURE_SIZE 256 /* SGL_grpResume makes all of them this large */
+
+static const char s_aShield[SHIELD_H][SHIELD_W + 1] = {
+    ".......kkk.......",
+    ".....kkWWWkk.....",
+    "..kkkWW244WWkkk..",
+    ".kwwW2224444WWWk.",
+    "kw2222224444444Wk",
+    "kg2222224444554wk",
+    "kd2222224444454wk",
+    "kd2222224444454wk",
+    "kd1222224444443Gk",
+    "kd1122224444433Gk",
+    "kd1112224444333Gk",
+    ".kd11122444333Gk.",
+    ".kd11112343333Gk.",
+    "..kd111133333Gk..",
+    "...kd1113333Gk...",
+    "....kd11333Gk....",
+    ".....kd133Gk.....",
+    "......kdgGk......",
+    ".......kkk.......",
+};
+static const struct {
+    char    c;
+    uint8_t nR, nG, nB;
+} s_aShieldColor[] = {
+    {'1', 54, 92, 178},
+    {'2', 82, 128, 216},
+    {'3', 116, 172, 246},
+    {'4', 150, 204, 255},
+    {'5', 222, 242, 255},
+    {'k', 24, 18, 30},
+    {'d', 96, 72, 78},
+    {'g', 164, 122, 78},
+    {'G', 214, 178, 112},
+    {'w', 250, 228, 176},
+    {'W', 255, 252, 240},
+};
+/* The texture takes its pixels from here again after a pause */
+static uint8_t s_aShieldPixel[TEXTURE_SIZE][TEXTURE_SIZE][4];
+static SGL_Texture *s_pShield;
+
 static const struct {
     int16_t     nImage, nLoc;
     unsigned    nColor;
     const char *szName;
 } s_aBlow[BOSSBLOW_COUNT] = {
-    [BOSSBLOW_STUN] = {IMGSYS_UI_ICONSKILL75_003, 18, COLOR_PARRY, "Parry!"},
+    [BOSSBLOW_STUN] = {-1, 0, COLOR_PARRY, "Parry!"}, /* the shield */
     [BOSSBLOW_BURN] = {IMGSYS_UI_ICONSKILL75_004, 0, COLOR_DODGE, "Burn"},
     [BOSSBLOW_POISON] = {IMGSYS_UI_ICONSKILL75_001, 26, COLOR_DODGE, "Poison"},
 };
@@ -52,6 +101,30 @@ static void DrawIcon(int nImage, int nLoc, int x, int y, int nSize)
     GRPX_SetZoom(zoom);
     MENU_DrawLoc(nImage, nLoc, x, y, GRPX_ALIGN_CENTER, 1);
     GRPX_SetZoom(GRPX_ZOOM_NONE);
+}
+
+/* nPixel: the size of one of its pixels */
+static void DrawShield(int x, int y, int nPixel)
+{
+    const intptr_t nOld = GRPX_Scale;
+
+    if (s_pShield == NULL) {
+        for (int i = 0; i < SHIELD_H * SHIELD_ZOOM; i++) {
+            for (int j = 0; j < SHIELD_W * SHIELD_ZOOM; j++) {
+                for (size_t k = 0; k < sizeof s_aShieldColor / sizeof s_aShieldColor[0]; k++) {
+                    if (s_aShieldColor[k].c == s_aShield[i / SHIELD_ZOOM][j / SHIELD_ZOOM]) {
+                        memcpy(s_aShieldPixel[i][j], &s_aShieldColor[k].nR, 3);
+                        s_aShieldPixel[i][j][3] = 255;
+                    }
+                }
+            }
+        }
+        s_pShield = SGL_CreateTextureFromMem(TEXTURE_SIZE, TEXTURE_SIZE, s_aShieldPixel);
+    }
+    GRPX_Scale = nPixel * 100 / SHIELD_ZOOM;
+    GRPX_DrawPartEx(s_pShield, x - SHIELD_W * nPixel / 2, y - SHIELD_H * nPixel / 2, 0, 0, SHIELD_W * SHIELD_ZOOM,
+                    SHIELD_H * SHIELD_ZOOM, 0, 0, GRPX_ALIGN_LEFT, 1, 0);
+    GRPX_Scale = nOld;
 }
 
 /* y: the upper edge */
@@ -83,7 +156,12 @@ static void DrawWarning(const BOSSPARRY *p, int x, int y)
 
     DrawDisc(x, y, nRing, nColor, 40);
     DrawDisc(x, y, ICON + 6, nColor, 100);
-    DrawIcon(s_aBlow[p->nBlow].nImage, s_aBlow[p->nBlow].nLoc, x, y, ICON);
+    if (p->nBlow == BOSSBLOW_STUN) {
+        DrawDisc(x, y, ICON, 0x2a1c06, 100);
+        DrawShield(x, y, 2);
+    } else {
+        DrawIcon(s_aBlow[p->nBlow].nImage, s_aBlow[p->nBlow].nLoc, x, y, ICON);
+    }
     DrawText(s_aBlow[p->nBlow].szName, x + ICON / 2 + 10, y - (int)GRPX_GetFontHeight(1) / 2, GRPX_ALIGN_LEFT, 1,
              nColor);
 }
@@ -155,7 +233,7 @@ void BOSSPARRYPORTING_DrawButton(int x, int y, int bLit, int bSample)
     DrawDisc(x, y, 72, 0x120e0a, 100);
     if (nCool > 0)
         GRPX_SetOpacity(35);
-    DrawIcon(IMGSYS_UI_ICONSKILL75_001, 4, x, y, 66); /* two crossed blades */
+    DrawShield(x, y, 3);
     if (nCool > 0) {
         GRPX_SetOpacity(100);
         snprintf(szText, sizeof szText, "%d", (nCool + FPS - 1) / FPS);
