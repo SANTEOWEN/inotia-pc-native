@@ -13,8 +13,10 @@
 #include "game/core/map.h"
 #include "game/core/mem.h"
 #include "game/core/util.h"
+#include "game/data/tables.h"
 #include "game/draw/map_draw.h"
 #include "game/hud/instantmsg.h"
+#include "game/item/item.h"
 #include "game/sgl/grp.h"
 #include "game/sys/achievements.h"
 #include "game/sys/math.h"
@@ -58,6 +60,8 @@ static const FAIRYINFO s_aInfo[FAIRY_COUNT] = {
 
 static uint8_t s_nOwned; /* a bit for each */
 static int8_t  s_nActive = FAIRY_NONE;
+static uint8_t s_bNoLoot;
+static uint8_t s_nPotion = FAIRY_POTION_AUTO; /* item */
 
 /* Where it is; not saved */
 static double      s_dX, s_dY;
@@ -83,6 +87,8 @@ void FAIRY_Initialize(void)
 {
     s_nOwned = 0;
     s_nActive = FAIRY_NONE;
+    s_bNoLoot = 0;
+    s_nPotion = FAIRY_POTION_AUTO;
     s_nMapID = -1;
     s_nFetches = 0;
 }
@@ -110,6 +116,50 @@ int FAIRY_GetActive(void)
 void FAIRY_SetActive(int nFairy)
 {
     s_nActive = (int8_t)(FAIRY_Has(nFairy) ? nFairy : FAIRY_NONE);
+}
+
+/* ---- what they do --------------------------------------------------------------------------- */
+
+int FAIRY_IsLooting(void)
+{
+    return !s_bNoLoot;
+}
+
+void FAIRY_SetLooting(int bOn)
+{
+    s_bNoLoot = !bOn;
+}
+
+/* The row of a potion that gives life, -1 for all else */
+static int fairy_FindPotion(int nItemID)
+{
+    const int nRow = ITEMSYSTEM_FindInRecover(nItemID);
+
+    return nRow >= 0 && (ITEMRECOVERBASE_GET(nRow)->nType & ITEMRECOVER_HP) ? nRow : -1;
+}
+
+int FAIRY_GetPotion(void)
+{
+    return s_nPotion;
+}
+
+void FAIRY_SetPotion(int nItemID)
+{
+    s_nPotion = (uint8_t)(nItemID > 0 && nItemID <= UINT8_MAX && fairy_FindPotion(nItemID) >= 0 ? nItemID
+                                                                                                : FAIRY_POTION_AUTO);
+}
+
+int FAIRY_GetNextPotion(int nStep)
+{
+    int nRow = s_nPotion == FAIRY_POTION_AUTO ? (nStep > 0 ? -1 : ITEMRECOVERBASE_nRecordCount)
+                                              : fairy_FindPotion(s_nPotion);
+
+    for (nRow += nStep; nRow >= 0 && nRow < ITEMRECOVERBASE_nRecordCount; nRow += nStep) {
+        if (ITEMRECOVERBASE_GET(nRow)->nType & ITEMRECOVER_HP) {
+            return ITEMRECOVERBASE_GET(nRow)->nItemID;
+        }
+    }
+    return FAIRY_POTION_AUTO;
 }
 
 /* Without a message */
@@ -430,7 +480,8 @@ void FAIRY_Draw(void)
 /* ---- in the save file ------------------------------------------------------------------------ */
 
 #define SAVE_VERSION 1
-#define SAVE_SIZE    2 /* after the header */
+#define SAVE_SIZE    4 /* after the header */
+#define SAVE_SIZE_OLD 2 /* before 1.29: without what they do */
 
 int FAIRY_Save(uint8_t *p)
 {
@@ -441,15 +492,21 @@ int FAIRY_Save(uint8_t *p)
     MEM_WriteUint8_S(&q, SAVE_SIZE);
     MEM_WriteUint8_S(&q, s_nOwned);
     MEM_WriteUint8_S(&q, (uint8_t)(s_nActive + 1));
+    MEM_WriteUint8_S(&q, s_bNoLoot);
+    MEM_WriteUint8_S(&q, s_nPotion);
     return (int)(q - p);
 }
 
 void FAIRY_Load(const uint8_t *pBlock)
 {
     FAIRY_Initialize();
-    if (pBlock == NULL || pBlock[3] < SAVE_SIZE) {
+    if (pBlock == NULL || pBlock[3] < SAVE_SIZE_OLD) {
         return;
     }
     s_nOwned = pBlock[4] & ((1 << FAIRY_COUNT) - 1);
     FAIRY_SetActive(pBlock[5] - 1);
+    if (pBlock[3] >= SAVE_SIZE) {
+        FAIRY_SetLooting(!pBlock[6]);
+        FAIRY_SetPotion(pBlock[7]);
+    }
 }

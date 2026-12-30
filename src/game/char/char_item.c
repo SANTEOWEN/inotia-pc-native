@@ -43,15 +43,6 @@ enum {
     ITEM_ID_RESET_STATUS   = 0x39e
 };
 
-/* ITEMRECOVERBASE nType */
-enum {
-    ITEMRECOVER_HP          = 1,
-    ITEMRECOVER_MP          = 2,
-    ITEMRECOVER_HP_RATE     = 4, /* everything */
-    ITEMRECOVER_MP_RATE     = 8,
-    ITEMRECOVER_NO_COOLTIME = 0x10
-};
-
 #define MAPITEM_FLAG_PICKED 2 /* CHAR_ActivePickupEvent is on its way */
 #define SPRING_ID_EMPTY 0x26
 

@@ -491,6 +491,30 @@ static void CheckTitle(void)
     PressKey(KEYSET_UP);
     PressKey(KEYSET_OK);
     CHECK_EQ(FAIRY_GetActive(), FAIRY_BLUE);
+    /* the row below: whether they collect things, and the potion to both sides, round and round */
+    Tap(nMidX - 100, 580);
+    CHECK(!FAIRY_IsLooting());
+    Tap(nMidX - 100, 580);
+    CHECK(FAIRY_IsLooting());
+    CHECK_EQ(FAIRY_GetPotion(), FAIRY_POTION_AUTO);
+    Tap(nMidX + 350, 580);
+    CHECK_EQ(FAIRY_GetPotion(), 5);
+    Tap(nMidX + 350, 580);
+    CHECK_EQ(FAIRY_GetPotion(), 6);
+    for (int i = 0; i < 3; i++)
+        Tap(nMidX + 40, 580);
+    CHECK_EQ(FAIRY_GetPotion(), 14); /* the elixir, only when it is chosen */
+    Tap(nMidX + 350, 580);
+    CHECK_EQ(FAIRY_GetPotion(), FAIRY_POTION_AUTO);
+    for (int i = 0; i < 4; i++)
+        PressKey(KEYSET_DOWN); /* stays in the last row */
+    PressKey(KEYSET_OK);
+    CHECK(FAIRY_IsLooting());
+    CHECK_EQ(FAIRY_GetPotion(), 5); /* where the last tap was */
+    PressKey(KEYSET_LEFT);
+    PressKey(KEYSET_OK);
+    CHECK(!FAIRY_IsLooting());
+    CHECK_EQ(FAIRY_GetActive(), FAIRY_BLUE);
     PressKey(KEYSET_BACK);
     CHECK(!POPUPSTATE_Exist());
     ShowAchievements(); /* for the picture */

@@ -2,8 +2,8 @@
  * the original.
  *
  * There are six, each earned in another way and each with one small bonus while it is out. One at
- * most is out. All of them collect things and give potions as well (autoassist.h). What a hero has is in
- * the save file; what the green, pink, violet and red one ask for is counted for all heroes
+ * most is out. All of them collect things and give potions as well (autoassist.h), the way the
+ * player has set it for this hero. What a hero has is in the save file; what the green, pink, violet and red one ask for is counted for all heroes
  * together (achievements.h), so all of them get these four. */
 #ifndef INOTIA_GAME_CHAR_FAIRY_H
 #define INOTIA_GAME_CHAR_FAIRY_H
@@ -48,6 +48,14 @@ int  FAIRY_GetCount(void);
 int  FAIRY_Give(int nFairy); /* with a message; the first one comes out. 0: it was there */
 int  FAIRY_GetActive(void);  /* FAIRY_NONE */
 void FAIRY_SetActive(int nFairy);
+/* What all of them do, chosen in fairymenu.c: collect things (at first they do), and the potion they
+ * give, an item or FAIRY_POTION_AUTO, which takes the one that fits best */
+#define FAIRY_POTION_AUTO 0
+int  FAIRY_IsLooting(void);
+void FAIRY_SetLooting(int bOn);
+int  FAIRY_GetPotion(void);
+void FAIRY_SetPotion(int nItemID); /* what heals nobody: FAIRY_POTION_AUTO */
+int  FAIRY_GetNextPotion(int nStep); /* 1 or -1 from the one now, round and round */
 /* How far the hero is, 0..*pnGoal; *pnGoal is 1 for what is not counted */
 int  FAIRY_GetProgress(int nFairy, int *pnGoal);
 /* Gives what has been reached: after loading, saving and what counts */

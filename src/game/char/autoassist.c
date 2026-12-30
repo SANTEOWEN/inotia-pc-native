@@ -3,20 +3,25 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 
 #include "game/char/char.h"
 #include "game/char/fairy.h"
 #include "game/char/player.h"
+#include "game/core/util.h"
 #include "game/data/tables.h"
 #include "game/event/tutorial.h"
+#include "game/hud/instantmsg.h"
 #include "game/item/item.h"
 #include "game/state/clet.h"
 #include "game/state/state.h"
 #include "game/sys/checktime.h"
+#include "game/sys/memorytext.h"
 #include "game/ui/popup.h"
 
 #define LOOT_RANGE   64 /* pixels, four cells to every side; walking over things has 12 */
 #define LOOT_TIME    10 /* frames that a thing can be seen before it is taken */
+#define EMPTY_TIME   450 /* frames until it says again that there is no potion, half a minute */
 #define GEM_MANA     80 /* percent: a mana gem gives 20 */
 
 /* Somebody in the party has less mana than a gem fills up */
@@ -53,6 +58,21 @@ static int autoassist_GetMissingLife(int nPercent)
     return nMissing;
 }
 
+static void autoassist_ShowNoPotion(int nItemID)
+{
+    static int64_t s_nTold = INT64_MIN;
+    const int64_t nNow = (int64_t)g_nGlobalCoolTimeCount;
+    char szText[128];
+
+    if (s_nTold <= nNow && nNow < s_nTold + EMPTY_TIME) {
+        return;
+    }
+    s_nTold = nNow;
+    snprintf(szText, sizeof szText, "Your fairy has no %s left!",
+             MEMORYTEXT_GetText(ITEMDATABASE_GET(nItemID)->nNameText));
+    INSTANTMSGSYSTEM_Add(INSTANTMSG_NOTICE, szText, 0, 0, 0, 60, UTIL_TEXT_COPY, NULL);
+}
+
 static void autoassist_DrinkPotion(CHAR *pHero)
 {
     ITEM *pPotion;
@@ -65,7 +85,11 @@ static void autoassist_DrinkPotion(CHAR *pHero)
     if (nMissing == 0) {
         return;
     }
-    pPotion = CHAR_FindHealingPotion(pHero, nMissing);
+    if (FAIRY_GetPotion() == FAIRY_POTION_AUTO) {
+        pPotion = CHAR_FindHealingPotion(pHero, nMissing);
+    } else if ((pPotion = INVEN_FindItem(FAIRY_GetPotion())) == NULL) {
+        autoassist_ShowNoPotion(FAIRY_GetPotion());
+    }
     if (pPotion == NULL) {
         return;
     }
@@ -84,7 +108,7 @@ void AUTOASSIST_Process(void)
         return;
     }
     autoassist_DrinkPotion(pHero);
-    if (MAPITEMSYSTEM_nCount > 0) {
+    if (FAIRY_IsLooting() && MAPITEMSYSTEM_nCount > 0) {
         CHAR_PickItemAuto(pHero, LOOT_RANGE, LOOT_TIME, autoassist_NeedsMana());
     }
 }

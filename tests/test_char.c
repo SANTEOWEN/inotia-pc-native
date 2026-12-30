@@ -852,6 +852,51 @@ static void CheckFairyFlight(void)
     FAIRY_Initialize();
 }
 
+/* The one that the player has chosen, and no other when it is gone. Leaves the bags as they were */
+static void CheckChosenPotion(CHAR *pHero, CHAR *pHurt, int nSmall, int nLarge, int nElixir)
+{
+    const int nSmalls = INVEN_GetItemCount(nSmall), nLarges = INVEN_GetItemCount(nLarge);
+
+    FAIRY_SetPotion(9); /* a mana gem heals nobody */
+    CHECK_EQ(FAIRY_GetPotion(), FAIRY_POTION_AUTO);
+    FAIRY_SetPotion(nSmall);
+    if (nSmalls == 0)
+        INVEN_SaveItemData(nSmall, 1);
+    pHurt->nLife = 1; /* the best one would be the large one */
+    CHECK_EQ(ITEM_GetID(CHAR_FindHealingPotion(pHero, 1000000)), nLarge);
+    g_nGlobalCoolTimeCount = CHECKTIME_nPotionTick + 1;
+    AUTOASSIST_Process();
+    CHECK(pHurt->nLife > 1);
+    CHECK_EQ(INVEN_GetItemCount(nSmall), (nSmalls == 0 ? 1 : nSmalls) - 1);
+    CHECK_EQ(INVEN_GetItemCount(nLarge), nLarges);
+
+    INVEN_RemoveItemData(nSmall, INVEN_GetItemCount(nSmall));
+    pHurt->nLife = 1;
+    g_nGlobalCoolTimeCount = CHECKTIME_nPotionTick + 1;
+    INSTANTMSGSYSTEM_Create();
+    INSTANTMSGSYSTEM_Unload();
+    for (int i = 0; i < 451; i++) { /* it says so at once, and again after 450 frames */
+        AUTOASSIST_Process();
+        CHECK_EQ(INSTANTMSGSYSTEM_nCount, i == 0 || i == 450);
+        if (i == 0)
+            CHECK(strcmp(INSTANTMSGSYSTEM_pPool[0].szText, "Your fairy has no Healing Potion (S) left!") == 0);
+        INSTANTMSGSYSTEM_Unload();
+        g_nGlobalCoolTimeCount++;
+    }
+    INSTANTMSGSYSTEM_Destroy();
+    CHECK_EQ(pHurt->nLife, 1);
+    CHECK_EQ(INVEN_GetItemCount(nLarge), nLarges);
+
+    FAIRY_SetPotion(nElixir);
+    AUTOASSIST_Process();
+    CHECK_EQ(pHurt->nLife, CHAR_GetAttr(pHurt, CHAR_ATTR_MAX_HP));
+    CHECK_EQ(INVEN_GetItemCount(nElixir), 0);
+    INVEN_SaveItemData(nElixir, 1);
+    FAIRY_SetPotion(FAIRY_POTION_AUTO);
+    if (nSmalls > 0)
+        INVEN_SaveItemData(nSmall, nSmalls);
+}
+
 /* What a fairy does by itself: loot and potions. The warrior is in the party since CheckItems. */
 static void CheckAutoAssist(void)
 {
@@ -900,6 +945,10 @@ static void CheckAutoAssist(void)
     Assist(15);
     CHECK_EQ(MAPITEMSYSTEM_nCount, 1);
     FAIRY_SetActive(FAIRY_GREEN);
+    FAIRY_SetLooting(0); /* turned off by the player */
+    Assist(15);
+    CHECK_EQ(MAPITEMSYSTEM_nCount, 1);
+    FAIRY_SetLooting(1);
     Assist(15);
     CHECK_EQ(MAPITEMSYSTEM_nCount, 0);
     Place(p, s_nX, s_nY);
@@ -957,6 +1006,7 @@ static void CheckAutoAssist(void)
     CHECK(pWarrior->nLife > nMax * 40 / 100);
     CHECK_EQ(INVEN_GetItemCount(SMALL) + INVEN_GetItemCount(MEDIUM) + INVEN_GetItemCount(LARGE), nSmall + 2 + 3 - 1);
     printf("the warrior drank: %d of %d -> %d\n", nMax * 40 / 100, nMax, pWarrior->nLife);
+    CheckChosenPotion(p, pWarrior, SMALL, LARGE, ELIXIR);
     pWarrior->nLife = 1;
     AUTOASSIST_Process(); /* the same wait as by hand */
     CHECK_EQ(pWarrior->nLife, 1);
@@ -1086,9 +1136,12 @@ static void CheckFairies(void)
     CHARSYSTEM_Free(pBoss);
 
     /* ---- the save file, and one without the block; what is counted for all comes back */
-    CHECK_EQ(FAIRY_Save(aSave), 6);
+    FAIRY_SetLooting(0);
+    FAIRY_SetPotion(6);
+    CHECK_EQ(FAIRY_Save(aSave), 8);
     FAIRY_Load(NULL);
     CHECK_EQ(FAIRY_GetCount(), 0);
+    CHECK(FAIRY_IsLooting() && FAIRY_GetPotion() == FAIRY_POTION_AUTO);
     ACHIEVEMENTS_RaiseCount(ACHIEVEMENTCOUNT_KILL, FAIRY_KILLS - 1);
     FAIRY_Check();
     CHECK(FAIRY_Has(FAIRY_RED) && !FAIRY_Has(FAIRY_GREEN) && !FAIRY_Has(FAIRY_BLUE));
@@ -1099,6 +1152,11 @@ static void CheckFairies(void)
     FAIRY_Load(aSave);
     CHECK_EQ(FAIRY_GetCount(), FAIRY_COUNT);
     CHECK_EQ(FAIRY_GetActive(), FAIRY_RED);
+    CHECK(!FAIRY_IsLooting() && FAIRY_GetPotion() == 6);
+    aSave[3] = 2; /* of a version before 1.29: they do what they did there */
+    FAIRY_Load(aSave);
+    CHECK_EQ(FAIRY_GetActive(), FAIRY_RED);
+    CHECK(FAIRY_IsLooting() && FAIRY_GetPotion() == FAIRY_POTION_AUTO);
     FAIRY_Initialize();
     pWarrior->nLife = CHAR_GetAttr(pWarrior, CHAR_ATTR_MAX_HP);
     GAMESTATE_nState = nOldState;

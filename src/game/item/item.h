@@ -433,6 +433,15 @@ enum { /* ITEMSYSTEM_PutJewel */
     ITEMJEWEL_WRONG     = 3
 };
 
+/* ITEMRECOVERBASE nType */
+enum {
+    ITEMRECOVER_HP          = 1,
+    ITEMRECOVER_MP          = 2,
+    ITEMRECOVER_HP_RATE     = 4, /* everything */
+    ITEMRECOVER_MP_RATE     = 8,
+    ITEMRECOVER_NO_COOLTIME = 0x10
+};
+
 int  ITEMSYSTEM_GetAbilityLevel(int nItemID);
 int  ITEMSYSTEM_GetEquipLevel(int nItemID);
 int  ITEMSYSTEM_ApplyEnchantValue(int nValue, const ITEM *pItem);
