@@ -1,4 +1,6 @@
 Version 1.29
+- New HP and mana bars in pixel art beside your hero's portrait, with a heart and a star. The portrait shows your experience in percent.
+- The HP bar of an enemy has the same look, with a skull.
 - The settings have a new, plain look, sorted into Game, Display and About. Nothing was removed. "Update" and the patch notes are under About.
 - Keys in the settings on PC: up and down move, left and right change what is marked, Enter switches or opens it.
 - Fairies: turn auto loot on or off in the Fairies window.

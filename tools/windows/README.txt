@@ -62,7 +62,7 @@ What is different from the normal version
   - 34 achievements for all heroes together. The star on the start screen shows them.
   - Ten quests also give gear that could not be found in the game. The quest texts show the
     rewards; tap one to see what it does.
-New in 1.29: the settings are plain and sorted into Game, Display and About. In the Fairies window you can turn auto
+New in 1.29: new HP and mana bars in pixel art, also for enemies. The settings are plain and sorted into Game, Display and About. In the Fairies window you can turn auto
   loot off and choose the potion that the fairies use.
 New in 1.28: in Master Mode an icon above a boss warns you one second before it stuns, burns or poisons. Gold is a
   stun: parry it with F or the button with the crossed blades. The boss is then off guard for 3 seconds, takes 50%
