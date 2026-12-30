@@ -1,3 +1,10 @@
+Version 1.31
+- Playing solo: when your hero has no companions in the party, fast bosses are slower, in Normal and Master Mode. You can outrun every boss, and its normal attack comes once a second at most. Before, many bosses ran faster than you in Master Mode, and some attacked every 0.7 seconds.
+- Their HP, damage, drops and skills are not changed. Bosses that were already slow stay the same, and so do all bosses when you have companions.
+- New: change your hero's look and name at any time. Open the menu, first tab, and press "Change look" (key L on PC) or "Change name" (key N). Hair, hair color, skin, eyes and clothes can be changed. It costs nothing and changes no stats. Save the game to keep it.
+- New: "Sort Bag" in the inventory, beside "Sort All" (key T on PC). It tidies only the bag you have open and leaves your other bags alone.
+- Your party no longer gets in your way: you and your companions can walk through each other. They still spread out when they stop.
+
 Version 1.30
 - Every stun skill of a boss now gives the gold warning and can be parried in Master Mode, not only the random stuns: Landshake, Stun Attack, Hammer of Elimination and Strong Landshake. That covers 29 bosses, among them Shin, Cornette, Golem, Tindalrose, Minotaur and Alexander, and also the Dark Warrior.
 - The warning above a boss has two thin rings instead of the filled circle. The outer one closes, and the hit lands when the two meet. Gold can be parried, red is burn or poison.
