@@ -16,6 +16,7 @@ extern "C" {
 void PATCHNOTES_Create(void); /* by the scene, closed */
 void PATCHNOTES_Destroy(void);
 void PATCHNOTES_Open(void);   /* the notes that came with the game */
+const char *PATCHNOTES_GetVersion(void); /* of the game: "1.27" */
 /* Opens by itself when plat_take_update_offer has something */
 void PATCHNOTES_Process(void);
 int  PATCHNOTES_IsOpen(void);

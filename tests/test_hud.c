@@ -897,6 +897,7 @@ static void OpenEditor(void)
     KEY_usingInputCategory = 1;
     UI_SetPopupProcessInfo(UIPOPUPPROCESS_PUSH, POPUP_SC_OPTION_MMENU);
     Frame();
+    TOUCH(UIOption_ButtonTabExe, 0);
     TOUCH(UIOption_ButtonListExe, UIOPTION_BUTTON_CONTROLS);
     CHECK(CONTROLSEDIT_IsOpen());
 }
@@ -1247,10 +1248,16 @@ static void CheckMoreControls(void)
     CS_fsRemove(CONTROLLAYOUT_FILE, 1);
 }
 
-/* The settings: every row turns round to where it was; the buttons below; the fairies in the menu */
+static int IsThere(int nButton)
+{
+    return ControlObject_GetActive(Find(UIOption_ButtonListExe, nButton)) == CONTROL_ACTIVE_ON;
+}
+
+/* The settings: every row turns round to where it was; the categories; the fairies in the menu */
 static void CheckSettings(void)
 {
-    static const int s_aChoices[4] = { 2, 2, 2, LANGUAGE_COUNT }; /* sound, light effect, auto save, language */
+    enum { SOUND, EFFECT, AUTO_SAVE, LANGUAGE, FONT = 5 };
+    static const int s_aTabOf[UIOPTION_BUTTON_NOTES / 2 + 1] = { 0, 1, 0, 0, 1, 1, 0, 2 };
     const APPENV old = g_sEnv;
     const int nFont = APPINFO_GetFont();
     int nFonts = 0;
@@ -1259,27 +1266,38 @@ static void CheckSettings(void)
     KEY_usingInputCategory = 1;
     UI_SetPopupProcessInfo(UIPOPUPPROCESS_PUSH, POPUP_SC_OPTION_MMENU);
     Frame();
-    for (int i = 0; i < 4; i++) {
+    /* every row is in one category, and inside the panel */
+    for (int nTab = 0; nTab < UIOPTION_TAB_COUNT; nTab++) {
+        TOUCH(UIOption_ButtonTabExe, nTab);
+        for (int i = 0; i <= UIOPTION_BUTTON_NOTES / 2; i++)
+            CHECK_EQ(IsThere(2 * i + 1), s_aTabOf[i] == nTab);
+    }
+    for (int i = SOUND; i <= AUTO_SAVE; i++) {
+        TOUCH(UIOption_ButtonTabExe, s_aTabOf[i]);
         TOUCH(UIOption_ButtonListExe, 2 * i + 1);
-        if (i < 3)
-            CHECK(memcmp(&g_sEnv, &old, sizeof old) != 0);
-        for (int k = 1; k < s_aChoices[i]; k++)
-            TOUCH(UIOption_ButtonListExe, 2 * i + 1);
-        TOUCH(UIOption_ButtonListExe, 2 * i);
+        CHECK(memcmp(&g_sEnv, &old, sizeof old) != 0);
         TOUCH(UIOption_ButtonListExe, 2 * i + 1);
         CHECK(memcmp(&g_sEnv, &old, sizeof old) == 0);
     }
+    TOUCH(UIOption_ButtonTabExe, s_aTabOf[LANGUAGE]);
+    for (int k = 0; k < LANGUAGE_COUNT; k++)
+        TOUCH(UIOption_ButtonListExe, 2 * LANGUAGE + 1);
+    TOUCH(UIOption_ButtonListExe, 2 * LANGUAGE);
+    TOUCH(UIOption_ButtonListExe, 2 * LANGUAGE + 1);
+    TOUCH(UIOption_ButtonTabExe, s_aTabOf[FONT]);
     do {
-        TOUCH(UIOption_ButtonListExe, 11);
+        TOUCH(UIOption_ButtonListExe, 2 * FONT + 1);
         Frame();
         nFonts++;
     } while (APPINFO_GetFont() != nFont && nFonts < 5);
     CHECK(nFonts >= 1 && nFonts <= APPENV_FONT_COUNT);
     printf("%d fonts\n", nFonts);
-    rect = ControlObject_GetAbsoluteRect(Find(UIOption_ButtonListExe, UIOPTION_BUTTON_NOTES));
-    CHECK(rect.nY + rect.nH <= SGL_GetScreenHeight());
+    TOUCH(UIOption_ButtonTabExe, s_aTabOf[UIOPTION_BUTTON_CONTROLS / 2]);
+    rect = ControlObject_GetAbsoluteRect(Find(UIOption_ButtonListExe, UIOPTION_BUTTON_CONTROLS));
+    CHECK(rect.nY + rect.nH <= (SGL_GetScreenHeight() + UIOPTION_HEIGHT) / 2);
 
     /* the patch notes */
+    TOUCH(UIOption_ButtonTabExe, 2);
     TOUCH(UIOption_ButtonListExe, UIOPTION_BUTTON_NOTES);
     CHECK(PATCHNOTES_IsOpen() && !PATCHNOTES_IsOffer());
     Frame();
@@ -1293,15 +1311,28 @@ static void CheckSettings(void)
     TOUCH(PATCHNOTES_ButtonUpdateExe, 0);
     Frame();
     CHECK(!PATCHNOTES_IsOpen());
-    /* with the keys down to the buttons, and to the right */
+    /* with the keys: from the tabs (a row is under the cursor, up leads there) to the first one, down
+     * to the sound, changed by right and by OK; at the end the controls, only when OK is let go */
     KEY_usingInputCategory = 0;
-    for (int i = 0; i < 6; i++)
-        SendKey(1, KEYSET_nData[KEYSET_DOWN][0]);
-    CHECK(MENU_IsPressed(Find(UIOption_ButtonListExe, UIOPTION_BUTTON_CONTROLS)));
+    SendKey(1, KEYSET_nData[KEYSET_UP][0]);
     SendKey(1, KEYSET_nData[KEYSET_RIGHT][0]);
-    CHECK(MENU_IsPressed(Find(UIOption_ButtonListExe, UIOPTION_BUTTON_NOTES)));
+    CHECK(IsThere(2 * SOUND + 1));
     SendKey(1, KEYSET_nData[KEYSET_DOWN][0]);
-    CHECK(MENU_IsPressed(Find(UIOption_ButtonListExe, 1)));
+    SendKey(1, KEYSET_nData[KEYSET_RIGHT][0]);
+    CHECK(memcmp(&g_sEnv, &old, sizeof old) != 0);
+    SendKey(1, KEYSET_nData[KEYSET_OK][0]);
+    CHECK(memcmp(&g_sEnv, &old, sizeof old) != 0);
+    SendKey(0, KEYSET_nData[KEYSET_OK][0]);
+    CHECK(memcmp(&g_sEnv, &old, sizeof old) == 0);
+    for (int i = 0; i < 3; i++)
+        SendKey(1, KEYSET_nData[KEYSET_DOWN][0]);
+    SendKey(1, KEYSET_nData[KEYSET_RIGHT][0]);
+    CHECK(!CONTROLSEDIT_IsOpen());
+    SendKey(1, KEYSET_nData[KEYSET_OK][0]);
+    SendKey(0, KEYSET_nData[KEYSET_OK][0]);
+    CHECK(CONTROLSEDIT_IsOpen());
+    SendKey(0, KEYSET_nData[KEYSET_OK][0]);
+    CHECK(!CONTROLSEDIT_IsOpen());
     KEY_usingInputCategory = 1;
     LeaveMenu();
 

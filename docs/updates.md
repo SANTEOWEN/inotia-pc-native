@@ -1,6 +1,6 @@
 # Updates of the Android app
 
-Settings has a row "Update" (`uioption.c`, only on Android). It opens the dialogs of
+The settings have a row "Update" under "About" (`uioption.c`, only on Android). It opens the dialogs of
 `android/java/com/inotia4/offline/Updater.java`, which
 
 1. asks the player to turn on the internet when there is none,

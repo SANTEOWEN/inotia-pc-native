@@ -30,13 +30,16 @@ static inline int MENU_IsPressed(const ControlObject *pButton)
 /* ---- settings: also used by the in-game system menu ------------------------ */
 
 /* pParent: a group of UIOPTION_WIDTH x UIOPTION_HEIGHT */
-#define UIOPTION_WIDTH  0x2d2
-/* PORT: 0x1ad high in the original. With the title and the frame it has to fit into the 640 of
- * the screen. */
-#define UIOPTION_HEIGHT 504
-#define UIOPTION_BUTTON_CONTROLS  12 /* PORT: "Edit controls" */
-#define UIOPTION_BUTTON_NOTES     13 /* PORT: the patch notes */
+/* PORT: 0x2d2 x 0x1ad in the original */
+#define UIOPTION_WIDTH  720
+#define UIOPTION_HEIGHT 468
+#define UIOPTION_TAB_COUNT 3 /* PORT: the categories */
+enum { /* PORT: of UIOption_ButtonListExe; the tab with it has to be open */
+    UIOPTION_BUTTON_CONTROLS = 13, /* "Edit controls" */
+    UIOPTION_BUTTON_NOTES    = 15  /* the patch notes */
+};
 int64_t UIOption_ButtonListExe(ControlObject *pControl);
+int64_t UIOption_ButtonTabExe(ControlObject *pControl); /* PORT */
 void UIOption_CreateMainControl(ControlObject *pParent);
 void UIOption_Enter(void);
 void UIOption_Exit(void); /* loads the language when it was changed */

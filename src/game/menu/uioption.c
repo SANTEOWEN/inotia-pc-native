@@ -9,6 +9,7 @@
 #include "game/menu/gamemenu.h"
 #include "game/menu/menu.h"
 #include "game/menu/patchnotes.h"
+#include "game/menu/selectmode.h"
 #include "game/sgl/sgl.h"
 #include "game/state/gameloader.h"
 #include "game/state/state.h"
@@ -18,73 +19,103 @@
 #include "game/sys/soundsystem.h"
 #include "platform/platform.h"
 
-#define ROW_TOP    10
-#define ROW_HEIGHT 67
-
-/* PORT: the original's pictures, and around them the frame and the title of the other menus */
-#define COLOR_LABEL 0xe2cb9e
-#define COLOR_VALUE 0xffffff
-
-
-/* Parts of IMGSYS_UI_TITLE_SETTINGS_01 (names invented) */
+/* PORT: the look and the order are new: a plain panel with a few categories, one row for each
+ * setting. "On" and "off" were two buttons each in the original; the rows "Data Backup" and "HIVE
+ * Withdrawal" and the logout button are left out, offline there is nothing behind them; auto-save,
+ * resolution, font, controls and the patch notes are new. */
 enum {
-    SETTINGS_BACK_ON = 2,
-    SETTINGS_BACK = 3,
-    SETTINGS_PREV = 9,
-    SETTINGS_PREV_ON = 10,
-    SETTINGS_NEXT = 11,
-    SETTINGS_NEXT_ON = 12
-};
-
-#define LOC_TITLE 0x1e /* of IMGSYS_UI_TITLESLOT_01 */
-
-/* The rows, each with an arrow to either side of what is chosen, and below them the buttons
- * (names invented). PORT: "on" and "off" were two buttons each; offline, the rows "Data Backup" and
- * "HIVE Withdrawal" and the logout button are left out; auto-save, resolution, font, controls and
- * the patch notes are new. */
-enum {
-    ROW_SOUND = 0,
-    ROW_EFFECT = 1,
-    ROW_AUTO_SAVE = 2,
-    ROW_LANGUAGE = 3,
-    ROW_RESOLUTION = 4,
-    ROW_FONT = 5,
-    ROW_COUNT = 6
-};
-enum {
-    OPTION_CONTROLS = UIOPTION_BUTTON_CONTROLS, /* 0..11: the arrows, two in a row */
-    OPTION_NOTES = UIOPTION_BUTTON_NOTES,
+    ROW_SOUND,
+    ROW_EFFECT,
+    ROW_AUTO_SAVE,
+    ROW_LANGUAGE,
+    ROW_RESOLUTION,
+    ROW_FONT,
+    ROW_CONTROLS,
+    ROW_NOTES,
 #ifdef __ANDROID__
-    OPTION_UPDATE = 14,
-    OPTION_COUNT = 15
-#else
-    OPTION_COUNT = 14
+    ROW_UPDATE,
+#endif
+    ROW_COUNT
+};
+enum { KIND_SWITCH, KIND_CHOICE, KIND_OPEN };
+
+#define TAB_ROWS_MAX 4
+#define TAB_ABOUT    2
+
+typedef struct {
+    const char *szName;
+    int nKind;
+} OPTIONROW;
+
+typedef struct {
+    const char *szName;
+    int nRows;
+    int aRow[TAB_ROWS_MAX]; /* from top to bottom */
+} OPTIONTAB;
+
+/* English in every language, as the values */
+static const OPTIONROW s_aRow[ROW_COUNT] = {
+    [ROW_SOUND]      = { "Sound",        KIND_SWITCH },
+    [ROW_EFFECT]     = { "Light effect", KIND_SWITCH },
+    [ROW_AUTO_SAVE]  = { "Auto save",    KIND_SWITCH },
+    [ROW_LANGUAGE]   = { "Language",     KIND_CHOICE },
+    [ROW_RESOLUTION] = { "Resolution",   KIND_CHOICE },
+    [ROW_FONT]       = { "Font",         KIND_CHOICE },
+    [ROW_CONTROLS]   = { "Edit controls", KIND_OPEN },
+    [ROW_NOTES]      = { "Patch notes",  KIND_OPEN },
+#ifdef __ANDROID__
+    [ROW_UPDATE]     = { "Update",       KIND_OPEN },
 #endif
 };
-#define PLATE_COUNT (OPTION_COUNT - OPTION_CONTROLS)
 
-/* Places */
-#define ROW_PAD     44
-#define VALUE_LEFT  310 /* the two arrow buttons, side by side */
-#define VALUE_HALF  200
-#define ARROW_EDGE  132 /* from the middle of the value to an arrow */
-#define ARROW_SCALE 56  /* percent */
-#define PLATE_SPACE 82  /* the lowest part, for the buttons */
-#define PLATE_WIDTH 234
-#define PLATE_SCALE 78  /* percent */
+static const OPTIONTAB s_aTab[UIOPTION_TAB_COUNT] = {
+    { "Game", 4, { ROW_SOUND, ROW_AUTO_SAVE, ROW_LANGUAGE, ROW_CONTROLS } },
+    { "Display", 3, { ROW_RESOLUTION, ROW_FONT, ROW_EFFECT } },
+#ifdef __ANDROID__
+    { "About", 2, { ROW_NOTES, ROW_UPDATE } },
+#else
+    { "About", 1, { ROW_NOTES } },
+#endif
+};
 
-/* The frame around the rows, and the title above it */
-#define FRAME_PAD_X 20
-#define FRAME_PAD_Y 10
-#define TITLE_SPACE 62
+/* Two buttons for each row, back and on; only a choice has the first one */
+#define BUTTON_BACK(nRow) (2 * (nRow))
+#define BUTTON_ON(nRow)   (2 * (nRow) + 1)
+#define BUTTON_COUNT      (2 * ROW_COUNT)
+
+/* Places in the panel */
+#define PAD         36
+#define TITLE_Y     40 /* the middle */
+#define TAB_TOP     72
+#define TAB_HEIGHT  58
+#define TAB_WIDTH   ((UIOPTION_WIDTH - 2 * PAD) / UIOPTION_TAB_COUNT)
+#define ROWS_TOP    144
+#define ROW_HEIGHT  76
+#define CHOICE_WIDTH 330 /* the value of a choice with its two arrows */
+#define ARROW_EDGE  22  /* from the end of it to the middle of an arrow */
+#define ARROW_SIZE  8
+#define SWITCH_W    60
+#define SWITCH_H    30
+
+/* RGB */
+#define COLOR_PANEL 0x14120f
+#define COLOR_GOLD  0xe2cb9e
+#define COLOR_TEXT  0xffffff
+#define COLOR_DIM   0xa39c8e
+#define COLOR_OFF   0x5a554c
+
+/* Parts of IMGSYS_UI_TITLE_SETTINGS_01 (names invented) */
+enum { SETTINGS_BACK_ON = 2, SETTINGS_BACK = 3 };
 
 static int s_nLanguage;                          /* 0x2d72c8 */
-static ControlObject *s_pOptionParent;           /* 0x2e8360 */
 static ControlObject *s_pOptionBase;             /* 0x2e8368 */
 static ControlObject *s_pButtonGroup;            /* 0x2e8370 */
-static ControlObject *s_apButton[OPTION_COUNT];  /* 0x2e8378 */
-static UI_BUTTON_GRAPH s_OptionGraph;            /* 0x2e83f0 */
-static UI_BUTTON_NODE s_aOptionNode[OPTION_COUNT]; /* 0x2e8408 */
+static ControlObject *s_apButton[BUTTON_COUNT];  /* 0x2e8378 */
+static ControlObject *s_pTabGroup;
+static ControlObject *s_apTab[UIOPTION_TAB_COUNT];
+static int s_nTab;    /* stays when the settings are opened again */
+static int s_nCursor; /* for the keys: a row of the tab, or -1: the tabs */
+static int s_bOkDown;
 
 static ControlObject *s_pSceneGroup;             /* 0x304290 */
 static ControlObject *s_pBack;                   /* 0x304298 */
@@ -112,133 +143,93 @@ static void UIOption_Step(int nRow, int nStep)
         APPINFO_StepResolution(nStep);
         APPINFO_ApplyDisplay();
         break;
-    default:
+    case ROW_FONT:
         APPINFO_StepFont(nStep);
         APPINFO_ApplyDisplay();
         break;
-    }
-}
-
-/* 0x16c478 size 412 */
-int64_t UIOption_ButtonListExe(ControlObject *pControl)
-{
-    const int64_t nButton = UI_GetChildIndex(pControl, s_pButtonGroup);
-
-    switch (nButton) {
-    case OPTION_CONTROLS:
-        SOUNDSYSTEM_Play(2);
+    case ROW_CONTROLS:
         CONTROLSEDIT_Open();
         break;
-    case OPTION_NOTES:
-        SOUNDSYSTEM_Play(2);
+    case ROW_NOTES:
         PATCHNOTES_Open();
         break;
 #ifdef __ANDROID__
-    case OPTION_UPDATE:
+    case ROW_UPDATE:
         APPINFO_SaveEnv(); /* the installer ends the game */
         plat_android_check_update();
         break;
 #endif
     default:
-        if (nButton >= 0 && nButton < OPTION_CONTROLS)
-            UIOption_Step((int)nButton / 2, nButton % 2 != 0 ? 1 : -1);
         break;
+    }
+    SOUNDSYSTEM_Play(2);
+}
+
+/* 0x16c478 size 412 */
+int64_t UIOption_ButtonListExe(ControlObject *pControl)
+{
+    const int nButton = (int)UI_GetChildIndex(pControl, s_pButtonGroup);
+
+    if (nButton >= 0 && nButton < BUTTON_COUNT)
+        UIOption_Step(nButton / 2, nButton % 2 != 0 ? 1 : -1);
+    return CONTROL_HANDLED;
+}
+
+/* Shows the rows of a tab; the buttons of the others are not there */
+static void UIOption_SetTab(int nTab)
+{
+    const OPTIONTAB *pTab = &s_aTab[nTab];
+
+    s_nTab = nTab;
+    if (s_nCursor >= pTab->nRows)
+        s_nCursor = pTab->nRows - 1;
+    for (int i = 0; i < BUTTON_COUNT; i++)
+        ControlObject_SetActive(s_apButton[i], 0);
+    for (int i = 0; i < pTab->nRows; i++) {
+        const int nRow = pTab->aRow[i];
+        const int y = ROWS_TOP + i * ROW_HEIGHT;
+
+        ControlObject_SetActive(s_apButton[BUTTON_ON(nRow)], 1);
+        if (s_aRow[nRow].nKind != KIND_CHOICE) { /* the whole row */
+            ControlObject_SetRect(s_apButton[BUTTON_ON(nRow)], PAD, y, UIOPTION_WIDTH - 2 * PAD, ROW_HEIGHT);
+            continue;
+        }
+        ControlObject_SetActive(s_apButton[BUTTON_BACK(nRow)], 1);
+        ControlObject_SetRect(s_apButton[BUTTON_BACK(nRow)], UIOPTION_WIDTH - PAD - CHOICE_WIDTH, y,
+                              CHOICE_WIDTH / 2, ROW_HEIGHT);
+        ControlObject_SetRect(s_apButton[BUTTON_ON(nRow)], UIOPTION_WIDTH - PAD - CHOICE_WIDTH / 2, y,
+                              CHOICE_WIDTH / 2, ROW_HEIGHT);
+    }
+}
+
+int64_t UIOption_ButtonTabExe(ControlObject *pControl)
+{
+    const int nTab = (int)UI_GetChildIndex(pControl, s_pTabGroup);
+
+    if (nTab >= 0 && nTab < UIOPTION_TAB_COUNT && nTab != s_nTab) {
+        SOUNDSYSTEM_Play(1);
+        UIOption_SetTab(nTab);
     }
     return CONTROL_HANDLED;
 }
 
-static void UIOption_SetFontColor(unsigned nRGB)
-{
-    GRPX_SetFontColorFromRGB((int)(nRGB >> 16), (int)(nRGB >> 8 & 0xff), (int)(nRGB & 0xff));
-}
-
-/* 0x16c614 size 1048 */
-static void UIOption_ButtonListDraw(ControlObject *pControl)
-{
-    static const char *const aName[] = { "Controls", "Patch notes", "Update" };
-    const int64_t nButton = UI_GetChildIndex(pControl, s_pButtonGroup);
-    const UIRECT rect = ControlObject_GetAbsoluteRect(pControl);
-    const int bPressed = MENU_IsPressed(pControl);
-
-    if (nButton < OPTION_CONTROLS) {
-        const int bNext = nButton % 2 != 0;
-        const int x = bNext ? (int)rect.nX + ARROW_EDGE : (int)(rect.nX + rect.nW) - ARROW_EDGE;
-
-        GAMEMENU_DrawPicture(IMGSYS_UI_TITLE_SETTINGS_01,
-                             bNext ? (bPressed ? SETTINGS_NEXT_ON : SETTINGS_NEXT)
-                                   : (bPressed ? SETTINGS_PREV_ON : SETTINGS_PREV),
-                             x, (int)(rect.nY + rect.nH / 2), ARROW_SCALE, 1, 0);
-        return;
-    }
-    GAMEMENU_DrawPlate(pControl, aName[nButton - OPTION_CONTROLS], PLATE_SCALE, bPressed, COLOR_VALUE);
-#ifdef __ANDROID__
-    if (nButton == OPTION_UPDATE && plat_update_ready())
-        GAMEMENU_DrawUpdateMark((int)(rect.nX + rect.nW / 2) + 72, (int)(rect.nY + rect.nH / 2));
-#endif
-}
-
-/* 0x16cb08 size 32 (name invented) */
-static void UIOption_OnSelect(UI_BUTTON_NODE *pNode)
-{
-    ControlButton_GetData(pNode->pControl)->nState = CONTROLBUTTON_PRESSED;
-}
-
-/* 0x16cb28 size 28 (name invented) */
-static void UIOption_OnDeselect(UI_BUTTON_NODE *pNode)
-{
-    ControlButton_GetData(pNode->pControl)->nState = CONTROLBUTTON_NORMAL;
-}
-
-/* PORT: the buttons are laid out by rows of two, the last ones side by side at the bottom */
-static void UIOption_LayButton(int nButton)
-{
-    if (nButton < OPTION_CONTROLS)
-        ControlObject_SetRect(s_apButton[nButton], VALUE_LEFT + nButton % 2 * VALUE_HALF,
-                              ROW_TOP + nButton / 2 * ROW_HEIGHT, VALUE_HALF, ROW_HEIGHT);
-    else
-        ControlObject_SetRect(s_apButton[nButton],
-                              (UIOPTION_WIDTH - PLATE_COUNT * PLATE_WIDTH) / 2 +
-                                  (nButton - OPTION_CONTROLS) * PLATE_WIDTH,
-                              UIOPTION_HEIGHT - PLATE_SPACE, PLATE_WIDTH, PLATE_SPACE);
-}
-
-/* 0x16c028 size 1104. PORT: 0x16ca2c and 0x16ca34, buttons for the names of the rows, are gone */
+/* 0x16c028 size 1104 */
 void UIOption_CreateMainControl(ControlObject *pParent)
 {
-    static const UI_BUTTON_NODE EmptyNode;
-    int i;
-
-    s_pOptionParent = pParent;
     s_pOptionBase = UI_CreateGroupBaseControl(pParent, 0, 0, UIOPTION_WIDTH, UIOPTION_HEIGHT);
     s_pButtonGroup = UI_CreateGroupBaseControl(s_pOptionBase, 0, 0, UIOPTION_WIDTH, UIOPTION_HEIGHT);
-    for (i = 0; i < OPTION_COUNT; i++) {
+    for (int i = 0; i < BUTTON_COUNT; i++) {
         s_apButton[i] = ControlButton_Create(s_pButtonGroup, UIOption_ButtonListExe);
         ControlObject_SetControlEventCallType(s_apButton[i], CONTROL_CALL_ON_RELEASE);
-        UIOption_LayButton(i);
-        ControlButton_SetDrawProc(s_apButton[i], UIOption_ButtonListDraw);
-        s_aOptionNode[i] = EmptyNode;
-        s_aOptionNode[i].pControl = s_apButton[i];
     }
-
-    s_OptionGraph.pCurrent = &s_aOptionNode[0];
-    s_OptionGraph.fpOnSelect = UIOption_OnSelect;
-    s_OptionGraph.fpOnDeselect = UIOption_OnDeselect;
-    for (i = 0; i < OPTION_CONTROLS - 2; i++)
-        UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[i], &s_aOptionNode[i + 2]);
-    for (i = 0; i < OPTION_CONTROLS; i += 2) {
-        UI_BUTTON_NODE_LinkNodeLeftRight(&s_aOptionNode[i], &s_aOptionNode[i + 1]);
-        UI_BUTTON_NODE_LinkNodeLeftRight(&s_aOptionNode[i + 1], &s_aOptionNode[i]);
+    s_pTabGroup = UI_CreateGroupBaseControl(s_pOptionBase, PAD, TAB_TOP, UIOPTION_TAB_COUNT * TAB_WIDTH, TAB_HEIGHT);
+    for (int i = 0; i < UIOPTION_TAB_COUNT; i++) {
+        s_apTab[i] = ControlButton_Create(s_pTabGroup, UIOption_ButtonTabExe);
+        ControlObject_SetControlEventCallType(s_apTab[i], CONTROL_CALL_ON_RELEASE);
+        ControlObject_SetRect(s_apTab[i], i * TAB_WIDTH, 0, TAB_WIDTH, TAB_HEIGHT);
     }
-    for (i = OPTION_COUNT - 1; i >= OPTION_CONTROLS; i--) { /* the first ones last: the arrows lead to them */
-        const int nSide = i > OPTION_CONTROLS;
-        const int nNext = i + 1 < OPTION_COUNT ? i + 1 : OPTION_CONTROLS;
-
-        UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[OPTION_CONTROLS - 2 + nSide], &s_aOptionNode[i]);
-        UI_BUTTON_NODE_LinkNodeUpDown(&s_aOptionNode[i], &s_aOptionNode[nSide]);
-        UI_BUTTON_NODE_LinkNodeLeftRight(&s_aOptionNode[i], &s_aOptionNode[nNext]);
-    }
-    if (KEY_usingInputCategory == 0)
-        UIOption_OnSelect(s_OptionGraph.pCurrent);
+    s_bOkDown = 0;
+    UIOption_SetTab(s_nTab);
 }
 
 /* 0x16cb44 size 28 */
@@ -259,6 +250,39 @@ void UIOption_Process(void)
 {
 }
 
+/* ---- drawing */
+
+static void UIOption_Fill(int x, int y, int w, int h, unsigned nRGB, int nAlpha)
+{
+    GRPX_FillRectRGBAlpha(x, y, w, h, nRGB >> 16, nRGB >> 8 & 0xff, nRGB & 0xff, (unsigned)nAlpha);
+}
+
+static void UIOption_DrawText(const char *szText, int x, int nMidY, int nAlign, int nFont, unsigned nRGB)
+{
+    GRPX_SetFontColorFromRGB((int)(nRGB >> 16), (int)(nRGB >> 8 & 0xff), (int)(nRGB & 0xff));
+    GRPX_DrawStringWithFont(szText, x, GAMEMENU_GetTextTop(nMidY, nFont), nAlign, nFont);
+}
+
+/* With half circles at its ends; w == h: a disc */
+static void UIOption_DrawPill(int x, int y, int w, int h, unsigned nRGB)
+{
+    for (int i = 0; i < h; i++) {
+        const int nFromMid = 2 * i + 1 - h; /* in halves of a pixel */
+        int nInset = 0;
+
+        while ((h - 2 * nInset) * (h - 2 * nInset) + nFromMid * nFromMid > h * h)
+            nInset++;
+        UIOption_Fill(x + nInset, y + i, w - 2 * nInset, 1, nRGB, 100);
+    }
+}
+
+/* nDir: 1 points to the right, -1 to the left */
+static void UIOption_DrawArrow(int nMidX, int nMidY, int nDir, unsigned nRGB)
+{
+    for (int i = -ARROW_SIZE; i <= ARROW_SIZE; i++)
+        UIOption_Fill(nMidX + nDir * (ARROW_SIZE / 2 - (i < 0 ? -i : i)) - 1, nMidY + i, 3, 1, nRGB, 100);
+}
+
 /* 0x16cba0 size 276, only the language. PORT: what is chosen, in words; pictures in the original */
 static const char *UIOption_GetValue(int nRow)
 {
@@ -269,89 +293,154 @@ static const char *UIOption_GetValue(int nRow)
     const int nResolution = APPINFO_GetResolution();
 
     switch (nRow) {
-    case ROW_SOUND:
-        return APPINFO_GetVolume() == 6 ? "On" : "Off";
-    case ROW_EFFECT:
-        return APPINFO_GetWeather() != 0 ? "On" : "Off";
-    case ROW_AUTO_SAVE:
-        return AUTOSAVE_IsOn() ? "On" : "Off";
     case ROW_LANGUAGE:
         return s_nLanguage >= 0 && s_nLanguage < LANGUAGE_COUNT ? aLanguage[s_nLanguage] : aLanguage[0];
     case ROW_RESOLUTION:
         snprintf(szLines, sizeof szLines, nResolution == APPENV_RESOLUTION_FULL ? "Full (%dp)" : "%dp",
                  APPINFO_GetResolutionLines(nResolution));
         return szLines;
-    default:
+    case ROW_FONT:
         return aFont[APPINFO_GetFont()];
+    case ROW_NOTES:
+#ifdef __ANDROID__
+        return plat_android_version();
+#else
+        return PATCHNOTES_GetVersion();
+#endif
+    default:
+        return "";
     }
 }
 
-/* PORT: the names of the rows, English in every language, and what is chosen */
-static void UIOption_DrawRows(int x, int y)
+static int UIOption_IsOn(int nRow)
 {
-    static const char *const aName[ROW_COUNT] = { "Sound",    "Light Effect", "Auto Save",
-                                                    "Language", "Resolution",   "Font" };
-
-    for (int i = 0; i < ROW_COUNT; i++) {
-        const int nTextY = GAMEMENU_GetTextTop(y + ROW_TOP + i * ROW_HEIGHT + ROW_HEIGHT / 2, 1);
-
-        UIOption_SetFontColor(COLOR_LABEL);
-        GRPX_DrawStringWithFont(aName[i], x + ROW_PAD, nTextY, GRPX_ALIGN_LEFT, 1);
-        UIOption_SetFontColor(COLOR_VALUE);
-        GRPX_DrawStringWithFont(UIOption_GetValue(i), x + VALUE_LEFT + VALUE_HALF, nTextY, GRPX_ALIGN_CENTER, 1);
-    }
-    for (int i = 0; i < OPTION_COUNT; i++)
-        ControlButton_Draw(s_apButton[i]);
+    return nRow == ROW_SOUND ? APPINFO_GetVolume() == 6 : nRow == ROW_EFFECT ? APPINFO_GetWeather() != 0 : AUTOSAVE_IsOn();
 }
 
-/* 0x16ccb4 size 568. PORT: in a frame, with a title */
+static void UIOption_DrawSwitch(int nRight, int nMidY, int bOn)
+{
+    const int x = nRight - SWITCH_W, y = nMidY - SWITCH_H / 2;
+    const int nKnob = SWITCH_H - 8;
+
+    UIOption_DrawText(bOn ? "On" : "Off", x - 16, nMidY, GRPX_ALIGN_RIGHT, 1, bOn ? COLOR_TEXT : COLOR_DIM);
+    UIOption_DrawPill(x, y, SWITCH_W, SWITCH_H, bOn ? COLOR_GOLD : COLOR_OFF);
+    UIOption_DrawPill(bOn ? nRight - 4 - nKnob : x + 4, y + 4, nKnob, nKnob, bOn ? COLOR_PANEL : COLOR_DIM);
+}
+
+/* x, y: of the row; w: its width */
+static void UIOption_DrawRow(int nRow, int x, int y, int w, int bCursor)
+{
+    const OPTIONROW *pRow = &s_aRow[nRow];
+    const int bBack = MENU_IsPressed(s_apButton[BUTTON_BACK(nRow)]);
+    const int bOn = MENU_IsPressed(s_apButton[BUTTON_ON(nRow)]);
+    const int nMidY = y + ROW_HEIGHT / 2, nRight = x + w;
+    const int nChoice = nRight - CHOICE_WIDTH;
+
+    if (bCursor || (bOn && pRow->nKind != KIND_CHOICE))
+        UIOption_Fill(x - 16, y + 1, w + 32, ROW_HEIGHT - 1, COLOR_GOLD, 14);
+    UIOption_DrawText(pRow->szName, x, nMidY, GRPX_ALIGN_LEFT, 1, COLOR_TEXT);
+    switch (pRow->nKind) {
+    case KIND_SWITCH:
+        UIOption_DrawSwitch(nRight, nMidY, UIOption_IsOn(nRow));
+        break;
+    case KIND_CHOICE:
+        UIOption_DrawText(UIOption_GetValue(nRow), nChoice + CHOICE_WIDTH / 2, nMidY, GRPX_ALIGN_CENTER, 1, COLOR_GOLD);
+        UIOption_DrawArrow(nChoice + ARROW_EDGE, nMidY, -1, bBack ? COLOR_TEXT : COLOR_GOLD);
+        UIOption_DrawArrow(nRight - ARROW_EDGE, nMidY, 1, bOn ? COLOR_TEXT : COLOR_GOLD);
+        break;
+    default:
+        UIOption_DrawText(UIOption_GetValue(nRow), nRight - 2 * ARROW_EDGE, nMidY, GRPX_ALIGN_RIGHT, 1, COLOR_GOLD);
+        UIOption_DrawArrow(nRight - ARROW_EDGE, nMidY, 1, bOn ? COLOR_TEXT : COLOR_GOLD);
+#ifdef __ANDROID__
+        if (nRow == ROW_UPDATE && plat_update_ready())
+            GAMEMENU_DrawUpdateMark(nRight - 3 * ARROW_EDGE, nMidY);
+#endif
+        break;
+    }
+}
+
+static void UIOption_DrawTabs(int bKeys)
+{
+    for (int i = 0; i < UIOPTION_TAB_COUNT; i++) {
+        const UIRECT rect = ControlObject_GetAbsoluteRect(s_apTab[i]);
+        const int x = (int)rect.nX, y = (int)rect.nY, w = (int)rect.nW, h = (int)rect.nH;
+        const int bChosen = i == s_nTab;
+
+        if (MENU_IsPressed(s_apTab[i]) || (bKeys && s_nCursor < 0 && bChosen))
+            UIOption_Fill(x, y, w, h, COLOR_GOLD, 14);
+        UIOption_DrawText(s_aTab[i].szName, x + w / 2, y + h / 2, GRPX_ALIGN_CENTER, 1, bChosen ? COLOR_GOLD : COLOR_DIM);
+        UIOption_Fill(x, y + h - 1, w, 1, COLOR_TEXT, 16);
+        if (bChosen)
+            UIOption_Fill(x, y + h - 3, w, 3, COLOR_GOLD, 100);
+        if (i == TAB_ABOUT && plat_update_ready())
+            GAMEMENU_DrawUpdateMark(x + w / 2 + 52, y + h / 2 - 4);
+    }
+}
+
+/* 0x16ccb4 size 568 */
 void UIOption_Draw(void)
 {
+    static const uint8_t aPanel[3] = { COLOR_PANEL >> 16, COLOR_PANEL >> 8 & 0xff, COLOR_PANEL & 0xff };
     const UIRECT rect = ControlObject_GetAbsoluteRect(s_pOptionBase);
-    const int nMidX = (int)(rect.nX + rect.nW / 2);
-    const int x = (int)rect.nX - FRAME_PAD_X, y = (int)rect.nY - FRAME_PAD_Y;
-    const int w = (int)rect.nW + 2 * FRAME_PAD_X, h = (int)rect.nH + 2 * FRAME_PAD_Y;
-    const int nTitleY = y - TITLE_SPACE / 2 - 4;
+    const int x = (int)rect.nX, y = (int)rect.nY, w = (int)rect.nW;
+    const int bKeys = KEY_usingInputCategory == 0;
+    const OPTIONTAB *pTab = &s_aTab[s_nTab];
 
-    GRPX_FillRectRGBAlpha(x + 4, y + 4, w - 8, h - 8, 0, 0, 0, 50);
-    UI_DrawBorderFrame(x, y, w, h);
-    GAMEMENU_DrawCorners(x - 2, y - 2, x + w - 39, y + h - 39);
-    GAMEMENU_DrawPicture(IMGSYS_UI_TITLESLOT_01, LOC_TITLE, nMidX, nTitleY, 100, 1, 0);
-    UIOption_SetFontColor(COLOR_VALUE);
-    GRPX_DrawStringWithFont("Settings", nMidX, GAMEMENU_GetTextTop(nTitleY, 1), GRPX_ALIGN_CENTER, 1);
-#ifdef __ANDROID__
-    UIOption_SetFontColor(COLOR_LABEL);
-    GRPX_DrawStringWithFont(plat_android_version(), x + w - 8, GAMEMENU_GetTextTop(nTitleY, 0), GRPX_ALIGN_RIGHT, 0);
-#endif
-    UIOption_DrawRows((int)rect.nX, (int)rect.nY);
+    SELECTMODE_FillCard(x, y, w, (int)rect.nH, aPanel, aPanel, 86);
+    UIOption_DrawText("Settings", x + w / 2, y + TITLE_Y, GRPX_ALIGN_CENTER, 1, COLOR_TEXT);
+    UIOption_DrawTabs(bKeys);
+    for (int i = 0; i < pTab->nRows; i++) {
+        const int nRowY = y + ROWS_TOP + i * ROW_HEIGHT;
+
+        if (i > 0)
+            UIOption_Fill(x + PAD, nRowY, w - 2 * PAD, 1, COLOR_TEXT, 10);
+        UIOption_DrawRow(pTab->aRow[i], x + PAD, nRowY, w - 2 * PAD, bKeys && s_nCursor == i);
+    }
 }
+
+/* ---- keys: up and down go through the rows and to the tabs above them, left and right change
+ * what the cursor is on */
 
 /* 0x16ceec size 252 */
 void UIOption_PressKey(int64_t nCode)
 {
+    const OPTIONTAB *pTab = &s_aTab[s_nTab];
+    const int bNext = KEYSET_HasCodeImpl(nCode, KEYSET_NEXT_TAB);
+    const int bLeft = KEYSET_HasCodeImpl(nCode, KEYSET_LEFT);
+
     if (!KEY_bPressed)
         return;
-    if (KEYSET_HasCodeImpl(nCode, KEYSET_LEFT))
-        UI_BUTTON_GRAPH_MoveLeft(&s_OptionGraph);
-    else if (KEYSET_HasCodeImpl(nCode, KEYSET_RIGHT))
-        UI_BUTTON_GRAPH_MoveRight(&s_OptionGraph);
-    else if (KEYSET_HasCodeImpl(nCode, KEYSET_UP))
-        UI_BUTTON_GRAPH_MoveUp(&s_OptionGraph);
-    else if (KEYSET_HasCodeImpl(nCode, KEYSET_DOWN))
-        UI_BUTTON_GRAPH_MoveDown(&s_OptionGraph);
-    else if (KEYSET_HasCodeImpl(nCode, KEYSET_OK))
-        UI_BUTTON_GRAPH_PressSelectedObject(&s_OptionGraph);
-    else
+    if (bNext || KEYSET_HasCodeImpl(nCode, KEYSET_PREV_TAB) ||
+        (s_nCursor < 0 && (bLeft || KEYSET_HasCodeImpl(nCode, KEYSET_RIGHT)))) {
+        const int nStep = bNext || KEYSET_HasCodeImpl(nCode, KEYSET_RIGHT) ? 1 : UIOPTION_TAB_COUNT - 1;
+
+        SOUNDSYSTEM_Play(1);
+        UIOption_SetTab((s_nTab + nStep) % UIOPTION_TAB_COUNT);
+    } else if (KEYSET_HasCodeImpl(nCode, KEYSET_UP)) {
+        SOUNDSYSTEM_Play(1);
+        s_nCursor = s_nCursor < 0 ? pTab->nRows - 1 : s_nCursor - 1;
+    } else if (KEYSET_HasCodeImpl(nCode, KEYSET_DOWN)) {
+        SOUNDSYSTEM_Play(1);
+        s_nCursor = s_nCursor + 1 < pTab->nRows ? s_nCursor + 1 : -1;
+    } else if (bLeft || KEYSET_HasCodeImpl(nCode, KEYSET_RIGHT)) {
+        if (s_aRow[pTab->aRow[s_nCursor]].nKind != KIND_OPEN)
+            UIOption_Step(pTab->aRow[s_nCursor], bLeft ? -1 : 1);
+    } else if (KEYSET_HasCodeImpl(nCode, KEYSET_OK)) {
+        s_bOkDown = 1;
+    } else {
         return;
+    }
     KEY_bPressed = 0;
 }
 
-/* 0x16cfe8 size 68 */
+/* 0x16cfe8 size 68. Only here: what a row opens would get the released key otherwise */
 void UIOption_ReleaseKey(int64_t nCode)
 {
     if (!KEY_bReleased || !KEYSET_HasCodeImpl(nCode, KEYSET_OK))
         return;
-    UI_BUTTON_GRAPH_ReleaseSelectedObject(&s_OptionGraph);
+    if (s_bOkDown && s_nCursor >= 0)
+        UIOption_Step(s_aTab[s_nTab].aRow[s_nCursor], 1);
+    s_bOkDown = 0;
     KEY_ResetReleased();
 }
 
@@ -383,7 +472,6 @@ void Scene_Init_POPUP_SC_OPTION_MMENU(void)
 {
     const int nWidth = SGL_GetScreenWidth();
     const int nHeight = SGL_GetScreenHeight();
-    const int nTop = (nHeight - UIOPTION_HEIGHT + TITLE_SPACE) / 2; /* PORT: the title is above it */
 
     s_pSceneGroup = UI_CreateGroupBaseControl(InputLayer_GetMenu(), 0, 0, nWidth, nHeight);
     s_pBack = ControlButton_Create(s_pSceneGroup, OptionMMenu_ButtonBackExe);
@@ -392,14 +480,14 @@ void Scene_Init_POPUP_SC_OPTION_MMENU(void)
     ControlButton_SetDrawType(s_pBack, 5);
     ControlButton_SetDrawProc(s_pBack, OptionMMenu_DrawBackButton);
     s_pOptionGroup = UI_CreateGroupBaseControl(s_pSceneGroup, (nWidth - UIOPTION_WIDTH) / 2,
-                                               nTop, UIOPTION_WIDTH,
+                                               (nHeight - UIOPTION_HEIGHT) / 2, UIOPTION_WIDTH,
                                                UIOPTION_HEIGHT);
     UIOption_CreateMainControl(s_pOptionGroup);
     UIOption_Enter();
     CONTROLSEDIT_Create();
     PATCHNOTES_Create();
     IMGSYS_UnitLoad(IMGSYS_UI_TITLE_SETTINGS_01);
-    IMGSYS_UnitLoad(IMGSYS_UI_TITLESLOT_01);
+    IMGSYS_UnitLoad(IMGSYS_UI_TITLESLOT_01); /* for the patch notes */
     SOUNDSYSTEM_StopAll();
 }
 

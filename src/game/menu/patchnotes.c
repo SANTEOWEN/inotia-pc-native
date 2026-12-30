@@ -333,3 +333,15 @@ void PATCHNOTES_Event(int64_t nType, intptr_t nParam)
         KEY_ResetReleased();
     }
 }
+
+const char *PATCHNOTES_GetVersion(void)
+{
+    static char szVersion[16];
+
+    if (szVersion[0] == '\0') { /* the notes begin with "Version 1.27" */
+        const char *szNumber = PATCHNOTES_TEXT + sizeof "Version " - 1;
+
+        snprintf(szVersion, sizeof szVersion, "%.*s", (int)strcspn(szNumber, "\n"), szNumber);
+    }
+    return szVersion;
+}
