@@ -1,9 +1,9 @@
 {
- "versionCode": 41,
- "versionName": "1.29",
- "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- New HP and mana bars in pixel art beside your hero's portrait, with a heart and a star. The portrait shows your experience in percent.\n- The HP bar of an enemy has the same look, with a skull.\n- The settings have a new, plain look, sorted into Game, Display and About. Nothing was removed. \"Update\" and the patch notes are under About.\n- Keys in the settings on PC: up and down move, left and right change what is marked, Enter switches or opens it.\n- New picture for the parry: a blue shield, on the button and in the gold warning above a boss.\n- Fairies: turn auto loot on or off in the Fairies window.\n- Fairies: choose the potion they use, from Healing Potion (S) to (XL) or Elixir. \"Auto potion\" picks the best fit, as before. When the chosen potion runs out, the fairy tells you and does not touch your other potions.",
- "news": "- New HP and mana bars in pixel art beside your hero's portrait, with a heart and a star. The portrait shows your experience in percent.\n- The HP bar of an enemy has the same look, with a skull.\n- The settings have a new, plain look, sorted into Game, Display and About. Nothing was removed. \"Update\" and the patch notes are under About.\n- Keys in the settings on PC: up and down move, left and right change what is marked, Enter switches or opens it.\n- New picture for the parry: a blue shield, on the button and in the gold warning above a boss.\n- Fairies: turn auto loot on or off in the Fairies window.\n- Fairies: choose the potion they use, from Healing Potion (S) to (XL) or Elixir. \"Auto potion\" picks the best fit, as before. When the chosen potion runs out, the fairy tells you and does not touch your other potions.",
- "apkSha256": "fdf814fafd12c5963bd6876915720c20a66138de87323f77a19a7f5fd62d28b0",
+ "versionCode": 42,
+ "versionName": "1.30",
+ "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- Every stun skill of a boss now gives the gold warning and can be parried in Master Mode, not only the random stuns: Landshake, Stun Attack, Hammer of Elimination and Strong Landshake. That covers 29 bosses, among them Shin, Cornette, Golem, Tindalrose, Minotaur and Alexander, and also the Dark Warrior.\n- The warning above a boss has two thin rings instead of the filled circle. The outer one closes, and the hit lands when the two meet. Gold can be parried, red is burn or poison.\n- New picture for the parry: a round one in grey, the same on the button and above the boss.\n- You now hear a parry that works.\n- Fixed: \"Purple Glow\" and \"One of a Kind\" no longer unlock because of the gear a story companion wears. You get them for your own items only.",
+ "news": "- Every stun skill of a boss now gives the gold warning and can be parried in Master Mode, not only the random stuns: Landshake, Stun Attack, Hammer of Elimination and Strong Landshake. That covers 29 bosses, among them Shin, Cornette, Golem, Tindalrose, Minotaur and Alexander, and also the Dark Warrior.\n- The warning above a boss has two thin rings instead of the filled circle. The outer one closes, and the hit lands when the two meet. Gold can be parried, red is burn or poison.\n- New picture for the parry: a round one in grey, the same on the button and above the boss.\n- You now hear a parry that works.\n- Fixed: \"Purple Glow\" and \"One of a Kind\" no longer unlock because of the gear a story companion wears. You get them for your own items only.",
+ "apkSha256": "ad3a7bb1c6ed19cf04fedaa7984881216d5a8f6eb3e04c1c810770615ced8cc1",
  "patches": [
   {
    "from": [
@@ -33,9 +33,9 @@
     30,
     31
    ],
-   "file": "inotia4-7-to-41.patch",
-   "size": 3589928,
-   "sha256": "0336a0385e288089cfd0a23d55759edac01c4849774b561125a0be3d158f6bb3"
+   "file": "inotia4-7-to-42.patch",
+   "size": 3598120,
+   "sha256": "ffd3356fe41654121443c49c546a95bad9ea9d5b6723ba31463db9063d11f9f9"
   },
   {
    "from": [
@@ -47,11 +47,12 @@
     37,
     38,
     39,
-    40
+    40,
+    41
    ],
-   "file": "inotia4-32-to-41.patch",
-   "size": 3544530,
-   "sha256": "5b217b1c34dd2178f63351e5d2faf85f67efc5d4eaf65ea3bd30d1f0578aa525"
+   "file": "inotia4-32-to-42.patch",
+   "size": 3552722,
+   "sha256": "c2334054e53de9201d8b67598997e164a227485c56f298906eea331e0cb2fe3f"
   }
  ]
 }
