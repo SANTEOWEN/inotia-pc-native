@@ -1,5 +1,5 @@
-/* bossparry.h - PORT: what a boss brings in Master Mode (stun, burn, poison) comes with a blow that is
- * announced, and the player can parry the stun. Nothing here is in the original.
+/* bossparry.h - PORT: bosses announce blows that the player can parry. In Master Mode they are the ones
+ * that bring a stun, burn or poison. Nothing here is in the original.
  *
  * Every few seconds a boss winds up for its usual attack: it stands with its weapon back for
  * BOSSPARRY_WARN and the screen shows what is coming. The blow that ends this is the one that brings
@@ -10,7 +10,11 @@
  *
  * The skills of its own that stun (Shin's landshake, Cornette's stun attack, the hammer of Tindalrose
  * and others) are announced and parried in the same way, each time one is used. Here an ordinary
- * monster with such a skill counts too: the Dark Warrior. */
+ * monster with such a skill counts too: the Dark Warrior.
+ *
+ * In Normal Mode a blow brings nothing with it, so that the mode is not harder than it was: what is
+ * announced there is a usual blow, always one that can be parried, and as often as the random stuns
+ * of Master Mode, so that a boss is not off guard more often either. */
 #ifndef INOTIA_GAME_CHAR_BOSSPARRY_H
 #define INOTIA_GAME_CHAR_BOSSPARRY_H
 

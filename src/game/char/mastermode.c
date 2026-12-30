@@ -83,10 +83,15 @@ int MASTERMODE_IsOn(void)
     return s_bOn;
 }
 
+int MASTERMODE_IsEnemy(const CHAR *pChar)
+{
+    return pChar != NULL && pChar->nType == CHAR_TYPE_MONSTER && pChar->nID > LAST_CHEST_ID &&
+           pChar->nTeam != CHAR_TEAM_PARTY;
+}
+
 int MASTERMODE_IsFoe(const CHAR *pChar)
 {
-    return s_bOn && pChar != NULL && pChar->nType == CHAR_TYPE_MONSTER && pChar->nID > LAST_CHEST_ID &&
-           pChar->nTeam != CHAR_TEAM_PARTY;
+    return s_bOn && MASTERMODE_IsEnemy(pChar);
 }
 
 int MASTERMODE_IsBoss(const CHAR *pChar)

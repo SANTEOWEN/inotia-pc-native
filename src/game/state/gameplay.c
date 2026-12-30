@@ -7,7 +7,6 @@
 #include "game/char/act.h"
 #include "game/char/bossparry.h"
 #include "game/char/char_extern.h"
-#include "game/char/mastermode.h"
 #include "game/char/player.h"
 #include "game/char/teleport.h"
 #include "game/data/tables.h"
@@ -120,7 +119,7 @@ void GAMESTATE_PressKeyPlay(int nCode)
     if (pChar == NULL || pChar->nLife < 1) { /* PORT: first check */
         return;
     }
-    if (nCode == KEY_PARRY && MASTERMODE_IsOn()) { /* PORT: once for each press */
+    if (nCode == KEY_PARRY) { /* PORT: once for each press */
         KEY_bPressed = 0;
         if (BOSSPARRY_IsFight()) {
             BOSSPARRY_Press();

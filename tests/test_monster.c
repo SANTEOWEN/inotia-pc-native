@@ -951,7 +951,7 @@ static void CheckBossParry(void)
 }
 
 /* The skills that stun by themselves (bossparry.c): each is announced, stuns without a parry and does not
- * with one. In the original game mode nothing is announced. */
+ * with one, in both modes */
 static void CheckStunSkills(void)
 {
     int nMonsters = 0, nSkills = 0, nOrdinary = 0;
@@ -972,11 +972,11 @@ static void CheckStunSkills(void)
                 continue;
             bHas = 1;
             nSkills++;
-            /* 0: normal mode; 1 to 6: nobody parries, and it may miss; 7: parried */
+            /* 1 to 6: nobody parries, and it may miss; 0 and 7: parried. The even ones in Normal Mode */
             for (int k = 0; k < 8; k++) {
                 int nStunned = 0, bParried = 0, nFrames = 0;
 
-                MASTERMODE_Set(k > 0);
+                MASTERMODE_Set(k % 2);
                 BOSSPARRY_Reset(pBoss);
                 pBoss->nFlags |= CHAR_FLAG_COMBAT;
                 pBoss->nMana = CHAR_GetAttr(pBoss, CHAR_ATTR_MAX_MP);
@@ -993,7 +993,7 @@ static void CheckStunSkills(void)
 
                     if (q != NULL && q->bWarns && q->bSkill) {
                         nFrames += !q->bStruck;
-                        if (k == 7 && nFrames == 8)
+                        if (k % 7 == 0 && nFrames == 8)
                             bParried = BOSSPARRY_Press();
                     }
                     if (bParried && f > 50)
@@ -1003,9 +1003,7 @@ static void CheckStunSkills(void)
                     Tick();
                     nStunned = (s_pHero->nStateMask & CHARSTATE_BIT(CHARSTATE_STUN)) != 0;
                 }
-                if (k == 0) {
-                    CHECK_EQ(nFrames, 0);
-                } else if (k == 7) {
+                if (k % 7 == 0) {
                     CHECK_EQ(bParried, 1);
                     CHECK_EQ(nStunned, 0);
                 } else {
@@ -1149,6 +1147,57 @@ static void CheckSoloBosses(void)
     CHARSYSTEM_Remove(pFriend);
     s_pHero->nLevel = nOldLevel;
     CHAR_ResetAttrUpdatedAll(s_pHero);
+    ProtectHero();
+}
+
+/* Normal Mode: a boss announces usual blows, never one that burns, poisons or stuns, and they can be parried */
+static void CheckNormalParry(void)
+{
+    CHAR *pBoss = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, 158); /* has no skill */
+    int nParried = 0, nLast = 0, nFrames = 0, nOpen = 0, nStates = 0;
+
+    MASTERMODE_Set(0);
+    CHECK(pBoss != NULL && BOSSPARRY_CanWarn(pBoss) && !BOSSPARRY_HasStunSkill(pBoss));
+    s_pHero->nControl = CHAR_CONTROL_EVENT;
+    s_pHero->nLevel = pBoss->nLevel;
+    Place(s_pHero, s_nX, s_nY);
+    Place(pBoss, s_nX + 24, s_nY);
+    HATESYSTEM_Add(pBoss, s_pHero, 1000000);
+    CHAR_SetTarget(pBoss, s_pHero);
+    CHAR_RemoveBuffAll(s_pHero);
+    CHAR_RemoveStateAll(s_pHero);
+    g_nGlobalCoolTimeCount += 1000;
+    for (int k = 0; k < 24; k++) { /* every other one lands */
+        CHECK(WaitForWarning(pBoss, BOSSBLOW_STUN));
+        if (k % 2 != 0) {
+            CHECK(WaitForBlow(pBoss, &nOpen) < 60);
+            nStates += nOpen || s_pHero->pBuffList != NULL || s_pHero->nStateMask != 0;
+            continue;
+        }
+        CHECK_EQ(BOSSPARRY_Press(), 1);
+        nParried++;
+        CHECK_EQ(BOSSPARRY_GetDamage(pBoss, 1000), 1500);
+        CHECK_EQ(BOSSPARRY_TakeCounter(s_pHero, pBoss), 1);
+    }
+    CHECK_EQ(nStates, 0);
+    CHECK_EQ(nParried, 12);
+    /* how often */
+    for (int f = 0, n = 0; n < 30 && f < 30000; f++) {
+        const BOSSPARRY *q = BOSSPARRY_Get(pBoss);
+        const int bNow = q != NULL && q->bWarns;
+
+        CHECK(!bNow || q->nBlow == BOSSBLOW_STUN);
+        n += bNow && !nLast;
+        nLast = bNow;
+        nFrames = f / (n > 0 ? n : 1);
+        ProtectHero();
+        g_nGlobalCoolTimeCount++;
+        Tick();
+    }
+    printf("Normal Mode: a blow to parry every %d frames\n", nFrames);
+    CHECK(nFrames > 200 && nFrames < 420);
+    RemoveMonsters();
+    MASTERMODE_Initialize();
     ProtectHero();
 }
 
@@ -2204,6 +2253,7 @@ static int Scene_Init(void *user)
     CheckMasterMode();
     CheckBossParry();
     CheckStunSkills();
+    CheckNormalParry();
     CheckSoloBosses();
     CheckStrongMonsters();
     CheckMasterDrops();

@@ -23,7 +23,7 @@ enum { /* also the order in the file */
     CONTROLLAYOUT_EXTRA = 11, /* and the next five: more skill buttons, for the page of the bar that
                                * the first six do not show. Hidden until the player adds them. */
     CONTROLLAYOUT_MAP   = 17, /* the small map */
-    CONTROLLAYOUT_PARRY = 18, /* only seen while a boss fights in Master Mode */
+    CONTROLLAYOUT_PARRY = 18, /* only seen while a boss fights */
     CONTROLLAYOUT_COUNT = 19
 };
 #define CONTROLLAYOUT_EXTRA_COUNT 6

@@ -21,6 +21,7 @@
 #define FRAMES_PER_SECOND 15
 #define WAIT_MIN    (4 * FRAMES_PER_SECOND)
 #define WAIT_MAX    (8 * FRAMES_PER_SECOND)
+#define WAIT_NORMAL BOSSBLOW_COUNT /* times as long in Normal Mode, where all of them can be parried */
 #define WAIT_PARTY  (4 * FRAMES_PER_SECOND) /* between two of different bosses */
 #define FLIGHT_MAX  45
 #define REACH_MORE  1 /* its reach is not measured to the pixel */
@@ -82,7 +83,7 @@ int BOSSPARRY_HasStunSkill(const CHAR *pChar)
 
 static int bossparry_IsBoss(const CHAR *pChar)
 {
-    return MASTERMODE_IsFoe(pChar) && (MASTERMODE_IsBoss(pChar) || BOSSPARRY_HasStunSkill(pChar));
+    return MASTERMODE_IsEnemy(pChar) && (MASTERMODE_IsBoss(pChar) || BOSSPARRY_HasStunSkill(pChar));
 }
 
 static int bossparry_IsInStunSkill(const CHAR *pChar)
@@ -99,7 +100,8 @@ void BOSSPARRY_Reset(const CHAR *pChar)
     }
 }
 
-static void bossparry_Next(BOSSPARRY *p)
+/* bFirst: of this fight. That comes soon in either mode */
+static void bossparry_Next(BOSSPARRY *p, int bFirst)
 {
     p->bWarns = 0;
     p->bStruck = 0;
@@ -107,8 +109,8 @@ static void bossparry_Next(BOSSPARRY *p)
     p->bSkill = 0;
     p->bAround = 0;
     p->pTarget = NULL;
-    p->nBlow = (uint8_t)MATH_GetRandom(0, BOSSBLOW_COUNT - 1);
-    p->nWait = (int16_t)MATH_GetRandom(WAIT_MIN, WAIT_MAX);
+    p->nBlow = (uint8_t)(MASTERMODE_IsOn() ? MATH_GetRandom(0, BOSSBLOW_COUNT - 1) : BOSSBLOW_STUN);
+    p->nWait = (int16_t)(MATH_GetRandom(WAIT_MIN, WAIT_MAX) * (MASTERMODE_IsOn() || bFirst ? 1 : WAIT_NORMAL));
     for (int i = 0; i < CHARSYSTEM_POOL_SIZE; i++) {
         if (&s_aParry[i] != p && s_aParry[i].bStarted && !s_aParry[i].bWarns) {
             s_aParry[i].nWait = (int16_t)MATH_Max(s_aParry[i].nWait, WAIT_PARTY);
@@ -225,21 +227,21 @@ int BOSSPARRY_Process(CHAR *pChar)
     if (!p->bStarted) {
         if (pChar->nFlags & CHAR_FLAG_COMBAT) {
             p->bStarted = 1;
-            bossparry_Next(p);
+            bossparry_Next(p, 1);
         }
         return 0;
     }
     if (p->bWarns && p->bStruck) { /* it is over when it has landed */
         if (--p->nFlight <= 0 || !bossparry_IsOnItsWay(pChar) ||
             (bossparry_IsInStunSkill(pChar) && bossparry_GetFrames(pChar) > 0)) {
-            bossparry_Next(p);
+            bossparry_Next(p, 0);
         } else {
             return 0;
         }
     }
     if (p->bWarns && bossparry_IsBrokenOff(pChar, p)) {
         if (p->bSkill) {
-            bossparry_Next(p);
+            bossparry_Next(p, 0);
         }
         p->bWarns = 0;
         p->bLate = 0; /* it winds up again */
@@ -298,7 +300,7 @@ int BOSSPARRY_Take(CHAR *pChar, const CHAR *pTarget)
         return -1; /* or the skill sees to it */
     }
     nBlow = p->nBlow;
-    bossparry_Next(p);
+    bossparry_Next(p, 0);
     return nBlow;
 }
 
@@ -323,7 +325,7 @@ int BOSSPARRY_Press(void)
     CHAR *pHero = PLAYER_pActivePlayer;
     const int i = bossparry_FindStun();
 
-    if (!MASTERMODE_IsOn() || pHero == NULL || pHero->nState != CHAR_STATE_NORMAL ||
+    if (pHero == NULL || pHero->nState != CHAR_STATE_NORMAL ||
         CHAR_IsInStateGroup(pHero, STATES_HELPLESS) || BOSSPARRY_GetCoolTime() > 0) {
         return 0;
     }
@@ -337,7 +339,7 @@ int BOSSPARRY_Press(void)
         bossparry_RemoveShots(pBoss);
         CHAR_RemovePath(pBoss);
         CHAR_SetActionID(pBoss, ACT_STAND, NULL);
-        bossparry_Next(p);
+        bossparry_Next(p, 0);
         p->nOpen = BOSSPARRY_OPEN;
         p->bCounter = 1;
         p->nParried = 0;

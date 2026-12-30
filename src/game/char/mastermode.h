@@ -39,6 +39,7 @@ extern "C" {
 void MASTERMODE_Initialize(void); /* Normal Mode, no kills */
 void MASTERMODE_Set(int bOn);
 int  MASTERMODE_IsOn(void);
+int  MASTERMODE_IsEnemy(const CHAR *pChar); /* in either mode: one of the monsters against the party */
 int  MASTERMODE_IsFoe(const CHAR *pChar);  /* the mode is on and it is one of the monsters against the party */
 int  MASTERMODE_IsBoss(const CHAR *pChar); /* in either mode */
 
