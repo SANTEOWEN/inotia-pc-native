@@ -1,9 +1,9 @@
 {
- "versionCode": 42,
- "versionName": "1.30",
- "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- Every stun skill of a boss now gives the gold warning and can be parried in Master Mode, not only the random stuns: Landshake, Stun Attack, Hammer of Elimination and Strong Landshake. That covers 29 bosses, among them Shin, Cornette, Golem, Tindalrose, Minotaur and Alexander, and also the Dark Warrior.\n- The warning above a boss has two thin rings instead of the filled circle. The outer one closes, and the hit lands when the two meet. Gold can be parried, red is burn or poison.\n- New picture for the parry: a round one in grey, the same on the button and above the boss.\n- You now hear a parry that works.\n- Fixed: \"Purple Glow\" and \"One of a Kind\" no longer unlock because of the gear a story companion wears. You get them for your own items only.",
- "news": "- Every stun skill of a boss now gives the gold warning and can be parried in Master Mode, not only the random stuns: Landshake, Stun Attack, Hammer of Elimination and Strong Landshake. That covers 29 bosses, among them Shin, Cornette, Golem, Tindalrose, Minotaur and Alexander, and also the Dark Warrior.\n- The warning above a boss has two thin rings instead of the filled circle. The outer one closes, and the hit lands when the two meet. Gold can be parried, red is burn or poison.\n- New picture for the parry: a round one in grey, the same on the button and above the boss.\n- You now hear a parry that works.\n- Fixed: \"Purple Glow\" and \"One of a Kind\" no longer unlock because of the gear a story companion wears. You get them for your own items only.",
- "apkSha256": "ad3a7bb1c6ed19cf04fedaa7984881216d5a8f6eb3e04c1c810770615ced8cc1",
+ "versionCode": 43,
+ "versionName": "1.31",
+ "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- Playing solo: when your hero has no companions in the party, fast bosses are slower, in Normal and Master Mode. You can outrun every boss, and its normal attack comes once a second at most. Before, many bosses ran faster than you in Master Mode, and some attacked every 0.7 seconds.\n- Their HP, damage, drops and skills are not changed. Bosses that were already slow stay the same, and so do all bosses when you have companions.\n- New: change your hero's look and name at any time. Open the menu, first tab, and press \"Change look\" (key L on PC) or \"Change name\" (key N). Hair, hair color, skin, eyes and clothes can be changed. It costs nothing and changes no stats. Save the game to keep it.\n- New: \"Sort Bag\" in the inventory, beside \"Sort All\" (key T on PC). It tidies only the bag you have open and leaves your other bags alone.\n- Your party no longer gets in your way: you and your companions can walk through each other. They still spread out when they stop.",
+ "news": "- Playing solo: when your hero has no companions in the party, fast bosses are slower, in Normal and Master Mode. You can outrun every boss, and its normal attack comes once a second at most. Before, many bosses ran faster than you in Master Mode, and some attacked every 0.7 seconds.\n- Their HP, damage, drops and skills are not changed. Bosses that were already slow stay the same, and so do all bosses when you have companions.\n- New: change your hero's look and name at any time. Open the menu, first tab, and press \"Change look\" (key L on PC) or \"Change name\" (key N). Hair, hair color, skin, eyes and clothes can be changed. It costs nothing and changes no stats. Save the game to keep it.\n- New: \"Sort Bag\" in the inventory, beside \"Sort All\" (key T on PC). It tidies only the bag you have open and leaves your other bags alone.\n- Your party no longer gets in your way: you and your companions can walk through each other. They still spread out when they stop.",
+ "apkSha256": "5c895cb77deb8dea8d1fe4695cb46a9214b3a807d427fc5d00be4c69fdbb47b4",
  "patches": [
   {
    "from": [
@@ -33,9 +33,9 @@
     30,
     31
    ],
-   "file": "inotia4-7-to-42.patch",
-   "size": 3598120,
-   "sha256": "ffd3356fe41654121443c49c546a95bad9ea9d5b6723ba31463db9063d11f9f9"
+   "file": "inotia4-7-to-43.patch",
+   "size": 3602216,
+   "sha256": "7e7951f4ad5585187cdcb7c08b6080af556805d4092da369092852ef932fe741"
   },
   {
    "from": [
@@ -48,11 +48,12 @@
     38,
     39,
     40,
-    41
+    41,
+    42
    ],
-   "file": "inotia4-32-to-42.patch",
-   "size": 3552722,
-   "sha256": "c2334054e53de9201d8b67598997e164a227485c56f298906eea331e0cb2fe3f"
+   "file": "inotia4-32-to-43.patch",
+   "size": 3556818,
+   "sha256": "950f1a7e0647fec8215c2a597b20171866973c4012c8240cbcdb110ec37d1ea7"
   }
  ]
 }
