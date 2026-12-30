@@ -17,6 +17,8 @@ void FIGHTINFO_Draw(void);    /* below the on-screen display */
 #define FIGHTINFO_BAR_HEIGHT 22
 /* A round bar with "450/450" in it */
 void FIGHTINFO_DrawLifeBar(int64_t nLife, int64_t nMax, int nCenterX, int y, int nWidth);
+/* White with a dark edge, around the middle */
+void FIGHTINFO_DrawNumbers(const char *szText, int nMidX, int nMidY);
 void FIGHTINFO_DrawNote(const char *szText, int nCenterX, int y); /* a line below the bar */
 
 #ifdef __cplusplus

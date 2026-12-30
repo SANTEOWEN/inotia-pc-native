@@ -26,6 +26,7 @@
 #include "game/hud/hud.h"
 #include "game/hud/imgfont.h"
 #include "game/hud/instantmsg.h"
+#include "game/hud/lifebar.h"
 #include "game/item/item.h"
 #include "game/menu/controlsedit.h"
 #include "game/menu/gamemenu.h"
@@ -1352,6 +1353,16 @@ static void CheckSettings(void)
 
 /* ---- running ----------------------------------------------------------------------------- */
 
+static void CheckLifeBar(void)
+{
+    CHECK(LIFEBAR_GetFill(0, 100, 192) == 0 && LIFEBAR_GetFill(-5, 100, 192) == 0);
+    CHECK(LIFEBAR_GetFill(1, 5000, 192) > 0); /* alive: something is left */
+    CHECK(LIFEBAR_GetFill(50, 100, 192) == 96);
+    CHECK(LIFEBAR_GetFill(4999, 5000, 192) < 192);
+    CHECK(LIFEBAR_GetFill(100, 100, 192) == 192 && LIFEBAR_GetFill(120, 100, 192) == 192);
+    CHECK(LIFEBAR_GetFill(5, 0, 192) == 0);
+}
+
 static int Scene_Init(void *user)
 {
     int w, h;
@@ -1361,6 +1372,7 @@ static int Scene_Init(void *user)
     if (!StartGame(w, h))
         return -1;
     CheckTables();
+    CheckLifeBar();
     CheckMessages();
     CheckControlLayout();
     CheckOldLayoutFile();

@@ -14,6 +14,7 @@
 #include "game/hud/hud.h"
 #include "game/hud/hud_extern.h"
 #include "game/hud/instantmsg.h"
+#include "game/hud/lifebar.h"
 #include "game/item/item.h"
 #include "game/menu/menu.h"
 #include "game/state/clet.h"
@@ -191,35 +192,32 @@ static void DrawShortcutButton(const ControlObject *pButton, const UIRECT *pRect
                               x, (int)pRect->nY + 8);
 }
 
-/* PORT: life, mana and experience of a party member, larger and brighter than the
- * original's (UIPorting_DrawHP, _DrawMP and _DrawExp), which they cover together with
- * their place in the frame. x, y: where the original's begin */
+/* PORT: life, mana and experience of a party member in the colors of LIFEBAR_Draw. They cover
+ * the original's (UIPorting_DrawHP, _DrawMP and _DrawExp) together with their place in the
+ * frame. The active one has only its experience here, the rest is in the large bars.
+ * x, y: where the original's begin */
 static void DrawGauges(CHAR *pChar, int x, int y, int bSmall)
 {
     const int nWide = bSmall ? 10 : GAUGES_WIDER;
     const int nLength = (bSmall ? 34 : 45) + nWide;
     const int nHeight = bSmall ? 5 : 7;
     const int nStep = nHeight + 2;
-    const struct {
-        int64_t  nValue, nMax;
-        unsigned nTop, nBottom;
-    } aGauge[3] = {{pChar->nLife, CHAR_GetAttr(pChar, CHAR_ATTR_MAX_HP), 0xe0ff66, 0x62d400},
-                   {pChar->nMana, CHAR_GetAttr(pChar, CHAR_ATTR_MAX_MP), 0x7fe3ff, 0x1e96ff},
-                   {CHAR_GetExperience(pChar), CHAR_GetNextExperience(pChar), 0xffe48a, 0xffa51e}};
+    const int nExperience = CHAR_GetExperience(pChar), nNext = CHAR_GetNextExperience(pChar);
 
     x -= nWide;
     UI_FillSmoothRect(x - 4, y - 4, nLength + 8, 3 * nStep + 6, 6, nLength + 8, 0x9c8660, 0x7d6a46, 100);
     UI_FillSmoothRect(x - 3, y - 3, nLength + 6, 3 * nStep + 4, 5, nLength + 6, 0x100c08, 0x100c08, 100);
-    for (int i = 0; i < 3; i++) {
-        const int64_t nMax = aGauge[i].nMax > 0 ? aGauge[i].nMax : 1;
-        const int64_t nValue = aGauge[i].nValue < 0 ? 0 : aGauge[i].nValue > nMax ? nMax : aGauge[i].nValue;
-        int           nFill = (int)(nLength * nValue / nMax);
+    if (!bSmall) {
+        char szText[16];
 
-        if (nValue > 0 && nFill < 3) /* seen in the round end */
-            nFill = 3;
-        UI_FillSmoothRect(x, y + i * nStep, nLength, nHeight, nHeight / 2, nLength, 0x3a3128, 0x3a3128, 100);
-        UI_FillSmoothRect(x, y + i * nStep, nLength, nHeight, nHeight / 2, nFill, aGauge[i].nTop, aGauge[i].nBottom, 100);
+        snprintf(szText, sizeof szText, "XP %d%%", nNext > 0 ? (int)((int64_t)nExperience * 100 / nNext) : 0);
+        LIFEBAR_DrawSmall(LIFEBAR_EXPERIENCE, nExperience, nNext, x, y, nLength, 3 * nStep - 2);
+        FIGHTINFO_DrawNumbers(szText, x + nLength / 2, y + (3 * nStep - 2) / 2);
+        return;
     }
+    LIFEBAR_DrawSmall(LIFEBAR_LIFE, pChar->nLife, CHAR_GetAttr(pChar, CHAR_ATTR_MAX_HP), x, y, nLength, nHeight);
+    LIFEBAR_DrawSmall(LIFEBAR_MANA, pChar->nMana, CHAR_GetAttr(pChar, CHAR_ATTR_MAX_MP), x, y + nStep, nLength, nHeight);
+    LIFEBAR_DrawSmall(LIFEBAR_EXPERIENCE, nExperience, nNext, x, y + 2 * nStep, nLength, nHeight);
 }
 
 /* Name invented: a party member; the active one is larger */
@@ -458,6 +456,7 @@ static void DrawActivePlayerInfo(void)
     int            nActive = 0;
     int            nFrame = (int)(g_nGlobalCoolTimeCount % 15);
     int            x, y;
+    int            nPointX, nPointY, nBuffY;
 
     PARTY_FindMember(PLAYER_pActivePlayer, &nActive);
     if (nActive < 0 || nActive >= PARTY_MAX)
@@ -468,14 +467,21 @@ static void DrawActivePlayerInfo(void)
     rect = ControlObject_GetRelativeRect(pPortrait);
     x = (int)rect.nX;
     y = (int)rect.nY;
+    nPointX = x - 0x46;
+    nPointY = y + 0x1a;
+    nBuffY = y + (int)rect.nH - 0x13;
+    if (nActive == 0) { /* PORT: the large bars are at that place */
+        LIFEBAR_GetFreePlace(&nPointX, &nPointY);
+        nPointY -= 7;
+        nBuffY = LIFEBAR_GetBottom() + 6;
+    }
     if (CHAR_GetStatusPoint(PLAYER_pActivePlayer) > 0 && nFrame < 11)
-        GRPX_DrawPart(IMGSYS_GetGroup(IMGSYS_UI_015), x - 0x46, y + 0x1a,
+        GRPX_DrawPart(IMGSYS_GetGroup(IMGSYS_UI_015), nPointX, nPointY,
                       IMGSYS_GetLoc(IMGSYS_UI_015, LOC_STATUSPOINT), CENTER, 1, 100 - nFrame * 10);
     if (CHAR_GetSkillPoint(PLAYER_pActivePlayer) > 0 && nFrame < 11)
-        GRPX_DrawPart(IMGSYS_GetGroup(IMGSYS_UI_015), x - 0x46, y + 0x28,
+        GRPX_DrawPart(IMGSYS_GetGroup(IMGSYS_UI_015), nPointX, nPointY + 0xe,
                       IMGSYS_GetLoc(IMGSYS_UI_015, LOC_SKILLPOINT), CENTER, 1, 100 - nFrame * 10);
-    UIPlayPorting_DrawBuffInfo(PLAYER_pActivePlayer, x - 0x2a - GAUGES_WIDER, /* PORT */
-                               y + (int)rect.nH - 0x13);
+    UIPlayPorting_DrawBuffInfo(PLAYER_pActivePlayer, x - 0x2a - GAUGES_WIDER, nBuffY); /* PORT */
 }
 
 /* 0x16ea00 size 5000 */
@@ -500,6 +506,8 @@ void UIPlayPorting_Draw(void)
          p = ControlObject_GetNext(p))
         DrawVirtualKey(p);
     DrawActivePlayerInfo();
+    if (PLAYER_pActivePlayer != NULL) /* PORT */
+        LIFEBAR_Draw(PLAYER_pActivePlayer);
     INSTANTMSGSYSTEM_Draw();
     if (tutorialdraw && tutorialstate == 3)
         TutorialDescription();
