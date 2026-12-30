@@ -26,8 +26,8 @@ enum {
     MEMORYTEXT_EXTRA_END
 };
 /* PORT: puts the name from HERONAME_Get into the texts. What GetText gave out before stays
- * valid until the name changes once more. */
-void MEMORYTEXT_ApplyHeroName(void);
+ * valid until the name changes once more, with bKeep until it has changed eight times. */
+void MEMORYTEXT_ApplyHeroName(int bKeep);
 void MEMORYTEXT_Create_E(const char *szFile);
 void MEMORYTEXT_Destroy_E(void);
 const char *MEMORYTEXT_GetText_E(int nTextID);

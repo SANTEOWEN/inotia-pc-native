@@ -9,9 +9,12 @@
 #include "game/char/player.h"
 #include "game/data/tables.h"
 #include "game/hud/hud_extern.h"
+#include "game/menu/entername.h"
 #include "game/menu/gamemenu.h"
+#include "game/menu/herolookmenu.h"
 #include "game/menu/menu.h"
 #include "game/state/clet.h"
+#include "game/sys/app.h"
 #include "game/sys/key.h"
 #include "game/sys/memorytext.h"
 #include "game/sys/securevar.h"
@@ -56,6 +59,9 @@ static ControlObject *s_pPlusGroup;                  /* 0x304140 */
 static ControlObject *s_apPlus[CHAR_STAT_COUNT];     /* 0x304148 */
 static UI_BUTTON_GRAPH s_InfoGraph;                  /* 0x304178 */
 static UI_BUTTON_GRAPH s_AdjustGraph;                /* 0x304190 */
+static ControlObject *s_pLook, *s_pName;             /* PORT: "Change look", "Change name" */
+static int s_bNaming;                                /* PORT: ENTERNAME is created */
+static int s_bSkipOK;                                /* PORT: Enter closed another screen and is still down */
 static uint8_t s_bOther;                             /* 0x3041a8 not the hero: nothing to change */
 static uint8_t s_bAdjust;                            /* 0x3041a9 the points are being given out */
 static int64_t s_nPoint;                             /* 0x3041b0 left */
@@ -153,6 +159,8 @@ void CharacterInfo_ResetState(void)
     }
     ControlObject_SetActive(s_pAdjustGroup, 0);
     s_bAdjust = 0;
+    ControlObject_SetActive(s_pLook, !s_bOther); /* PORT */
+    ControlObject_SetActive(s_pName, !s_bOther);
 }
 
 /* 0x201314 size 328 */
@@ -513,6 +521,68 @@ void CharacterInfo_InfoDraw(int x, int y)
     }
 }
 
+/* ---- PORT: another look and name for the hero, not in the original --------------------------------- */
+
+#define LOOK_KEY       40 /* Android's key codes of L and N; this tab has no other use for them */
+#define NAME_KEY       42
+#define CHANGE_WIDTH   202
+#define CHANGE_HEIGHT  44
+
+static int64_t CharacterInfo_ButtonLookExe(ControlObject *pButton)
+{
+    (void)pButton;
+    SOUNDSYSTEM_Play(2);
+    HEROLOOKMENU_OpenInGame(PLAYER_pMainPlayer);
+    return CONTROL_HANDLED;
+}
+
+static void CharacterInfo_OnName(void)
+{
+    HERONAME_Rename(MAINMENU_szHeroName);
+}
+
+static int64_t CharacterInfo_ButtonNameExe(ControlObject *pButton)
+{
+    (void)pButton;
+    if (s_bNaming)
+        return CONTROL_HANDLED;
+    SOUNDSYSTEM_Play(2);
+    ENTERNAME_Create(CharacterInfo_OnName); /* only now: it has a text field of the system */
+    ENTERNAME_OpenInGame();
+    s_bNaming = 1;
+    return CONTROL_HANDLED;
+}
+
+static void CharacterInfo_CloseName(void)
+{
+    if (s_bNaming)
+        ENTERNAME_Destroy();
+    s_bNaming = 0;
+}
+
+static void CharacterInfo_DrawLookButton(ControlObject *pButton)
+{
+    GAMEMENU_DrawTextButton(pButton, APP_IsGooglePlayGamesPC() ? "Change look (L)" : "Change look", 1);
+}
+
+static void CharacterInfo_DrawNameButton(ControlObject *pButton)
+{
+    GAMEMENU_DrawTextButton(pButton, APP_IsGooglePlayGamesPC() ? "Change name (N)" : "Change name", 1);
+}
+
+static void CharacterInfo_CreateChangeControl(void)
+{
+    const int y = (int)ControlObject_GetRelativeRect(s_pMain).nY + 0x1af + 12;
+
+    s_pLook = GAMEMENU_CreateButton(s_pBase, CharacterInfo_ButtonLookExe, CharacterInfo_DrawLookButton,
+                                    CONTROL_CALL_ON_RELEASE, 0x55, y, CHANGE_WIDTH, CHANGE_HEIGHT);
+    s_pName = GAMEMENU_CreateButton(s_pBase, CharacterInfo_ButtonNameExe, CharacterInfo_DrawNameButton,
+                                    CONTROL_CALL_ON_RELEASE, 0x55 + 0x199 - CHANGE_WIDTH, y, CHANGE_WIDTH,
+                                    CHANGE_HEIGHT);
+    ControlObject_SetFocusType(s_pLook, 0);
+    ControlObject_SetFocusType(s_pName, 0);
+}
+
 /* Name invented: the width of a SYMBOLBASE text */
 static int GetSymbolWidth(int nSymbol)
 {
@@ -640,9 +710,22 @@ static void Scene_Draw_POPUP_SC_CHARACTER_INFO(void)
     CHAR *pChar = PARTY_GetMenuCharacter();
 
     GAMEMENU_DrawBackground();
+    if (HEROLOOKMENU_IsOpen()) { /* PORT */
+        HEROLOOKMENU_Draw();
+        return;
+    }
     GRPX_Start();
+    if (s_bNaming) { /* PORT */
+        ENTERNAME_Draw();
+        GRPX_End();
+        return;
+    }
     GAMEMENU_DrawTabs(s_pBack, s_pMenuGroup);
     DrawCharacter(pChar);
+    if (!s_bOther) { /* PORT */
+        ControlButton_Draw(s_pLook);
+        ControlButton_Draw(s_pName);
+    }
     if (s_bAdjust)
         DrawAdjust(pChar);
     else
@@ -693,6 +776,10 @@ void Scene_Init_POPUP_SC_CHARACTER_INFO(void)
             s_pPlusGroup, CharacterInfo_ButtonStatPlusExe, CharacterInfo_DrawStatPlusButton,
             CONTROL_CALL_ON_RELEASE, 0, i * 0x40, 0x33, 0x3a);
 
+    CharacterInfo_CreateChangeControl(); /* PORT */
+    HEROLOOKMENU_Create();               /* PORT */
+    s_bNaming = s_bSkipOK = 0;           /* PORT */
+
     UICharInfo_InitInfoButtonGraph();
     UICharInfo_InitStatAdjustButtonGraph();
     CharacterInfo_SetPartyButton();
@@ -704,6 +791,8 @@ void Scene_Init_POPUP_SC_CHARACTER_INFO(void)
 /* 0x1ff694 size 24 */
 void Scene_Process_POPUP_SC_CHARACTER_INFO(void)
 {
+    if (!ENTERNAME_IsOpen()) /* PORT */
+        CharacterInfo_CloseName();
     Scene_Draw_POPUP_SC_CHARACTER_INFO();
 }
 
@@ -717,6 +806,8 @@ void Scene_Terminate_POPUP_SC_CHARACTER_INFO(void)
     memset(s_aMinusNode, 0, sizeof s_aMinusNode);
     memset(s_aPlusNode, 0, sizeof s_aPlusNode);
     CharacterInfo_ProcessExitAdjustStat();
+    HEROLOOKMENU_Destroy();    /* PORT */
+    CharacterInfo_CloseName(); /* PORT */
     TouchHandle_DeleteControl(s_pBase);
 }
 
@@ -731,6 +822,7 @@ static void Scene_Event_KeyPress_POPUP_SC_CHARACTER_INFO(void)
 {
     if (!KEY_bPressed)
         return;
+    s_bSkipOK = 0; /* PORT */
     GAMEMENU_PressTabKeys();
     UICharInfo_PressButtonEvent();
     KEY_bPressed = 0;
@@ -743,7 +835,13 @@ static void Scene_Event_KeyRelease_POPUP_SC_CHARACTER_INFO(void)
         return;
     if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_BACK))
         CharacterInfo_ButtonBackExe(NULL);
-    UICharInfo_ReleaseButtonEvent();
+    if (KEY_nCode == LOOK_KEY && !s_bOther) /* PORT */
+        CharacterInfo_ButtonLookExe(NULL);
+    if (KEY_nCode == NAME_KEY && !s_bOther) /* PORT */
+        CharacterInfo_ButtonNameExe(NULL);
+    if (!s_bSkipOK || !KEYSET_HasCodeImpl(KEY_nCode, KEYSET_OK)) /* PORT: check */
+        UICharInfo_ReleaseButtonEvent();
+    s_bSkipOK = 0; /* PORT */
     KEY_bPressed = 0;
 }
 
@@ -751,6 +849,16 @@ static void Scene_Event_KeyRelease_POPUP_SC_CHARACTER_INFO(void)
 int64_t Scene_Event_POPUP_SC_CHARACTER_INFO(int64_t nType, intptr_t nParam, int64_t nParam2)
 {
     (void)nParam2;
+    if (HEROLOOKMENU_IsOpen()) { /* PORT */
+        HEROLOOKMENU_Event(nType, nParam);
+        s_bSkipOK = 1;
+        return 0;
+    }
+    if (s_bNaming) { /* PORT */
+        ENTERNAME_Event(nType, nParam);
+        s_bSkipOK = 1;
+        return 0;
+    }
     if (nType >= CONTROL_INPUT_PRESS && nType <= CONTROL_INPUT_MOVE)
         TouchHandle_Event(s_pBase, nType, (const void *)nParam, NULL);
     else if (nType == CONTROL_INPUT_KEYRELEASE)

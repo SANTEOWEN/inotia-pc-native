@@ -17,6 +17,7 @@ extern "C" {
 
 /* Of the running game; "" is the name that the texts have */
 void        HERONAME_Set(const char *szName);
+void        HERONAME_Rename(const char *szName); /* while the game goes on: texts that are in use stay valid */
 const char *HERONAME_Get(void);
 
 /* What can be part of a name: letters that the fonts have, digits, and no sign that means

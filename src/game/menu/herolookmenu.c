@@ -83,7 +83,7 @@ static ControlObject *s_pBack, *s_pReset, *s_pRandom, *s_pDone;
 
 static int               s_bOpen;
 static const struct CHAR *s_pChar;
-static void            (*s_pfnDone)(void);
+static void            (*s_pfnDone)(void); /* NULL: in the running game */
 static HEROLOOK          s_Look;
 static int               s_nTab;
 static int               s_nPage;
@@ -177,7 +177,7 @@ static int64_t herolookmenu_ResetExe(ControlObject *pControl)
 {
     (void)pControl;
     SOUNDSYSTEM_Play(2);
-    memset(&s_Look, 0, sizeof s_Look);
+    memset(s_Look.aStyle, 0, sizeof s_Look.aStyle); /* the wardrobe stays */
     herolookmenu_SetPage(0);
     return CONTROL_HANDLED;
 }
@@ -206,6 +206,10 @@ static int64_t herolookmenu_DoneExe(ControlObject *pControl)
     (void)pControl;
     SOUNDSYSTEM_Play(0);
     s_bOpen = 0;
+    if (s_pfnDone == NULL) {
+        HEROLOOK_Set(&s_Look);
+        return CONTROL_HANDLED;
+    }
     HEROLOOK_SetForNewGame(&s_Look);
     s_pfnDone();
     return CONTROL_HANDLED;
@@ -265,11 +269,23 @@ static void herolookmenu_DrawHero(const HEROLOOK *pLook, int nX, int nY, int nW,
     }
 }
 
+/* A helmet would cover the hair, armor the clothes */
+static HEROLOOK herolookmenu_GetShown(void)
+{
+    HEROLOOK look = s_Look;
+
+    look.anWear[HEROLOOK_HEAD] = HEROLOOK_HIDDEN;
+    if (s_nTab == HEROLOOK_CLOTHES) {
+        look.anWear[HEROLOOK_BODY] = HEROLOOK_HIDDEN;
+    }
+    return look;
+}
+
 static void herolookmenu_DrawCellHero(int nCell, int nChoice)
 {
     const UIRECT rect = herolookmenu_GetCellRect(nCell);
     const int bHead = s_nTab < HEROLOOK_CLOTHES;
-    HEROLOOK look = s_Look;
+    HEROLOOK look = herolookmenu_GetShown();
 
     look.aStyle[s_nTab] = (uint8_t)nChoice;
     herolookmenu_DrawHero(&look, (int)rect.nX + CELL_IN, (int)rect.nY + CELL_IN, (int)rect.nW - 2 * CELL_IN,
@@ -283,6 +299,7 @@ static void herolookmenu_DrawScene(void)
     const int nMidX = SGL_GetScreenWidth() / 2, nMidY = SGL_GetScreenHeight() / 2;
     const int nFirst = s_nPage * CELL_COUNT;
     const UIRECT rect = ControlObject_GetAbsoluteRect(s_pPreview);
+    const HEROLOOK look = herolookmenu_GetShown();
 
     herolookmenu_Darken(-8, -8, SGL_GetScreenWidth() + 16, SGL_GetScreenHeight() + 16, 55);
     herolookmenu_Darken(nMidX + TAB_X + 4, nMidY + FRAME_Y + 4, TAB_W - 8, FRAME_H - 8, 70);
@@ -291,7 +308,7 @@ static void herolookmenu_DrawScene(void)
     for (int i = 0; i < CELL_COUNT && nFirst + i < HEROLOOK_GetStyleCount(s_nTab); i++) {
         herolookmenu_DrawCellHero(i, nFirst + i);
     }
-    herolookmenu_DrawHero(&s_Look, (int)rect.nX, (int)rect.nY, (int)rect.nW, (int)rect.nH - 56, ZOOM, -4,
+    herolookmenu_DrawHero(&look, (int)rect.nX, (int)rect.nY, (int)rect.nW, (int)rect.nH - 56, ZOOM, -4,
                           aDirection[s_nTurn], s_bWalk ? ACT_WALK_TOWN : ACT_STAND_TOWN,
                           (int)((s_bWalk ? g_nGlobalFrame : g_nGlobalFrame >> 1) & 0xffff));
 }
@@ -346,10 +363,12 @@ static void herolookmenu_DrawTexts(void)
     IMGSYS_UnitLoad(IMGSYS_UI_TITLESLOT_01); /* not there in the game */
     GAMEMENU_DrawPicture(IMGSYS_UI_TITLESLOT_01, LOC_TITLE, nMidX, nMidY + TITLE_Y, 100, 1, 0);
     herolookmenu_SetColor(COLOR_TEXT);
-    GRPX_DrawStringWithFont("Create your hero", nMidX,
+    GRPX_DrawStringWithFont(s_pfnDone != NULL ? "Create your hero" : "Change your look", nMidX,
                             GAMEMENU_GetTextTop(nMidY + TITLE_Y, 1), GRPX_ALIGN_CENTER, 1);
     herolookmenu_SetColor(COLOR_LABEL);
-    GRPX_DrawStringWithFont(s_nTab == HEROLOOK_CLOTHES ? "Worn below the armor." : "Looks only. It changes no stats.",
+    GRPX_DrawStringWithFont(s_nTab != HEROLOOK_CLOTHES ? "Looks only. It changes no stats."
+                            : s_pfnDone != NULL        ? "Worn below the armor."
+                                                       : "Worn below the armor (see Wardrobe).",
                             nMidX + PANEL_X + PANEL_W, GAMEMENU_GetTextTop(nMidY + TITLE_Y, 0), GRPX_ALIGN_RIGHT, 0);
 
     herolookmenu_SetColor(COLOR_GOLD);
@@ -387,7 +406,7 @@ void HEROLOOKMENU_Draw(void)
     GAMEMENU_DrawPlate(s_pBack, "Back", BUTTON_SCALE, MENU_IsPressed(s_pBack), COLOR_GOLD);
     GAMEMENU_DrawPlate(s_pReset, "Reset", BUTTON_SCALE, MENU_IsPressed(s_pReset), COLOR_GOLD);
     GAMEMENU_DrawPlate(s_pRandom, "Random", BUTTON_SCALE, MENU_IsPressed(s_pRandom), COLOR_GOLD);
-    GAMEMENU_DrawPlate(s_pDone, "Next", DONE_SCALE, MENU_IsPressed(s_pDone), COLOR_TEXT);
+    GAMEMENU_DrawPlate(s_pDone, s_pfnDone != NULL ? "Next" : "Done", DONE_SCALE, MENU_IsPressed(s_pDone), COLOR_TEXT);
     GRPX_SetFontColorFromRGB(0xff, 0xff, 0xff);
     GRPX_End();
 }
@@ -456,20 +475,33 @@ void HEROLOOKMENU_Destroy(void)
     }
 }
 
-void HEROLOOKMENU_Open(const struct CHAR *pChar, void (*pfnDone)(void))
+static void herolookmenu_Open(const struct CHAR *pChar, const HEROLOOK *pLook, void (*pfnDone)(void))
 {
     if (s_pRoot == NULL || pChar == NULL) {
         return;
     }
     s_pChar = pChar;
     s_pfnDone = pfnDone;
-    HEROLOOK_GetForNewGame(&s_Look);
+    s_Look = *pLook;
     s_nTurn = 0;
     s_bWalk = 0;
     s_bTabFocus = 0;
     ControlObject_SetActive(s_pRoot, 1);
     herolookmenu_SetTab(0);
     s_bOpen = 1;
+}
+
+void HEROLOOKMENU_Open(const struct CHAR *pChar, void (*pfnDone)(void))
+{
+    HEROLOOK look;
+
+    HEROLOOK_GetForNewGame(&look);
+    herolookmenu_Open(pChar, &look, pfnDone);
+}
+
+void HEROLOOKMENU_OpenInGame(const struct CHAR *pHero)
+{
+    herolookmenu_Open(pHero, HEROLOOK_Get(), NULL);
 }
 
 int HEROLOOKMENU_IsOpen(void)

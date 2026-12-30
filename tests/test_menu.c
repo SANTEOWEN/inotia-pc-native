@@ -191,7 +191,7 @@ static void test_hero_name(void)
 {
     enum { TEXT_NAME = 35274, TEXT_CALL = 5103, TEXT_STAMMER = 9998, TEXT_OTHER = 7565 };
     const char *szOther = MEMORYTEXT_GetText(TEXT_OTHER);
-    const char *szBefore;
+    const char *szBefore, *szSecond;
     char szOut[HERONAME_SIZE], szText[64];
     uint8_t aFairy[16], aGiven[8], aVisited[8];
     int nSize;
@@ -204,6 +204,24 @@ static void test_hero_name(void)
     CHECK(MEMORYTEXT_GetText(TEXT_OTHER) == szOther);
     HERONAME_Set("");
     CHECK(is_text(TEXT_NAME, "Kiyan") && strcmp(szBefore, "Ah, Zoe 9. Come over here.") == 0);
+
+    /* another name while the game goes on: all texts that were handed out stay */
+    HERONAME_Rename("Zoe");
+    szBefore = MEMORYTEXT_GetText(TEXT_CALL);
+    HERONAME_Rename("Max");
+    szSecond = MEMORYTEXT_GetText(TEXT_CALL);
+    HERONAME_Rename("");
+    HERONAME_Rename("Eva");
+    CHECK(is_text(TEXT_CALL, "Ah, Eva. Come over here.") && strcmp(szBefore, "Ah, Zoe. Come over here.") == 0);
+    CHECK(strcmp(szSecond, "Ah, Max. Come over here.") == 0);
+    for (int i = 0; i < 50; i++) {
+        HERONAME_Rename(i % 2 ? "Eva" : "Adam");
+    }
+    CHECK(is_text(TEXT_CALL, "Ah, Eva. Come over here."));
+    HERONAME_Set("");
+    HERONAME_Set("Bob");
+    HERONAME_Set("");
+    CHECK(is_text(TEXT_NAME, "Kiyan"));
 
     /* Korean, where the particle after the name follows its last letter */
     HERONAME_Replace(szText, sizeof szText, "\xed\x82\xa4\xec\x95\x88\xec\x9d\x80 1", "Eva");

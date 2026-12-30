@@ -57,6 +57,7 @@ static ControlObject *s_pButton;
 static void         (*s_pfnDone)(void);
 static intptr_t       s_nInput; /* CS_uicCreateTextInput, 0: none */
 static int            s_bOpen;
+static int            s_bInGame;
 static int            s_nFrame; /* since it was opened */
 static int            s_nCardY;
 static int            s_nPending;
@@ -222,11 +223,11 @@ void ENTERNAME_Draw(void)
     ControlButton_Draw(s_pBack);
     UI_DrawBorderRect(x, s_nCardY, CARD_W, CARD_H);
     GAMEMENU_DrawCorners(x - 2, s_nCardY - 2, x + CARD_W - 39, s_nCardY + CARD_H - 39);
-    SELECTMODE_DrawText("What is your name, hero?", nMidX, s_nCardY + 24, GRPX_ALIGN_CENTER, 1, COLOR_TEXT);
+    SELECTMODE_DrawText(s_bInGame ? "What is your new name, hero?" : "What is your name, hero?", nMidX, s_nCardY + 24, GRPX_ALIGN_CENTER, 1, COLOR_TEXT);
     entername_DrawField();
     SELECTMODE_DrawText(CS_uicHasScreenKeyboard() ? "Tap the name to change it" : "Type to change it", nMidX,
                         s_nCardY + HINT_Y, GRPX_ALIGN_CENTER, 0, COLOR_LABEL);
-    GAMEMENU_DrawPlate(s_pButton, "Continue", 80, MENU_IsPressed(s_pButton), COLOR_TEXT);
+    GAMEMENU_DrawPlate(s_pButton, s_bInGame ? "Done" : "Continue", 80, MENU_IsPressed(s_pButton), COLOR_TEXT);
     GRPX_SetFontColorFromRGB(0xff, 0xff, 0xff);
 
     /* last, because the scene goes on with another step */
@@ -246,6 +247,7 @@ void ENTERNAME_Create(void (*pfnDone)(void))
 
     s_pfnDone = pfnDone;
     s_bOpen = 0;
+    s_bInGame = 0;
     s_nPending = PENDING_NONE;
     MAINMENU_szHeroName[0] = '\0';
     s_pRoot = UI_CreateGroupBaseControl(InputLayer_GetMenu(), 0, 0, nWidth, SGL_GetScreenHeight());
@@ -291,6 +293,13 @@ void ENTERNAME_Open(void)
     if (!CS_uicHasScreenKeyboard()) {
         entername_SetFocus(1);
     }
+}
+
+void ENTERNAME_OpenInGame(void)
+{
+    strcpy(MAINMENU_szHeroName, HERONAME_Get());
+    s_bInGame = 1;
+    ENTERNAME_Open();
 }
 
 int ENTERNAME_IsOpen(void)

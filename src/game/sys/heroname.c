@@ -204,15 +204,25 @@ size_t HERONAME_Replace(char *szOut, size_t nSize, const char *szText, const cha
 
 /* ---- the running game --------------------------------------------------------------- */
 
-void HERONAME_Set(const char *szName)
+static void heroname_Set(const char *szName, int bKeepTexts)
 {
     char szClean[HERONAME_SIZE];
 
     HERONAME_Clean(szClean, szName, 1);
     if (strcmp(szClean, s_szName) != 0) {
         strcpy(s_szName, szClean);
-        MEMORYTEXT_ApplyHeroName();
+        MEMORYTEXT_ApplyHeroName(bKeepTexts);
     }
+}
+
+void HERONAME_Set(const char *szName)
+{
+    heroname_Set(szName, 0);
+}
+
+void HERONAME_Rename(const char *szName)
+{
+    heroname_Set(szName, 1);
 }
 
 const char *HERONAME_Get(void)
