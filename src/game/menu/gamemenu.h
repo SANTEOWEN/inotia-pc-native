@@ -244,6 +244,8 @@ void    UISkill_OnExitSkillAIIconNode(UI_BUTTON_NODE *pNode);
 void    UISkill_OnEnterSkillSettingButtonNode(UI_BUTTON_NODE *pNode);
 void    UISkill_OnExitSkillSettingButtonNode(UI_BUTTON_NODE *pNode);
 void    UISkill_SetPartyButton(void);
+int64_t UISkill_ButtonResetExe(ControlObject *pButton); /* PORT */
+void    UISkill_DrawResetButton(ControlObject *pButton);
 void    UISkill_ResetState(void);
 void    UISkill_MakeSkillInfo(struct CHAR *pChar);
 void    UISkill_MakeAIInfo(struct CHAR *pChar);

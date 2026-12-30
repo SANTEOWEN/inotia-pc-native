@@ -1,7 +1,7 @@
 /* uiskill.c - the third tab of the menu: the skills of a party member on three
  * pages - the skills themselves with a description, how often they are used
- * without the player, and the settings. PORT: offline, the settings had a button
- * "initialize skill points" for gems as well. */
+ * without the player, and the settings. PORT: the settings had a button
+ * "initialize skill points" for gems; here "Reset" beside the points does it for money. */
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
@@ -10,16 +10,20 @@
 #include "game/char/charsystem.h"
 #include "game/char/mercenary.h"
 #include "game/char/player.h"
+#include "game/char/skillreset.h"
 #include "game/data/tables.h"
 #include "game/draw/draw_extern.h"
 #include "game/hud/hud.h"
 #include "game/hud/hud_extern.h"
+#include "game/core/util.h"
 #include "game/item/act.h"
+#include "game/item/item.h"
 #include "game/menu/gamemenu.h"
 #include "game/menu/menu.h"
 #include "game/sgl/grp.h"
 #include "game/sgl/grpx.h"
 #include "game/state/clet.h"
+#include "game/sys/app.h"
 #include "game/sys/cal.h"
 #include "game/sys/key.h"
 #include "game/sys/memorytext.h"
@@ -40,6 +44,12 @@
 #define SYMBOL_DEFAULT_ATTACK  0x54
 #define SYMBOL_MANA            0x62
 #define SYMBOL_LEVEL           0x25
+
+/* PORT: the button "Reset", in the bar with the points */
+#define RESET_KEY      46 /* Android's key code of R, as "Sort All" has it in the bags */
+#define RESET_KEY_NAME "R"
+#define RESET_WIDTH    0x7e
+#define RESET_HEIGHT   0x27
 
 #define KEYSET_NEXT_PAGE  0x1b /* names invented */
 #define KEYSET_DESC_DOWN  0xc
@@ -68,6 +78,7 @@ static ControlObject  *s_pSettingPage;               /* 0x2e9cc0 */
 static ControlObject  *s_pAutoGroup;                 /* 0x2e9cc8 */
 static ControlObject  *s_apAuto[AUTOATTACK_COUNT]; /* 0x2e9cd0 */
 static UI_BUTTON_NODE  s_aSettingNode[AUTOATTACK_COUNT]; /* 0x2e9cf0 */
+static ControlObject  *s_pReset;                     /* PORT */
 static ControlObject  *s_pSub;                       /* 0x2e9d90 */
 static uint8_t         s_nPage;                      /* 0x2e9d98 UISKILL_PAGE_* */
 static uint8_t         s_bMercenary;                 /* 0x2e9d99 not the hero */
@@ -203,6 +214,12 @@ void UISkill_CreateMain(ControlObject *pMain)
         s_aSettingNode[i].pControl = s_apAuto[i] =
             GAMEMENU_CreateButton(s_pAutoGroup, UISkill_ButtonAutoExe, UISkill_DrawAutoButton,
                                   CONTROL_CALL_ON_RELEASE, i * 0x66, 0, 0x52, 0x2a);
+    {
+        const UIRECT main = ControlObject_GetRelativeRect(pMain);
+
+        ControlObject_SetRect(s_pReset, main.nX + 0x219 + 0x199 - RESET_WIDTH - 10,
+                              main.nY + (0x35 - RESET_HEIGHT) / 2, RESET_WIDTH, RESET_HEIGHT);
+    }
 }
 
 /* 0x177af0 size 12 */
@@ -250,6 +267,7 @@ static void ShowMember(void)
 
     s_nPage = UISKILL_PAGE_SKILL;
     s_bMercenary = pChar != PLAYER_pMainPlayer;
+    ControlObject_SetActive(s_pReset, !s_bMercenary);
     UISkill_ResetState();
     UISkill_MakeSkillInfo(pChar);
     UISkill_MakeAIInfo(pChar);
@@ -585,6 +603,59 @@ void UISkill_ButtonLearnOK(intptr_t nParam)
     SV_TSkillPointSet(CHAR_GetSkillPoint(PLAYER_pMainPlayer));
     UISkill_MakeSkillInfo(pChar);
     UISkill_MakeDesc(GetSelectedSkill());
+}
+
+/* PORT: nPrice is what was asked for */
+static void UISkill_ResetOK(intptr_t nPrice)
+{
+    CHAR *pChar = PLAYER_pMainPlayer;
+
+    if (!INVEN_MinusMoney(nPrice))
+        return;
+    SKILLRESET_Do(pChar);
+    UISkill_MakeSkillInfo(pChar);
+    UISkill_MakeAIInfo(pChar);
+    PLAYER_MakeShortcut(pChar);
+    if (s_nPage == UISKILL_PAGE_SKILL && UIDesc_IsOn() && GetSelectedSkill() != NULL) {
+        UISkill_MakeDesc(GetSelectedSkill());
+    } else {
+        UIDesc_SetOff();
+        UISkill_ResetSkillControlState();
+    }
+    UIPopupMsg_CreateOK("Your skills have been reset.", UTIL_TEXT_COPY, UIPOPUPMSG_BANNER, NULL, 0);
+}
+
+int64_t UISkill_ButtonResetExe(ControlObject *pButton)
+{
+    CHAR   *pChar = PLAYER_pMainPlayer;
+    int     nPoint = SKILLRESET_GetPoints(pChar);
+    int64_t nPrice = SKILLRESET_GetPrice(pChar);
+    char    szText[160];
+
+    (void)pButton;
+    if (s_bMercenary)
+        return CONTROL_HANDLED;
+    SOUNDSYSTEM_Play(2);
+    if (nPoint == 0) {
+        UIPopupMsg_CreateOK("You have not spent any skill points yet.", UTIL_TEXT_COPY, UIPOPUPMSG_BANNER, NULL,
+                            0);
+    } else if (INVEN_GetMoney() < nPrice) {
+        UIPopupMsg_CreateOK("Not enough money. Resetting your skills costs this much.", UTIL_TEXT_COPY,
+                            UIPOPUPMSG_BANNER_MONEY, NULL, (intptr_t)nPrice);
+    } else {
+        snprintf(szText, sizeof szText,
+                 "Reset all your skills? You get %d skill point%s back. Your first skill stays at level 1.",
+                 nPoint, nPoint == 1 ? "" : "s");
+        UIPopupMsg_CreateYesNo(szText, UTIL_TEXT_COPY, 0, UIPOPUPMSG_BANNER_MONEY, UISkill_ResetOK, NULL,
+                               (intptr_t)nPrice);
+    }
+    return CONTROL_HANDLED;
+}
+
+void UISkill_DrawResetButton(ControlObject *pButton)
+{
+    GAMEMENU_DrawTextButton(pButton, APP_IsGooglePlayGamesPC() ? "Reset (" RESET_KEY_NAME ")" : "Reset",
+                            SKILLRESET_GetPoints(PLAYER_pMainPlayer) > 0);
 }
 
 /* 0x178c58 size 104 */
@@ -1045,6 +1116,7 @@ void UISkill_Draw(void)
                              (int)rect.nX + 0x241 +
                                  GRPX_GetTextWidthWithFont(szLabel, strlen(szLabel), 0),
                              (int)rect.nY + 0xe, 0, 0);
+        ControlButton_Draw(s_pReset);
     }
     rect = ControlObject_GetAbsoluteRect(UIDesc_GetControl());
     UI_DrawBorderRect((int)rect.nX, (int)rect.nY + 0x31, 0x199, 0x17e);
@@ -1246,6 +1318,10 @@ void UISkill_PressButtonEvent(void)
     }
     if (!KEY_bPressed)
         return;
+    if (KEY_nCode == RESET_KEY) { /* PORT */
+        UISkill_ButtonResetExe(s_pReset);
+        return;
+    }
     if (s_nPage == UISKILL_PAGE_SETTING) {
         GAMEMENU_PressGraphKeys(&s_SettingGraph);
         return;
@@ -1316,6 +1392,10 @@ void Scene_Init_POPUP_SC_SKILL(void)
     s_pBack = ControlButton_Create(s_pBase, Skill_ButtonBackExe);
     UIGameMenu_InitBackButton(s_pBack);
     s_pMenuGroup = UIGameMenu_CreateMenuGroupControl(s_pBase);
+    /* PORT: before the description, which lies over the bar and would take the touch */
+    s_pReset = GAMEMENU_CreateButton(s_pBase, UISkill_ButtonResetExe, UISkill_DrawResetButton,
+                                     CONTROL_CALL_ON_RELEASE, 0, 0, RESET_WIDTH, RESET_HEIGHT);
+    ControlObject_SetFocusType(s_pReset, 0);
     UISkill_SetSceneSubControl(UIGameMenu_CreateSubControl(s_pBase));
     UISkill_CreateMain(UIGameMenu_CreateMainControl(s_pBase));
     UISkill_Enter();

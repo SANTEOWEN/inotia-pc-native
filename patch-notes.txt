@@ -1,3 +1,10 @@
+Version 1.27
+- New: "Reset" in the skill window, beside your skill points (key R on PC). All your hero's skills are unlearned and every point you spent on them comes back, points from elixirs included.
+- It costs 50 copper for each point that comes back: 5 silver for 10 points, 50 silver for 100. The game asks first and shows the price.
+- Your very first skill was free, so it stays at level 1. Levels from skill books come back as points too.
+- Skills that are reset leave the skill bar; put them there again after learning them.
+- Mercenaries have no skill points. They learn by themselves, so there is nothing to reset for them.
+
 Version 1.26
 - Whist is now a short escape from bosses and standard bosses. A boss loses you for 3 seconds. Then the blue eye opens above it, and it sees you again, even if Whist is still running.
 - The eye stays open for 15 seconds. As long as it is open, Whist does not hide you from that boss. When it has closed, Whist works again.

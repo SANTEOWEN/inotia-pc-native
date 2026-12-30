@@ -27,7 +27,8 @@ until you use the potion (key 9 at the start), as on the phone.
 What is different from the normal version
   - No cash shop, daily bonus, gem buttons or other online entries.
   - All mercenary places are open.
-  - "Initialize Skill Points" and the paid stat reset are gone.
+  - "Reset" in the skill window (R) gives all skill points back for 50 copper each. The original took gems
+    for it. The paid stat reset is gone.
   - Weapons, armors, cloaks and the Jewel of Catharsis that only the online shop sold drop
     from bosses, and only from bosses. Their level follows the boss and their stats are random.
     The unique (purple) drops of the bosses are not changed.
@@ -59,6 +60,8 @@ What is different from the normal version
   - 34 achievements for all heroes together. The star on the start screen shows them.
   - Ten quests also give gear that could not be found in the game. The quest texts show the
     rewards; tap one to see what it does.
+New in 1.27: "Reset" in the skill window gives your hero back all the skill points you spent, for 50 copper each. The
+  first skill stays at level 1. Mercenaries learn by themselves and need no reset.
 New in 1.26: Whist is a short escape from bosses. A boss loses you for 3 seconds, then the blue eye opens above it
   for 15 seconds, and it sees you. When the eye has closed, Whist works against it again.
 New in 1.25: the holes in Smugglers Secret Entrance 2 stay open, so the Portal Scroll cannot lock you out of the

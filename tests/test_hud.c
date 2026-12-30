@@ -9,7 +9,9 @@
  * skills over the game. Exits 77 (skipped) when RAW_DIR has no packs. */
 #include "game/char/char.h"
 #include "game/char/charsystem.h"
+#include "game/char/act.h"
 #include "game/char/player.h"
+#include "game/char/skillreset.h"
 #include "game/core/appinfo.h"
 #include "game/core/autosave.h"
 #include "game/core/core_extern.h"
@@ -137,13 +139,18 @@ static void TouchAt(ControlObject *pControl)
     } while (0)
 
 /* Yes or OK in the message box */
-static void Confirm(void)
+static void PressOK(void)
 {
     CHECK(UIPopupMsg_bOn);
     for (int i = 0; i < 5; i++) /* some take no input at first */
         Frame();
     if (UIPopupMsg_bOn)
         TouchAt(UIPopupMsg_GetOKButtonControl());
+}
+
+static void Confirm(void)
+{
+    PressOK();
     CHECK(!UIPopupMsg_bOn);
 }
 
@@ -711,6 +718,81 @@ static void CheckSkills(void)
     CHECK_EQ(CHAR_FindAction(pHero, pTrain->nActID)->nLevel, 8);
 }
 
+/* The points of all skills come back for money, and nothing else changes */
+static void CheckSkillReset(void)
+{
+    CHAR         *pHero = PLAYER_pMainPlayer;
+    const int     nStartAct = CHARCLASSBASE_GET(pHero->nClass)->nStartAct;
+    const int64_t nMoney = INVEN_GetMoney();
+    int           anStat[CHAR_STAT_COUNT], nMaxHP, nSpent = 0, nOther = 0, nAct = 0;
+    int64_t       nPrice;
+
+    /* as a new hero, to compare with */
+    SKILLRESET_Do(pHero);
+    CHECK_EQ(SKILLRESET_GetPoints(pHero), 0);
+    CHECK(CHAR_FindActionForce(pHero, nStartAct) != NULL);
+    for (int i = 0; i < CHAR_STAT_COUNT; i++)
+        anStat[i] = CHAR_GetStat(pHero, i);
+    nMaxHP = CHAR_GetAttr(pHero, CHAR_ATTR_MAX_HP);
+    for (const ACT *p = pHero->pActList; p != NULL; p = p->pNext)
+        nOther++;
+    TOUCH(UISkill_ButtonResetExe, 0); /* nothing to give back */
+    Confirm();
+    CHECK(!UIPopupMsg_bOn);
+    CHECK_EQ(INVEN_GetMoney(), nMoney);
+
+    /* everything up to level 8, 7 points left */
+    for (int i = 0; i < SKILLTRAINBASE_nRecordCount; i++) {
+        const SKILLTRAINBASE_Record *p = SKILLTRAINBASE_GET(i);
+
+        if (p->nClass != pHero->nClass || p->nMaxLevel == 0)
+            continue;
+        CHECK(CHAR_LearnAction(pHero, p->nActID, 8) != NULL);
+        for (int k = p->nActID == nStartAct ? 1 : 0; k < 8; k++)
+            nSpent += SKILLTRAINPOINTBASE_GET(p->nTrainPointStart + k)->nNeedPoint;
+    }
+    CHAR_SetSkillPoint(pHero, 7);
+    SV_TSkillPointSet(7);
+    CHECK_EQ(SKILLRESET_GetPoints(pHero), nSpent);
+    nPrice = SKILLRESET_GetPrice(pHero);
+    CHECK_EQ(nPrice, nSpent * 50);
+    UISkill_MakeSkillInfo(pHero);
+
+    INVEN_SetMoney(nPrice - 1);
+    TOUCH(UISkill_ButtonResetExe, 0);
+    Confirm();
+    CHECK_EQ(CHAR_GetSkillPoint(pHero), 7);
+    CHECK_EQ(INVEN_GetMoney(), nPrice - 1);
+
+    /* in the middle of the last skill */
+    INVEN_SetMoney(nPrice + 3);
+    for (ACT *p = pHero->pActList; p != NULL; p = p->pNext)
+        if (p->nID != nStartAct && (ACTDATABASE_GET(p->nID)->nFlags & ACT_FLAG_SKILL))
+            pHero->pAction = pHero->pNextAction = p;
+    TOUCH(UISkill_ButtonResetExe, 0);
+    PressOK();
+    CHECK(UIPopupMsg_bOn); /* done */
+    Confirm();
+    CHECK_EQ(INVEN_GetMoney(), 3);
+    CHECK_EQ(CHAR_GetSkillPoint(pHero), 7 + nSpent);
+    CHECK(SV_TSkillPointGet(7 + nSpent));
+    CHECK_EQ(SKILLRESET_GetPoints(pHero), 0);
+    CHECK_EQ(CHAR_FindActionForce(pHero, nStartAct)->nLevel, 1);
+    for (const ACT *p = pHero->pActList; p != NULL; p = p->pNext) {
+        nAct++;
+        CHECK(p->nID == nStartAct || !(ACTDATABASE_GET(p->nID)->nFlags & ACT_FLAG_SKILL));
+    }
+    CHECK_EQ(nAct, nOther);
+    CHECK_EQ(pHero->pAction->nID, ACT_STAND);
+    CHECK_EQ(pHero->pNextAction->nID, ACT_STAND);
+    for (int i = 0; i < CHAR_SHORTCUT_COUNT; i++)
+        CHECK(PLAYER_ShortcutBar[i].nType != CHAR_SHORTCUT_ACT || PLAYER_ShortcutBar[i].nID == nStartAct);
+    for (int i = 0; i < CHAR_STAT_COUNT; i++)
+        CHECK_EQ(CHAR_GetStat(pHero, i), anStat[i]);
+    CHECK_EQ(CHAR_GetAttr(pHero, CHAR_ATTR_MAX_HP), nMaxHP);
+    INVEN_SetMoney(nMoney);
+}
+
 /* How often the first skill is used without the player; the default attack */
 static void CheckSkillPages(void)
 {
@@ -1250,6 +1332,7 @@ static int Scene_Init(void *user)
     CheckEquipment();
     CheckStats();
     CheckSkills();
+    CheckSkillReset();
     CheckSkillPages();
     CheckThreeFingers(UIEquip_ButtonEquipExe, 3);
     CheckThreeFingers(UIEquip_ButtonEquipExe, 372);
