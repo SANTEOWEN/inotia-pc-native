@@ -584,13 +584,13 @@ static int inven_JoinStacks(ITEM *pTo, ITEM *pFrom)
     return 0;
 }
 
-/* All bags of one kind as if they were one */
-static void inven_SortBags(int bQuest)
+/* The bags from nFirst to before nEnd as if they were one */
+static void inven_SortBags(int nFirst, int nEnd)
 {
     ITEM *apItem[INVEN_BAG_COUNT * INVEN_SLOT_COUNT];
     int   nCount = 0, nNext = 0;
 
-    for (int nBag = FirstBag(bQuest); nBag < EndBag(bQuest); nBag++) {
+    for (int nBag = nFirst; nBag < nEnd; nBag++) {
         for (int nSlot = 0; nSlot < INVEN_GetBagSize(nBag); nSlot++) {
             ITEM *pItem = INVEN_pItem[nBag][nSlot];
             int   i;
@@ -617,7 +617,7 @@ static void inven_SortBags(int bQuest)
             apItem[k] = apItem[k - 1];
         apItem[k] = pItem;
     }
-    for (int nBag = FirstBag(bQuest); nBag < EndBag(bQuest); nBag++) {
+    for (int nBag = nFirst; nBag < nEnd; nBag++) {
         for (int nSlot = 0; nSlot < INVEN_GetBagSize(nBag) && nNext < nCount; nSlot++)
             INVEN_pItem[nBag][nSlot] = apItem[nNext++];
     }
@@ -625,8 +625,14 @@ static void inven_SortBags(int bQuest)
 
 void INVEN_SortAll(void)
 {
-    inven_SortBags(0);
-    inven_SortBags(1);
+    inven_SortBags(FirstBag(0), EndBag(0));
+    inven_SortBags(FirstBag(1), EndBag(1));
+}
+
+void INVEN_SortBag(int nBag)
+{
+    if (INVEN_GetBagSize(nBag) > 0)
+        inven_SortBags(nBag, nBag + 1);
 }
 
 /* ---- dead mercenaries were items once --------------------------------------------------- */

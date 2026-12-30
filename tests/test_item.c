@@ -825,6 +825,55 @@ static void test_sort(void)
     CHECK_POOLS_FULL();
 }
 
+/* PORT: "Sort Bag": as "Sort All", but the other bags stay as they are */
+static void test_sort_bag(void)
+{
+    ITEM *apBefore[INVEN_BAG_COUNT][INVEN_SLOT_COUNT];
+    const int nBag = find_bag(), nStack = find_stack_item(0), nQuest = find_stack_item(1);
+    int nSword = 0, nSize, nFilled = 0;
+
+    while (!(ITEMDATA_GetClass(ITEMDATABASE_GET(nSword))->nFlags & ITEMCLASS_WEAPON))
+        nSword++;
+    INVEN_Initialize();
+    for (int i = -1; i <= INVEN_BAG_COUNT; i++) /* no bags, no such bag */
+        INVEN_SortBag(i);
+    INVEN_pBagSlot[0] = ITEMSYSTEM_CreateItem(nBag);
+    INVEN_pBagSlot[2] = ITEMSYSTEM_CreateItem(nBag);
+    INVEN_pBagSlot[INVEN_BAG_QUEST] = ITEMSYSTEM_CreateItem(nBag);
+    nSize = INVEN_GetBagSize(0);
+    INVEN_pItem[0][1] = ITEMSYSTEM_CreateItem(nSword);
+    INVEN_pItem[0][3] = ITEMSYSTEM_CreateItem(nStack);
+    INVEN_pItem[2][1] = ITEMSYSTEM_CreateItem(nSword);
+    INVEN_pItem[2][3] = ITEMSYSTEM_CreateItem(nStack);
+    INVEN_pItem[2][nSize - 1] = ITEMSYSTEM_CreateItem(nStack);
+    ITEM_SetCount(INVEN_pItem[0][3], 9);
+    ITEM_SetCount(INVEN_pItem[2][3], 960);
+    ITEM_SetCount(INVEN_pItem[2][nSize - 1], 50);
+    if (nQuest >= 0)
+        INVEN_pItem[INVEN_BAG_QUEST][2] = ITEMSYSTEM_CreateItem(nQuest);
+    memcpy(apBefore, INVEN_pItem, sizeof apBefore);
+    INVEN_SortBag(1); /* no bag there */
+    CHECK(memcmp(apBefore, INVEN_pItem, sizeof apBefore) == 0);
+    INVEN_SortBag(2);
+    CHECK(memcmp(apBefore[0], INVEN_pItem[0], sizeof apBefore[0]) == 0);
+    CHECK(memcmp(apBefore[INVEN_BAG_QUEST], INVEN_pItem[INVEN_BAG_QUEST], sizeof apBefore[0]) == 0);
+    for (int i = 0; i < nSize; i++)
+        nFilled += INVEN_pItem[2][i] != NULL;
+    CHECK(nFilled == 3 && INVEN_pItem[2][0] != NULL && INVEN_pItem[2][1] != NULL && INVEN_pItem[2][2] != NULL);
+    CHECK(INVEN_GetItemCount(nStack) == 1019 && ITEM_GetCount(INVEN_pItem[0][3]) == 9);
+    CHECK(INVEN_GetItemCount(nSword) == 2);
+    if (nQuest >= 0) {
+        INVEN_SortBag(INVEN_BAG_QUEST);
+        CHECK(INVEN_pItem[INVEN_BAG_QUEST][0] == apBefore[INVEN_BAG_QUEST][2]);
+        CHECK(INVEN_pItem[INVEN_BAG_QUEST][2] == NULL);
+    }
+    memcpy(apBefore, INVEN_pItem, sizeof apBefore);
+    INVEN_SortBag(2);
+    CHECK(memcmp(apBefore, INVEN_pItem, sizeof apBefore) == 0);
+    clear_inventory();
+    CHECK_POOLS_FULL();
+}
+
 /* PORT: what stacks here though the table does not say so, and what must not */
 static void test_more_stacks(void)
 {
@@ -1309,6 +1358,7 @@ static int Test_Init(void *user)
     test_jewel_chaos();
     test_inventory();
     test_sort();
+    test_sort_bag();
     test_more_stacks();
     test_comparison();
     test_recipe_scrolls();

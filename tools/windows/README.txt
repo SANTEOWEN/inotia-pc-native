@@ -138,8 +138,8 @@ several items, or all common gear with one button (E), and sell them together (F
 New in 1.10: the green HP bar of an enemy is only at the top. The settings have Auto Save (off at
 first): it saves when you enter an area, go back to the start screen or close the game, and the
 save buttons are hidden. The text of an item shows what is better or worse than what you wear.
-"Sort All" (R) tidies the bags. Below the stars of a boss you see how far its sure drop is. A
-recipe scroll always teaches a recipe you do not have yet.
+"Sort All" (R) tidies the bags, "Sort Bag" (T) only the open one. Below the stars of a boss you see
+how far its sure drop is. A recipe scroll always teaches a recipe you do not have yet.
 New in 1.9: enemies show their HP in numbers, a kill shows its XP, the goods of a merchandise
 dealer scroll, and the dialogues are in a small box.
 New in 1.8: many skills (the first one of the Assassin, for example) did much more damage than

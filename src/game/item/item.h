@@ -561,6 +561,7 @@ int  INVEN_HaveItem(int nItemID);
 /* To an empty slot or a stack of the same item; no exchange */
 int  INVEN_MoveItem(ITEM *pItem, int nCount, int nBag, int nSlot);
 void INVEN_SortAll(void); /* PORT: joins the stacks and puts all bags in order */
+void INVEN_SortBag(int nBag); /* PORT: the same for one bag; nothing leaves it or comes in */
 int  INVEN_SaveItemOnEmpty(ITEM *pItem, int nBag);
 int  INVEN_MakeItemList(int nItemID, ITEM **ppList, int nStart, int nMax);
 int  INVEN_ProcessDeadMercenary(void);

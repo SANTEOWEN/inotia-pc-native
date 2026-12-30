@@ -110,6 +110,7 @@ static ControlObject *s_pMenuGroup; /* 0x304200 */
 static ControlObject *s_pRollDice;  /* 0x304208 */
 static ControlObject *s_pSub;       /* 0x304210 */
 static ControlObject *s_pSort;      /* PORT: "Sort All", below the bags */
+static ControlObject *s_pSortBag;   /* PORT: "Sort Bag", beside it: the bag that is open */
 static ControlObject *s_pLook;      /* PORT: "Look", below the equipment */
 
 /* Name invented: the sound of an item put somewhere */
@@ -224,30 +225,52 @@ void UIEquip_SetRollDiceControl(ControlObject *pControl)
     (void)pControl;
 }
 
-/* PORT: the button that puts all bags in order, not in the original */
+/* PORT: the buttons that put all bags or the open one in order, not in the original */
 #define SORT_KEY      46 /* Android's key code of R; no other key has it */
 #define SORT_KEY_NAME "R"
+#define SORT_BAG_KEY      48 /* Android's key code of T; no other key has it */
+#define SORT_BAG_KEY_NAME "T"
 #define SORT_WIDTH    180
 #define SORT_HEIGHT   44
+#define SORT_GAP      8
 
-static int64_t UIEquip_ButtonSortExe(ControlObject *pButton)
+static int64_t UIEquip_Sort(int bAll)
 {
-    (void)pButton;
     if (UIRollDice_IsOn())
         return CONTROL_HANDLED;
     SOUNDSYSTEM_Play(2);
     UIEquip_ResetSettingWhenUsingKey(); /* what was described or held is elsewhere now */
     TouchHandle_ResetMovingControl();
-    INVEN_SortAll();
+    if (bAll)
+        INVEN_SortAll();
+    else
+        INVEN_SortBag(INVEN_nBagSlotSelected);
     UIEquip_RefreshItemArea();
     if (KEY_usingInputCategory != 0)
         ControlObject_DeleteCursor(s_pItemGroup);
     return CONTROL_HANDLED;
 }
 
+static int64_t UIEquip_ButtonSortExe(ControlObject *pButton)
+{
+    (void)pButton;
+    return UIEquip_Sort(1);
+}
+
+static int64_t UIEquip_ButtonSortBagExe(ControlObject *pButton)
+{
+    (void)pButton;
+    return UIEquip_Sort(0);
+}
+
 static void UIEquip_DrawSortButton(ControlObject *pButton)
 {
     GAMEMENU_DrawTextButton(pButton, APP_IsGooglePlayGamesPC() ? "Sort All (" SORT_KEY_NAME ")" : "Sort All", 1);
+}
+
+static void UIEquip_DrawSortBagButton(ControlObject *pButton)
+{
+    GAMEMENU_DrawTextButton(pButton, APP_IsGooglePlayGamesPC() ? "Sort Bag (" SORT_BAG_KEY_NAME ")" : "Sort Bag", 1);
 }
 
 static void UIEquip_CreateSortControl(ControlObject *pBase, ControlObject *pMain)
@@ -257,6 +280,10 @@ static void UIEquip_CreateSortControl(ControlObject *pBase, ControlObject *pMain
     s_pSort = GAMEMENU_CreateButton(pBase, UIEquip_ButtonSortExe, UIEquip_DrawSortButton, CONTROL_CALL_ON_RELEASE,
                                     0x1f0 + 0x22 + 0x143 - SORT_WIDTH, main.nY + 0x1af + 12, SORT_WIDTH, SORT_HEIGHT);
     ControlObject_SetFocusType(s_pSort, 0);
+    s_pSortBag = GAMEMENU_CreateButton(pBase, UIEquip_ButtonSortBagExe, UIEquip_DrawSortBagButton,
+                                       CONTROL_CALL_ON_RELEASE, 0x1f0 + 0x22 + 0x143 - 2 * SORT_WIDTH - SORT_GAP,
+                                       main.nY + 0x1af + 12, SORT_WIDTH, SORT_HEIGHT);
+    ControlObject_SetFocusType(s_pSortBag, 0);
 }
 
 /* PORT: the button that opens the hero's look and wardrobe, not in the original */
@@ -1700,7 +1727,8 @@ static void Scene_Draw_POPUP_SC_EQUIP(void)
     GRPX_Start();
     GAMEMENU_DrawTabs(s_pBack, s_pMenuGroup);
     UIEquip_Draw();
-    ControlButton_Draw(s_pSort); /* PORT */
+    ControlButton_Draw(s_pSort);    /* PORT */
+    ControlButton_Draw(s_pSortBag); /* PORT */
     ControlButton_Draw(s_pLook); /* PORT */
     UIDesc_Draw();
     UIRollDice_Draw();
@@ -1806,6 +1834,8 @@ static void Scene_Event_KeyRelease_POPUP_SC_EQUIP(void)
         Equip_ButtonBackExe(NULL);
     if (KEY_nCode == SORT_KEY && s_pMoving == NULL) /* PORT */
         UIEquip_ButtonSortExe(NULL);
+    if (KEY_nCode == SORT_BAG_KEY && s_pMoving == NULL) /* PORT */
+        UIEquip_ButtonSortBagExe(NULL);
     if (KEY_nCode == LOOK_KEY && s_pMoving == NULL) /* PORT */
         UIEquip_ButtonLookExe(NULL);
     UIEquip_ReleaseButtonEvent();
