@@ -1,9 +1,9 @@
 {
- "versionCode": 40,
- "versionName": "1.28",
- "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- New in Master Mode: bosses warn you before they stun, burn or poison. An icon appears above the boss one second before the hit, and a ring closes around it. The hit lands when the ring is closed.\n- Gold icon: a stun is coming, and you can parry it. Press the new button with the crossed blades (key F on PC) while the icon is there. The button shows only while you fight a boss.\n- A parry cancels the hit and leaves the boss off guard for 3 seconds. It does nothing, takes 50% more damage, and the first hit of the character you play is always a critical hit. This also works on bosses that are immune to stuns.\n- A parry at the wrong time does nothing, and the button rests for 5 seconds.\n- Red icon: burn or poison. You cannot parry these, but you can step away from a boss that fights close by. Shots follow you.\n- These attacks come about every 8 seconds, as often as before. The Tethered Oogle Queen gives no warning: her effects stay random.\n- \"Edit controls\" can move the new button. If you add Skill 7, the parry button makes room for it.",
- "news": "- New in Master Mode: bosses warn you before they stun, burn or poison. An icon appears above the boss one second before the hit, and a ring closes around it. The hit lands when the ring is closed.\n- Gold icon: a stun is coming, and you can parry it. Press the new button with the crossed blades (key F on PC) while the icon is there. The button shows only while you fight a boss.\n- A parry cancels the hit and leaves the boss off guard for 3 seconds. It does nothing, takes 50% more damage, and the first hit of the character you play is always a critical hit. This also works on bosses that are immune to stuns.\n- A parry at the wrong time does nothing, and the button rests for 5 seconds.\n- Red icon: burn or poison. You cannot parry these, but you can step away from a boss that fights close by. Shots follow you.\n- These attacks come about every 8 seconds, as often as before. The Tethered Oogle Queen gives no warning: her effects stay random.\n- \"Edit controls\" can move the new button. If you add Skill 7, the parry button makes room for it.",
- "apkSha256": "e776ee12b1e8ccc0eb3b0f7e1df4b3af4344aa3a4e147d16ab77917c862ac7c9",
+ "versionCode": 41,
+ "versionName": "1.29",
+ "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- New HP and mana bars in pixel art beside your hero's portrait, with a heart and a star. The portrait shows your experience in percent.\n- The HP bar of an enemy has the same look, with a skull.\n- The settings have a new, plain look, sorted into Game, Display and About. Nothing was removed. \"Update\" and the patch notes are under About.\n- Keys in the settings on PC: up and down move, left and right change what is marked, Enter switches or opens it.\n- New picture for the parry: a blue shield, on the button and in the gold warning above a boss.\n- Fairies: turn auto loot on or off in the Fairies window.\n- Fairies: choose the potion they use, from Healing Potion (S) to (XL) or Elixir. \"Auto potion\" picks the best fit, as before. When the chosen potion runs out, the fairy tells you and does not touch your other potions.",
+ "news": "- New HP and mana bars in pixel art beside your hero's portrait, with a heart and a star. The portrait shows your experience in percent.\n- The HP bar of an enemy has the same look, with a skull.\n- The settings have a new, plain look, sorted into Game, Display and About. Nothing was removed. \"Update\" and the patch notes are under About.\n- Keys in the settings on PC: up and down move, left and right change what is marked, Enter switches or opens it.\n- New picture for the parry: a blue shield, on the button and in the gold warning above a boss.\n- Fairies: turn auto loot on or off in the Fairies window.\n- Fairies: choose the potion they use, from Healing Potion (S) to (XL) or Elixir. \"Auto potion\" picks the best fit, as before. When the chosen potion runs out, the fairy tells you and does not touch your other potions.",
+ "apkSha256": "fdf814fafd12c5963bd6876915720c20a66138de87323f77a19a7f5fd62d28b0",
  "patches": [
   {
    "from": [
@@ -33,9 +33,9 @@
     30,
     31
    ],
-   "file": "inotia4-7-to-40.patch",
-   "size": 3577640,
-   "sha256": "f3a54b880a3b22f521f77d3e6a3a751436c08c1c5438bca29280ed54391f03aa"
+   "file": "inotia4-7-to-41.patch",
+   "size": 3589928,
+   "sha256": "0336a0385e288089cfd0a23d55759edac01c4849774b561125a0be3d158f6bb3"
   },
   {
    "from": [
@@ -46,11 +46,12 @@
     36,
     37,
     38,
-    39
+    39,
+    40
    ],
-   "file": "inotia4-32-to-40.patch",
-   "size": 3532242,
-   "sha256": "c527e4c358525eac8349b3abd6f4c08063fa49aca6f565bd336e247a63415dd7"
+   "file": "inotia4-32-to-41.patch",
+   "size": 3544530,
+   "sha256": "5b217b1c34dd2178f63351e5d2faf85f67efc5d4eaf65ea3bd30d1f0578aa525"
   }
  ]
 }
