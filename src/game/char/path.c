@@ -15,6 +15,7 @@ PATH   *PATHPOOL_pListPool;
 CHAR   *PATH_pExceptChar;
 CHAR   *PATH_pExceptTarget;
 uint8_t PATH_bIgnoreCharacter;
+uint8_t PATH_bIgnoreParty; /* PORT: the others of the party do not block */
 
 /* 0x0018d35c size 572 : 30 steps around the walker at most; a step may not
  * bring the walker further into another character */
@@ -45,6 +46,9 @@ int PATH_IsValid(int nX, int nY, int nTX, int nTY)
             continue;
         }
         if (pChar->nType == CHAR_TYPE_NPC && (NPCINFOBASE_GET(pChar->nID)->nFlags & 0x80) != 0) {
+            continue;
+        }
+        if (PATH_bIgnoreParty && CHAR_IsSameParty(PATH_pExceptChar, pChar)) {
             continue;
         }
         CHAR_GetAreaRect(pChar, pChar->nX, pChar->nY, &rtChar);

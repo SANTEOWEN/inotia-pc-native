@@ -502,6 +502,11 @@ static void char_ProcessWalk(CHAR *pChar)
     if (pChar->bActionPending &&
         ((PLAYER_pActivePlayer != NULL && pChar->nTeam == PLAYER_pActivePlayer->nTeam) ||
          HATESYSTEM_Find(pChar, pChar->pNextTarget) >= 0)) {
+        /* PORT: two of the party who got to an enemy in the same place */
+        if (pChar->nControl != CHAR_CONTROL_PLAYER && CHAR_IsHostile(pChar, pChar->pNextTarget) &&
+            CHAR_StepApart(pChar, pChar->pNextTarget, CHAR_GetActDistance(pChar, pChar->pNextAction))) {
+            return;
+        }
         CHAR_BeginAction(pChar, pChar->pNextAction, pChar->pNextTarget);
         return;
     }

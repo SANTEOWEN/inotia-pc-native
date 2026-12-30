@@ -1362,6 +1362,178 @@ static void CheckLook(CHAR *pHero)
         CHARSYSTEM_Free(pNpc);
 }
 
+/* ---- the party: its members walk through each other ----------------------------------- */
+
+/* pixels that two characters of 16x16 share in the direction where they share less */
+static int GetOverlap(const CHAR *p1, const CHAR *p2)
+{
+    return MATH_Max(16 - MATH_Max(abs(p1->nX - p2->nX), abs(p1->nY - p2->nY)), 0);
+}
+
+/* Walls above and below the row of s_nY and, if bEnds, at both ends; bOn 0 takes them away */
+static void SetCorridor(int bOn, int bEnds)
+{
+    static uint8_t s_aSaved[3][9];
+
+    for (int i = 0; i < 3; i++) {
+        for (int k = 0; k < 9; k++) {
+            uint8_t *pCell = &MAP_nBaseInfo[(s_nY >> 4) + i - 1][(s_nX >> 4) + k - 4];
+
+            if (!bOn) {
+                *pCell = s_aSaved[i][k];
+                continue;
+            }
+            s_aSaved[i][k] = *pCell;
+            if (i != 1 || (bEnds && k % 8 == 0))
+                *pCell |= MAP_INFO_BLOCK;
+        }
+    }
+}
+
+static void CheckPartyWalk(void)
+{
+    CHAR *pHero = s_apHero[0], *p1 = s_apHero[1], *p2 = s_apHero[2], *pOther = s_apHero[3], *pMonster;
+    int nX, nLife, bNear = 0, nMoved = 0, nHits = 0;
+
+    for (int i = 0; i < CHAR_CLASS_COUNT; i++) {
+        s_apHero[i]->nLife = CHAR_GetAttr(s_apHero[i], CHAR_ATTR_MAX_HP); /* some have fallen */
+        CHAR_SetSituation(s_apHero[i], CHAR_STATE_EVENT); /* out of the way */
+    }
+    PARTY_SetMember(0, pHero);
+    PARTY_SetMember(1, p1);
+    PARTY_SetMember(2, p2);
+
+    /* the keys: straight through somebody who stands there, without a stop or a push */
+    CHAR_SetSituation(p2, CHAR_STATE_EVENT);
+    Place(pHero, s_nX - 32, s_nY);
+    Place(p1, s_nX, s_nY);
+    for (int i = 1; i <= 8; i++) {
+        Tick(DIR_RIGHT);
+        CHECK_EQ(pHero->nX, s_nX - 32 + i * 8);
+        CHECK_EQ(pHero->nY, s_nY);
+        if (i <= 6) {
+            CHECK_EQ(p1->nX, s_nX);
+            CHECK_EQ(p1->nY, s_nY);
+        }
+    }
+
+    /* somebody else blocks as ever, for both ways to walk */
+    CHAR_SetSituation(p1, CHAR_STATE_EVENT);
+    SetCorridor(1, 0);
+    Place(pHero, s_nX - 32, s_nY);
+    Place(pOther, s_nX, s_nY);
+    CHAR_SetSituation(pOther, CHAR_STATE_NORMAL);
+    CHECK(!CHAR_SearchPathAsLocation(pHero, s_nX + 48, s_nY, 0));
+    for (int i = 0; i < 8; i++)
+        Tick(DIR_RIGHT);
+    CHECK_EQ(GetOverlap(pHero, pOther), 0);
+    CHECK(pHero->nX < s_nX);
+    CHAR_SetSituation(pOther, CHAR_STATE_EVENT);
+
+    /* a path leads through a member if there is no other way */
+    Place(pHero, s_nX, s_nY);
+    Place(p1, s_nX - 48, s_nY);
+    CHECK(CHAR_SearchPathAsLocation(p1, s_nX + 48, s_nY, 0));
+    CHECK(!CHAR_SearchPathAsLocation(p1, s_nX, s_nY, 0)); /* but not to where one stands */
+    CHAR_RemovePath(p1);
+
+    /* both come after the hero in the narrow way, do not end in one place and come to rest */
+    Place(p1, s_nX - 40, s_nY);
+    Place(p2, s_nX - 64, s_nY);
+    Place(pHero, s_nX + 64, s_nY);
+    for (int i = 0; i < 80; i++) {
+        const int nX1 = p1->nX, nX2 = p2->nX;
+
+        Tick(-1);
+        if (i >= 50)
+            nMoved += abs(p1->nX - nX1) + abs(p2->nX - nX2);
+    }
+    printf("party in a narrow way: hero %d, %d and %d\n", pHero->nX, p1->nX, p2->nX);
+    CHECK_EQ(nMoved, 0);
+    CHECK_EQ(GetOverlap(p1, p2) + GetOverlap(p1, pHero) + GetOverlap(p2, pHero), 0);
+    CHECK(p1->nX > s_nX && p2->nX > s_nX - 16);
+
+    /* the hero turns round and gets out past both, at his full speed */
+    nX = pHero->nX;
+    for (int i = 1; i <= 15; i++) {
+        Tick(DIR_LEFT);
+        CHECK_EQ(pHero->nX, nX - i * 8);
+    }
+    SetCorridor(0, 0);
+
+    /* who stands in one place steps apart, both others too */
+    Place(pHero, s_nX, s_nY);
+    Place(p1, s_nX, s_nY);
+    Place(p2, s_nX, s_nY);
+    for (int i = 0; i < 40; i++)
+        Tick(-1);
+    printf("party apart: hero %d,%d and %d,%d and %d,%d\n", pHero->nX, pHero->nY, p1->nX, p1->nY, p2->nX, p2->nY);
+    CHECK_EQ(pHero->nX, s_nX);
+    CHECK_EQ(GetOverlap(p1, p2) + GetOverlap(p1, pHero) + GetOverlap(p2, pHero), 0);
+
+    /* in a narrow way a member gets to the enemy although the hero stands before it */
+    CHAR_SetSituation(p2, CHAR_STATE_EVENT);
+    pMonster = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, 3);
+    CHECK(pMonster != NULL);
+    if (pMonster != NULL) {
+        SetCorridor(1, 1);
+        Place(pHero, s_nX + 24, s_nY);
+        Place(pMonster, s_nX + 48, s_nY);
+        Place(pOther, s_nX - 48, s_nY); /* the knight's reach is that of a sword */
+        CHAR_SetSituation(p1, CHAR_STATE_EVENT);
+        PARTY_SetMember(1, pOther);
+        nLife = pMonster->nLife = 10000;
+        CHAR_BeginAction(pOther, pOther->pDefaultAttack, pMonster);
+        for (int i = 0; i < 60; i++) {
+            pHero->nLife = CHAR_GetAttr(pHero, CHAR_ATTR_MAX_HP);
+            pOther->nLife = CHAR_GetAttr(pOther, CHAR_ATTR_MAX_HP);
+            pMonster->nX = (int16_t)(s_nX + 48);
+            Tick(-1);
+            bNear |= CHAR_GetDistance(pOther, pMonster) <= CHAR_GetActDistance(pOther, pOther->pDefaultAttack);
+            nHits += pMonster->nLife < nLife;
+            nLife = pMonster->nLife;
+        }
+        printf("fight past the hero: at %d, %d hits\n", pOther->nX - s_nX, nHits);
+        CHECK(bNear);
+        CHECK(nHits > 0);
+        CHECK(GetOverlap(pOther, pMonster) == 0);
+        SetCorridor(0, 0);
+
+        /* where there is room, two who run at an enemy from one place do not strike from one place */
+        CHAR_SetSituation(pHero, CHAR_STATE_EVENT);
+        PARTY_SetMember(2, s_apHero[5]);
+        for (int d = 0; d < 2; d++) {
+            Place(pMonster, s_nX + 48, s_nY);
+            Place(pOther, s_nX - 48, s_nY);
+            Place(s_apHero[5], s_nX - 48 - d * 8, s_nY);
+            CHAR_BeginAction(pOther, pOther->pDefaultAttack, pMonster);
+            CHAR_BeginAction(s_apHero[5], s_apHero[5]->pDefaultAttack, pMonster);
+            for (int i = 0; i < 40; i++) {
+                pOther->nLife = CHAR_GetAttr(pOther, CHAR_ATTR_MAX_HP);
+                s_apHero[5]->nLife = CHAR_GetAttr(s_apHero[5], CHAR_ATTR_MAX_HP);
+                pMonster->nX = (int16_t)(s_nX + 48);
+                pMonster->nY = (int16_t)s_nY;
+                pMonster->nLife = 10000;
+                Tick(-1);
+            }
+            printf("party at an enemy: %d,%d and %d,%d\n", pOther->nX - s_nX, pOther->nY - s_nY,
+                   s_apHero[5]->nX - s_nX, s_apHero[5]->nY - s_nY);
+            CHECK_EQ(GetOverlap(pOther, s_apHero[5]), 0);
+            CHECK(CHAR_GetDistance(pOther, pMonster) <= CHAR_GetActDistance(pOther, pOther->pDefaultAttack));
+            CHECK(CHAR_GetDistance(s_apHero[5], pMonster) <=
+                  CHAR_GetActDistance(s_apHero[5], s_apHero[5]->pDefaultAttack));
+        }
+        CHARSYSTEM_Free(pMonster);
+        CHAR_StopCombat(s_apHero[5]);
+        CHAR_StopCombat(pOther);
+        CHAR_StopCombat(pHero);
+    }
+    PARTY_Initialize();
+    PLAYER_InitializeHate();
+    for (int i = 1; i < CHAR_CLASS_COUNT; i++)
+        CHAR_SetSituation(s_apHero[i], CHAR_STATE_EVENT);
+}
+
 static int Scene_Init(void *user)
 {
     int w, h;
@@ -1395,6 +1567,7 @@ static int Scene_Init(void *user)
     CheckSkillGrowth();
     CheckMercenaries();
     CheckLook(s_apHero[0]);
+    CheckPartyWalk();
     for (int i = 0; i < CHAR_CLASS_COUNT; i++)
         Place(s_apHero[i], s_nX - 80 + i * 32, s_nY);
     CHAR_AddLife(s_apHero[0], 10000);

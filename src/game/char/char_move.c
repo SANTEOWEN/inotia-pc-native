@@ -126,6 +126,38 @@ static int char_IsPassable(const CHAR *pChar)
     return pChar->nType == CHAR_TYPE_NPC && (NPCINFOBASE_GET(pChar->nID)->nFlags & 0x80) != 0;
 }
 
+/* PORT: the members of the party walk through each other. They still avoid to
+ * stop in one place: see char_FindPath and char_StepOnPath. */
+int CHAR_IsSameParty(const CHAR *pChar, const CHAR *pOther)
+{
+    return CHAR_GetPartyIndex(pChar) != -1 && CHAR_GetPartyIndex(pOther) != -1;
+}
+
+/* Another member of the party that stands where pChar would be at (nX, nY) */
+static int char_IsMemberAt(CHAR *pChar, int nX, int nY)
+{
+    UTILBOX rtChar;
+    int i;
+
+    if (CHAR_GetPartyIndex(pChar) == -1) {
+        return 0;
+    }
+    CHAR_GetAreaRect(pChar, nX, nY, &rtChar);
+    for (i = 0; i < PARTY_MAX; i++) {
+        CHAR *pOther = PARTY_GetMember(i);
+
+        if (pOther != NULL && pOther != pChar && pOther->nState == CHAR_STATE_NORMAL &&
+            !CHAR_IsCurrentActionWalk(pOther)) {
+            UTILBOX rtOther = char_GetRect(pOther);
+
+            if (UTIL_GetIntersectionArea(&rtChar, &rtOther) > 0) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
 /* 0x00198ac8 size 412 */
 int CHAR_CanLocate(CHAR *pChar, int nX, int nY)
 {
@@ -178,7 +210,8 @@ CHAR *CHARSYSTEM_GetCharacterBlock(CHAR *pChar, int nX, int nY, int nTX, int nTY
     for (i = 0; i < CHARSYSTEM_POOL_SIZE; i++) {
         CHAR *pOther = &CHARSYSTEM_pPool[i];
 
-        if (pOther != pChar && pOther->nState == CHAR_STATE_NORMAL && !char_IsPassable(pOther)) {
+        if (pOther != pChar && pOther->nState == CHAR_STATE_NORMAL && !char_IsPassable(pOther) &&
+            !CHAR_IsSameParty(pChar, pOther)) {
             UTILBOX rtOther = char_GetRect(pOther);
 
             if (UTIL_GetIntersectionArea(&rtFrom, &rtOther) < UTIL_GetIntersectionArea(&rtTo, &rtOther)) {
@@ -239,6 +272,30 @@ static void char_InitAStar(CHAR *pChar, ASTAR *pStar)
     pStar->pfnCost = PATH_GetCost;
 }
 
+/* PORT: around the other members of the party if there is such a way, else through
+ * them. To an enemy it may end where one stands; after a friend it ends before that. */
+static int char_FindPath(CHAR *pChar, ASTAR *pStar, int nX, int nY, int nTX, int nTY, int nDistance)
+{
+    int bFound = ASTAR_GeneratePath(pStar, nX >> 3, nY >> 3, nTX >> 3, nTY >> 3, nDistance, 1);
+
+    if (bFound || PATH_bIgnoreCharacter || CHAR_GetPartyIndex(pChar) == -1) {
+        return bFound;
+    }
+    PATH_bIgnoreParty = 1;
+    bFound = ASTAR_GeneratePath(pStar, nX >> 3, nY >> 3, nTX >> 3, nTY >> 3, nDistance, 1);
+    PATH_bIgnoreParty = 0;
+    if (!bFound || CHAR_IsHostile(pChar, PATH_pExceptTarget)) {
+        return bFound;
+    }
+    if (PATH_pExceptTarget == NULL) {
+        return !char_IsMemberAt(pChar, nTX, nTY);
+    }
+    while (pStar->pBest->pParent != NULL && char_IsMemberAt(pChar, pStar->pBest->nX * 8, pStar->pBest->nY * 8)) {
+        pStar->pBest = pStar->pBest->pParent;
+    }
+    return pStar->pBest->pParent != NULL;
+}
+
 /* 0x0018d6fc size 520 : to (nX, nY) or at most nDistance steps from it */
 int CHAR_SearchPath(CHAR *pChar, int nX, int nY, int nDistance)
 {
@@ -261,7 +318,7 @@ int CHAR_SearchPath(CHAR *pChar, int nX, int nY, int nDistance)
         }
     }
     char_InitAStar(pChar, &star);
-    bFound = ASTAR_GeneratePath(&star, pChar->nX >> 3, pChar->nY >> 3, nX >> 3, nY >> 3, nDistance, 1);
+    bFound = char_FindPath(pChar, &star, pChar->nX, pChar->nY, nX, nY, nDistance);
     if (bFound) {
         /* from the goal back to where it stands */
         for (pNode = star.pBest; pNode != NULL; pNode = pNode->pParent) {
@@ -292,7 +349,7 @@ int CHAR_SearchSimplePath(CHAR *pChar, int nX, int nY, int nTX, int nTY)
     int bFound;
 
     char_InitAStar(pChar, &star);
-    bFound = ASTAR_GeneratePath(&star, nX >> 3, nY >> 3, nTX >> 3, nTY >> 3, 0, 1);
+    bFound = char_FindPath(pChar, &star, nX, nY, nTX, nTY, 0);
     ASTAR__ASTAR(&star);
     return bFound;
 }
@@ -413,6 +470,44 @@ void CHAR_Wander(CHAR *pChar)
     CHAR_SetDirection(pChar, nDirection);
 }
 
+/* PORT: a member of the party that shares its place with another one that stands, goes to the
+ * nearest free place at most nReach steps from pTarget. 1: is on its way */
+int CHAR_StepApart(CHAR *pChar, CHAR *pTarget, int nReach)
+{
+    enum { STEPS = 4 }; /* to each side */
+    const int16_t nX = pChar->nX;
+    const int16_t nY = pChar->nY;
+    int nSteps;
+    int dx;
+    int dy;
+
+    if (GAMESTATE_nState == 1 || pTarget == NULL || CHAR_IsNoMove(pChar) || !char_IsMemberAt(pChar, nX, nY)) {
+        return 0;
+    }
+    for (nSteps = 1; nSteps <= STEPS * 2; nSteps++) {
+        for (dx = -STEPS; dx <= STEPS; dx++) {
+            for (dy = -STEPS; dy <= STEPS; dy++) {
+                const int nTX = (nX & ~7) + dx * 8;
+                const int nTY = (nY & ~7) + dy * 8;
+                int nDistance;
+
+                if (MATH_Abs(dx) + MATH_Abs(dy) != nSteps || !CHAR_CanLocate(pChar, nTX, nTY)) {
+                    continue;
+                }
+                pChar->nX = (int16_t)nTX;
+                pChar->nY = (int16_t)nTY;
+                nDistance = CHAR_GetDistance(pChar, pTarget);
+                pChar->nX = nX;
+                pChar->nY = nY;
+                if (nDistance <= nReach && CHAR_SearchPathAsLocation(pChar, nTX, nTY, 0)) {
+                    return 1;
+                }
+            }
+        }
+    }
+    return 0;
+}
+
 /* 0x0018f92c size 712 : fights along with pTarget or walks after it */
 void CHAR_Follow(CHAR *pChar, CHAR *pTarget)
 {
@@ -438,6 +533,10 @@ void CHAR_Follow(CHAR *pChar, CHAR *pTarget)
     }
     if (CHAR_GetDistance(pChar, pTarget) > 4 && CHAR_SearchPathAsTarget(pChar, pTarget, 4)) {
         CHAR_SetActionID(pChar, ACT_WALK, pTarget);
+        return;
+    }
+    if (CHAR_StepApart(pChar, pTarget, 4)) { /* PORT */
+        CHAR_SetActionID(pChar, ACT_WALK, NULL);
         return;
     }
     if (pChar->nStateMask & (1u << CHARSTATE_SUMMONED)) {
@@ -504,30 +603,6 @@ void CHAR_CheckOnWater(CHAR *pChar)
     }
 }
 
-/* A member of the party that stands in the way steps aside, or forward if it
- * cannot (name invented). */
-static int char_StepAside(CHAR *pOther, int nDirection, CHAR_MoveProc pfnEnd)
-{
-    int aDirection[3];
-    int nDistance = CHAR_GetAttr(pOther, CHAR_ATTR_MOVE_SPEED) * 2;
-    int i;
-
-    aDirection[0] = CHAR_TurnDirection(nDirection, 1);
-    aDirection[1] = CHAR_TurnDirection(nDirection, 3);
-    aDirection[2] = nDirection;
-    for (i = 0; i < 3; i++) {
-        int nX;
-        int nY;
-
-        UTIL_GetCoordFromDirection(pOther->nX, pOther->nY, aDirection[i], nDistance, &nX, &nY);
-        if (CHAR_SearchPathAsLocationAndNotify(pOther, nX, nY, 0, pfnEnd)) {
-            CHAR_SetActionID(pOther, ACT_WALK, NULL);
-            return 1;
-        }
-    }
-    return 0;
-}
-
 /* 0x0019bbe0 size 1344 : 0 done, 1 a wall, 2 somebody is in the way, 3 it
  * cannot move at all. bForce: only try it out, that is change nX and nY. */
 int CHAR_Move(CHAR *pChar, int nDirection, int nDistance, int bForce)
@@ -545,10 +620,9 @@ int CHAR_Move(CHAR *pChar, int nDirection, int nDistance, int bForce)
     if (GAMESTATE_nState != 1) {
         CHAR *pOther = CHARSYSTEM_GetCharacterBlock(pChar, pChar->nX, pChar->nY, nX, nY);
 
-        /* the end-of-way callback handed on is that of pChar, as in the original */
-        if (pOther != NULL &&
-            (bForce || pChar->nControl != CHAR_CONTROL_PLAYER || CHAR_GetPartyIndex(pOther) == -1 ||
-             !CHAR_IsCurrentActionStand(pOther) || !char_StepAside(pOther, nDirection, pChar->pfnMoveEnd))) {
+        /* PORT: in the original a member of the party that stands in the way of the player steps
+         * aside, or blocks if it cannot; here nobody has to (CHAR_IsSameParty) */
+        if (pOther != NULL) {
             return 2;
         }
     }
@@ -667,6 +741,12 @@ static int char_StepOnPath(CHAR *pChar)
     }
     nX = pPath->nX * 8;
     nY = pPath->nY * 8;
+    /* PORT: another member has stopped where the way ends */
+    if (pChar->pPath == NULL && bAligned && GAMESTATE_nState != 1 && char_IsMemberAt(pChar, nX, nY) &&
+        !(pChar->dest.bTarget && CHAR_IsHostile(pChar, pChar->pTarget))) {
+        PATHLIST_AddHead(&pChar->pPath, pPath);
+        return 0;
+    }
     nSpeed = CHAR_GetAttr(pChar, CHAR_ATTR_MOVE_SPEED);
     nDirection = UTIL_GetDirection(pChar->nX, pChar->nY, nX, nY);
     if (nDirection != pChar->nDirection && !bAligned) {

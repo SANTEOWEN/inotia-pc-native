@@ -157,6 +157,7 @@ extern PATH    *PATHPOOL_pListPool;
 extern CHAR    *PATH_pExceptChar;     /* the one that wants to walk */
 extern CHAR    *PATH_pExceptTarget;   /* does not block it */
 extern uint8_t  PATH_bIgnoreCharacter;
+extern uint8_t  PATH_bIgnoreParty;
 struct ASNODE;
 int   PATH_IsValid(int nX, int nY, int nTX, int nTY); /* one step, in 8-pixel units */
 int   PATH_GetCost(const struct ASNODE *pFrom, const struct ASNODE *pTo);

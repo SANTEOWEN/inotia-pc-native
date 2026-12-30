@@ -651,6 +651,8 @@ void     CHAR_GetAreaRect(CHAR *pChar, int nX, int nY, struct UTILBOX *pBox);
 int      CHAR_IsBlockedFromObject(CHAR *pChar, int nX, int nY);
 int      CHAR_IsBlockedFromMapFeature(CHAR *pChar, int nX, int nY);
 int      CHAR_IsNoMove(CHAR *pChar);
+int      CHAR_IsSameParty(const CHAR *pChar, const CHAR *pOther); /* they walk through each other */
+int      CHAR_StepApart(CHAR *pChar, CHAR *pTarget, int nReach);
 int      CHAR_CanLocate(CHAR *pChar, int nX, int nY);
 int      CHAR_Move(CHAR *pChar, int nDirection, int nDistance, int bForce);
 int      CHAR_MoveAsBlock(CHAR *pChar);
