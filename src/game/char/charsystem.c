@@ -1013,6 +1013,10 @@ void CHARSYSTEM_ResetAttributeAsParty(void)
         int nMax;
         int nPercent;
 
+        if (pChar->nType == CHAR_TYPE_MONSTER) { /* PORT: bosssolo.c */
+            CHAR_ResetAttrUpdated(pChar, CHAR_ATTR_MOVE_SPEED);
+            CHAR_ResetAttrUpdated(pChar, CHAR_ATTR_ATTACK_FRAME);
+        }
         if (pChar->nState != CHAR_STATE_NORMAL || pChar->nType != CHAR_TYPE_MONSTER) {
             continue;
         }

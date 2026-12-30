@@ -44,6 +44,8 @@ What is different from the normal version
     far, chase longer and keep their target. Bosses are 6 to 12% faster and may stun, burn or poison.
     An icon above the boss warns you, and a stun can be parried. Kills give twice the XP,
     3 times the coins and 1.5 times the items. Games from older versions are Normal Mode.
+  - When your hero has no companions in the party, fast bosses are slower, in both modes: you can outrun
+    every boss, and its normal attack comes once a second at most. Its skills are as fast as before.
   - Every 10th kill of a boss with its own purple gear drops a piece of it for certain. Other
     bosses do the same with the gear of the online shop.
     The kill counts no matter who of the party makes it, and stays when you leave without

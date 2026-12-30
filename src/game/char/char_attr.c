@@ -7,6 +7,7 @@
 #include "game/char/char.h"
 
 #include "game/char/act.h"
+#include "game/char/bosssolo.h"
 #include "game/char/char_extern.h"
 #include "game/char/char_util.h"
 #include "game/char/charsystem.h"
@@ -459,6 +460,10 @@ void CHAR_UpdateAttrFromMonster(CHAR *pChar, int nAttr)
         } else if (nValue < 5) {
             nValue = 4;
         }
+        nValue = BOSSSOLO_GetMoveSpeed(pChar, nValue); /* PORT */
+        break;
+    case CHAR_ATTR_ATTACK_FRAME:
+        nValue = BOSSSOLO_GetAttackFrame(pChar, nValue); /* PORT */
         break;
     }
     pChar->aAttr[nAttr] = nValue;
