@@ -2,6 +2,7 @@
  * (see bossparry.h). In the pixels of the screen, as FIGHTINFO. */
 #include "game/hud/bossparrydraw.h"
 
+#include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -21,11 +22,11 @@
 
 #define ICON       46
 #define ICON_FULL  75 /* in the picture */
-#define RING_MORE  70 /* so much wider is the ring when it begins */
 #define MARGIN     8
 #define TARGET_H   118 /* the name, life bar and stars of the target, in the middle of the upper edge */
 #define TARGET_W   220
-#define NAME_W     120 /* of the name of a blow, right of its icon */
+#define NAME_X     72  /* of the name of a blow, right of the widest ring */
+#define NAME_W     160 /* up to where it reaches, from the edge of the icon */
 #define FPS        15
 
 #define COLOR_PARRY 0xffd23c /* gold: this one can be parried */
@@ -42,6 +43,21 @@
 /* The texture takes its pixels from here again after a pause */
 static uint8_t s_aParryPixel[TEXTURE_SIZE][TEXTURE_SIZE][4];
 static SGL_Texture *s_pParry;
+
+/* Two thin rings around the icon: the inner one stays, and the outer one closes on it. The blow lands when
+ * they meet. A picture for each frame of the warning, the last frame first; drawn first with Codixel
+ * (MIT, Copyright (c) 2026 mankidev, github.com/mankidev/codixel), whose way to thin a line is used here. */
+#define RING_SIZE   64 /* of a picture */
+#define RING_COLS   4  /* pictures side by side in the texture */
+#define RING_ZOOM   2
+#define RING_FRAMES (BOSSPARRY_WARN + 1)
+#define RING_INNER  30 /* across */
+#define RING_OUTER  60 /* the widest one that has room for its shadow */
+#define RING_MORE   17 /* the radius grows by so much, but not above that */
+_Static_assert(RING_FRAMES <= RING_COLS * RING_COLS && RING_SIZE * RING_COLS == TEXTURE_SIZE, "one texture");
+
+static uint8_t s_aaRingPixel[2][TEXTURE_SIZE][TEXTURE_SIZE][4];
+static SGL_Texture *s_apRing[2]; /* what cannot be parried, what can */
 
 static const struct {
     int16_t     nImage, nLoc;
@@ -65,6 +81,90 @@ static void DrawIcon(int nImage, int nLoc, int x, int y, int nSize)
     GRPX_SetZoom(zoom);
     MENU_DrawLoc(nImage, nLoc, x, y, GRPX_ALIGN_CENTER, 1);
     GRPX_SetZoom(GRPX_ZOOM_NONE);
+}
+
+static int IsSet(uint8_t (*pMask)[RING_SIZE], int x, int y)
+{
+    return x >= 0 && y >= 0 && x < RING_SIZE && y < RING_SIZE && pMask[y][x] != 0;
+}
+
+/* A circle of one pixel, nSize across (even) */
+static void MakeRing(uint8_t (*pMask)[RING_SIZE], int nSize, uint8_t nValue)
+{
+    const double r = (nSize - 1) / 2.0, dMid = (RING_SIZE - 1) / 2.0;
+    uint8_t aLine[RING_SIZE][RING_SIZE] = {{0}};
+
+    for (int i = 0; i < RING_SIZE; i++) {
+        const double a = i - dMid;
+
+        if (fabs(a) <= r * 0.70710678 + 0.5) {
+            const int b = (int)floor(sqrt(r * r - a * a)); /* from the middle, which is between two pixels */
+
+            aLine[RING_SIZE / 2 + b][i] = aLine[RING_SIZE / 2 - 1 - b][i] = 1;
+            aLine[i][RING_SIZE / 2 + b] = aLine[i][RING_SIZE / 2 - 1 - b] = 1;
+        }
+    }
+    for (int y = 0; y < RING_SIZE; y++) {
+        for (int x = 0; x < RING_SIZE; x++) {
+            const int l = IsSet(aLine, x - 1, y), u = IsSet(aLine, x, y - 1);
+            const int sx = l ? -1 : 1, sy = u ? -1 : 1;
+
+            if (aLine[y][x] && l + IsSet(aLine, x + 1, y) == 1 && u + IsSet(aLine, x, y + 1) == 1 &&
+                !IsSet(aLine, x + sx, y + sy)) {
+                aLine[y][x] = 0; /* the corner of a step */
+            }
+        }
+    }
+    for (int y = 0; y < RING_SIZE; y++) {
+        for (int x = 0; x < RING_SIZE; x++) {
+            if (aLine[y][x])
+                pMask[y][x] = nValue;
+        }
+    }
+}
+
+static void PaintRings(int bParry)
+{
+    /* nothing, the shadow, the ring that stays, the one that closes */
+    static const uint32_t s_aaColor[2][4] = {{0, 0x3a0c08, 0xb8321e, 0xffe0d0}, {0, 0x3a2410, 0xb98a3a, 0xfff6d8}};
+
+    for (int n = 0; n < RING_FRAMES; n++) {
+        const int nMore = 2 * ((RING_MORE * n + BOSSPARRY_WARN / 2) / BOSSPARRY_WARN);
+        uint8_t aMask[RING_SIZE][RING_SIZE] = {{0}};
+
+        MakeRing(aMask, RING_INNER, 2);
+        MakeRing(aMask, RING_INNER + nMore < RING_OUTER ? RING_INNER + nMore : RING_OUTER, 3);
+        for (int y = 0; y < RING_SIZE; y++) {
+            for (int x = 0; x < RING_SIZE; x++) {
+                uint8_t *p = s_aaRingPixel[bParry][n / RING_COLS * RING_SIZE + y][n % RING_COLS * RING_SIZE + x];
+                const int bNear = IsSet(aMask, x - 1, y) || IsSet(aMask, x + 1, y) || IsSet(aMask, x, y - 1) ||
+                                  IsSet(aMask, x, y + 1);
+                const int k = aMask[y][x] ? aMask[y][x] : bNear;
+
+                p[0] = (uint8_t)(s_aaColor[bParry][k] >> 16);
+                p[1] = (uint8_t)(s_aaColor[bParry][k] >> 8);
+                p[2] = (uint8_t)s_aaColor[bParry][k];
+                p[3] = k ? 255 : 0;
+            }
+        }
+    }
+}
+
+/* nWarn: frames until the blow lands */
+static void DrawRings(int x, int y, int nWarn, int bParry)
+{
+    const int n = nWarn < 0 ? 0 : nWarn < RING_FRAMES ? nWarn : RING_FRAMES - 1;
+    const intptr_t nOld = GRPX_Scale;
+
+    if (s_apRing[bParry] == NULL) {
+        PaintRings(bParry);
+        s_apRing[bParry] = SGL_CreateTextureFromMem(TEXTURE_SIZE, TEXTURE_SIZE, s_aaRingPixel[bParry]);
+    }
+    GRPX_Scale = RING_ZOOM * 100;
+    GRPX_DrawPartEx(s_apRing[bParry], x - RING_SIZE * RING_ZOOM / 2, y - RING_SIZE * RING_ZOOM / 2,
+                    n % RING_COLS * RING_SIZE, n / RING_COLS * RING_SIZE, RING_SIZE, RING_SIZE, 0, 0, GRPX_ALIGN_LEFT,
+                    1, 0);
+    GRPX_Scale = nOld;
 }
 
 static void PaintParryIcon(void)
@@ -123,22 +223,16 @@ static int IsBehindTarget(int x, int y)
            x + ICON / 2 + NAME_W > nLeft && x - ICON / 2 < nLeft + TARGET_W;
 }
 
-/* The ring closes on the icon; when they meet, the blow lands */
 static void DrawWarning(const BOSSPARRY *p, int x, int y)
 {
-    const int nDisc = ICON + (p->nBlow == BOSSBLOW_STUN ? 12 : 6); /* the parry has a circle of its own */
-    const int nRing = nDisc + RING_MORE * p->nWarn / BOSSPARRY_WARN;
-    const unsigned nColor = s_aBlow[p->nBlow].nColor;
-
-    DrawDisc(x, y, nRing, nColor, 40);
-    DrawDisc(x, y, nDisc, nColor, 100);
+    DrawRings(x, y, p->nWarn, p->nBlow == BOSSBLOW_STUN);
     if (p->nBlow == BOSSBLOW_STUN) {
-        DrawParryIcon(x, y, ICON, 1);
+        DrawParryIcon(x, y, ICON, 0);
     } else {
         DrawIcon(s_aBlow[p->nBlow].nImage, s_aBlow[p->nBlow].nLoc, x, y, ICON);
     }
-    DrawText(s_aBlow[p->nBlow].szName, x + ICON / 2 + 10, y - (int)GRPX_GetFontHeight(1) / 2, GRPX_ALIGN_LEFT, 1,
-             nColor);
+    DrawText(s_aBlow[p->nBlow].szName, x + NAME_X, y - (int)GRPX_GetFontHeight(1) / 2, GRPX_ALIGN_LEFT, 1,
+             s_aBlow[p->nBlow].nColor);
 }
 
 static void DrawOpen(const BOSSPARRY *p, int x, int y)

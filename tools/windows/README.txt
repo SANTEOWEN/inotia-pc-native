@@ -66,7 +66,7 @@ New in 1.29: new HP and mana bars in pixel art, also for enemies, and a blue shi
   settings are plain and sorted into Game, Display and About. In the Fairies window you can turn auto loot off and
   choose the potion that the fairies use.
 New in 1.28: in Master Mode an icon above a boss warns you one second before it stuns, burns or poisons. Gold is a
-  stun: parry it with F or the button with the grey shield. The boss is then off guard for 3 seconds, takes 50%
+  stun: parry it with F or the button with the grey round picture. The boss is then off guard for 3 seconds, takes 50%
   more damage, and your first hit is a critical one. A parry at the wrong time makes the button rest for 5 seconds.
   Red is burn or poison: step away from a boss that fights close by.
 New in 1.27: "Reset" in the skill window gives your hero back all the skill points you spent, for 50 copper each. The
