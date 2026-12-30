@@ -15,6 +15,7 @@
  */
 #include "sgl.h"
 #include "sgl_extern.h"
+#include "image_decode.h"
 
 #include <GLES/gl.h>
 #include <algorithm>
@@ -671,6 +672,29 @@ SGL_Texture *SGL_CreateTexture(const char *name)
     if (resource != NULL)
         delete resource;
     return texture;
+}
+
+int SGL_CopyPicture(const char *name, int x, int y, int w, int h, unsigned char *out, int nStride)
+{
+    SGL_Resource *resource = SGL_Resource::FromBundle((char *)name);
+    DECODE_BITMAP bitmap = {};
+    int bDone = 0;
+
+    if (resource != NULL && resource->m_pData != NULL)
+        DecodePNG(&bitmap, resource->m_pData, resource->m_nSize);
+    if (bitmap.hPixels != NULL && bitmap.biBitCount == 32 && x + w <= bitmap.biWidth && y + h <= bitmap.biHeight) {
+        const unsigned char *pixels = (const unsigned char *)CS_GETDPTR(bitmap.hPixels);
+
+        for (int i = 0; i < h; i++)
+            memcpy(out + i * nStride, pixels + ((y + i) * bitmap.biWidth + x) * 4, (size_t)w * 4);
+        bDone = 1;
+    }
+    if (bitmap.hPalette != NULL)
+        CS_knlFree(bitmap.hPalette);
+    if (bitmap.hPixels != NULL)
+        CS_knlFree(bitmap.hPixels);
+    delete resource;
+    return bDone;
 }
 
 /* 0x001346e4 size 204

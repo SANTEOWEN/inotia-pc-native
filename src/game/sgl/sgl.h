@@ -453,6 +453,8 @@ void SGL_InitContext(void *context);
 
 SGL_Texture *SGL_CreateTextureFromMem(unsigned int width, unsigned int height, void *pixels);
 SGL_Texture *SGL_CreateTexture(const char *name);
+/* PORT: a part of a picture of the game as RGBA; nStride: bytes from row to row. 0: there is none */
+int SGL_CopyPicture(const char *name, int x, int y, int w, int h, unsigned char *out, int nStride);
 void SGL_DeleteTexture(SGL_Texture *texture);
 void SGL_SetZoom(int x, int y, int percent); /* PORT */
 void SGL_SetOpacity(int percent); /* PORT */
