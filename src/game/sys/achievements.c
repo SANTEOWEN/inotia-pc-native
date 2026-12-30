@@ -529,7 +529,8 @@ void ACHIEVEMENTS_Check(void)
         }
     }
     CHAR_FOR_EACH (pChar) {
-        if (CHAR_GetPartyIndex(pChar) != -1) {
+        /* What a companion of the story wears came with them and stays theirs */
+        if (CHAR_GetPartyIndex(pChar) != -1 && !CHAR_IsSpecialNPC(pChar)) {
             for (int i = 0; i < CHAR_EQUIP_COUNT; i++) {
                 achievements_CheckItem(CHAR_GetEquipItem(pChar, i));
             }

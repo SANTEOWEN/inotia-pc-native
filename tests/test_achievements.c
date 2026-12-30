@@ -351,6 +351,58 @@ static void CheckOldHero(void)
     CHECK_EQ(CountNotices(&nNotices), 1);
 }
 
+/* The companions of the story wear yellow and purple things that nobody can take: they are not
+ * the player's */
+static void CheckCompanions(void)
+{
+    static const int aNPC[] = {249, 509, 510, 599, 587}; /* Olaf, the stranger, Azad, Portia, Shin */
+    ITEM *pItem;
+    int nNotices;
+
+    for (size_t i = 0; i < sizeof aNPC / sizeof aNPC[0]; i++) {
+        CHAR *pChar = CHARSYSTEM_Produce(CHAR_TYPE_NPC, aNPC[i]);
+        int nPurple = 0;
+
+        CHECK(pChar != NULL && PARTY_IncludeEvent(pChar));
+        if (pChar == NULL)
+            return;
+        for (int j = 0; j < CHAR_EQUIP_COUNT; j++) {
+            pItem = CHAR_GetEquipItem(pChar, j);
+            nPurple += pItem != NULL && ITEMSYSTEM_GetRarity(pItem) == 4;
+        }
+        CHECK(nPurple > 0);
+        Forget();
+        ACHIEVEMENTS_Check(); /* as each time the game is saved */
+        CHECK(!ACHIEVEMENTS_IsUnlocked(ACHIEVEMENT_EPIC));
+        CHECK(!ACHIEVEMENTS_IsUnlocked(ACHIEVEMENT_UNIQUE));
+        CHECK(PARTY_ExcludeEvent(pChar));
+        CHARSYSTEM_Free(pChar);
+    }
+
+    /* what the hero wears counts, */
+    Forget();
+    pItem = ITEMSYSTEM_CreateItem(124); /* Heathen's Mace */
+    CHECK(pItem != NULL && CHAR_GetEquipItem(PLAYER_pMainPlayer, CHAR_EQUIP_RING2) == NULL);
+    CHAR_SetEquipItem(PLAYER_pMainPlayer, CHAR_EQUIP_RING2, pItem);
+    ACHIEVEMENTS_Check();
+    CHECK(ACHIEVEMENTS_IsUnlocked(ACHIEVEMENT_EPIC));
+    CHECK(!ACHIEVEMENTS_IsUnlocked(ACHIEVEMENT_UNIQUE));
+    CHAR_ResetEquipItem(PLAYER_pMainPlayer, CHAR_EQUIP_RING2);
+    /* and what comes into the bags, by its own grade only */
+    Forget();
+    for (int nGrade = 0; nGrade < 10; nGrade++) {
+        ITEM_SetGrade(pItem, nGrade);
+        ACHIEVEMENTS_OnItem(pItem);
+    }
+    CHECK_EQ(CountNotices(&nNotices), 0);
+    ITEM_SetGrade(pItem, 11);
+    ACHIEVEMENTS_OnItem(pItem);
+    CHECK(ACHIEVEMENTS_IsUnlocked(ACHIEVEMENT_EPIC));
+    CHECK_EQ(CountNotices(&nNotices), 1);
+    ITEMPOOL_Free(pItem);
+    Forget();
+}
+
 static void CheckNotice(void)
 {
     int nFrames = 0;
@@ -533,6 +585,7 @@ static int Scene_Init(void *user)
     CheckOnce();
     CheckCounts();
     CheckDamagedFile();
+    CheckCompanions();
     CheckNotice();
     CheckOldHero();
     CheckTitle();
