@@ -1,9 +1,9 @@
 {
- "versionCode": 38,
- "versionName": "1.26",
- "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- Whist is now a short escape from bosses and standard bosses. A boss loses you for 3 seconds. Then the blue eye opens above it, and it sees you again, even if Whist is still running.\n- The eye stays open for 15 seconds. As long as it is open, Whist does not hide you from that boss. When it has closed, Whist works again.\n- When the eye opens, the boss finds you up to 6 tiles away. Each boss has its own eye.\n- Other monsters lose you for as long as Whist lasts, as before, and you still walk 1.5% faster.",
- "news": "- Whist is now a short escape from bosses and standard bosses. A boss loses you for 3 seconds. Then the blue eye opens above it, and it sees you again, even if Whist is still running.\n- The eye stays open for 15 seconds. As long as it is open, Whist does not hide you from that boss. When it has closed, Whist works again.\n- When the eye opens, the boss finds you up to 6 tiles away. Each boss has its own eye.\n- Other monsters lose you for as long as Whist lasts, as before, and you still walk 1.5% faster.",
- "apkSha256": "61fe9ff82de2c2cbcc0f9a3d061be86af7631abeda5054d75a521746ab5f9d56",
+ "versionCode": 39,
+ "versionName": "1.27",
+ "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- New: \"Reset\" in the skill window, beside your skill points (key R on PC). All your hero's skills are unlearned and every point you spent on them comes back, points from elixirs included.\n- It costs 50 copper for each point that comes back: 5 silver for 10 points, 50 silver for 100. The game asks first and shows the price.\n- Your very first skill was free, so it stays at level 1. Levels from skill books come back as points too.\n- Skills that are reset leave the skill bar; put them there again after learning them.\n- Mercenaries have no skill points. They learn by themselves, so there is nothing to reset for them.",
+ "news": "- New: \"Reset\" in the skill window, beside your skill points (key R on PC). All your hero's skills are unlearned and every point you spent on them comes back, points from elixirs included.\n- It costs 50 copper for each point that comes back: 5 silver for 10 points, 50 silver for 100. The game asks first and shows the price.\n- Your very first skill was free, so it stays at level 1. Levels from skill books come back as points too.\n- Skills that are reset leave the skill bar; put them there again after learning them.\n- Mercenaries have no skill points. They learn by themselves, so there is nothing to reset for them.",
+ "apkSha256": "3fb6700730a2be953c21a5352f0defc3a044f3305c512704d05e29a43a28f16c",
  "patches": [
   {
    "from": [
@@ -33,9 +33,9 @@
     30,
     31
    ],
-   "file": "inotia4-7-to-38.patch",
-   "size": 3557160,
-   "sha256": "820d0bbb75804d7ac93913f2d87cff527b6575fd7f83e3be21ccb3758b0eda98"
+   "file": "inotia4-7-to-39.patch",
+   "size": 3565352,
+   "sha256": "0add1f415e55a5c0ac84a22516faffe61d0444f2076ef9d936c5098a49736b99"
   },
   {
    "from": [
@@ -44,11 +44,12 @@
     34,
     35,
     36,
-    37
+    37,
+    38
    ],
-   "file": "inotia4-32-to-38.patch",
-   "size": 3511762,
-   "sha256": "9d586008ab4f8c5cc9625d8ef608e46ad3bbed97aee24c8c124d2d51eee15bba"
+   "file": "inotia4-32-to-39.patch",
+   "size": 3519954,
+   "sha256": "1bda7636c728dfcd8ac6651e6388ade3e738e202fdccb49b17c147aa86b02d83"
   }
  ]
 }
