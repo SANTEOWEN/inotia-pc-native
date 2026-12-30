@@ -1,9 +1,9 @@
 {
- "versionCode": 43,
- "versionName": "1.31",
- "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- Playing solo: when your hero has no companions in the party, fast bosses are slower, in Normal and Master Mode. You can outrun every boss, and its normal attack comes once a second at most. Before, many bosses ran faster than you in Master Mode, and some attacked every 0.7 seconds.\n- Their HP, damage, drops and skills are not changed. Bosses that were already slow stay the same, and so do all bosses when you have companions.\n- New: change your hero's look and name at any time. Open the menu, first tab, and press \"Change look\" (key L on PC) or \"Change name\" (key N). Hair, hair color, skin, eyes and clothes can be changed. It costs nothing and changes no stats. Save the game to keep it.\n- New: \"Sort Bag\" in the inventory, beside \"Sort All\" (key T on PC). It tidies only the bag you have open and leaves your other bags alone.\n- Your party no longer gets in your way: you and your companions can walk through each other. They still spread out when they stop.",
- "news": "- Playing solo: when your hero has no companions in the party, fast bosses are slower, in Normal and Master Mode. You can outrun every boss, and its normal attack comes once a second at most. Before, many bosses ran faster than you in Master Mode, and some attacked every 0.7 seconds.\n- Their HP, damage, drops and skills are not changed. Bosses that were already slow stay the same, and so do all bosses when you have companions.\n- New: change your hero's look and name at any time. Open the menu, first tab, and press \"Change look\" (key L on PC) or \"Change name\" (key N). Hair, hair color, skin, eyes and clothes can be changed. It costs nothing and changes no stats. Save the game to keep it.\n- New: \"Sort Bag\" in the inventory, beside \"Sort All\" (key T on PC). It tidies only the bag you have open and leaves your other bags alone.\n- Your party no longer gets in your way: you and your companions can walk through each other. They still spread out when they stop.",
- "apkSha256": "5c895cb77deb8dea8d1fe4695cb46a9214b3a807d427fc5d00be4c69fdbb47b4",
+ "versionCode": 44,
+ "versionName": "1.32",
+ "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- The parry is now in Normal Mode too, for all classes. While you fight a boss, the parry button is there (key F on PC), and gold rings above the boss show when a hit lands. A parry in time leaves the boss off guard for 3 seconds: it does nothing, takes 50% more damage, and your first hit is a critical one.\n- Normal Mode does not get harder: the random stuns, burn and poison stay in Master Mode only. The gold rings announce a usual hit about every 20 seconds, and every stun skill a boss already had.\n- A parry at the wrong time makes the button rest for 5 seconds, as in Master Mode.\n- The rings are no longer cut off when a boss stands at the top of the screen.\n- Everything else in Master Mode is as before.",
+ "news": "- The parry is now in Normal Mode too, for all classes. While you fight a boss, the parry button is there (key F on PC), and gold rings above the boss show when a hit lands. A parry in time leaves the boss off guard for 3 seconds: it does nothing, takes 50% more damage, and your first hit is a critical one.\n- Normal Mode does not get harder: the random stuns, burn and poison stay in Master Mode only. The gold rings announce a usual hit about every 20 seconds, and every stun skill a boss already had.\n- A parry at the wrong time makes the button rest for 5 seconds, as in Master Mode.\n- The rings are no longer cut off when a boss stands at the top of the screen.\n- Everything else in Master Mode is as before.",
+ "apkSha256": "818f7a1cb480e31e65a1e8a00c1723ee9688e722e8829361702815aaa55228a3",
  "patches": [
   {
    "from": [
@@ -33,9 +33,9 @@
     30,
     31
    ],
-   "file": "inotia4-7-to-43.patch",
+   "file": "inotia4-7-to-44.patch",
    "size": 3602216,
-   "sha256": "7e7951f4ad5585187cdcb7c08b6080af556805d4092da369092852ef932fe741"
+   "sha256": "e6e7f747ca1ee236ba299403efe64cff144c39b0a66e7f72ed88e6ff6d47ee4f"
   },
   {
    "from": [
@@ -49,11 +49,12 @@
     39,
     40,
     41,
-    42
+    42,
+    43
    ],
-   "file": "inotia4-32-to-43.patch",
+   "file": "inotia4-32-to-44.patch",
    "size": 3556818,
-   "sha256": "950f1a7e0647fec8215c2a597b20171866973c4012c8240cbcdb110ec37d1ea7"
+   "sha256": "53ce393883a6058f60da7987ab916e14e3990b4a65140364bdc659ea1712b05f"
   }
  ]
 }
