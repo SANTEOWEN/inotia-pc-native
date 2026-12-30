@@ -1,9 +1,9 @@
 {
- "versionCode": 37,
- "versionName": "1.25",
- "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- Fixed: you could get locked out of the dungeon after using the Portal Scroll. The holes in Smugglers Secret Entrance 2 now stay open until the story takes you out of the Land of Exile. Walk into one and you fall down again. This also works for saves that are already stuck.\n- The Portal Scroll now shows \"Back to the story\" when the story goes on in a place that you cannot reach from any village you know. This covers all other places of this kind.\n- Fixed: a scene could leave your party inside a wall if you had used the Portal Scroll in the scorpion fight in the Maze of Death.",
- "news": "- Fixed: you could get locked out of the dungeon after using the Portal Scroll. The holes in Smugglers Secret Entrance 2 now stay open until the story takes you out of the Land of Exile. Walk into one and you fall down again. This also works for saves that are already stuck.\n- The Portal Scroll now shows \"Back to the story\" when the story goes on in a place that you cannot reach from any village you know. This covers all other places of this kind.\n- Fixed: a scene could leave your party inside a wall if you had used the Portal Scroll in the scorpion fight in the Maze of Death.",
- "apkSha256": "345a5f0c0b70c63138327dae7d296cae1d4a8ad78003d8347ecff2a5397a59c9",
+ "versionCode": 38,
+ "versionName": "1.26",
+ "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- Whist is now a short escape from bosses and standard bosses. A boss loses you for 3 seconds. Then the blue eye opens above it, and it sees you again, even if Whist is still running.\n- The eye stays open for 15 seconds. As long as it is open, Whist does not hide you from that boss. When it has closed, Whist works again.\n- When the eye opens, the boss finds you up to 6 tiles away. Each boss has its own eye.\n- Other monsters lose you for as long as Whist lasts, as before, and you still walk 1.5% faster.",
+ "news": "- Whist is now a short escape from bosses and standard bosses. A boss loses you for 3 seconds. Then the blue eye opens above it, and it sees you again, even if Whist is still running.\n- The eye stays open for 15 seconds. As long as it is open, Whist does not hide you from that boss. When it has closed, Whist works again.\n- When the eye opens, the boss finds you up to 6 tiles away. Each boss has its own eye.\n- Other monsters lose you for as long as Whist lasts, as before, and you still walk 1.5% faster.",
+ "apkSha256": "61fe9ff82de2c2cbcc0f9a3d061be86af7631abeda5054d75a521746ab5f9d56",
  "patches": [
   {
    "from": [
@@ -33,9 +33,9 @@
     30,
     31
    ],
-   "file": "inotia4-7-to-37.patch",
+   "file": "inotia4-7-to-38.patch",
    "size": 3557160,
-   "sha256": "c1b1941164138c5d0b20416487a5ecb21157bffc0f2ff8816268ec3b56b45f89"
+   "sha256": "820d0bbb75804d7ac93913f2d87cff527b6575fd7f83e3be21ccb3758b0eda98"
   },
   {
    "from": [
@@ -43,11 +43,12 @@
     33,
     34,
     35,
-    36
+    36,
+    37
    ],
-   "file": "inotia4-32-to-37.patch",
+   "file": "inotia4-32-to-38.patch",
    "size": 3511762,
-   "sha256": "b30728d58e7a78d986a58eb984ef810766e66897e32a52b6a2744b470aa87bb0"
+   "sha256": "9d586008ab4f8c5cc9625d8ef608e46ad3bbed97aee24c8c124d2d51eee15bba"
   }
  ]
 }
