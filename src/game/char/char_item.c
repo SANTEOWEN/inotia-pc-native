@@ -16,6 +16,7 @@
 #include "game/core/save.h"
 #include "game/core/util.h"
 #include "game/data/tables.h"
+#include "game/event/trial.h"
 #include "game/hud/controllayout.h"
 #include "game/item/item.h"
 #include "game/item/mixsystem.h"
@@ -948,7 +949,8 @@ void CHAR_DrinkSpring(CHAR *pChar, CHAR *pSpring)
 void CHAR_OpenTreasureBox(CHAR *pChar, CHAR *pBox)
 {
     (void)pChar;
-    CHARSYSTEM_DropItem(pBox);
+    if (!TRIAL_OpenChest(pBox)) /* PORT */
+        CHARSYSTEM_DropItem(pBox);
     if (pBox != NULL) {
         CHAR_SetSituation(pBox, CHAR_STATE_FADE_OUT);
     }

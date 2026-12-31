@@ -9,7 +9,9 @@
 #include "game/char/fairy.h"
 #include "game/char/player.h"
 #include "game/char/autoassist.h"
+#include "game/char/firetalent.h"
 #include "game/char/teleport.h"
+#include "game/event/trial.h"
 #include "game/core/autosave.h"
 #include "game/core/map.h"
 #include "game/core/save.h"
@@ -232,6 +234,8 @@ static void GAMESTATE_ProcessPlay(void)
     FAIRY_Process();      /* PORT */
     AUTOASSIST_Process(); /* PORT */
     TELEPORT_Process();   /* PORT */
+    FIRETALENT_Process(); /* PORT */
+    TRIAL_Process();      /* PORT */
     NOTIFIER_Process(1);
     g_nGlobalCoolTimeCount++;
 }

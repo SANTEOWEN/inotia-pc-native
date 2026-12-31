@@ -7,6 +7,8 @@
 #include "game/char/teleport.h"
 #include "game/draw/draw_extern.h"
 #include "game/draw/spr_draw.h"
+#include "game/event/trial.h"
+#include "game/event/trialart.h"
 #include "game/event/tutorial.h"
 #include "game/item/item.h"
 #include "game/item/item_extern.h"
@@ -122,12 +124,15 @@ static void DrawIcon(int nSheet, int nCell, int x, int y, int nAlign, int nAlpha
                     nAlpha);
 }
 
-/* PORT: the portal scroll has a sheet of its own */
+/* PORT: the portal scroll and the materials of the trial have sheets of their own */
 static void DrawItemIcon(int nItemID, int nSheet, int nCell, int x, int y, int nAlign, int nAlpha)
 {
+    const int nTrial = TRIAL_GetItemIcon(nItemID);
     SGL_Texture *pSheet = TELEPORT_IsScroll(nItemID) ? TELEPORT_GetIconSheet() : NULL;
 
-    if (pSheet != NULL)
+    if (nTrial >= 0)
+        TRIALICON_Draw(nTrial, x, y, nAlign, nAlpha, 0);
+    else if (pSheet != NULL)
         GRPX_DrawPartEx(pSheet, x, y, 2, 2, ICON_SIZE, ICON_SIZE, 0, 0, nAlign, 1, nAlpha);
     else
         DrawIcon(nSheet, nCell, x, y, nAlign, nAlpha);

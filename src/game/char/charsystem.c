@@ -8,6 +8,7 @@
 #include "game/char/char_extern.h"
 #include "game/char/char_util.h"
 #include "game/char/fairy.h"
+#include "game/char/firetalent.h"
 #include "game/char/mastermode.h"
 #include "game/char/mercenary.h"
 #include "game/char/monsterai.h"
@@ -19,6 +20,7 @@
 #include "game/core/snasys.h"
 #include "game/core/util.h"
 #include "game/data/tables.h"
+#include "game/event/trial.h"
 #include "game/hud/instantmsg.h"
 #include "game/state/clet.h"
 #include "game/sys/checktime.h"
@@ -632,6 +634,9 @@ static void charsystem_DieInParty(CHAR *pChar)
         CHARSYSTEM_RemoveSummon(pChar);
         return;
     }
+    if (TRIAL_OnWipeout(pChar)) { /* PORT */
+        return;
+    }
     if (GAMESTATE_nState == 1) {
         pChar->nLife = 1;
         CHAR_SetSituation(pChar, CHAR_STATE_NORMAL);
@@ -654,6 +659,7 @@ void CHARSYSTEM_Die(CHAR *pChar)
     CHAR_RemoveBuffAll(pChar);
     CHAR_RemoveStateAll(pChar);
     CHAR_ResetAttrUpdatedAll(pChar);
+    FIRETALENT_Forget(pChar); /* PORT */
     if (CHAR_GetPartyIndex(pChar) != -1) {
         charsystem_DieInParty(pChar);
         return;
@@ -661,6 +667,7 @@ void CHARSYSTEM_Die(CHAR *pChar)
     MERCENARYSYSTEM_AddExperience(pChar);
     AchievementOnKillEnemy(pChar);
     FAIRY_OnKill(pChar); /* PORT */
+    TRIAL_OnDie(pChar);  /* PORT */
     /* reads the monster table even if an NPC died, as the original does */
     if (!(MAPINFOBASE_GET(MAP_nID)->nFlags & 2) && !(MONDATABASE_GET(pChar->nID)->nDrawFlags & MONSTER_NO_DROP)) {
         CHARSYSTEM_DropItem(pChar);

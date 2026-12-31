@@ -11,6 +11,7 @@
 #include "game/char/char.h"
 #include "game/char/charsystem.h"
 #include "game/char/fairy.h"
+#include "game/char/firetalent.h"
 #include "game/char/mercenary.h"
 #include "game/char/player.h"
 #include "game/char/teleport.h"
@@ -24,6 +25,7 @@
 #include "game/event/event.h"
 #include "game/event/npc.h"
 #include "game/event/storyway.h"
+#include "game/event/trial.h"
 #include "game/item/item.h"
 #include "game/item/mixsystem.h"
 #include "game/menu/menu.h"
@@ -627,6 +629,7 @@ static void TestMaterials(void)
     CHECK_EQ(DEALSYSTEM_GetSaleCount(), 24);
     CloseStore();
     /* the tables lose the rows again, and get them back */
+    TRIAL_DestroyKeeper(); /* its rows come behind */
     nPlace = NPCINFOBASE_nRecordCount;
     MATERIALSELLER_Destroy();
     CHECK_EQ(NPCINFOBASE_nRecordCount, nPlace - 1);
@@ -635,6 +638,8 @@ static void TestMaterials(void)
     MATERIALSELLER_Create();
     CHECK_EQ(MATERIALSELLER_GetID(), nPlace - 1);
     CHECK_EQ(NPCSYSTEM_GetFuncID(nPlace - 1), NPCFUNC_MATERIALS);
+    TRIAL_CreateKeeper();
+    CHECK_EQ(TRIAL_GetKeeperID(), nPlace);
 }
 
 static void TestStore(void)
@@ -1759,6 +1764,188 @@ static void TestStoryWay(void)
     CHECK(!MAP_IsBlocking(pHero->nX >> 4, pHero->nY >> 4));
 }
 
+/* ---- the elemental trial (trial.h, firetalent.h) ---- */
+
+static CHAR *FindChar(int nType, int nID)
+{
+    for (int i = 0; i < CHARSYSTEM_POOL_SIZE; i++) {
+        CHAR *pChar = &CHARSYSTEM_pPool[i];
+
+        if (pChar->nState == CHAR_STATE_NORMAL && pChar->nType == nType && pChar->nID == nID)
+            return pChar;
+    }
+    return NULL;
+}
+
+/* Kills what the wave has brought. How many there were */
+static int ClearWave(void)
+{
+    int nKilled = 0;
+
+    for (int i = 0; i < 300 && !TRIAL_IsFighting(); i++)
+        Frames(1);
+    CHECK(TRIAL_IsFighting());
+    Frames(12);
+    if (TRIAL_GetWave() == 3)
+        Shot("trial");
+    for (int i = 0; i < CHARSYSTEM_POOL_SIZE; i++) {
+        CHAR *pChar = &CHARSYSTEM_pPool[i];
+
+        if (pChar->nType != CHAR_TYPE_MONSTER || pChar->nState != CHAR_STATE_NORMAL)
+            continue;
+        CHECK(pChar->nID >= TRIAL_GetMonsterID(0)); /* none of the story */
+        pChar->nLife = 1;
+        CHAR_AddDamage(PLAYER_pMainPlayer, pChar, 100, CHAR_HIT_NORMAL, 0);
+        nKilled++;
+    }
+    for (int i = 0; i < 100 && TRIAL_IsFighting(); i++) {
+        PLAYER_pMainPlayer->nLife = CHAR_GetAttr(PLAYER_pMainPlayer, CHAR_ATTR_MAX_HP);
+        Frames(1);
+    }
+    CHECK(!TRIAL_IsFighting());
+    return nKilled;
+}
+
+static void TestTrialFight(void)
+{
+    const int nEmber = TRIAL_GetItemID(TRIALITEM_EMBER), nCore = TRIAL_GetItemID(TRIALITEM_CORE);
+    const int nPoints = FIRETALENT_GetPoints();
+    CHAR *pBox;
+
+    TRIAL_Start();
+    Frames(20);
+    WaitForMap(382);
+    CHECK(TRIAL_IsOn() && TRIAL_GetWave() == 1);
+    CHECK(MAP_IsNoSave(MAP_nID) && MAPSYSTEM_nLinkCount == 0);
+    CHECK(FindChar(CHAR_TYPE_NPC, TRIAL_GetKeeperID()) != NULL);
+    for (int nWave = 1; nWave <= TRIAL_WAVES; nWave++) {
+        CHECK_EQ(TRIAL_GetWave(), nWave);
+        CHECK_EQ(ClearWave(), nWave % 5 == 0 ? 5 : 8);
+        if (nWave % 5 != 0)
+            continue;
+        Frames(3);
+        pBox = FindChar(CHAR_TYPE_NPC, 212);
+        CHECK(pBox != NULL);
+        Shot("trial_chest");
+        CHAR_OpenTreasureBox(PLAYER_pActivePlayer, pBox);
+        CHAR_OpenTreasureBox(PLAYER_pActivePlayer, pBox); /* not twice */
+        CHECK_EQ(INVEN_GetItemCount(nCore), nWave == 5 ? 1 : 3);
+    }
+    CHECK_EQ(INVEN_GetItemCount(TRIAL_GetItemID(TRIALITEM_RUNE)), 1);
+    CHECK_EQ(FIRETALENT_GetPoints(), nPoints + 1);
+    MAPITEMSYSTEM_CreateItem(nEmber, 2, PLAYER_pActivePlayer->nX + 90, PLAYER_pActivePlayer->nY); /* comes along */
+    Frames(160);
+    WaitForMap(325);
+    CHECK(!TRIAL_IsOn());
+    CHECK(INVEN_GetItemCount(nEmber) >= 2);
+}
+
+static void TestTrialRecipe(CHAR *pHero)
+{
+    ITEM *pWeapon = CHAR_GetEquipItem(pHero, CHAR_EQUIP_WEAPON);
+    ITEM *pOther = ITEMSYSTEM_CreatePerfectItem(TRIAL_GetItemID(TRIALITEM_CORE));
+    int nRecipe = -1;
+
+    for (int i = 0; i < RECIPEBASE_nRecordCount; i++) {
+        if (TRIAL_IsRecipe(i))
+            nRecipe = i;
+    }
+    CHECK(nRecipe > 0 && MIXSYSTEM_CreateRecipeList(1, 1));
+    CHECK_EQ(MIXSYSTEM_nRecipeListCount, 3);
+    CHECK_EQ(MIXSYSTEM_GetStuffItem(nRecipe, 0), TRIAL_GetItemID(TRIALITEM_EMBER));
+    CHECK_EQ(MIXSYSTEM_GetStuffCount(nRecipe, 0), 15);
+    CHECK_EQ(MIXSYSTEM_GetStuffItem(nRecipe, 1), TRIAL_GetItemID(TRIALITEM_RUNE));
+    CHECK(pWeapon != NULL && pOther != NULL);
+    CHECK_EQ(MIXSYSTEM_CheckMixture(nRecipe, pOther), MIXCHECK_NOT_WEAPON);
+    CHECK_EQ(MIXSYSTEM_CheckMixture(nRecipe, pWeapon), MIXCHECK_OK);
+    CHECK(MIXSYSTEM_GetCost(nRecipe, pWeapon) > 0);
+    CHECK_EQ(MIXSYSTEM_MakeItem(nRecipe, &pWeapon), 0);
+    CHECK_EQ(MIXSYSTEM_CheckMixture(nRecipe, pWeapon), MIXCHECK_HAS_ELEMENT);
+    CHAR_ResetAttrUpdatedAll(pHero);
+    CHECK_EQ(CHAR_GetAttr(pHero, 0x16), 50);
+}
+
+static void TestTalents(CHAR *pHero, CHAR *pMate)
+{
+    uint8_t aSave[16];
+    CHAR *pMonster;
+    int nLife;
+
+    FIRETALENT_Initialize();
+    CHECK(!FIRETALENT_Learn(FIRETALENT_KINDLE));
+    FIRETALENT_AddPoints(40);
+    CHECK_EQ(FIRETALENT_GetPoints(), 15);
+    CHECK(!FIRETALENT_Learn(FIRETALENT_CHAIN));
+    CHECK_EQ(FIRETALENT_GetBurstReach(pHero), 3);
+    for (int i = 0; i < FIRETALENT_RANKS; i++) {
+        for (int k = 0; k < FIRETALENT_COUNT; k++)
+            CHECK(FIRETALENT_Learn(k)); /* each needs one before it */
+    }
+    CHECK(FIRETALENT_GetPoints() == 0 && !FIRETALENT_Learn(FIRETALENT_KINDLE));
+    CHECK_EQ(FIRETALENT_GetBurstReach(pHero), 6);
+    CHECK_EQ(FIRETALENT_GetBurstChance(pHero), 90);
+    CHECK_EQ(FIRETALENT_GetBurstChance(pMate), 0); /* no weapon of Fire */
+    pMonster = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, TRIAL_GetMonsterID(TRIALMONSTER_GHOST));
+    pMonster->nX = (int16_t)(pHero->nX + 32);
+    pMonster->nY = pHero->nY;
+    CHAR_SetSituation(pMonster, CHAR_STATE_NORMAL);
+    CHECK_EQ(FIRETALENT_GetDamage(pHero, pMonster, 1000), 1000);
+    CHAR_BurstAt(pHero, pMonster->nX, pMonster->nY);
+    CHECK(pMonster->nLife < CHAR_GetAttr(pMonster, CHAR_ATTR_MAX_HP));
+    CHECK_EQ(FIRETALENT_GetDamage(pHero, pMonster, 1000), 1240); /* it burns */
+    CHECK_EQ(FIRETALENT_GetDamage(pMate, pMonster, 1000), 1000);
+    CHECK_EQ(FIRETALENT_GetDamage(pMonster, pHero, 1000), 1000);
+    nLife = pMonster->nLife;
+    for (int i = 0; i < 16; i++)
+        FIRETALENT_Process();
+    CHECK(pMonster->nLife < nLife);
+    CHARSYSTEM_Remove(pMonster);
+    FIRETALENT_Process();
+
+    CHECK_EQ(FIRETALENT_Save(aSave), 10);
+    FIRETALENT_Load(NULL);
+    CHECK(FIRETALENT_GetPoints() == 0 && FIRETALENT_GetRank(FIRETALENT_CHAIN) == 0);
+    FIRETALENT_Load(aSave);
+    CHECK_EQ(FIRETALENT_GetRank(FIRETALENT_CHAIN), 3);
+    FIRETALENT_Reset();
+    CHECK_EQ(FIRETALENT_GetPoints(), 15);
+}
+
+static void TestTrial(void)
+{
+    const int nQuest = TRIAL_GetQuestID();
+    CHAR *pHero = PLAYER_pMainPlayer, *pMate = AddMercenary(1);
+
+    CHECK(nQuest > 0 && TRIAL_GetKeeperID() > 0);
+    MAPSYSTEM_ChangeMap(325, 25, 20, DIR_UP);
+    CHECK(FindChar(CHAR_TYPE_NPC, TRIAL_GetKeeperID()) != NULL);
+    CHECK(pHero->nLevel < TRIAL_LEVEL && !QUESTSYSTEM_IsReadyToBegin(nQuest));
+    TRIAL_Start(); /* too young */
+    CHECK_EQ(GAMESTATE_nState, GAMESTATE_PLAY);
+    CHAR_SetLevel(pHero, 84);
+    CHAR_SetLevel(pMate, 84);
+    CHECK_EQ(CHARSYSTEM_GetInfoStateFromQuest(TRIAL_GetKeeperID(), nQuest), 3);
+    QUESTSYSTEM_ChangeQuestState(nQuest, QUESTSTATE_GOING);
+    UIPopupMsg_Free();
+    TestTrialFight();
+    CHECK_EQ(QUESTSYSTEM_pState[nQuest], QUESTSTATE_GOING); /* the weapon is missing */
+
+    TRIAL_Start(); /* everybody down: back, and nobody is dead */
+    Frames(20);
+    WaitForMap(382);
+    CHARSYSTEM_Die(pMate);
+    CHECK_EQ(pMate->nState, CHAR_STATE_DEAD);
+    CHARSYSTEM_Die(pHero);
+    Frames(20);
+    WaitForMap(325);
+    CHECK(!TRIAL_IsOn() && pHero->nState == CHAR_STATE_NORMAL && pMate->nState == CHAR_STATE_NORMAL);
+    CHECK_EQ(pMate->nLife, CHAR_GetAttr(pMate, CHAR_ATTR_MAX_HP));
+
+    TestTrialRecipe(pHero);
+    CHECK_EQ(QUESTSYSTEM_pState[nQuest], QUESTSTATE_READY);
+    TestTalents(pHero, pMate);
+}
+
 /* -------------------------------------------------------------------------------- */
 
 static const struct {
@@ -1771,6 +1958,7 @@ static const struct {
     { "materials", TestMaterials },
     { "portal", TestPortal },
     { "storyway", TestStoryWay },
+    { "trial", TestTrial },
     { "mercenary", TestMercenary },
     { "mix", TestMix },
     { "service", TestService },

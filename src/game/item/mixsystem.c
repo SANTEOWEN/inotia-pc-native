@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "game/core/mem.h"
+#include "game/event/trial.h"
 #include "game/item/item_extern.h"
 #include "game/sys/cal.h"
 #include "game/sys/flurry.h"
@@ -30,6 +31,17 @@ static int CountTab(int nTab)
     return nCount;
 }
 
+/* PORT: the first recipe of the book. The original counts from the end of the table, but that of trial.h
+ * comes behind them */
+static int GetBookStart(void)
+{
+    int i = 0;
+
+    while (i < RECIPEBASE_nRecordCount && !(RECIPEBASE_GET(i)->nFlags & RECIPE_BOOK))
+        i++;
+    return i;
+}
+
 /* 0x1cdbc8 size 1600 */
 int MIXSYSTEM_CalcRecipeListCount(int nTab)
 {
@@ -50,7 +62,7 @@ void MIXSYSTEM_MakeRecipeList(int nTab, int nCategory, int64_t *pList, int nMax)
     int i;
 
     if (nTab == MIXSYSTEM_TAB_BOOK) {
-        int nFirst = RECIPEBASE_nRecordCount - CountTab(MIXSYSTEM_TAB_BOOK);
+        int nFirst = GetBookStart();
 
         for (i = 0; i < MIXSYSTEM_GetRecipeBookSize() * 8 && nCount < nMax; i++) {
             if (MIXSYSTEM_pRecipeBook[i >> 3] >> (i & 7) & 1)
@@ -152,6 +164,8 @@ int MIXSYSTEM_CheckMixture(int nRecipe, const ITEM *pItem)
     if (pItem == NULL)
         return MIXCHECK_NO_EQUIP;
     nFlags = ITEM_GetClass(pItem)->nFlags;
+    if (TRIAL_IsRecipe(nRecipe)) /* PORT */
+        return !(nFlags & ITEMCLASS_WEAPON) ? MIXCHECK_NOT_WEAPON : TRIAL_HasElement(pItem) ? MIXCHECK_HAS_ELEMENT : MIXCHECK_OK;
     switch (nRecipe) {
     case RECIPE_SOCKET:
         if (!(nFlags & ITEMCLASS_EQUIP))
@@ -186,7 +200,9 @@ int MIXSYSTEM_MakeItem(int nRecipe, ITEM **ppItem)
     if (MIXSYSTEM_IsNeedEuip(nRecipe)) {
         int bDone = 1;
 
-        if (nRecipe == RECIPE_SOCKET)
+        if (TRIAL_IsRecipe(nRecipe)) /* PORT */
+            bDone = TRIAL_MakeWeapon(*ppItem);
+        else if (nRecipe == RECIPE_SOCKET)
             bDone = ITEMSYSTEM_ApplySocketForMixure(*ppItem);
         else if (nRecipe == RECIPE_CHAOS || nRecipe == RECIPE_CHAOS_HIGH)
             bDone = ITEMSYSTEM_MakeChaos(*ppItem, nRecipe == RECIPE_CHAOS_HIGH);
@@ -290,7 +306,7 @@ void MIXSYSTEM_Destroy(void)
 /* PORT */
 int MIXSYSTEM_IsInRecipeBook(int nRecipe)
 {
-    const int nBit = nRecipe - (RECIPEBASE_nRecordCount - CountTab(MIXSYSTEM_TAB_BOOK));
+    const int nBit = nRecipe - GetBookStart();
 
     return MIXSYSTEM_pRecipeBook != NULL && nBit >= 0 && nBit >> 3 < MIXSYSTEM_GetRecipeBookSize() &&
            (MIXSYSTEM_pRecipeBook[nBit >> 3] >> (nBit & 7) & 1);
@@ -299,7 +315,7 @@ int MIXSYSTEM_IsInRecipeBook(int nRecipe)
 /* 0x1cf2ec size 316 */
 int MIXSYSTEM_AddRecipeBook(int nRecipe)
 {
-    int nBit = nRecipe - (RECIPEBASE_nRecordCount - CountTab(MIXSYSTEM_TAB_BOOK));
+    int nBit = nRecipe - GetBookStart();
 
     if (!(RECIPEBASE_GET(nRecipe)->nFlags & RECIPE_BOOK))
         return 0;

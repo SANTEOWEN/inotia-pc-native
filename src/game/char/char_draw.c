@@ -23,6 +23,7 @@
 #include "game/draw/map_draw.h"
 #include "game/draw/snasys_draw.h"
 #include "game/draw/spr_draw.h"
+#include "game/event/trial.h"
 #include "game/sgl/grp.h"
 #include "game/state/clet.h"
 #include "game/sys/color.h"
@@ -585,8 +586,10 @@ void CHAR_DrawEx(CHAR *pChar, int x, int y, int nDirection, int nAnimation, int 
     int nView = 0;
 
     if (nDisplayType == CHAR_DISPLAY_AREA) {
+        TRIAL_BeginCloak(pChar, 10, CHAR_GetAnimationType(pChar), pChar->nActFrame); /* PORT */
         SNASYS_DrawAnimationAsPaletteID(10, CHAR_GetAnimationType(pChar), pChar->nActFrame, x, y,
                                         pChar->nDirection == DIR_RIGHT, -1);
+        TRIAL_EndCloak(); /* PORT */
         return;
     }
     if (nAnimation < 0 || nAnimation >= ANIMATIONDEFINEBASE_nRecordCount) {

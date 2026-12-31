@@ -11,6 +11,7 @@
 #include "game/char/charsystem.h"
 #include "game/char/evade.h"
 #include "game/char/fairy.h"
+#include "game/char/firetalent.h"
 #include "game/char/mastermode.h"
 #include "game/char/mercenary.h"
 #include "game/char/player.h"
@@ -206,9 +207,11 @@ static void char_AddHitEffect(CHAR *pChar, CHAR *pTarget, int nHit, int bSkill)
 /* 0x00190c20 size 1124 : takes nDamage off pTarget, which hates pChar for it */
 int CHAR_AddDamage(CHAR *pChar, CHAR *pTarget, int nDamage, int nHit, int bSkill)
 {
+    const int bAlive = pTarget->nLife > 0;
     int nHate;
 
     nDamage = FAIRY_GetDamage(pChar, pTarget, MASTERMODE_GetDamage(pChar, pTarget, nDamage)); /* PORT */
+    nDamage = FIRETALENT_GetDamage(pChar, pTarget, nDamage); /* PORT */
     nDamage = BOSSPARRY_GetDamage(pTarget, nDamage);
     nHate = nDamage;
     if (nDamage < 1 || (pTarget->nStateMask & CHARSTATE_BIT(CHARSTATE_IMMUNE)) != 0) {
@@ -219,6 +222,9 @@ int CHAR_AddDamage(CHAR *pChar, CHAR *pTarget, int nDamage, int nHit, int bSkill
     pTarget->aAttrUpdated[0x63 >> 3] |= 1 << (0x63 & 7);
     if (pChar == NULL) { /* PORT: the original crashes */
         return 1;
+    }
+    if (bAlive && pTarget->nLife <= 0) { /* PORT */
+        FIRETALENT_OnKill(pChar, pTarget);
     }
     if (CHAR_GetDistance(pChar, pTarget) - 2 > 30) {
         nHate = nDamage * 80 / 100;
@@ -274,6 +280,28 @@ static void char_SplashDamage(CHAR *pChar, const CHAR *pExcept, int nDistance, i
     }
 }
 
+/* PORT: a usual blow */
+static int char_GetNormalDamage(CHAR *pChar)
+{
+    return CHAR_IsMagicClass(pChar) ? CHAR_GetNormalMagicDamage(pChar) : CHAR_GetNormalDamage(pChar);
+}
+
+/* PORT: the burst of the option Fire, half of a usual blow for everybody around (nX, nY) */
+void CHAR_BurstAt(CHAR *pChar, int nX, int nY)
+{
+    CHAR *apTarget[CHAR_TARGET_MAX];
+    const int nNormal = char_GetNormalDamage(pChar);
+    const int nCount = CHAR_MakeTargetList(pChar, NULL, nX, nY, ACT_TARGET_AREA, FIRETALENT_GetBurstReach(pChar), apTarget, 15);
+
+    FIRETALENT_OnBurst(pChar, nX, nY);
+    for (int i = 0; i < nCount; i++) {
+        if (apTarget[i]->nState == CHAR_STATE_NORMAL) {
+            CHAR_AddDamage(pChar, apTarget[i], nNormal * 50 / 100, CHAR_HIT_NORMAL, 0);
+            FIRETALENT_OnBurstHit(pChar, apTarget[i], nNormal);
+        }
+    }
+}
+
 /* 0x00191740 size 468 */
 int CHAR_AttrAttackDamageByType(CHAR *pChar, CHAR *pTarget, int nAttr, int nDamage, int nChance)
 {
@@ -307,16 +335,20 @@ int CHAR_AttrAttackDamage(CHAR *pChar, CHAR *pTarget)
         return 0;
     }
     s_nDepth++;
-    nNormal = pChar == NULL ? 0 : CHAR_IsMagicClass(pChar) ? CHAR_GetNormalMagicDamage(pChar)
-                                                           : CHAR_GetNormalDamage(pChar);
+    nNormal = pChar == NULL ? 0 : char_GetNormalDamage(pChar);
     for (size_t i = 0; pChar != NULL && i < sizeof s_aOption / sizeof s_aOption[0]; i++) {
         int nDamage = s_aOption[i].nRate * nNormal / 100;
 
-        if (!CHAR_RollAttr(pChar, s_aOption[i].nAttr)) {
+        if (!CHAR_RollAttr(pChar, s_aOption[i].nAttr) && /* PORT: the talent */
+            (s_aOption[i].nAttr != CHAR_ATTR_SPLASH || MATH_GetRandom(1, 1000) > FIRETALENT_GetBurstChance(pChar))) {
             continue;
         }
         if (s_aOption[i].nAttr == CHAR_ATTR_SPLASH) {
-            char_SplashDamage(pChar, NULL, 3, nDamage);
+            if (CHAR_SetOneTarget(pChar, FIRETALENT_GetBurstReach(pChar))) { /* PORT: the original has no picture for it */
+                CHAR_BurstAt(pChar, pChar->pTarget->nX, pChar->pTarget->nY);
+            } else {
+                CHAR_BurstAt(pChar, pChar->nX, pChar->nY);
+            }
             continue;
         }
         if (s_aOption[i].bDamage) {

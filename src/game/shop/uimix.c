@@ -476,6 +476,12 @@ static int64_t UIMix_ButtonInvenItemSelectExe(ControlObject *pControl)
         case MIXCHECK_NO_CHAOS:    nText = TEXTDATA_NO_CHAOS; break;
         case MIXCHECK_HIGH_CHAOS:  nText = TEXTDATA_HIGH_CHAOS; break;
         case MIXCHECK_CHAOS_LIMIT: nText = TEXTDATA_CHAOS_LIMIT; break;
+        case MIXCHECK_NOT_WEAPON: /* PORT: these two */
+            UIPopupMsg_CreateOK("Only a weapon can take an element.", 1, 0, 0, 0);
+            break;
+        case MIXCHECK_HAS_ELEMENT:
+            UIPopupMsg_CreateOK("This weapon already has an element.", 1, 0, 0, 0);
+            break;
         default:
             ControlItem_SetItem(s_pResult, pItem);
             nLevel = ITEMSYSTEM_GetAbilityLevel(ITEM_GetID(pItem));

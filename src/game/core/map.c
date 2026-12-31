@@ -23,6 +23,7 @@
 #include "game/core/util.h"
 #include "game/draw/maptrash.h"
 #include "game/draw/weather.h"
+#include "game/event/trial.h"
 #include "game/monster/gensystem.h"
 #include "game/todo.h"
 
@@ -557,5 +558,6 @@ void MAP_Load(int nID, int bForce)
     pInfo = MAPINFOBASE_GET(nID);
     MAP_bInfiniteMap = pInfo->unk_9;
     MAP_nGenTime = pInfo->nGenTime;
+    TRIAL_OnMapLoad(); /* PORT: takes away what came before */
     UIPlay_MakeMinimap();
 }

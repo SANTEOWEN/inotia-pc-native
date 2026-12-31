@@ -26,6 +26,7 @@
 #include "game/draw/imgsys.h"
 #include "game/event/event.h"
 #include "game/event/extraquest.h"
+#include "game/event/trial.h"
 #include "game/event/npc.h"
 #include "game/event/quest.h"
 #include "game/event/questreward.h"
@@ -466,7 +467,7 @@ static void test_fairy_quest(void)
     char szText[2048];
 
     CHECK_EQ(nQuestID, nTables);
-    CHECK_EQ(QUESTINFOBASE_nRecordCount, nTables + 1);
+    CHECK_EQ(QUESTINFOBASE_nRecordCount, nTables + 2); /* and that of trial.h */
     CHECK_EQ(QUESTGROUPBASE_nRecordCount, 261);
     CHECK_EQ(QUESTCOMPLETEBASE_nRecordCount, 514);
     CHECK(strcmp(MEMORYTEXT_GetText(QUESTINFOBASE_GET(nQuestID)->nNameText), "A Light in the Grass") == 0);
@@ -531,6 +532,7 @@ static void test_fairy_quest(void)
     CHECK(QUESTSYSTEM_pState[nQuestID] == QUESTSTATE_ENDED && !QUESTSYSTEM_IsReadyToBegin(nQuestID));
 
     /* the tables come back as they were, and it can be done again */
+    TRIAL_DestroyQuest(); /* its rows come behind */
     EXTRAQUEST_Destroy();
     CHECK_EQ(QUESTINFOBASE_nRecordCount, nTables);
     CHECK_EQ(EXTRAQUEST_GetTarget(5, 63), 63);
@@ -538,6 +540,7 @@ static void test_fairy_quest(void)
     EXTRAQUEST_Create();
     CHECK_EQ(QUESTINFOBASE_nRecordCount, nTables + 1);
     CHECK_EQ(EXTRAQUEST_GetID(), nQuestID);
+    TRIAL_CreateQuest();
     QUESTSYSTEM_Initialize();
     FAIRY_Initialize();
 }

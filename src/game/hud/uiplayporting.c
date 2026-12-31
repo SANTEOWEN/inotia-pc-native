@@ -8,6 +8,7 @@
 #include "game/core/map.h"
 #include "game/data/tables.h"
 #include "game/draw/draw_extern.h"
+#include "game/event/trial.h"
 #include "game/hud/controllayout.h"
 #include "game/hud/bossparrydraw.h"
 #include "game/hud/fightinfo.h"
@@ -489,6 +490,7 @@ void UIPlayPorting_Draw(void)
 {
     FIGHTINFO_Draw(); /* PORT */
     BOSSPARRYPORTING_Draw(); /* PORT */
+    TRIAL_Draw(); /* PORT */
     if (MAPITEMSYSTEM_nCount > 0)
         MAPITEMSYSTEM_DrawMsg();
     if (MAPITEMSYSTEM_IsPickupMsgOn())

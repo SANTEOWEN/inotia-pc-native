@@ -11,7 +11,9 @@
 #include "game/char/fairy.h"
 #include "game/char/herolook.h"
 #include "game/char/mastermode.h"
+#include "game/char/firetalent.h"
 #include "game/char/teleport.h"
+#include "game/event/trial.h"
 #include "game/char/player.h"
 #include "game/core/appinfo.h"
 #include "game/core/file.h"
@@ -623,6 +625,8 @@ int SAVE_SaveETC(uint8_t *p)
     q += FAIRY_Save(q);
     q += BOSSPITY_Save(q);
     q += TELEPORT_Save(q);
+    q += FIRETALENT_Save(q);
+    q += TRIAL_Save(q);
     return (int)(q - p);
 }
 
@@ -677,6 +681,8 @@ int SAVE_LoadETC(const uint8_t *p, int nBlockSize)
     FAIRY_Load(save_FindExtra(p, nSize, FAIRY_SAVE_MAGIC));
     BOSSPITY_Load(save_FindExtra(p, nSize, BOSSPITY_SAVE_MAGIC));
     TELEPORT_Load(save_FindExtra(p, nSize, TELEPORT_SAVE_MAGIC));
+    FIRETALENT_Load(save_FindExtra(p, nSize, FIRETALENT_SAVE_MAGIC));
+    TRIAL_Load(save_FindExtra(p, nSize, TRIAL_SAVE_MAGIC));
     HEROLOOK_Load(p, nSize); /* finds its own block */
     return 1;
 }

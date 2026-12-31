@@ -45,6 +45,7 @@ void TELEPORT_Open(void);       /* the list, or a message that says why not */
 int  TELEPORT_IsChoosing(void); /* the scene CHOICE shows the places */
 int  TELEPORT_GetChoices(const char **pszText, const char **pszTitle); /* returns how many */
 void TELEPORT_Choose(int nIndex); /* closes the list. One that is no village: stays */
+void TELEPORT_Go(int nMapID, int nCX, int nCY, int nDirection); /* the circle, then the other map */
 
 /* ---- the circle: GAMESTATE_MAPCHANGE begins with it */
 int  TELEPORT_IsCasting(void);

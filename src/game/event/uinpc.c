@@ -12,6 +12,7 @@
 #include "game/event/evtlist.h"
 #include "game/event/evtscene.h"
 #include "game/event/npc.h"
+#include "game/event/trial.h"
 #include "game/shop/uinpcservice.h"
 #include "game/event/quest.h"
 #include "game/item/item.h"
@@ -264,6 +265,8 @@ static void uinpc_ExeFunction(int nFuncID)
         ITEMSYSTEM_ProcessLegendSword();
         break;
     default:
+        if (nFuncID >= NPCFUNC_TRIAL && nFuncID <= NPCFUNC_TRIAL_LAST) /* PORT */
+            TRIAL_ExeFunction(nFuncID);
         if (nFuncID >= NPCFUNC_STORE_FIRST && nFuncID <= NPCFUNC_STORE_LAST)
             uinpc_OpenInstead(POPUP_SC_STORE);
         break;

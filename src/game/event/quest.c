@@ -1,6 +1,7 @@
 /* quest.c - QUESTSYSTEM, and the marks of finished quests on the exits of the
  * map (MAPSYSTEM_*QuestLink*). */
 #include "game/event/quest.h"
+#include "game/event/trial.h"
 #include "game/event/extraquest.h"
 #include "game/event/questreward.h"
 
@@ -107,6 +108,7 @@ void QUESTSYSTEM_Initialize(void)
 void QUESTSYSTEM_Create(void)
 {
     EXTRAQUEST_Create(); /* PORT */
+    TRIAL_CreateQuest(); /* PORT: the last */
     QUESTSYSTEM_pState = NULL;
     QUESTSYSTEM_pPool = MEM_Malloc(QUESTSYSTEM_POOL_SIZE * sizeof(QUEST));
     if (QUESTSYSTEM_pPool == NULL)
@@ -129,6 +131,7 @@ void QUESTSYSTEM_Destroy(void)
         MEM_Free(QUESTSYSTEM_pState);
         QUESTSYSTEM_pState = NULL;
     }
+    TRIAL_DestroyQuest(); /* PORT: the first */
     EXTRAQUEST_Destroy(); /* PORT */
 }
 
@@ -228,6 +231,8 @@ int QUESTSYSTEM_IsReadyToBegin(int nQuestID)
     if (!quest_IsID(nQuestID))
         return 0;
     pInfo = QUESTINFOBASE_GET(nQuestID);
+    if (TRIAL_IsQuestLocked(nQuestID)) /* PORT */
+        return 0;
     if (nQuestID == QUEST_REVIEW) /* PORT: offline, it sent the player to the page of the store */
         return 0;
     if (pInfo->nType == QUESTTYPE_CLOSED || QUESTSYSTEM_pState[nQuestID] != QUESTSTATE_NONE)

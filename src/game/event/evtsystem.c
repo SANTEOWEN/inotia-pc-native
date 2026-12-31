@@ -24,6 +24,7 @@
 #include "game/event/storyway.h"
 #include "game/event/npc.h"
 #include "game/event/quest.h"
+#include "game/event/trial.h"
 #include "game/event/tutorial.h"
 #include "game/item/item.h"
 #include "game/menu/menu.h"
@@ -434,7 +435,7 @@ int EVTSYSTEM_DoCheckLocationEvent(int nWhen, int nCX, int nCY)
 /* 0x001ab9ec size 296 */
 int EVTSYSTEM_DoCheckAllEvent(int nWhen)
 {
-    if (GAMESTATE_nState == GAMESTATE_EVENT)
+    if (GAMESTATE_nState == GAMESTATE_EVENT || TRIAL_IsOn()) /* PORT: second check */
         return -1;
     for (int i = 0; i < EVTINFOBASE_nRecordCount; i++) {
         if (!EVTSYSTEM_GetEventState(i) && EVTSYSTEM_CheckCondition(i, nWhen)) {

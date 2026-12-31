@@ -32,7 +32,9 @@ enum { /* MIXSYSTEM_CheckMixture */
     MIXCHECK_HAS_SOCKET  = 5,
     MIXCHECK_NO_CHAOS    = 6, /* high chaos needs a chaos item */
     MIXCHECK_HIGH_CHAOS  = 7,
-    MIXCHECK_CHAOS_LIMIT = 8
+    MIXCHECK_CHAOS_LIMIT = 8,
+    MIXCHECK_NOT_WEAPON  = 9, /* PORT: these two of trial.h */
+    MIXCHECK_HAS_ELEMENT = 10
 };
 
 /* One material of a recipe, 16 bytes */

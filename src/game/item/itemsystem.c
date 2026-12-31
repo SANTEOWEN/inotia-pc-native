@@ -6,6 +6,7 @@
 #include "game/core/map.h"
 #include "game/item/item.h"
 #include "game/char/teleport.h"
+#include "game/event/trial.h"
 #include "game/item/item_extern.h"
 #include "game/item/mixsystem.h"
 #include "game/sys/achievements.h"
@@ -73,13 +74,15 @@ void ITEMSYSTEM_Create(void)
     ITEMOPTPOOL_Create();
     MIXSYSTEM_Create();
     ITEMLOCSYSTEM_Create();
-    TELEPORT_Create(); /* PORT */
+    TELEPORT_Create();   /* PORT */
+    TRIAL_CreateItems(); /* PORT: the last */
 }
 
 /* 0x1ba0c0 size 92 */
 void ITEMSYSTEM_Destroy(void)
 {
-    TELEPORT_Destroy(); /* PORT */
+    TRIAL_DestroyItems(); /* PORT: the first */
+    TELEPORT_Destroy();   /* PORT */
     ITEMLOCSYSTEM_Destroy();
     MIXSYSTEM_Destroy();
     ITEMOPTPOOL_Destroy();

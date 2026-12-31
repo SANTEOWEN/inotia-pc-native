@@ -562,8 +562,13 @@ void TELEPORT_Choose(int nIndex)
     PLAYER_UpdateShortcut(s_nScrollID);
     SOUNDSYSTEM_Play(5);
     UI_SetPopupProcessInfo(UIPOPUPPROCESS_CLEAR, 0); /* the bags too */
-    MAPCHANGE_Set(s_aChoice[nIndex].nMapID, s_aChoice[nIndex].nCX, s_aChoice[nIndex].nCY,
-                  s_aChoice[nIndex].nDirection);
+    TELEPORT_Go(s_aChoice[nIndex].nMapID, s_aChoice[nIndex].nCX, s_aChoice[nIndex].nCY,
+                s_aChoice[nIndex].nDirection);
+}
+
+void TELEPORT_Go(int nMapID, int nCX, int nCY, int nDirection)
+{
+    MAPCHANGE_Set(nMapID, nCX, nCY, nDirection);
     GAMESTATE_SetState(GAMESTATE_MAPCHANGE); /* waits for the circle */
     teleport_StartCast();
 }

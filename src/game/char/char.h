@@ -745,6 +745,7 @@ int      CHAR_SuccessOnPhysicalAttack(CHAR *pChar, CHAR *pTarget, int nDamage, i
 int      CHAR_SuccessOnMagicalAttack(CHAR *pChar, CHAR *pTarget, int nDamage, int nHit, int nActID);
 int      CHAR_SuccessOnShieldBlock(CHAR *pChar, CHAR *pTarget, int nDamage);
 int      CHAR_AddActEffect(CHAR *pChar, CHAR *pTarget, int nEffectID);
+void     CHAR_BurstAt(CHAR *pChar, int nX, int nY); /* PORT: firetalent.h */
 void     CHAR_AddEffect(CHAR *pCaster, CHAR *pChar, int nEffectID);
 void     CHAR_RemoveEffect(CHAR *pChar, int nEffectID);
 int      CHAR_RemoveEffectAll(CHAR *pChar);

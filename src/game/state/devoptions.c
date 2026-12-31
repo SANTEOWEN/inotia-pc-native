@@ -9,7 +9,9 @@
 #include "game/char/charsystem.h"
 #include "game/char/player.h"
 #include "game/char/fairy.h"
+#include "game/char/firetalent.h"
 #include "game/char/teleport.h"
+#include "game/event/trial.h"
 #include "game/core/map.h"
 #include "game/data/tables.h"
 #include "game/item/item.h"
@@ -97,11 +99,16 @@ void DEVOPTIONS_Process(void)
     const char *szMap = getenv("INOTIA_START_MAP");
     const char *szLevel = getenv("INOTIA_START_LEVEL");
     const char *szPopup = getenv("INOTIA_START_POPUP");
-    static int s_nFrames;
+    static int s_nFrames, s_nTrialFrames;
     int nMap, nX = 10, nY = 10;
 
     if (PLAYER_pActivePlayer != NULL && szPopup != NULL && ++s_nFrames == 60) {
         UI_SetPopupProcessInfo(UIPOPUPPROCESS_PUSH, atoi(szPopup));
+    }
+    /* INOTIA_TRIAL: begins at this wave */
+    if (PLAYER_pActivePlayer != NULL && getenv("INOTIA_TRIAL") != NULL && ++s_nTrialFrames == 20) {
+        TRIAL_Start();
+        TRIAL_SetWave(atoi(getenv("INOTIA_TRIAL")));
     }
     if (PLAYER_pActivePlayer != NULL) {
         DEVOPTIONS_LogHero(PLAYER_pActivePlayer);
@@ -115,6 +122,9 @@ void DEVOPTIONS_Process(void)
     DEVOPTIONS_AddFairies(getenv("INOTIA_START_FAIRY"));
     if (getenv("INOTIA_START_VISITED") != NULL) { /* a bit for each village */
         TELEPORT_SetVisited((unsigned)strtoul(getenv("INOTIA_START_VISITED"), NULL, 0));
+    }
+    if (getenv("INOTIA_START_POINTS") != NULL) { /* for the talents of Fire */
+        FIRETALENT_AddPoints(atoi(getenv("INOTIA_START_POINTS")));
     }
     if (szLevel != NULL && atoi(szLevel) > 0) {
         CHAR_SetLevel(PLAYER_pActivePlayer, atoi(szLevel));
