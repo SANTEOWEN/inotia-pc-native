@@ -1926,7 +1926,8 @@ static void TestTrial(void)
     CHAR_SetLevel(pMate, 84);
     CHECK_EQ(CHARSYSTEM_GetInfoStateFromQuest(TRIAL_GetKeeperID(), nQuest), 3);
     QUESTSYSTEM_ChangeQuestState(nQuest, QUESTSTATE_GOING);
-    UIPopupMsg_Free();
+    UIPopupMsg_ButtonOKExe(NULL);
+    CHECK(!UIPopupMsg_bOn);
     TestTrialFight();
     CHECK_EQ(QUESTSYSTEM_pState[nQuest], QUESTSTATE_GOING); /* the weapon is missing */
 

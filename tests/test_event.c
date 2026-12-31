@@ -209,7 +209,7 @@ static void test_kill_quest(void)
     CHECK_EQ(PLAYER_pMainPlayer->nExperience - nExp, 1660);
     CHECK_EQ(INVEN_GetItemCount(963), 1);
     CHECK_EQ(NPCSYSTEM_CheckFunctionDisplay(351), 2);
-    CHECK_EQ(QUESTSYSTEM_ChangeQuestState(508, QUESTSTATE_GOING), 2); /* there are 508 */
+    CHECK_EQ(QUESTSYSTEM_ChangeQuestState(509, QUESTSTATE_GOING), 2); /* there are 509 */
 }
 
 /* Quest 7: five of item 636; a weapon by class: 567 for the classes 0 and 5, 568
@@ -468,8 +468,8 @@ static void test_fairy_quest(void)
 
     CHECK_EQ(nQuestID, nTables);
     CHECK_EQ(QUESTINFOBASE_nRecordCount, nTables + 2); /* and that of trial.h */
-    CHECK_EQ(QUESTGROUPBASE_nRecordCount, 261);
-    CHECK_EQ(QUESTCOMPLETEBASE_nRecordCount, 514);
+    CHECK_EQ(QUESTGROUPBASE_nRecordCount, 262);
+    CHECK_EQ(QUESTCOMPLETEBASE_nRecordCount, 516);
     CHECK(strcmp(MEMORYTEXT_GetText(QUESTINFOBASE_GET(nQuestID)->nNameText), "A Light in the Grass") == 0);
     CHECK(MEMORYTEXT_GetText(MEMORYTEXT_EXTRA_END) == NULL);
 
@@ -482,12 +482,12 @@ static void test_fairy_quest(void)
     CHECK(NPCTASKLIST_nCount == 1 && NPCTASKLIST_GetSlot(0)->nID == nQuestID);
     NPCTASKLIST_Destroy();
 
-    /* a file of an older version ends one quest earlier */
+    /* a file of an older version ends two quests earlier */
     QUESTSYSTEM_pState[2] = QUESTSTATE_ENDED;
     QUESTSYSTEM_pState[nTables - 1] = QUESTSTATE_ENDED;
-    QUESTINFOBASE_nRecordCount--;
+    QUESTINFOBASE_nRecordCount -= 2;
     nOld = SAVE_SaveQuest(aOld);
-    QUESTINFOBASE_nRecordCount++;
+    QUESTINFOBASE_nRecordCount += 2;
     QUESTSYSTEM_Initialize();
     CHECK(SAVE_LoadQuest(aOld));
     CHECK_EQ(QUESTSYSTEM_pState[2], QUESTSTATE_ENDED);
@@ -511,7 +511,7 @@ static void test_fairy_quest(void)
         QUESTSYSTEM_OnEvent(QUESTSYSTEM_EVENT_KILL, i % 2 ? 63 : 223, 0);
     CHECK_EQ(QUESTSYSTEM_FindQuest(nQuestID)->aCount[0], 4);
     nNew = SAVE_SaveQuest(aNew);
-    CHECK_EQ(nNew, nOld + 10); /* the one that goes on */
+    CHECK_EQ(nNew, nOld + 11); /* the one that goes on; the 509th needs another byte */
     QUESTSYSTEM_Initialize();
     CHECK(SAVE_LoadQuest(aNew));
     CHECK_EQ(QUESTSYSTEM_pState[nQuestID], QUESTSTATE_GOING);

@@ -171,6 +171,7 @@ static int s_bScroll, s_nScrolls, s_nWaysBack;
 static int s_nWay; /* WAY_*, or 2: in turn */
 static int s_nMapsSeen, s_nKills;
 static uint8_t s_abMapSeen[MAP_COUNT];
+/* The quest of the Fire trial is no part of it: test_shop does that one */
 static uint8_t s_abHandedIn[QUEST_COUNT]; /* ended once (it may be one that comes again) */
 static uint8_t s_anAnswer[64]; /* the next answer of each choice */
 
@@ -742,7 +743,7 @@ static int FindAnyGoal(void)
     s_nGoals = s_nFar = 0;
     FindWays();
     for (int q = 0; q < QUESTINFOBASE_nRecordCount; q++) {
-        if ((s_abStory[q] || s_bAll) && !(s_bAll && s_abHandedIn[q]))
+        if ((s_abStory[q] || s_bAll) && !(s_bAll && s_abHandedIn[q]) && q != TRIAL_GetQuestID())
             AddQuestGoals(q, IsMain(q) || !s_bAll ? 2 : 1); /* the others as soon as they can be done:
                                                                 * parts of the story give up those that go on */
     }

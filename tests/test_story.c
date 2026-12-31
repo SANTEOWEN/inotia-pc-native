@@ -21,6 +21,7 @@
 #include "game/draw/map_draw.h"
 #include "game/draw/maptrash.h"
 #include "game/event/event.h"
+#include "game/event/trial.h"
 #include "game/event/npc.h"
 #include "game/event/quest.h"
 #include "game/event/questreward.h"
@@ -264,7 +265,7 @@ static void FindHomes(void)
 
 /* ---- what the scripts ask for --------------------------------------------------- */
 
-#define QUEST_COUNT 508 /* one of ours */
+#define QUEST_COUNT 509 /* two of ours */
 #define ITEM_COUNT  1200
 #define MASK(state) (1 << (state))
 
@@ -1214,7 +1215,7 @@ static void WholeStory(int bAll)
         nLeft++;
         if (IsIn(s_anUnused, (int)(sizeof s_anUnused / sizeof s_anUnused[0]), q) ||
             (IsIn(s_anMark, (int)(sizeof s_anMark / sizeof s_anMark[0]), q) && QUESTSYSTEM_pState[q] != QUESTSTATE_NONE) ||
-            q == QUEST_EITHER)
+            q == QUEST_EITHER || q == TRIAL_GetQuestID())
             continue;
         BAD("quest %d is not done: state %d", q, QUESTSYSTEM_pState[q]);
     }
