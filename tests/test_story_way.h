@@ -1005,6 +1005,8 @@ static void TestWayBack(void)
 }
 
 /* One thing after the other. nEnd: the event that ends it. 1 when it came to it */
+static void KeepSaves(void); /* test_story_keep.h */
+
 static int Play(int nEnd, int nMaxSteps)
 {
     int nSame = 0;
@@ -1019,6 +1021,10 @@ static int Play(int nEnd, int nMaxSteps)
             return 0;
         for (int q = 0; q < QUESTINFOBASE_nRecordCount; q++) /* some begin again, by scripts */
             s_abHandedIn[q] |= QUESTSYSTEM_pState[q] == QUESTSTATE_ENDED;
+        if (getenv("INOTIA_TEST_STORY_KEEP") != NULL && s_abHandedIn[324] && IsQuiet()) {
+            KeepSaves();
+            exit(s_nFailed != 0);
+        }
         if (!s_bAll && EVTSYSTEM_GetEventState(nEnd))
             return 1;
         if (!INVEN_IsHavingEmptySlot(12, 0))

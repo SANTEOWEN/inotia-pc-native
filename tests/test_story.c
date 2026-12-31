@@ -8,6 +8,7 @@
  * the part to run; with INOTIA_TEST_STORY_LOOT auto loot is on, with
  * INOTIA_TEST_STORY_SCROLL the hero goes to a village and back all the time. Exits 77 (skipped) when RAW_DIR has no packs. */
 #include "game/char/char.h"
+#include "game/char/firetalent.h"
 #include "game/char/char_extern.h"
 #include "game/char/charsystem.h"
 #include "game/char/fairy.h"
@@ -1172,6 +1173,7 @@ static void TestEvents(int nFrom, int nTo)
 static void PartEvents1(void) { TestEvents(0, 608); }
 
 #include "test_story_way.h"
+#include "test_story_keep.h"
 
 /* Quests nobody gives and no script begins: left over from the making */
 static const int s_anUnused[] = { 0, 1, 3, 4, 8, 13, 14, 15, 16, 17, 19, 20, 27, 101, 147, 451, 488, 489 /* offline: the review */ };

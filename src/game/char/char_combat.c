@@ -340,7 +340,8 @@ int CHAR_AttrAttackDamage(CHAR *pChar, CHAR *pTarget)
         int nDamage = s_aOption[i].nRate * nNormal / 100;
 
         if (!CHAR_RollAttr(pChar, s_aOption[i].nAttr) && /* PORT: the talent */
-            (s_aOption[i].nAttr != CHAR_ATTR_SPLASH || MATH_GetRandom(1, 1000) > FIRETALENT_GetBurstChance(pChar))) {
+            (s_aOption[i].nAttr != CHAR_ATTR_SPLASH || FIRETALENT_GetBurstChance(pChar) == 0 ||
+             MATH_GetRandom(1, 1000) > FIRETALENT_GetBurstChance(pChar))) {
             continue;
         }
         if (s_aOption[i].nAttr == CHAR_ATTR_SPLASH) {

@@ -32,6 +32,7 @@ import java.util.zip.ZipInputStream;
 public class GameActivity extends SDLActivity {
     private static final String TAG = "inotia4";
     static final String DATA_ZIP = "data.zip";
+    private static final String SAVE_ZIP = "save.zip";
     static final String DATA_VERSION = "data.version"; /* changes with data.zip */
 
     private static final String CRASH_REPORT = "crash.txt";
@@ -63,8 +64,10 @@ public class GameActivity extends SDLActivity {
         sCreated = true;
         catchJavaCrashes();
         showCrashReport();
-        Updater.finishUpdate(this);
-        Updater.watch(this);
+        if (!isTestApp()) {
+            Updater.finishUpdate(this);
+            Updater.watch(this);
+        }
     }
 
     /** Called by the game (src/platform/android/update.c) on its own thread. */
@@ -73,7 +76,10 @@ public class GameActivity extends SDLActivity {
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                Updater.start(GameActivity.this);
+                if (isTestApp())
+                    say("This is a test version. It has no updates.");
+                else
+                    Updater.start(GameActivity.this);
             }
         });
     }
@@ -96,6 +102,11 @@ public class GameActivity extends SDLActivity {
         } catch (PackageManager.NameNotFoundException e) {
             return "?";
         }
+    }
+
+    /** Built with another package name (PACKAGE of build-apk.sh): updates are for the game itself. */
+    private boolean isTestApp() {
+        return !"com.inotia4.offline".equals(getPackageName());
     }
 
     /** Where the player can also find it with a USB cable. */
@@ -183,6 +194,7 @@ public class GameActivity extends SDLActivity {
 
         try {
             unpackData(data);
+            unpackSave(save);
         } catch (IOException e) {
             Log.e(TAG, "cannot unpack the game data", e);
             say("Cannot unpack the game data. Is there enough free storage?");
@@ -223,6 +235,16 @@ public class GameActivity extends SDLActivity {
         try (OutputStream out = new FileOutputStream(stamp)) {
             out.write(version.getBytes("UTF-8"));
         }
+    }
+
+    /** A test version can bring a saved game (SAVE_ZIP of build-apk.sh). Saves that are there stay. */
+    private void unpackSave(File save) throws IOException {
+        String[] files = save.list();
+
+        if (files != null && files.length > 0
+                || !java.util.Arrays.asList(getAssets().list("")).contains(SAVE_ZIP))
+            return;
+        unzip(getAssets().open(SAVE_ZIP), save);
     }
 
     static void unzip(InputStream in, File data) throws IOException {

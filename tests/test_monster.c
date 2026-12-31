@@ -475,7 +475,7 @@ static void CheckMonsterSkills(void)
         nActs += abActUsed[i];
     printf("%d monsters with skills: %d uses of %d acts, %d hurt, %d refused; %d kinds of condition\n", nMonsters,
            nSkills, nActs, nHurt, nRefused, nTypes);
-    CHECK_EQ(nMonsters, 63);
+    CHECK_EQ(nMonsters, 64); /* the last is the Minotaur of trial.h */
     CHECK_EQ(nRefused, 5);
     CHECK(nHurt > 100);
 }

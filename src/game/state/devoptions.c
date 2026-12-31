@@ -20,6 +20,21 @@
 /* INOTIA_LOG_HERO: one line whenever the numbers of the hero change */
 static void DEVOPTIONS_LogHero(const CHAR *pHero)
 {
+    static int s_nFrame, s_nWaveBefore, s_bFightBefore;
+
+    s_nFrame++;
+    if (getenv("INOTIA_LOG_TRIAL") != NULL && TRIAL_IsOn() &&
+        (TRIAL_GetWave() != s_nWaveBefore || TRIAL_IsFighting() != s_bFightBefore || s_nFrame % 75 == 0)) { /* 5 s */
+        s_nWaveBefore = TRIAL_GetWave();
+        s_bFightBefore = TRIAL_IsFighting();
+        fprintf(stderr, "[trial] %d s wave %d fight %d left %d life", s_nFrame / 15, s_nWaveBefore, s_bFightBefore, TRIAL_GetLeft());
+        for (int i = 0; i < PARTY_MAX; i++) {
+            if (PARTY_GetMember(i) != NULL)
+                fprintf(stderr, " %d", PARTY_GetMember(i)->nLife);
+        }
+        fprintf(stderr, "\n");
+    }
+
     static int s_nLevel, s_nLife, s_nExperience;
     const int  nExperience = (int)pHero->nExperience;
 
@@ -122,6 +137,16 @@ void DEVOPTIONS_Process(void)
     DEVOPTIONS_AddFairies(getenv("INOTIA_START_FAIRY"));
     if (getenv("INOTIA_START_VISITED") != NULL) { /* a bit for each village */
         TELEPORT_SetVisited((unsigned)strtoul(getenv("INOTIA_START_VISITED"), NULL, 0));
+    }
+    if (getenv("INOTIA_START_FIRE") != NULL) { /* Fire I for the weapons of the party */
+        for (int i = 0; i < PARTY_MAX; i++) {
+            ITEM *pWeapon = PARTY_GetMember(i) != NULL ? CHAR_GetEquipItem(PARTY_GetMember(i), CHAR_EQUIP_WEAPON) : NULL;
+
+            if (pWeapon != NULL && !TRIAL_HasElement(pWeapon)) {
+                TRIAL_MakeWeapon(pWeapon);
+                CHAR_ResetAttrUpdatedAll(PARTY_GetMember(i));
+            }
+        }
     }
     if (getenv("INOTIA_START_POINTS") != NULL) { /* for the talents of Fire */
         FIRETALENT_AddPoints(atoi(getenv("INOTIA_START_POINTS")));

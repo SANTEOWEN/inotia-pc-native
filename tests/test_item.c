@@ -1084,6 +1084,7 @@ static void test_mix(void)
     MIXSTUFFSLOT asSlot[16];
     int nBook = MIXSYSTEM_GetRecipeCount(MIXSYSTEM_TAB_BOOK);
     int nBag = find_bag();
+    int nLast = RECIPEBASE_nRecordCount - 1; /* the last one of a book: that of trial.h needs none */
     int nMade = 0;
     int i, j;
 
@@ -1092,11 +1093,13 @@ static void test_mix(void)
     CHECK(MIXSYSTEM_CalcRecipeListCount(MIXSYSTEM_TAB_BOOK) == 0);
     CHECK(!MIXSYSTEM_CreateRecipeList(MIXSYSTEM_TAB_BOOK, 100));
     if (nBook > 0) {
+        while (nLast > 0 && !(RECIPEBASE_GET(nLast)->nFlags & RECIPE_BOOK))
+            nLast--;
         CHECK(!MIXSYSTEM_AddRecipeBook(0));
-        CHECK(MIXSYSTEM_AddRecipeBook(RECIPEBASE_nRecordCount - 1));
-        CHECK(!MIXSYSTEM_AddRecipeBook(RECIPEBASE_nRecordCount - 1));
+        CHECK(MIXSYSTEM_AddRecipeBook(nLast));
+        CHECK(!MIXSYSTEM_AddRecipeBook(nLast));
         CHECK(MIXSYSTEM_CreateRecipeList(MIXSYSTEM_TAB_BOOK, 0) && MIXSYSTEM_nRecipeListCount == 1);
-        CHECK(MIXSYSTEM_pRecipeList[0] == RECIPEBASE_nRecordCount - 1);
+        CHECK(MIXSYSTEM_pRecipeList[0] == nLast);
     }
     CHECK(MIXSYSTEM_CreateRecipeList(MIXSYSTEM_TAB_ALL, 255));
     CHECK(MIXSYSTEM_nRecipeListCount == RECIPEBASE_nRecordCount && MIXSYSTEM_pRecipeList[5] == 5);

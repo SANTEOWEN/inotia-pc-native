@@ -1788,17 +1788,17 @@ static int ClearWave(void)
     Frames(12);
     if (TRIAL_GetWave() == 3)
         Shot("trial");
-    for (int i = 0; i < CHARSYSTEM_POOL_SIZE; i++) {
-        CHAR *pChar = &CHARSYSTEM_pPool[i];
+    for (int k = 0; k < 400 && TRIAL_IsFighting(); k++) { /* the others come when these fall */
+        for (int i = 0; i < CHARSYSTEM_POOL_SIZE; i++) {
+            CHAR *pChar = &CHARSYSTEM_pPool[i];
 
-        if (pChar->nType != CHAR_TYPE_MONSTER || pChar->nState != CHAR_STATE_NORMAL)
-            continue;
-        CHECK(pChar->nID >= TRIAL_GetMonsterID(0)); /* none of the story */
-        pChar->nLife = 1;
-        CHAR_AddDamage(PLAYER_pMainPlayer, pChar, 100, CHAR_HIT_NORMAL, 0);
-        nKilled++;
-    }
-    for (int i = 0; i < 100 && TRIAL_IsFighting(); i++) {
+            if (pChar->nType != CHAR_TYPE_MONSTER || pChar->nState != CHAR_STATE_NORMAL)
+                continue;
+            CHECK(pChar->nID >= TRIAL_GetMonsterID(0)); /* none of the story */
+            pChar->nLife = 1;
+            CHAR_AddDamage(PLAYER_pMainPlayer, pChar, 100, CHAR_HIT_NORMAL, 0);
+            nKilled++;
+        }
         PLAYER_pMainPlayer->nLife = CHAR_GetAttr(PLAYER_pMainPlayer, CHAR_ATTR_MAX_HP);
         Frames(1);
     }

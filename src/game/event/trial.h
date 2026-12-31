@@ -39,6 +39,7 @@ int TRIAL_IsQuestLocked(int nQuestID); /* the hero is too young for it */
 
 /* ---- the recipe ---- */
 int TRIAL_IsRecipe(int nRecipe);
+int  TRIAL_GetElement(const struct ITEM *pItem); /* the option (17..22), 0 none */
 int TRIAL_HasElement(const ITEM *pItem);
 int TRIAL_MakeWeapon(ITEM *pItem);
 
@@ -57,6 +58,7 @@ void TRIAL_EndCloak(void);
 int  TRIAL_IsOn(void);
 int  TRIAL_GetWave(void); /* 1..TRIAL_WAVES */
 int  TRIAL_IsFighting(void); /* enemies of the wave are left */
+int  TRIAL_GetLeft(void);    /* so many */
 void TRIAL_Start(void);
 void TRIAL_SetWave(int nWave); /* for tests: where TRIAL_Start begins */
 void TRIAL_Leave(void);

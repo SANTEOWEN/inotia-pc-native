@@ -149,16 +149,21 @@ int TRIAL_IsRecipe(int nRecipe)
     return s_nRecipe >= 0 && nRecipe == s_nRecipe;
 }
 
-int TRIAL_HasElement(const ITEM *pItem)
+int TRIAL_GetElement(const ITEM *pItem)
 {
     for (const ITEMOPT *pOption = pItem->pOption; pOption != NULL; pOption = pOption->pNext) {
         const int nID = ITEMOPT_GetID(pOption);
 
         if (nID >= OPTION_FIRE && nID < OPTION_FIRE + OPTION_ELEMENTS) {
-            return 1;
+            return nID;
         }
     }
     return 0;
+}
+
+int TRIAL_HasElement(const ITEM *pItem)
+{
+    return TRIAL_GetElement(pItem) != 0;
 }
 
 int TRIAL_MakeWeapon(ITEM *pItem)
@@ -447,9 +452,10 @@ void TRIAL_EndCloak(void)
 #define SECOND       15 /* frames of the game */
 #define WAVE_SIZE    8
 #define BOSS_GUARDS  4  /* monsters beside a boss */
-#define EMBER_CHANCE 25 /* percent */
+#define ALIVE_MAX    4  /* at once; the others of the wave come when these fall */
+#define EMBER_CHANCE 30 /* percent */
 #define NEAR_MIN     4  /* cells from the one who is played */
-#define NEAR_MAX     8
+#define NEAR_MAX     6
 #define PLACES_MAX   400
 
 /* Cells where she stands and where the party comes to, on both maps */
@@ -457,8 +463,8 @@ void TRIAL_EndCloak(void)
 #define VILLAGE_KEEPER_Y 18
 #define VILLAGE_X        25
 #define VILLAGE_Y        20
-#define ARENA_KEEPER_X   14
-#define ARENA_KEEPER_Y   9
+#define ARENA_KEEPER_X   9  /* not beside them: the big button would talk to her */
+#define ARENA_KEEPER_Y   8
 #define ARENA_X          14
 #define ARENA_Y          12
 
@@ -469,6 +475,7 @@ static int s_nTime; /* frames left of a break */
 static int s_nWave;
 static int s_nFirstWave = 1;
 static int s_nLeft;  /* monsters of the wave */
+static int s_nToCome; /* those of them who are not there yet */
 static int s_nBossX, s_nBossY;
 static int s_nBestWave, s_nClears; /* in the save file */
 
@@ -485,6 +492,11 @@ int TRIAL_GetWave(void)
 int TRIAL_IsFighting(void)
 {
     return s_nPhase == PHASE_FIGHT;
+}
+
+int TRIAL_GetLeft(void)
+{
+    return s_nLeft;
 }
 
 static void trial_Say(const char *szText, int nSeconds)
@@ -603,6 +615,17 @@ static void trial_CollectMaterials(void)
     }
 }
 
+static void trial_ReviveParty(void)
+{
+    for (int i = 0; i < PARTY_MAX; i++) {
+        CHAR *pMember = PARTY_GetMember(i);
+
+        if (pMember != NULL && (pMember->nState == CHAR_STATE_DEAD || pMember->nLife <= 1)) {
+            CHARSYSTEM_Revive(pMember, PLAYER_pActivePlayer->nX, PLAYER_pActivePlayer->nY, 100, 0);
+        }
+    }
+}
+
 void TRIAL_Leave(void)
 {
     if (!TRIAL_IsOn() || GAMESTATE_nState != GAMESTATE_PLAY) {
@@ -614,13 +637,7 @@ void TRIAL_Leave(void)
             CHARSYSTEM_Remove(pChar);
         }
     }
-    for (int i = 0; i < PARTY_MAX; i++) {
-        CHAR *pMember = PARTY_GetMember(i);
-
-        if (pMember != NULL && (pMember->nState == CHAR_STATE_DEAD || pMember->nLife <= 1)) {
-            CHARSYSTEM_Revive(pMember, PLAYER_pActivePlayer->nX, PLAYER_pActivePlayer->nY, 100, 0);
-        }
-    }
+    trial_ReviveParty();
     s_nPhase = PHASE_OFF;
     TELEPORT_Go(MAP_VILLAGE, VILLAGE_X, VILLAGE_Y, DIR_UP);
 }
@@ -642,17 +659,19 @@ static int trial_Interpolate(int nLevel, int nColumn)
                                              (s_aStrength[i][0] - s_aStrength[i - 1][0]);
 }
 
-/* The row of a monster takes the strength of the wave; all of the wave before are dead by then */
+/* The row of a monster takes the strength of the wave; all of the wave before are dead by then.
+ * They come from all sides and
+ * all at him, where one meets two or three on a usual map, so each of them is weaker */
 static void trial_SetStrength(int nMonster)
 {
-    static const uint16_t s_aRate[TRIALMONSTER_COUNT][2] = {{100, 100}, {120, 90}, {500, 140}, {1000, 160}, {100, 100}};
+    static const uint16_t s_aRate[TRIALMONSTER_COUNT][2] = {{100, 100}, {120, 90}, {500, 200}, {1000, 220}, {100, 100}};
     const int nLevel = MATH_Min(MATH_Max(PLAYER_pMainPlayer->nLevel, TRIAL_LEVEL), 120);
     MONDATABASE_Record *pRow =
         (MONDATABASE_Record *)(MONDATABASE_pData + (size_t)TRIAL_GetMonsterID(nMonster) * MONDATABASE_nRecordSize);
 
     pRow->nLevel = (uint8_t)nLevel;
-    pRow->nAttr1E = (uint32_t)(trial_Interpolate(nLevel, 1) * (60 + 4 * s_nWave) / 100 * s_aRate[nMonster][0] / 100);
-    pRow->nAttr04 = (uint16_t)(trial_Interpolate(nLevel, 2) * (75 + 3 * s_nWave) / 100 * s_aRate[nMonster][1] / 100);
+    pRow->nAttr1E = (uint32_t)(trial_Interpolate(nLevel, 1) * (32 + 3 * s_nWave) / 100 * s_aRate[nMonster][0] / 100);
+    pRow->nAttr04 = (uint16_t)(trial_Interpolate(nLevel, 2) * (14 + s_nWave) / 100 * s_aRate[nMonster][1] / 100);
 }
 
 /* The cells where one can walk to from the player, near but not beside him */
@@ -704,12 +723,18 @@ static void trial_AddMonster(int nMonster, uint8_t (*pPlace)[2], int *pnPlaces)
     memcpy(pPlace[nPlace], pPlace[--*pnPlaces], 2);
     CHAR_SetSituation(pMonster, CHAR_STATE_FADE_IN);
     HATESYSTEM_Add(pMonster, PLAYER_pActivePlayer, 100);
-    s_nLeft++;
 }
+
+static void trial_AddUsual(uint8_t (*pPlace)[2], int *pnPlaces)
+{
+    s_nToCome--;
+    trial_AddMonster((s_nToCome + s_nWave) % 3 == 0 ? TRIALMONSTER_CACTUS : TRIALMONSTER_GHOST, pPlace, pnPlaces);
+}
+
+static uint8_t s_aPlace[PLACES_MAX][2];
 
 static void trial_BeginWave(void)
 {
-    static uint8_t s_aPlace[PLACES_MAX][2];
     const int bBoss = s_nWave % 5 == 0;
     int nPlaces = trial_FindPlaces(s_aPlace);
     char szText[64];
@@ -717,12 +742,13 @@ static void trial_BeginWave(void)
     for (int i = 0; i < TRIALMONSTER_WEAPON; i++) {
         trial_SetStrength(i);
     }
-    s_nLeft = 0;
+    s_nToCome = bBoss ? BOSS_GUARDS : WAVE_SIZE;
+    s_nLeft = s_nToCome + bBoss;
     if (bBoss) {
         trial_AddMonster(s_nWave == TRIAL_WAVES ? TRIALMONSTER_BOSS2 : TRIALMONSTER_BOSS1, s_aPlace, &nPlaces);
     }
-    for (int i = 0; i < (bBoss ? BOSS_GUARDS : WAVE_SIZE); i++) {
-        trial_AddMonster((i + s_nWave) % 3 == 0 ? TRIALMONSTER_CACTUS : TRIALMONSTER_GHOST, s_aPlace, &nPlaces);
+    for (int i = 0; i < ALIVE_MAX - 2 * bBoss; i++) {
+        trial_AddUsual(s_aPlace, &nPlaces);
     }
     snprintf(szText, sizeof szText, bBoss ? "Wave %d: a boss is coming!" : "Wave %d", s_nWave);
     trial_Say(szText, 2);
@@ -792,7 +818,16 @@ int TRIAL_OpenChest(const CHAR *pBox)
     }
     if (s_nWave < TRIAL_WAVES) {
         trial_Give(TRIALITEM_CORE, 1, pBox);
-        trial_Say("You found 1 Molten Core. The next wave is on its way!", 4);
+        trial_ReviveParty(); /* a rest half way */
+        for (int i = 0; i < PARTY_MAX; i++) {
+            CHAR *pMember = PARTY_GetMember(i);
+
+            if (pMember != NULL && pMember->nState == CHAR_STATE_NORMAL) {
+                pMember->nLife = CHAR_GetAttr(pMember, CHAR_ATTR_MAX_HP);
+                pMember->nMana = CHAR_GetAttr(pMember, CHAR_ATTR_MAX_MP);
+            }
+        }
+        trial_Say("You found 1 Molten Core, and its warmth heals the party. The next wave is on its way!", 4);
         s_nWave++;
         s_nPhase = PHASE_BREAK;
         s_nTime = 6 * SECOND;
@@ -832,7 +867,12 @@ void TRIAL_Process(void)
         }
         break;
     case PHASE_FIGHT:
-        s_nLeft = trial_CountMonsters();
+        s_nLeft = trial_CountMonsters() + s_nToCome;
+        if (s_nToCome > 0 && s_nLeft - s_nToCome < ALIVE_MAX - 1) {
+            int nPlaces = trial_FindPlaces(s_aPlace);
+
+            trial_AddUsual(s_aPlace, &nPlaces);
+        }
         if (s_nLeft == 0) {
             trial_EndWave();
         }
@@ -868,5 +908,5 @@ void TRIAL_Draw(void)
     } else {
         snprintf(szText, sizeof szText, "Fire trial   Open the chest");
     }
-    FIGHTINFO_DrawNote(szText, (int)SGL_GetScreenWidth() / 2, 12);
+    FIGHTINFO_DrawNote(szText, (int)SGL_GetScreenWidth() / 2, 80); /* below the plate of a boss */
 }

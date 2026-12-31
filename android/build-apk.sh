@@ -7,6 +7,9 @@
 #   KEYSTORE     signing key, made on the first run (default $BUILD/offline.keystore). Keep it:
 #                Android installs an update only when it is signed with the same key.
 #   VERSION_CODE, VERSION_NAME
+#   PACKAGE      another package name, for tests: an app of its own beside the game, without updates
+#   APP_NAME     its name on the phone, instead of game-name.txt
+#   SAVE_ZIP     what the folder "save" holds at its first start
 #   UPDATE_URL   where the update button looks, instead of android/res/values/strings.xml
 #
 # 64-bit only: the structures of the decompiled code have 64-bit pointers.
@@ -59,13 +62,22 @@ find "$BUILD/data" -type f -exec touch -d '2020-01-01 00:00:00 UTC' {} +
 # --- icon of the game, for the versions that know adaptive icons and for the older ones
 unzip -q -o "$GAME_APK" 'res/mipmap-*dpi-v4/ic_launcher*.png' -d "$BUILD/icon"
 cp -r "$SRC/android/res/." "$STAGE/res/"
-NAME=$(head -n 1 "$SRC/game-name.txt" | tr -d '\r' | sed "s/&/\&amp;/g; s/</\&lt;/g; s/'/\\\\'/g")
+NAME=$( (if [ -n "${APP_NAME:-}" ]; then echo "$APP_NAME"; else cat "$SRC/game-name.txt"; fi) | head -n 1 | tr -d '\r' | sed "s/&/\&amp;/g; s/</\&lt;/g; s/'/\\\\'/g")
 printf '<resources>\n    <string name="app_name">%s</string>\n</resources>\n' "$NAME" > "$STAGE/res/values/name.xml"
 MANIFEST=$SRC/android/AndroidManifest.xml
 if [ -n "${UPDATE_URL:-}" ]; then # for tests: updates from another place, http as well
     sed -i "s|\(name=\"update_url\"[^>]*>\)[^<]*|\1$UPDATE_URL|" "$STAGE/res/values/strings.xml"
     sed 's|<application|<application android:usesCleartextTraffic="true"|' "$MANIFEST" > "$STAGE/AndroidManifest.xml"
     MANIFEST=$STAGE/AndroidManifest.xml
+fi
+RENAME=
+if [ -n "${PACKAGE:-}" ]; then
+    sed "s|com.inotia4.offline.update|$PACKAGE.update|" "$MANIFEST" > "$STAGE/TestManifest.xml"
+    MANIFEST=$STAGE/TestManifest.xml
+    RENAME="--rename-manifest-package $PACKAGE"
+fi
+if [ -n "${SAVE_ZIP:-}" ]; then
+    cp "$SAVE_ZIP" "$STAGE/assets/save.zip"
 fi
 for D in "$BUILD"/icon/res/mipmap-*dpi-v4; do
     T=$STAGE/res/$(basename "$D" -v4)
@@ -83,7 +95,7 @@ EOF
 
 # --- resources, Java, package
 "$TOOLS/aapt2" compile --dir "$STAGE/res" -o "$STAGE/res.zip"
-"$TOOLS/aapt2" link -I "$PLATFORM" --manifest "$MANIFEST" \
+"$TOOLS/aapt2" link -I "$PLATFORM" --manifest "$MANIFEST" $RENAME \
     --min-sdk-version 21 --target-sdk-version 34 \
     --version-code "${VERSION_CODE:-1}" --version-name "${VERSION_NAME:-1.0}" \
     --java "$STAGE/gen" -A "$STAGE/assets" -0 zip -o "$STAGE/app.apk" "$STAGE/res.zip"
