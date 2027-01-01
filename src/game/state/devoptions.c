@@ -13,6 +13,7 @@
 #include "game/char/element.h"
 #include "game/char/teleport.h"
 #include "game/event/trial.h"
+#include "game/event/trialtrap.h"
 #include "game/core/map.h"
 #include "game/draw/map_draw.h"
 #include "game/data/tables.h"
@@ -195,7 +196,7 @@ void DEVOPTIONS_Process(void)
     const char *szMap = getenv("INOTIA_START_MAP");
     const char *szLevel = getenv("INOTIA_START_LEVEL");
     const char *szPopup = getenv("INOTIA_START_POPUP");
-    static int s_nFrames, s_nTrialFrames, s_nShowFrames, s_nDeadFrames;
+    static int s_nFrames, s_nTrialFrames, s_nTrapFrames, s_nShowFrames, s_nDeadFrames;
     int nMap, nX = 10, nY = 10;
 
     if (PLAYER_pActivePlayer != NULL && szPopup != NULL && ++s_nFrames == 60) {
@@ -211,6 +212,8 @@ void DEVOPTIONS_Process(void)
     }
     /* INOTIA_TRIAL: begins at this wave */
     if (PLAYER_pActivePlayer != NULL && getenv("INOTIA_TRIAL") != NULL && ++s_nTrialFrames == 20) {
+        TRIAL_SetLook(getenv("INOTIA_TRIAL_LOOK") != NULL ? atoi(getenv("INOTIA_TRIAL_LOOK")) : -1,
+                      getenv("INOTIA_TRIAL_SHAPE") != NULL ? atoi(getenv("INOTIA_TRIAL_SHAPE")) : -1);
         TRIAL_Start(getenv("INOTIA_TRIAL_ELEMENT") != NULL ? atoi(getenv("INOTIA_TRIAL_ELEMENT")) % ELEMENT_COUNT : 0);
         TRIAL_SetWave(atoi(getenv("INOTIA_TRIAL")));
         TRIAL_SetSeed(getenv("INOTIA_TRIAL_SEED") != NULL ? (uint32_t)atoi(getenv("INOTIA_TRIAL_SEED")) : 0);
@@ -219,6 +222,16 @@ void DEVOPTIONS_Process(void)
         DEVOPTIONS_LogHero(PLAYER_pActivePlayer);
         if (getenv("INOTIA_TRIAL_SHOW") != NULL && GAMESTATE_nState == GAMESTATE_PLAY && TRIAL_IsOn() && ++s_nShowFrames == 130) {
             DEVOPTIONS_ShowMonsters(TRIAL_GetElement());
+        }
+        /* INOTIA_TRIAL_TRAP: the hero goes to the first trap of this kind (trialtrap.h) */
+        if (getenv("INOTIA_TRIAL_TRAP") != NULL && GAMESTATE_nState == GAMESTATE_PLAY && TRIAL_IsOn() && ++s_nTrapFrames == 70 &&
+            TRIALTRAP_GetCount(atoi(getenv("INOTIA_TRIAL_TRAP")) % TRIALTRAP_KINDS) > 0) {
+            int nX, nY;
+
+            TRIALTRAP_GetPlace(atoi(getenv("INOTIA_TRIAL_TRAP")) % TRIALTRAP_KINDS, 0, &nX, &nY);
+            PLAYER_pActivePlayer->nX = (int16_t)(nX + 16);
+            PLAYER_pActivePlayer->nY = (int16_t)(nY + 40);
+            MAP_SetFocus(nX + 16, nY + 40);
         }
         if (getenv("INOTIA_TRIAL_BOT") != NULL) {
             DEVOPTIONS_GoToNext();

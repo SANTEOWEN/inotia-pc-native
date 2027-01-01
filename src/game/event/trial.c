@@ -22,7 +22,9 @@
 #include "game/event/npc.h"
 #include "game/event/quest.h"
 #include "game/event/trialart.h"
+#include "game/event/triallook.h"
 #include "game/event/trialmap.h"
+#include "game/event/trialtrap.h"
 #include "game/hud/fightinfo.h"
 #include "game/item/mixsystem.h"
 #include "game/monster/gensystem.h"
@@ -44,7 +46,7 @@
 #define NPC_MERCHANT    3    /* the purple cloak */
 #define NPC_CHEST       212  /* the large one */
 #define MAP_VILLAGE     325  /* Mist Village */
-#define MAP_ARENA       381  /* Blazing Desert 2: its tiles, its music and its name */
+#define MAP_ARENA       381  /* Blazing Desert 2: its music; its place in the tables */
 
 /* ---- rows: the materials and the recipes ------------------------------------------------------ */
 
@@ -490,21 +492,11 @@ static unsigned trial_Blacken(unsigned nColor)
 
 /* ---- the colours of an element ---- */
 
-static uint16_t s_aMonsterTint[0x10000], s_aGroundTint[0x10000]; /* RGB565, for s_nTint */
+static uint16_t s_aMonsterTint[0x10000]; /* RGB565, for s_nTint */
 static int s_nTint = -1;
-
-static int trial_Mix(const uint8_t (*pRamp)[3], int nSteps, int nLight, int nChannel, int nOld, int nShare)
-{
-    const int nPlace = nLight * (nSteps - 1), nStep = MATH_Min(nPlace / 255, nSteps - 2), nPart = nPlace - nStep * 255;
-    const int nNew = pRamp[nStep][nChannel] + (pRamp[nStep + 1][nChannel] - pRamp[nStep][nChannel]) * nPart / 255;
-
-    return (nNew * nShare + nOld * (100 - nShare)) / 100;
-}
 
 static void trial_MakeTint(int nElement)
 {
-    const uint8_t (*pGround)[3] = ELEMENT_GetInfo(nElement)->aaGround;
-
     if (s_nTint == nElement) {
         return;
     }
@@ -512,20 +504,23 @@ static void trial_MakeTint(int nElement)
     for (int i = 0; i < 0x10000; i++) {
         const int aOld[3] = {(i >> 11) * 255 / 31, (i >> 5 & 63) * 255 / 63, (i & 31) * 255 / 31};
         const int nLight = (aOld[0] * 30 + aOld[1] * 52 + aOld[2] * 18) / 100;
-        int aMonster[3], aGround[3];
+        int aMonster[3];
 
         for (int k = 0; k < 3; k++) {
-            aMonster[k] = trial_Mix(WEAPONFXART_aColor[nElement + 1], WEAPONFXART_STEPS, nLight, k, aOld[k], 78);
-            aGround[k] = trial_Mix(pGround, 3, nLight, k, aOld[k], 85);
+            aMonster[k] = TRIALLOOK_Mix(WEAPONFXART_aColor[nElement + 1], WEAPONFXART_STEPS, nLight, k, aOld[k], 78);
         }
         s_aMonsterTint[i] = (uint16_t)(aMonster[0] >> 3 << 11 | aMonster[1] >> 2 << 5 | aMonster[2] >> 3);
-        s_aGroundTint[i] = (uint16_t)(aGround[0] >> 3 << 11 | aGround[1] >> 2 << 5 | aGround[2] >> 3);
     }
 }
 
 const uint16_t *TRIAL_GetGroundTint(void)
 {
-    return TRIAL_IsOn() && s_nTint > ELEMENT_FIRE ? s_aGroundTint : NULL;
+    return TRIAL_IsOn() ? TRIALLOOK_GetTint() : NULL;
+}
+
+int TRIAL_GetMapColor(int nMapID, int nColor)
+{
+    return nMapID == MAP_ARENA && (TRIAL_IsOn() || TRIAL_IsTravelling()) ? TRIALLOOK_GetMapColor() : nColor;
 }
 
 /* Gives the sprites of a frame other colours until TRIAL_EndCloak. pPalette: what they would be drawn with, NULL
@@ -591,6 +586,7 @@ void TRIAL_EndCloak(void)
 #define SECOND       15 /* frames of the game */
 #define WAVE_SIZE    (11 + s_nWave)
 #define BOSS_GUARDS  8  /* monsters in the wave of a boss, half of them beside him */
+#define FIRST_BREAK  (4 * SECOND)
 #define EMBER_CHANCE 15 /* percent */
 #define GEM_CHANCE   30 /* percent of the monsters leave one */
 #define PACK_SIZE    5
@@ -611,10 +607,12 @@ enum { PHASE_OFF, PHASE_TRAVEL, PHASE_BREAK, PHASE_FIGHT, PHASE_CHEST, PHASE_DON
 static int s_nPhase;
 static int s_nTime; /* frames left of a break */
 static int s_nWave;
+static int s_bWarned; /* of the traps, once in each trial */
 static int s_nFirstWave = 1;
 static int s_nLeft;  /* monsters of the wave */
 static int s_nSearch; /* frames since one of them has fallen */
 static uint32_t s_nSeed;
+static int s_nWishLook = -1, s_nWishShape = -1; /* for tests */
 static unsigned s_nDead; /* a bit for each member of the party who was dead on the way in */
 static int s_nBossX, s_nBossY;
 static int s_nElement;
@@ -752,6 +750,12 @@ void TRIAL_SetSeed(uint32_t nSeed)
     s_nSeed = nSeed;
 }
 
+void TRIAL_SetLook(int nLook, int nShape)
+{
+    s_nWishLook = nLook;
+    s_nWishShape = nShape;
+}
+
 uint8_t *TRIAL_BuildMap(int nMapID, const uint8_t *pMap, int nSize)
 {
     uint32_t nSeed;
@@ -761,7 +765,7 @@ uint8_t *TRIAL_BuildMap(int nMapID, const uint8_t *pMap, int nSize)
     }
     nSeed = s_nSeed != 0 ? s_nSeed : (uint32_t)MATH_GetRandom(1, 1000000);
     s_nSeed = 0;
-    return TRIALMAP_Build(pMap, nSize, nSeed, &nSize);
+    return TRIALMAP_Build(pMap, nSize, TRIALLOOK_GetGround(), TRIALLOOK_GetShape(), nSeed, &nSize);
 }
 
 void TRIAL_OnMapLoad(void)
@@ -770,6 +774,7 @@ void TRIAL_OnMapLoad(void)
 
     s_nPhase = PHASE_OFF;
     ELEMENT_Forget(NULL);
+    TRIALTRAP_Clear();
     if (s_nKeeperID < 0) {
         return;
     }
@@ -781,11 +786,13 @@ void TRIAL_OnMapLoad(void)
             }
         }
         trial_PlaceNPC(s_nKeeperID, TRIALMAP_KEEPER_X * 16 + 8, TRIALMAP_KEEPER_Y * 16 + 8);
+        TRIALTRAP_Place(s_nElement, TRIALMAP_START_X, TRIALMAP_START_Y);
         s_nPhase = PHASE_BREAK;
-        s_nTime = 4 * SECOND;
+        s_nTime = FIRST_BREAK;
         s_nWave = s_nFirstWave;
         s_nFirstWave = 1;
         s_nLeft = 0;
+        s_bWarned = 0;
     } else if (MAP_nID == MAP_VILLAGE) {
         trial_PlaceNPC(s_nKeeperID, VILLAGE_KEEPER_X * 16 + 8, VILLAGE_KEEPER_Y * 16 + 8);
     }
@@ -803,6 +810,7 @@ void TRIAL_Start(int nElement)
     }
     s_nElement = nElement;
     trial_MakeTint(nElement);
+    TRIALLOOK_Choose(nElement, s_nWishLook, s_nWishShape);
     s_nDead = 0;
     for (int i = 0; i < PARTY_MAX; i++) {
         s_nDead |= (unsigned)(PARTY_GetMember(i) != NULL && PARTY_GetMember(i)->nState == CHAR_STATE_DEAD) << i;
@@ -1144,8 +1152,13 @@ void TRIAL_Process(void)
     if (!TRIAL_IsOn() || GAMESTATE_nState != GAMESTATE_PLAY || PLAYER_pActivePlayer == NULL) {
         return;
     }
+    TRIALTRAP_Process(s_nPhase == PHASE_FIGHT ? s_nWave : 0);
     switch (s_nPhase) {
     case PHASE_BREAK:
+        if (s_nTime == FIRST_BREAK - SECOND / 2 && s_nLeft == 0 && !s_bWarned) {
+            s_bWarned = 1;
+            trial_Say("The ground is full of traps. Keep moving!", 3);
+        }
         if (--s_nTime <= 0) {
             trial_BeginWave();
         }

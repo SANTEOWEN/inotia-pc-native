@@ -57,6 +57,7 @@ int  TRIAL_BeginTint(const CHAR *pChar, int nPack, int nAnimation, int nFrame, i
 void TRIAL_EndCloak(void);
 /* RGB565 for each colour of the ground, NULL: as it is */
 const uint16_t *TRIAL_GetGroundTint(void);
+int TRIAL_GetMapColor(int nMapID, int nColor); /* MAPCOLORBASE: nColor, or that of the trial */
 
 /* ---- the arena ---- */
 #define TRIAL_WAVES 10
@@ -73,6 +74,7 @@ int  TRIAL_GetClears(int nElement);
 void TRIAL_Start(int nElement);
 void TRIAL_SetWave(int nWave); /* for tests: where TRIAL_Start begins */
 void TRIAL_SetSeed(uint32_t nSeed); /* for tests: of the next map, 0 any */
+void TRIAL_SetLook(int nLook, int nShape); /* for tests: of all maps from now on (triallook.h), -1 any */
 void TRIAL_Leave(void);
 int  TRIAL_IsTravelling(void); /* on the way in */
 /* The file of the map for a party on its way in, MEM_Malloc; NULL: the map stays as it is */

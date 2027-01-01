@@ -29,7 +29,9 @@
 #include "game/event/npc.h"
 #include "game/event/storyway.h"
 #include "game/event/trial.h"
+#include "game/event/triallook.h"
 #include "game/event/trialmap.h"
+#include "game/event/trialtrap.h"
 #include "game/item/armortrait.h"
 #include "game/item/item.h"
 #include "game/item/mixsystem.h"
@@ -1845,6 +1847,42 @@ static void TestTrialGem(CHAR *pHero)
     Shot("trial_gem");
 }
 
+/* They lie all over the map but not where the party comes to, hurt whoever stands on them and never kill */
+static void TestTrialTraps(CHAR *pHero)
+{
+    const int nX = pHero->nX, nY = pHero->nY, nMax = CHAR_GetAttr(pHero, CHAR_ATTR_MAX_HP);
+
+    for (int nKind = 0; nKind < TRIALTRAP_KINDS; nKind++) {
+        CHECK(TRIALTRAP_GetCount(nKind) > 0);
+        for (int i = 0; i < TRIALTRAP_GetCount(nKind); i++) {
+            int nTrapX, nTrapY;
+
+            TRIALTRAP_GetPlace(nKind, i, &nTrapX, &nTrapY);
+            CHECK(!MAP_IsBlocking(nTrapX / 16, nTrapY / 16));
+            CHECK(MATH_Abs(nTrapX / 16 - TRIALMAP_START_X) > 6 || MATH_Abs(nTrapY / 16 - TRIALMAP_START_Y) > 6);
+            CHECK(!TRIALTRAP_IsDangerous(nTrapX, nTrapY)); /* they sleep */
+        }
+        pHero->nLife = nMax;
+        for (int i = 0; i < 400; i++) {
+            int nTrapX, nTrapY;
+
+            TRIALTRAP_GetPlace(nKind, 0, &nTrapX, &nTrapY);
+            pHero->nX = (int16_t)nTrapX;
+            pHero->nY = (int16_t)nTrapY;
+            TRIALTRAP_Process(TRIAL_WAVES);
+        }
+        CHECK(pHero->nLife < nMax && pHero->nLife >= 1);
+        pHero->nLife = 2;
+        for (int i = 0; i < 400; i++)
+            TRIALTRAP_Process(TRIAL_WAVES);
+        CHECK_EQ(pHero->nLife, 1);
+        TRIALTRAP_Process(0);
+    }
+    pHero->nX = (int16_t)nX;
+    pHero->nY = (int16_t)nY;
+    pHero->nLife = nMax;
+}
+
 /* Kills what the wave has brought. How many there were */
 static int ClearWave(void)
 {
@@ -1888,11 +1926,11 @@ static void TestTrialFight(int nElement)
     Frames(20);
     WaitForMap(381);
     CHECK(TRIAL_IsOn() && TRIAL_GetWave() == 1 && TRIAL_GetElement() == nElement);
-    CHECK((TRIAL_GetGroundTint() != NULL) == (nElement != ELEMENT_FIRE));
     CHECK(MAP_IsNoSave(MAP_nID) && MAPSYSTEM_nLinkCount == 0);
     CHECK(FindChar(CHAR_TYPE_NPC, TRIAL_GetKeeperID()) != NULL);
     CHECK(MAP_nW == TRIALMAP_W && MAP_nH == TRIALMAP_H);
     TestTrialGem(PLAYER_pActivePlayer);
+    TestTrialTraps(PLAYER_pActivePlayer);
     for (int nWave = 1; nWave <= TRIAL_WAVES; nWave++) {
         CHECK_EQ(TRIAL_GetWave(), nWave);
         CHECK_EQ(ClearWave(), nWave % 5 == 0 ? 9 : 11 + nWave);
@@ -2062,18 +2100,37 @@ static void TestTrialMaps(void)
 
     CHECK(RES_LoadToPool("m381.dat", &pFile, &nSize) == 0 && pFile[0] == 1);
     CHECK(LZMA_Decode(pFile + 1, nSize, &pMap, &nSize));
-    pFirst = TRIALMAP_Build(pMap, nSize, 7, &nFirst);
-    pAgain = TRIALMAP_Build(pMap, nSize, 7, &nAgain);
-    pOther = TRIALMAP_Build(pMap, nSize, 8, &nOther);
-    CHECK(pFirst != NULL && pAgain != NULL && pOther != NULL);
-    CHECK(nFirst == nAgain && memcmp(pFirst, pAgain, (size_t)nFirst) == 0);
-    CHECK(nFirst != nOther || memcmp(pFirst, pOther, (size_t)nFirst) != 0);
-    CHECK(TRIALMAP_Build(pMap, 100, 7, &nOther) == NULL); /* not the map that it knows */
-    MEM_Free(pFirst);
-    MEM_Free(pAgain);
-    MEM_Free(pOther);
+    for (int i = 0; i < TRIALGROUND_COUNT * TRIALSHAPE_COUNT; i++) {
+        const int nGround = i % TRIALGROUND_COUNT, nShape = i / TRIALGROUND_COUNT;
+
+        pFirst = TRIALMAP_Build(pMap, nSize, nGround, nShape, 7, &nFirst);
+        pAgain = TRIALMAP_Build(pMap, nSize, nGround, nShape, 7, &nAgain);
+        pOther = TRIALMAP_Build(pMap, nSize, nGround, nShape, 8, &nOther);
+        CHECK(pFirst != NULL && pAgain != NULL && pOther != NULL);
+        CHECK(nFirst == nAgain && memcmp(pFirst, pAgain, (size_t)nFirst) == 0);
+        CHECK(nFirst != nOther || memcmp(pFirst, pOther, (size_t)nFirst) != 0);
+        MEM_Free(pFirst);
+        MEM_Free(pAgain);
+        MEM_Free(pOther);
+    }
+    CHECK(TRIALMAP_Build(pMap, 100, TRIALGROUND_DESERT, TRIALSHAPE_OPEN, 7, &nOther) == NULL); /* not the map that it knows */
     MEM_Free(pMap);
     MEM_Free(pFile);
+}
+
+/* Whoever comes back finds another look and another shape */
+static void TestTrialLooks(void)
+{
+    for (int i = 0, nLast = -1, nLastShape = -1; i < 40; i++) {
+        int nLook;
+
+        TRIALLOOK_Choose(ELEMENT_NATURE, -1, -1); /* whose looks are all different */
+        nLook = TRIALLOOK_GetGround() * 16 + TRIALLOOK_GetMapColor();
+        CHECK(nLook != nLast && TRIALLOOK_GetShape() != nLastShape);
+        CHECK(TRIALLOOK_GetShape() >= 0 && TRIALLOOK_GetShape() < TRIALSHAPE_COUNT);
+        nLast = nLook;
+        nLastShape = TRIALLOOK_GetShape();
+    }
 }
 
 /* Fills the bags with what the next level of nTrait costs */
@@ -2254,6 +2311,7 @@ static void TestTrial(void)
     UIPopupMsg_ButtonOKExe(NULL);
     CHECK(!UIPopupMsg_bOn);
     TestTrialMaps();
+    TestTrialLooks();
     TestTrialFight(ELEMENT_FIRE);
     TestTrialFight(ELEMENT_HELL); /* the last rows of everything, and the dragon */
     CHECK_EQ(QUESTSYSTEM_pState[nQuest], QUESTSTATE_GOING); /* the weapon is missing */

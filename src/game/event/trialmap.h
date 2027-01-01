@@ -1,4 +1,4 @@
-/* trialmap.h - PORT: a new arena for each elemental trial. It is built from the desert tiles of the
+/* trialmap.h - PORT: a new arena for each elemental trial. It is built from the tiles of the
  * game, in the format of an m<N>.dat file (docs/formats.md section 7), so that MAP_Load reads it like
  * any other. All names are invented. */
 #ifndef INOTIA_GAME_EVENT_TRIALMAP_H
@@ -19,9 +19,22 @@ extern "C" {
 #define TRIALMAP_KEEPER_X (TRIALMAP_START_X - 4) /* not beside them: the big button would talk to her */
 #define TRIALMAP_KEEPER_Y (TRIALMAP_START_Y - 3)
 
-/* pDesert: the contents of m381.dat, for its lake and its darker sand. The same seed gives the same
- * map. MEM_Malloc memory or NULL */
-uint8_t *TRIALMAP_Build(const uint8_t *pDesert, int nDesertSize, uint32_t nSeed, int *pnSize);
+enum { TRIALGROUND_DESERT, TRIALGROUND_FOREST, TRIALGROUND_CAVE, TRIALGROUND_COUNT };
+
+enum {
+    TRIALSHAPE_OPEN,     /* hills wherever there is room */
+    TRIALSHAPE_WINDING,  /* two long walls, one from each side */
+    TRIALSHAPE_CHAMBERS, /* two walls across the map with gates in them */
+    TRIALSHAPE_RING,     /* a wall around the middle */
+    TRIALSHAPE_LAKES,
+    TRIALSHAPE_PILLARS,  /* many small hills */
+    TRIALSHAPE_LANES,    /* long hills from the north to the south */
+    TRIALSHAPE_COUNT
+};
+
+/* pDesert: the contents of m381.dat, for its darker sand. The same seed gives the same map. MEM_Malloc memory or
+ * NULL */
+uint8_t *TRIALMAP_Build(const uint8_t *pDesert, int nDesertSize, int nGround, int nShape, uint32_t nSeed, int *pnSize);
 
 #ifdef __cplusplus
 }

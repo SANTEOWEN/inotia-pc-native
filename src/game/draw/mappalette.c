@@ -9,6 +9,7 @@
 #include "game/core/mem.h"
 #include "game/core/snasys.h"
 #include "game/data/tables.h"
+#include "game/event/trial.h"
 
 PALETTEGROUP MAPPALETTE_pTileGroup[MAPPALETTE_TILE_GROUPS];         /* 0x2ff740 */
 SNAPAL       MAPPALETTE_pTilePalette[MAPPALETTE_TILE_GROUPS];       /* 0x2ff7c0 */
@@ -221,7 +222,7 @@ void MAPPALETTE_Initialize(void)
 /* 0x001c7e28 size 472 */
 int MAPPALETTE_LoadTilePalette(int nMapID)
 {
-    const MAPCOLORBASE_Record *pColor = MAPCOLORBASE_GET(MAPINFOBASE_GET(nMapID)->nMapColor);
+    const MAPCOLORBASE_Record *pColor = MAPCOLORBASE_GET(TRIAL_GetMapColor(nMapID, MAPINFOBASE_GET(nMapID)->nMapColor)); /* PORT */
     int hFile = FILE_Open("i_tile.dat", 1, 1);
     int i;
 
@@ -243,7 +244,7 @@ int MAPPALETTE_LoadFeaturePalette(int nMapID)
     /* QUIRK: groups 1 to 4 take their palette from a different column than
      * their number. */
     static const uint8_t aColumn[MAPPALETTE_FEATURE_GROUPS] = { 0, 2, 4, 1, 3, 5, 6, 7, 8 };
-    const MAPCOLORBASE_Record *pColor = MAPCOLORBASE_GET(MAPINFOBASE_GET(nMapID)->nMapColor);
+    const MAPCOLORBASE_Record *pColor = MAPCOLORBASE_GET(TRIAL_GetMapColor(nMapID, MAPINFOBASE_GET(nMapID)->nMapColor)); /* PORT */
     int hFile = FILE_Open("i_mapfeature.dat", 1, 1);
     int i;
 

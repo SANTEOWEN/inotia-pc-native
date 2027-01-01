@@ -12,6 +12,7 @@
 #include "game/char/element.h"
 #include "game/char/teleport.h"
 #include "game/event/trial.h"
+#include "game/event/trialtrap.h"
 #include "game/core/autosave.h"
 #include "game/core/map.h"
 #include "game/core/save.h"
@@ -338,6 +339,7 @@ void GAMESTATE_DrawPlay(void)
     MAP_DrawBase();
     MAP_ApplySkillEffect();
     EFFECTSYSTEM_DrawGround();
+    TRIALTRAP_Draw(0); /* PORT */
     TELEPORT_Draw(0); /* PORT */
     MAP_DrawLayer();
     ACTTRANSSYSTEM_Draw();
@@ -345,6 +347,7 @@ void GAMESTATE_DrawPlay(void)
     if (!TELEPORT_IsHidden(PLAYER_pActivePlayer)) /* PORT */
         FAIRY_Draw();
     TELEPORT_Draw(1); /* PORT */
+    TRIALTRAP_Draw(1); /* PORT */
     ELEMENTFX_Draw(); /* PORT */
     EFFECTSYSTEM_DrawTop();
     WEATHERSYSTEM_Draw();
