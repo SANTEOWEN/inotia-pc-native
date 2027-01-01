@@ -98,6 +98,9 @@ function draw(L) {
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (!px[j * N + i] && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([u, v]) => { const a = i + u, b = j + v; return a >= 0 && b >= 0 && a < N && b < N && px[b * N + a] && px[b * N + a] !== 8; })) o[j * N + i] = 8;
   return o;
 }
+// the bubble of "Talk", behind all others
+const bubble = (x, y) => { const u = Math.max(Math.abs(x - 12) - 6, 0), v = Math.max(Math.abs(y - 10) - 2.5, 0); return Math.hypot(u, v) < 4.5; };
+G.TALK = [fn((x, y) => bubble(x, y) || inPoly([[6, 13], [12, 13], [6, 21]], x, y) ? .98 - .5 * clamp((y - 5) / 13) : null, "S"), dot(7.5, 10, 1.3, .2, "G"), dot(12, 10, 1.3, .2, "G"), dot(16.5, 10, 1.3, .2, "G")];
 module.exports = { G, draw, N };
 const names = Object.keys(G), drawn = names.map(n => draw(G[n]));
 if (OUT) {

@@ -14,10 +14,10 @@
 #define PITCH        (ELEMENTICON_SIZE + 3)
 #define MARGIN       1
 #define COLUMNS      5
-_Static_assert(ELEMENT_COUNT == ELEMENTSIGN_TALENTS && ELEMENTKIND_COUNT == ELEMENTSIGN_COUNT - ELEMENTSIGN_TALENTS, "signs");
+_Static_assert(ELEMENT_COUNT == ELEMENTSIGN_TALENTS && ELEMENTKIND_COUNT == ELEMENTSIGN_TALK - ELEMENTSIGN_TALENTS, "signs");
 _Static_assert(ELEMENT_TALENTS <= COLUMNS * COLUMNS && MARGIN + COLUMNS * PITCH <= TEXTURE_SIZE, "sheet");
 
-enum { SHEET_ELEMENTS, SHEET_TALENTS, SHEET_GREY, SHEET_COUNT };
+enum { SHEET_ELEMENTS, SHEET_TALENTS, SHEET_GREY, SHEET_SIGNS, SHEET_COUNT };
 
 /* The textures take their pixels from here again after a pause */
 static uint8_t s_aPixel[SHEET_COUNT][TEXTURE_SIZE][TEXTURE_SIZE][4];
@@ -93,6 +93,67 @@ void ELEMENTICON_DrawElement(int nElement, int x, int y, int nAlpha)
         s_apTexture[SHEET_ELEMENTS] = SGL_CreateTextureFromMem(TEXTURE_SIZE, TEXTURE_SIZE, s_aPixel[SHEET_ELEMENTS]);
     }
     elementicon_Draw(SHEET_ELEMENTS, nElement, x, y, nAlpha);
+}
+
+#define RING     72
+#define RING_TOP (TEXTURE_SIZE - RING - 1) /* in the sheet of the signs */
+_Static_assert(MARGIN + (ELEMENT_COUNT + COLUMNS) / COLUMNS * PITCH <= RING_TOP, "ring");
+
+/* Dark, with the gold of the wheel around it */
+static void elementicon_PaintRing(void)
+{
+    for (int i = 0; i < RING * RING; i++) {
+        const int nX = i % RING, nY = i / RING;
+        const float dx = (float)(nX / 2) + 0.5f - RING / 4.0f, dy = (float)(nY / 2) + 0.5f - RING / 4.0f;
+        const float r = sqrtf(dx * dx + dy * dy), f = 0.9f - (dx + dy) / (float)RING;
+        uint8_t *pTo = s_aPixel[SHEET_SIGNS][RING_TOP + nY][MARGIN + nX];
+
+        if (r < RING / 4.0f - 1.2f) {
+            elementicon_Put(pTo, 58 - (int)r * 2, 44 - (int)r * 2, 38 - (int)r);
+        } else if (r < RING / 4.0f) {
+            elementicon_Put(pTo, (int)(226.0f * f), (int)(178.0f * f), (int)(104.0f * f));
+        }
+    }
+}
+
+static void elementicon_PrepareSigns(void)
+{
+    static int s_bTried;
+
+    if (s_bTried) {
+        return;
+    }
+    s_bTried = 1;
+    for (int i = 0; i <= ELEMENT_COUNT; i++) {
+        const int nLeft = MARGIN + i % COLUMNS * PITCH, nTop = MARGIN + i / COLUMNS * PITCH;
+        const int nSign = i < ELEMENT_COUNT ? i : ELEMENTSIGN_TALK;
+
+        for (int k = 0; k < ELEMENTICON_SIZE * ELEMENTICON_SIZE; k++) {
+            const int x = k % ELEMENTICON_SIZE, y = k / ELEMENTICON_SIZE, nPixel = ELEMENTART_aSign[nSign][y / 2][x / 2];
+            const uint8_t *pRGB = nPixel != 0 ? ELEMENTART_GetColor(i % ELEMENT_COUNT, nPixel) : NULL;
+
+            if (pRGB != NULL) {
+                elementicon_Put(s_aPixel[SHEET_SIGNS][nTop + y][nLeft + x], pRGB[0], pRGB[1], pRGB[2]);
+            }
+        }
+    }
+    elementicon_PaintRing();
+    s_apTexture[SHEET_SIGNS] = SGL_CreateTextureFromMem(TEXTURE_SIZE, TEXTURE_SIZE, s_aPixel[SHEET_SIGNS]);
+}
+
+void ELEMENTICON_DrawSign(int nSign, int nMidX, int nMidY)
+{
+    elementicon_PrepareSigns();
+    elementicon_Draw(SHEET_SIGNS, nSign, nMidX - ELEMENTICON_SIZE / 2, nMidY - ELEMENTICON_SIZE / 2, 0);
+}
+
+void ELEMENTICON_DrawRing(int nMidX, int nMidY)
+{
+    elementicon_PrepareSigns();
+    if (s_apTexture[SHEET_SIGNS] != NULL) {
+        GRPX_DrawPartEx(s_apTexture[SHEET_SIGNS], nMidX - RING / 2, nMidY - RING / 2, MARGIN, RING_TOP, RING, RING, 0, 0,
+                        GRPX_ALIGN_LEFT, 1, 0);
+    }
 }
 
 /* Makes the texture, or puts its changed pixels into it */

@@ -176,39 +176,6 @@ static void elementmenu_DrawText(const char *szText, int x, int nMidY, int nAlig
     SELECTMODE_DrawText(szText, x, GAMEMENU_GetTextTop(nMidY, nFont), nAlign, nFont, nColor);
 }
 
-static void elementmenu_Fill(int x, int y, int w, int h, const uint8_t *pRGB)
-{
-    GRPX_FillRectRGBAlpha(x, y, w, h, pRGB[0], pRGB[1], pRGB[2], 100);
-}
-
-#define BANDS 8
-
-static void elementmenu_DrawCard(const UIRECT *pRect, int bOn)
-{
-    static const uint8_t aTop[3] = {58, 48, 36}, aBottom[3] = {20, 17, 16};
-    static const uint8_t aOnTop[3] = {112, 84, 48}, aOnBottom[3] = {44, 30, 20};
-    static const uint8_t aEdge[3] = {92, 74, 48}, aLit[3] = {255, 226, 150};
-    const int x = (int)pRect->nX, y = (int)pRect->nY, w = (int)pRect->nW, h = (int)pRect->nH;
-
-    for (int i = 0; i < 3; i++) { /* the edge, with its corners cut in steps */
-        const int nIn = 4 - 2 * i;
-
-        elementmenu_Fill(x + nIn, y + 2 * i, w - 2 * nIn, h - 4 * i, bOn ? aLit : aEdge);
-    }
-    for (int i = 0; i < BANDS; i++) { /* few of them, for a phone draws all of it in each frame */
-        const int nTop = 2 + (h - 4) * i / BANDS, nBottom = 2 + (h - 4) * (i + 1) / BANDS;
-        const int nIn = i == 0 || i == BANDS - 1 ? 4 : 2;
-        uint8_t aRGB[3];
-
-        for (int k = 0; k < 3; k++) {
-            const int a = bOn ? aOnTop[k] : aTop[k], b = bOn ? aOnBottom[k] : aBottom[k];
-
-            aRGB[k] = (uint8_t)(a + (b - a) * i / (BANDS - 1));
-        }
-        elementmenu_Fill(x + nIn, y + nTop, w - 2 * nIn, nBottom - nTop, aRGB);
-    }
-}
-
 /* A number on a small plate around nMidX, nMidY */
 static void elementmenu_DrawNumber(const char *szText, int nMidX, int nMidY, unsigned nColor)
 {
@@ -219,33 +186,33 @@ static void elementmenu_DrawNumber(const char *szText, int nMidX, int nMidY, uns
     elementmenu_DrawText(szText, nMidX, nMidY, GRPX_ALIGN_CENTER, 0, nColor);
 }
 
-static void elementmenu_DrawElement(ControlObject *pControl)
+/* Only the sign; a ring for the chosen one, and a green dot while there are points to spend */
+static void elementmenu_DrawSign(ControlObject *pControl, int nSign, int bRing, int bDot)
 {
     const UIRECT rect = ControlObject_GetAbsoluteRect(pControl);
-    const int nElement = (int)ControlObject_GetID(pControl);
-    const int nX = (int)(rect.nX + rect.nW / 2), nPoints = ELEMENT_GetPoints(nElement);
-    char szText[16];
+    const int nX = (int)(rect.nX + rect.nW / 2), nY = (int)(rect.nY + rect.nH / 2);
 
-    elementmenu_DrawCard(&rect, nElement == s_nElement || MENU_IsPressed(pControl));
-    ELEMENTICON_DrawElement(nElement, nX - ELEMENTICON_SIZE / 2, (int)rect.nY + 5, 0);
-    elementmenu_DrawText(ELEMENT_GetInfo(nElement)->szName, nX, (int)(rect.nY + rect.nH) - 12, GRPX_ALIGN_CENTER, 0,
-                         nElement == s_nElement ? COLOR_TEXT : COLOR_GOLD);
-    if (nPoints > 0) {
-        snprintf(szText, sizeof szText, "%d", nPoints);
-        elementmenu_DrawNumber(szText, nX + ELEMENTICON_SIZE / 2, (int)rect.nY + 14, COLOR_BONUS);
+    if (bRing || MENU_IsPressed(pControl)) {
+        ELEMENTICON_DrawRing(nX, nY);
     }
+    ELEMENTICON_DrawSign(nSign, nX, nY);
+    if (bDot) {
+        GRPX_FillRectRGBAlpha(nX + 20, nY - 28, 8, 12, 12, 8, 12, 100);
+        GRPX_FillRectRGBAlpha(nX + 18, nY - 26, 12, 8, 12, 8, 12, 100);
+        GRPX_FillRectRGBAlpha(nX + 20, nY - 26, 8, 8, 110, 226, 92, 100);
+    }
+}
+
+static void elementmenu_DrawElement(ControlObject *pControl)
+{
+    const int nElement = (int)ControlObject_GetID(pControl);
+
+    elementmenu_DrawSign(pControl, nElement, nElement == s_nElement, ELEMENT_GetPoints(nElement) > 0);
 }
 
 static void elementmenu_DrawTalk(ControlObject *pControl)
 {
-    const UIRECT rect = ControlObject_GetAbsoluteRect(pControl);
-    const int nX = (int)(rect.nX + rect.nW / 2), nY = (int)(rect.nY + rect.nH / 2), nMark = TRIAL_GetQuestMark();
-
-    elementmenu_DrawCard(&rect, MENU_IsPressed(pControl));
-    elementmenu_DrawText("Talk", nX, nMark ? nY + 14 : nY, GRPX_ALIGN_CENTER, 1, COLOR_GOLD);
-    if (nMark) {
-        elementmenu_DrawText(nMark == 1 ? "Quest !" : "Quest ?", nX, nY - 14, GRPX_ALIGN_CENTER, 0, COLOR_BONUS);
-    }
+    elementmenu_DrawSign(pControl, ELEMENT_COUNT, 0, TRIAL_GetQuestMark() != 0);
 }
 
 /* Where a talent is, from the middle of the wheel */
