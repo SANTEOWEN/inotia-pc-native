@@ -64,6 +64,9 @@ What is different from the normal version
   - 34 achievements for all heroes together. The star on the start screen shows them.
   - Ten quests also give gear that could not be found in the game. The quest texts show the
     rewards; tap one to see what it does.
+New in 1.33: from level 80, Nerissa in Mist Village leads to the trials of 13 elements: ten waves, two bosses, a new map
+  each time, and no potions. Their materials put an element into a weapon at a Fusion Machine, and their points buy
+  talents for it. Armor sellers enhance armor with one of 8 attributes, for materials that monsters and bosses drop.
 New in 1.32: the parry is in Normal Mode too. Bosses there still do not stun, burn or poison at random.
 New in 1.31: fast bosses are slower while your hero has no companions in the party. The look and the name of
   the hero can be changed in the menu (first tab, L and N). "Sort Bag" (T) tidies one bag. The members of the

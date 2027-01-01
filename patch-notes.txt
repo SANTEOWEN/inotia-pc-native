@@ -1,3 +1,11 @@
+Version 1.33
+- New: the elemental trials, from level 80. Talk to Nerissa, the Elementalist in the black cloak in Mist Village. There are 13 elements: Fire, Freeze, Wind, Divine, Darkness, Poison, Calm, Blood, Lightning, Moonlight, Souls, Nature and Hellfire.
+- A trial has 10 waves of monsters, with a boss in wave 5 and in wave 10. Each boss leaves a large chest. The map is a new one every time, with traps to look out for. Potions do not work there; monsters drop red gems that heal.
+- New: elements for weapons. Take the materials of a trial to a Fusion Machine and put the element into your weapon. Each weapon holds one element. It shows on the whole weapon and on its picture.
+- New: talents. Every element has a wheel with 18 talents. You get the points from the trials, and "Reset" gives them back.
+- New: armor enhancement at every armor seller. The blacksmith puts one of 8 attributes into a piece of armor, up to level 5: Stone Skin, Giant's Heart, Mending, Thorns, Boss Ward, Last Stand, Gem Blessing or Battle Focus.
+- New materials for armor drop from monsters everywhere, and bosses drop Guardian Sigils. The last level also needs the core of a trial boss.
+
 Version 1.32
 - The parry is now in Normal Mode too, for all classes. While you fight a boss, the parry button is there (key F on PC), and gold rings above the boss show when a hit lands. A parry in time leaves the boss off guard for 3 seconds: it does nothing, takes 50% more damage, and your first hit is a critical one.
 - Normal Mode does not get harder: the random stuns, burn and poison stay in Master Mode only. The gold rings announce a usual hit about every 20 seconds, and every stun skill a boss already had.
