@@ -75,6 +75,8 @@ typedef struct HEROSNAP {
 } HEROSNAP;
 int HEROLOOK_Snap(const struct CHAR *pChar, const HEROLOOK *pLook, int nDirection, int nAction, int nFrame,
                   int bWeapon, HEROSNAP *pSnap);
+/* The same of anybody made of costume parts, seen from the front, with what he wears but without weapons */
+int HEROLOOK_SnapAsWorn(const struct CHAR *pChar, HEROSNAP *pSnap);
 
 /* In the save file; the number of bytes. Load looks for the block in what follows the last block
  * of the original, so other additions may stand before it; without one the look is the original's. */

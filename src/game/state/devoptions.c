@@ -10,11 +10,13 @@
 #include "game/char/charsystem.h"
 #include "game/char/player.h"
 #include "game/char/fairy.h"
+#include "game/char/mercenary.h"
 #include "game/char/element.h"
 #include "game/char/teleport.h"
 #include "game/event/trial.h"
 #include "game/event/trialtrap.h"
 #include "game/core/map.h"
+#include "game/core/save.h"
 #include "game/draw/map_draw.h"
 #include "game/data/tables.h"
 #include "game/item/armortrait.h"
@@ -190,6 +192,41 @@ static void DEVOPTIONS_AddMercenaries(const char *szCount)
     }
 }
 
+/* INOTIA_START_HIRED: "npc:class:item:item...,...": these into the party, wearing the items; the game is saved */
+static void DEVOPTIONS_AddHired(const char *szHired)
+{
+    const int bAny = szHired != NULL;
+
+    while (szHired != NULL && *szHired != '\0') {
+        char *p;
+        CHAR *pChar = CHARSYSTEM_Produce(CHAR_TYPE_NPC, (int)strtol(szHired, &p, 10));
+
+        if (pChar == NULL) {
+            return;
+        }
+        pChar->nClass = (uint8_t)(*p == ':' ? strtol(p + 1, &p, 10) : 0);
+        CHAR_SetLevel(pChar, PLAYER_pMainPlayer->nLevel);
+        while (*p == ':') {
+            ITEM *pItem = ITEMSYSTEM_CreatePerfectItem((int)strtol(p + 1, &p, 10));
+
+            for (int i = 0; pItem != NULL && i < CHARACTERCOSTUMEGROUPBASE_nRecordCount; i++) { /* whatever his level */
+                if (CHARACTERCOSTUMEGROUPBASE_GET(i)->nItemClassMask >> ITEM_GetData(pItem)->nItemClass & 1) {
+                    pChar->pEquip[CHARACTERCOSTUMEGROUPBASE_GET(i)->nEquipSlot] = pItem;
+                    break;
+                }
+            }
+        }
+        pChar->nLife = CHAR_GetAttr(pChar, CHAR_ATTR_MAX_HP);
+        MERCENARYSYSTEM_AddCharacter(pChar);
+        MERCENARYSYSTEM_IncludeParty(pChar);
+        CHAR_UpdateCostumePieceIndex(pChar);
+        szHired = *p == ',' ? p + 1 : p;
+    }
+    if (bAny) {
+        SAVE_Save();
+    }
+}
+
 void DEVOPTIONS_Process(void)
 {
     static int s_bDone;
@@ -297,6 +334,7 @@ void DEVOPTIONS_Process(void)
         PLAYER_pActivePlayer->nMana = CHAR_GetAttr(PLAYER_pActivePlayer, CHAR_ATTR_MAX_MP);
     }
     DEVOPTIONS_AddMercenaries(getenv("INOTIA_START_PARTY"));
+    DEVOPTIONS_AddHired(getenv("INOTIA_START_HIRED"));
     if (szMap != NULL && sscanf(szMap, "%d,%d,%d", &nMap, &nX, &nY) >= 1 && nMap >= 0 &&
         nMap < MAPINFOBASE_nRecordCount) {
         MAPSYSTEM_ChangeMap(nMap, nX, nY, DIR_DOWN);

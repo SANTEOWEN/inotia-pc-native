@@ -17,6 +17,7 @@
 #include "game/core/save.h"
 #include "game/data/tables.h"
 #include "game/item/item.h"
+#include "game/menu/heroface.h"
 #include "game/menu/menu.h"
 #include "game/sgl/grp.h"
 #include "game/shop/shop_extern.h"
@@ -350,6 +351,8 @@ static void UIMercenary_DrawListButton(ControlObject *pControl)
     const UIRECT rect = ControlObject_GetAbsoluteRect(pControl);
     const int x = (int)rect.nX;
     const int y = (int)rect.nY;
+    const int nFace = (int)rect.nH - 4; /* PORT */
+    const CHAR *pChar = s_apChar[nIndex];
 
     MENU_DrawLoc(IMAGE_LIST_FRAME, 0xe, x, y, GRPX_ALIGN_LEFT, 1);
     if (!(pSlot->nFlags & MERCENARYSLOT_FLAG_4)) /* a lock */
@@ -357,6 +360,9 @@ static void UIMercenary_DrawListButton(ControlObject *pControl)
                       GRPX_ALIGN_LEFT, 1, MENU_IsPressed(pControl) ? 0 : 0x28);
     else if (!(pSlot->nFlags & MERCENARYSLOT_USED))
         MENU_DrawLoc(IMAGE_LIST_FRAME, 0xd, x, y, GRPX_ALIGN_LEFT, 1);
+    else if (pChar != NULL && HEROFACE_DrawMember(pChar, x + ((int)rect.nW - nFace) / 2, y + 4, nFace, 0,
+                                                  pChar->nState == CHAR_STATE_DEAD, 0))
+        ; /* PORT: everybody's own head, not one for each class */
     else if (pSlot->nClass < CHAR_CLASS_COUNT) /* PORT: check */
         MENU_DrawLoc(IMAGE_LIST_CLASS, aClassLoc[pSlot->nClass], x, y, GRPX_ALIGN_LEFT, 1);
     MENU_DrawLoc(IMAGE_LIST_FRAME, 0, x - 7, y - 7, GRPX_ALIGN_LEFT, 1);

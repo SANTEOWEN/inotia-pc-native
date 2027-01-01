@@ -19,13 +19,22 @@
 #define FACE_BOTTOM  (HEROSNAP_FEET_Y - 13) /* the line below the shoulders */
 #define FACE_SIZE    240
 #define TEXTURE_SIZE 256 /* SGL_grpResume makes all of them this large */
-#define FACE_COUNT   12
+#define FACE_COUNT   32 /* more than are on one screen: all save slots have 3 each */
+
+/* The costume parts in the picture of somebody other than the hero */
+static const uint8_t s_aPart[] = {0, 1, 2, 3, 11, 12};
+#define PART_COUNT ((int)(sizeof s_aPart / sizeof s_aPart[0]))
+
+typedef struct FACEKEY { /* what a picture depends on; compared as a whole, so clear it first */
+    int16_t aCostume[2 * PART_COUNT]; /* pieces and palettes; all 0 for the hero */
+    uint8_t aStyle[HEROLOOK_STYLE_COUNT]; /* of the hero */
+    int8_t  nClass;                       /* of the hero, or -1: somebody else */
+    uint8_t bRound, bGrey;
+} FACEKEY;
 
 typedef struct HEROFACE {
     SGL_Texture *pTexture; /* NULL: not used yet */
-    uint8_t      aStyle[HEROLOOK_STYLE_COUNT];
-    int8_t       nClass;
-    uint8_t      bRound, bGrey;
+    FACEKEY      key;
     unsigned     nUsed; /* the order in which they were drawn */
     uint8_t      aPixel[TEXTURE_SIZE][TEXTURE_SIZE][4];
 } HEROFACE;
@@ -48,9 +57,9 @@ static int heroface_FindTop(const HEROSNAP *pSnap)
 
 static void heroface_Paint(HEROFACE *pFace, const HEROSNAP *pSnap)
 {
-    const int nMin = pFace->bRound ? ROUND_PIXELS : FACE_PIXELS;
-    const int nTop = MATH_Max(0, MATH_Min(heroface_FindTop(pSnap) + (pFace->bRound ? 1 : -1), HEROSNAP_H - nMin));
-    const int nPixels = MATH_Max(nMin, FACE_BOTTOM + (pFace->bRound ? 3 : 0) - nTop);
+    const int nMin = pFace->key.bRound ? ROUND_PIXELS : FACE_PIXELS;
+    const int nTop = MATH_Max(0, MATH_Min(heroface_FindTop(pSnap) + (pFace->key.bRound ? 1 : -1), HEROSNAP_H - nMin));
+    const int nPixels = MATH_Max(nMin, FACE_BOTTOM + (pFace->key.bRound ? 3 : 0) - nTop);
 
     memset(pFace->aPixel, 0, sizeof pFace->aPixel);
     for (int y = 0; y < FACE_SIZE; y++) {
@@ -61,71 +70,110 @@ static void heroface_Paint(HEROFACE *pFace, const HEROSNAP *pSnap)
             const unsigned nColor = pSnap->aColor[nRow][nColumn];
             uint8_t *pPixel = pFace->aPixel[y][x];
 
-            if (!pSnap->aSolid[nRow][nColumn] || (pFace->bRound && nX * nX + nY * nY > FACE_SIZE * FACE_SIZE)) {
+            if (!pSnap->aSolid[nRow][nColumn] || (pFace->key.bRound && nX * nX + nY * nY > FACE_SIZE * FACE_SIZE)) {
                 continue;
             }
             pPixel[0] = (uint8_t)((nColor >> 11) * 255 / 31);
             pPixel[1] = (uint8_t)((nColor >> 5 & 63) * 255 / 63);
             pPixel[2] = (uint8_t)((nColor & 31) * 255 / 31);
             pPixel[3] = 255;
-            if (pFace->bGrey) {
+            if (pFace->key.bGrey) {
                 pPixel[0] = pPixel[1] = pPixel[2] = (uint8_t)((pPixel[0] * 30 + pPixel[1] * 59 + pPixel[2] * 11) / 130);
             }
         }
     }
 }
 
-static const HEROFACE *heroface_Get(const struct CHAR *pHero, const uint8_t *pStyle, int bRound, int bGrey)
+/* The picture for pKey, made if there is none yet; NULL: the sprites are not loaded */
+static HEROFACE *heroface_Get(const struct CHAR *pChar, const FACEKEY *pKey)
 {
     static HEROSNAP snap;
     HEROFACE *pFace = &s_aFace[0];
-    HEROLOOK look;
+    int bDone;
 
-    if (pHero->nType != CHAR_TYPE_PLAYER && PLAYER_pMainPlayer != NULL) {
-        pHero = PLAYER_pMainPlayer;
-    }
     for (int i = 0; i < FACE_COUNT; i++) {
         HEROFACE *p = &s_aFace[i];
 
-        if (p->pTexture != NULL && memcmp(p->aStyle, pStyle, sizeof p->aStyle) == 0 && p->nClass == pHero->nClass &&
-            p->bRound == bRound && p->bGrey == bGrey) {
+        if (p->pTexture != NULL && memcmp(&p->key, pKey, sizeof *pKey) == 0) {
             return p;
         }
         if (pFace->pTexture != NULL && (p->pTexture == NULL || p->nUsed < pFace->nUsed)) {
             pFace = p; /* a free one, or the one that was not needed for the longest time */
         }
     }
-    memcpy(look.aStyle, pStyle, sizeof look.aStyle);
-    for (int i = 0; i < HEROLOOK_WEAR_COUNT; i++) {
-        look.anWear[i] = HEROLOOK_HIDDEN;
+    if (pKey->nClass >= 0) {
+        HEROLOOK look;
+
+        memcpy(look.aStyle, pKey->aStyle, sizeof look.aStyle);
+        for (int i = 0; i < HEROLOOK_WEAR_COUNT; i++) {
+            look.anWear[i] = HEROLOOK_HIDDEN;
+        }
+        bDone = HEROLOOK_Snap(pChar, &look, DIR_DOWN, ACT_STAND_TOWN, 0, 0, &snap);
+    } else {
+        bDone = HEROLOOK_SnapAsWorn(pChar, &snap);
     }
-    if (!HEROLOOK_Snap(pHero, &look, DIR_DOWN, ACT_STAND_TOWN, 0, 0, &snap)) {
+    if (!bDone) {
         return NULL;
     }
     if (pFace->pTexture != NULL) {
         SGL_DeleteTexture(pFace->pTexture);
     }
-    memcpy(pFace->aStyle, pStyle, sizeof pFace->aStyle);
-    pFace->nClass = pHero->nClass;
-    pFace->bRound = (uint8_t)bRound;
-    pFace->bGrey = (uint8_t)bGrey;
+    pFace->key = *pKey;
     heroface_Paint(pFace, &snap);
     pFace->pTexture = SGL_CreateTextureFromMem(TEXTURE_SIZE, TEXTURE_SIZE, pFace->aPixel);
     return pFace;
 }
 
-int HEROFACE_Draw(const struct CHAR *pHero, const uint8_t *pStyle, int x, int y, int nSize, int bRound, int bGrey,
-                  int nAlpha)
+static int heroface_DrawKey(const struct CHAR *pChar, const FACEKEY *pKey, int x, int y, int nSize, int nAlpha)
 {
-    const HEROFACE *pFace = heroface_Get(pHero, pStyle != NULL ? pStyle : HEROLOOK_Get()->aStyle, bRound != 0, bGrey != 0);
+    HEROFACE *pFace = heroface_Get(pChar, pKey);
     const intptr_t nOld = GRPX_Scale;
 
     if (pFace == NULL) {
         return 0;
     }
-    s_aFace[pFace - s_aFace].nUsed = ++s_nDrawn;
+    pFace->nUsed = ++s_nDrawn;
     GRPX_Scale = (nSize * 100 + FACE_SIZE / 2) / FACE_SIZE;
     GRPX_DrawPartEx(pFace->pTexture, x, y, 0, 0, FACE_SIZE, FACE_SIZE, 0, 0, GRPX_ALIGN_LEFT, 1, nAlpha);
     GRPX_Scale = nOld;
     return 1;
+}
+
+int HEROFACE_Draw(const struct CHAR *pHero, const uint8_t *pStyle, int x, int y, int nSize, int bRound, int bGrey,
+                  int nAlpha)
+{
+    FACEKEY key;
+
+    if (pHero->nType != CHAR_TYPE_PLAYER && PLAYER_pMainPlayer != NULL) {
+        pHero = PLAYER_pMainPlayer;
+    }
+    memset(&key, 0, sizeof key);
+    memcpy(key.aStyle, pStyle != NULL ? pStyle : HEROLOOK_Get()->aStyle, sizeof key.aStyle);
+    key.nClass = pHero->nClass;
+    key.bRound = bRound != 0;
+    key.bGrey = bGrey != 0;
+    return heroface_DrawKey(pHero, &key, x, y, nSize, nAlpha);
+}
+
+int HEROFACE_DrawMember(const struct CHAR *pChar, int x, int y, int nSize, int bRound, int bGrey, int nAlpha)
+{
+    FACEKEY key;
+
+    if (HEROLOOK_IsHero(pChar)) {
+        return HEROFACE_Draw(pChar, NULL, x, y, nSize, bRound, bGrey, nAlpha);
+    }
+    if (CHAR_GetDisplayType((CHAR *)pChar) != CHAR_DISPLAY_COSTUME) {
+        return 0;
+    }
+    memset(&key, 0, sizeof key);
+    for (int i = 0; i < PART_COUNT; i++) {
+        int nPalette;
+
+        key.aCostume[2 * i] = (int16_t)CHAR_CalculateCostumePieceIndex((CHAR *)pChar, s_aPart[i], &nPalette);
+        key.aCostume[2 * i + 1] = (int16_t)nPalette;
+    }
+    key.nClass = -1;
+    key.bRound = bRound != 0;
+    key.bGrey = bGrey != 0;
+    return heroface_DrawKey(pChar, &key, x, y, nSize, nAlpha);
 }

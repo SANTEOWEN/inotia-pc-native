@@ -26,6 +26,9 @@
 #include "game/ui/uimainmenu.h"
 
 #define HERO_SIZE 122 /* PORT: the head in a slot */
+#define HERO_X    (-0xdc + 38) /* from the middle of the slot */
+#define MERCENARY_SIZE 104 /* PORT: the heads beside it */
+#define MERCENARY_STEP 82  /* from the middle of his to the middle of theirs */
 #define IMAGE IMGSYS_UI_TITLESLOT_01
 _Static_assert(IMAGE == 0x58, "IMGSYS_UI_TITLESLOT_01");
 
@@ -199,6 +202,10 @@ static void SAVESLOT_DrawCharacter(const struct CHAR *pChar, int nPlace, int x, 
 
     if (pChar == NULL)
         return;
+    if (nPlace != 2 && /* PORT: the head the mercenary has in the game */
+        HEROFACE_DrawMember(pChar, x + HERO_X + (HERO_SIZE - MERCENARY_SIZE) / 2 +
+                            (nPlace == 0 ? -MERCENARY_STEP : MERCENARY_STEP), y - MERCENARY_SIZE, MERCENARY_SIZE, 0, 0, 0))
+        return;
     nPortrait = UIPortrait_GetPortChar(pChar, PORTRAIT_SLOT);
     if (nPortrait == -1)
         nPortrait = UIPortrait_GetPortClass(pChar->nClass, PORTRAIT_SLOT);
@@ -282,7 +289,7 @@ static void SaveSlot_DrawSlotButton(ControlObject *pControl)
         SAVESLOT_DrawCharacter(SAVESLOT_GetMercenary(pSlot, 0), 0, nMidX, nY + nH - 9);
         SAVESLOT_DrawCharacter(SAVESLOT_GetMercenary(pSlot, 1), 1, nMidX, nY + nH - 9);
         if (pSlot == NULL || SAVESLOT_GetHero(pSlot) == NULL ||
-            !HEROFACE_Draw(SAVESLOT_GetHero(pSlot), pSlot->aHeroStyle, nMidX - 0xdc + 38, nY + nH - 9 - HERO_SIZE,
+            !HEROFACE_Draw(SAVESLOT_GetHero(pSlot), pSlot->aHeroStyle, nMidX + HERO_X, nY + nH - 9 - HERO_SIZE,
                            HERO_SIZE, 0, 0, 0)) /* PORT: the head as the player made it */
             SAVESLOT_DrawCharacter(SAVESLOT_GetHero(pSlot), 2, nMidX, nY + nH - 9);
         SAVESLOT_DrawSlotText(nSlot, nMidX, nY + nH / 2 + 10, 0xffffffff, 0);

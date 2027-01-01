@@ -1,3 +1,7 @@
+Version 1.33.1
+- The heads of your mercenaries now look like the mercenaries in the game, in the same pixel art as your hero, with the helmet they wear. Before, every mercenary of a class had the same painted face.
+- You see them beside the fight, in the menu, in the list of mercenaries and on the save slots. Story companions have their in-game heads there too. In conversations the painted faces stay.
+
 Version 1.33
 - New: the elemental trials, from level 80. Talk to Nerissa, the Elementalist in the black cloak in Mist Village. There are 13 elements: Fire, Freeze, Wind, Divine, Darkness, Poison, Calm, Blood, Lightning, Moonlight, Souls, Nature and Hellfire.
 - A trial has 10 waves of monsters, with a boss in wave 5 and in wave 10. Each boss leaves a large chest. The map is a new one every time, with traps to look out for. Potions do not work there; monsters drop red gems that heal.

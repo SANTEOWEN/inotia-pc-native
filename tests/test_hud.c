@@ -32,6 +32,7 @@
 #include "game/menu/controlsedit.h"
 #include "game/menu/entername.h"
 #include "game/menu/gamemenu.h"
+#include "game/menu/heroface.h"
 #include "game/menu/herolookmenu.h"
 #include "game/menu/menu.h"
 #include "game/menu/patchnotes.h"
@@ -353,6 +354,47 @@ static void CheckNewNameAndLook(void)
     HEROLOOK_Set(&before);
     HERONAME_Set("");
     IMGSYS_LoadTitleImg();
+}
+
+/* The heads of mercenaries: two of one class differ by what they wear, as they do in the game */
+static void CheckMercenaryHeads(void)
+{
+    enum { NPC_WARLOCK = 21, NPC_ORC = 249, NPC_ONE_VIEW = 498, HAT = 305, SWORD = 1 };
+    static HEROSNAP aSnap[5];
+    CHAR *pBare = CHARSYSTEM_Produce(CHAR_TYPE_NPC, NPC_WARLOCK), *pHat = CHARSYSTEM_Produce(CHAR_TYPE_NPC, NPC_WARLOCK);
+    CHAR *pOrc = CHARSYSTEM_Produce(CHAR_TYPE_NPC, NPC_ORC), *pOther = CHARSYSTEM_Produce(CHAR_TYPE_NPC, NPC_ONE_VIEW);
+    CHAR  before;
+
+    CHECK(pBare != NULL && pHat != NULL && pOrc != NULL && pOther != NULL);
+    if (pBare == NULL || pHat == NULL || pOrc == NULL || pOther == NULL)
+        return;
+    CHECK(!HEROLOOK_IsHero(pBare));
+    CHECK(HEROLOOK_SnapAsWorn(pBare, &aSnap[0]) && HEROLOOK_SnapAsWorn(pHat, &aSnap[1]));
+    CHECK(memcmp(&aSnap[0], &aSnap[1], sizeof aSnap[0]) == 0);
+    pHat->pEquip[0] = ITEMSYSTEM_CreatePerfectItem(HAT);
+    before = *pHat;
+    CHECK(HEROLOOK_SnapAsWorn(pHat, &aSnap[2]) && memcmp(&aSnap[2], &aSnap[0], sizeof aSnap[0]) != 0);
+    CHECK(memcmp(&before, pHat, sizeof before) == 0);
+    pHat->pEquip[CHAR_EQUIP_WEAPON] = ITEMSYSTEM_CreatePerfectItem(SWORD); /* not in the picture */
+    CHECK(HEROLOOK_SnapAsWorn(pHat, &aSnap[3]) && memcmp(&aSnap[3], &aSnap[2], sizeof aSnap[0]) == 0);
+    CHECK(HEROLOOK_SnapAsWorn(pOrc, &aSnap[4]) && memcmp(&aSnap[4], &aSnap[0], sizeof aSnap[0]) != 0);
+
+    /* drawn: more pictures than there is room for, and the painted one for those without costume parts */
+    GRPX_Start();
+    for (int i = 0; i < 80; i++) {
+        uint8_t aStyle[HEROLOOK_STYLE_COUNT] = {(uint8_t)(i % 10), (uint8_t)(i / 10)};
+
+        CHECK(HEROFACE_Draw(PLAYER_pMainPlayer, aStyle, 0, 0, 58, 0, 0, 0));
+        CHECK(HEROFACE_DrawMember(i & 1 ? pHat : pBare, 0, 0, 58, i >> 1 & 1, i >> 2 & 1, 0));
+        CHECK(HEROFACE_DrawMember(PLAYER_pMainPlayer, 0, 0, 58, 1, 0, 0));
+    }
+    CHECK(!HEROFACE_DrawMember(pOther, 0, 0, 58, 1, 0, 0));
+    UIPortrait_DrawPortPlayUI(pOther, 100, 100, 5);
+    GRPX_End();
+    CHARSYSTEM_Free(pBare);
+    CHARSYSTEM_Free(pHat);
+    CHARSYSTEM_Free(pOrc);
+    CHARSYSTEM_Free(pOther);
 }
 
 /* The box of the equipment tab that shows pItem */
@@ -1438,6 +1480,7 @@ static int Scene_Init(void *user)
     CheckEquipment();
     CheckStats();
     CheckNewNameAndLook();
+    CheckMercenaryHeads();
     CheckSkills();
     CheckSkillReset();
     CheckSkillPages();

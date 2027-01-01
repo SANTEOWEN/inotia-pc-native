@@ -570,8 +570,28 @@ void HEROLOOK_DrawPreview(const struct CHAR *pChar, const HEROLOOK *pLook, int x
     s_pPreview = NULL;
 }
 
-int HEROLOOK_Snap(const struct CHAR *pChar, const HEROLOOK *pLook, int nDirection, int nAction, int nFrame,
-                  int bWeapon, HEROSNAP *pSnap)
+/* Somebody as he walks about, without weapons */
+static void herolook_DrawAsWorn(const struct CHAR *pChar, int x, int y)
+{
+    const ACT *pAct = CHAR_FindAction((CHAR *)pChar, ACT_STAND_TOWN);
+
+    if (pAct == NULL || pAct->nAnimation < 0 || pAct->nFrameCount == 0) {
+        return;
+    }
+    s_PreviewChar = *pChar;
+    s_PreviewChar.nDirection3 = 0;
+    CHAR_UpdateCostumePieceIndex(&s_PreviewChar);
+    for (int i = PART_CLOAK + 1; i < CHAR_COSTUME_PARTS; i++) {
+        if (i != PART_BODY_FRONT && i != PART_CROWN) {
+            herolook_SetPart(&s_PreviewChar, i, -1, -1);
+        }
+    }
+    CHAR_DrawEx(&s_PreviewChar, x, y, DIR_DOWN, pAct->nAnimation, 0);
+}
+
+/* pLook NULL: herolook_DrawAsWorn, and the next four do not matter */
+static int herolook_Snap(const struct CHAR *pChar, const HEROLOOK *pLook, int nDirection, int nAction, int nFrame,
+                         int bWeapon, HEROSNAP *pSnap)
 {
     enum { W = HEROSNAP_W, H = HEROSNAP_H };
     static uint16_t aSaved[H][W];
@@ -591,7 +611,11 @@ int HEROLOOK_Snap(const struct CHAR *pChar, const HEROLOOK *pLook, int nDirectio
         for (int i = 0; i < H; i++) {
             memset(pScreen + (ptrdiff_t)GRP_nBPL * i, nPass == 0 ? 0 : 0xff, sizeof aSaved[i]);
         }
-        HEROLOOK_DrawPreview(pChar, pLook, HEROSNAP_FEET_X, HEROSNAP_FEET_Y, nDirection, nAction, nFrame, bWeapon);
+        if (pLook != NULL) {
+            HEROLOOK_DrawPreview(pChar, pLook, HEROSNAP_FEET_X, HEROSNAP_FEET_Y, nDirection, nAction, nFrame, bWeapon);
+        } else {
+            herolook_DrawAsWorn(pChar, HEROSNAP_FEET_X, HEROSNAP_FEET_Y);
+        }
         for (int i = 0; i < H; i++) {
             const uint16_t *pRow = (const uint16_t *)(const void *)(pScreen + (ptrdiff_t)GRP_nBPL * i);
 
@@ -610,6 +634,18 @@ int HEROLOOK_Snap(const struct CHAR *pChar, const HEROLOOK *pLook, int nDirectio
         memcpy(pScreen + (ptrdiff_t)GRP_nBPL * i, aSaved[i], sizeof aSaved[i]);
     }
     return nSolid != 0;
+}
+
+int HEROLOOK_Snap(const struct CHAR *pChar, const HEROLOOK *pLook, int nDirection, int nAction, int nFrame,
+                  int bWeapon, HEROSNAP *pSnap)
+{
+    return herolook_Snap(pChar, pLook, nDirection, nAction, nFrame, bWeapon, pSnap);
+}
+
+int HEROLOOK_SnapAsWorn(const struct CHAR *pChar, HEROSNAP *pSnap)
+{
+    return CHAR_GetDisplayType((CHAR *)pChar) == CHAR_DISPLAY_COSTUME &&
+           herolook_Snap(pChar, NULL, DIR_DOWN, ACT_STAND_TOWN, 0, 0, pSnap);
 }
 
 /* ---- in the save file ----------------------------------------------------------------------- */

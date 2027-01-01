@@ -233,7 +233,7 @@ void UIPortrait_DrawPort3(const struct CHAR *pChar, int x, int y, int nAlign)
     const int nRow = CHARSYSTEM_FindPortrait(pChar->nType, pChar->nID);
     int nImage, nLoc = 0;
 
-    if (HEROLOOK_IsHero(pChar) && HEROFACE_Draw(pChar, NULL, x + 14, y - 2, 200, 0, 0, 0)) /* PORT */
+    if (HEROFACE_DrawMember(pChar, x + 14, y - 2, 200, 0, 0, 0)) /* PORT */
         return;
     if (nRow < 0) {
         const unsigned nClass = (unsigned)(uint8_t)pChar->nClass - 1;
@@ -271,7 +271,7 @@ void UIPortrait_DrawPortPartyButton(const struct CHAR *pChar, int x, int y, int 
     const int bDead = pChar->nState == CHAR_STATE_DEAD;
     int nImage = IMGSYS_UI_004, nLoc;
 
-    if (HEROLOOK_IsHero(pChar) && HEROFACE_Draw(pChar, NULL, x, y + 9, 86, 0, bDead, nAlpha)) /* PORT */
+    if (HEROFACE_DrawMember(pChar, x, y + 9, 86, 0, bDead, nAlpha)) /* PORT */
         return;
     if (nRow < 0) {
         const uint8_t nClass = (uint8_t)(pChar->nClass - 1);
@@ -308,8 +308,8 @@ void UIPortrait_DrawPortPlayUI(const struct CHAR *pChar, int x, int y, int64_t n
     const int bSmall = nLook == 5, bDead = pChar->nState == CHAR_STATE_DEAD;
     int nImage, nFace = 0, nLoc;
 
-    if (HEROLOOK_IsHero(pChar) && /* PORT */
-        HEROFACE_Draw(pChar, NULL, x - (bSmall ? 29 : 39), y - (bSmall ? 29 : 39), bSmall ? 58 : 78, 1, bDead, 0))
+    if (HEROFACE_DrawMember(pChar, x - (bSmall ? 29 : 39), y - (bSmall ? 29 : 39), bSmall ? 58 : 78, 1, bDead,
+                            0)) /* PORT */
         return;
     if (nRow < 0) {
         const unsigned nClass = (unsigned)(uint8_t)pChar->nClass - 1;

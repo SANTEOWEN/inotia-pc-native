@@ -62,6 +62,7 @@ What is different from the normal version
   - 34 achievements for all heroes together. The star on the start screen shows them.
   - Ten quests also give gear that could not be found in the game. The quest texts show the
     rewards; tap one to see what it does.
+New in 1.33.1: mercenaries have the head they have in the game as their portrait, with the helmet they wear.
 New in 1.33: from level 80, Nerissa in Mist Village leads to the trials of 13 elements: ten waves, two bosses, a new map
   each time, and no potions. Their materials put an element into a weapon at a Fusion Machine, and their points buy
   talents for it. Armor sellers enhance armor with one of 8 attributes, for materials that monsters and bosses drop.
