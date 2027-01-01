@@ -9,19 +9,33 @@
 #include "game/sgl/sgl.h"
 
 #define TEXTURE_SIZE 256 /* SGL_grpResume makes all of them this large */
-#define PITCH        (ELEMENTICON_SIZE + 3)
 #define MARGIN       1
-#define COLUMNS      5
+#define ALL_CELLS    (ELEMENT_TALENTS + 1) /* the element itself is the last one */
 _Static_assert(ELEMENT_COUNT == ELEMENTSIGN_TALENTS && ELEMENTKIND_COUNT == ELEMENTSIGN_TALK - ELEMENTSIGN_TALENTS, "signs");
-_Static_assert(ELEMENT_TALENTS <= COLUMNS * COLUMNS && MARGIN + COLUMNS * PITCH <= TEXTURE_SIZE, "sheet");
 _Static_assert(2 * TALENTART_SIZE == TEXTURE_SIZE, "parts");
 
-enum { SHEET_SIGNS, SHEET_TALENTS, SHEET_DIM, SHEET_PARTS, SHEET_TURNED, SHEET_COUNT };
+/* Of signs that are nSize wide in the art so many lie side by side, and in one sheet */
+#define PITCH(nSize)   (2 * (nSize) + 2)
+#define COLUMNS(nSize) ((TEXTURE_SIZE - MARGIN) / PITCH(nSize))
+#define CELLS(nSize)   (COLUMNS(nSize) * COLUMNS(nSize))
+#define SHEETS(nCount, nSize) (((nCount) + CELLS(nSize) - 1) / CELLS(nSize))
+
+enum {
+    SHEET_LIST,
+    SHEET_ELEMENT = SHEET_LIST + SHEETS(ELEMENT_COUNT + 1, ELEMENTART_SIZE), /* from here on in the colours of one */
+    SHEET_SMALL = SHEET_ELEMENT,
+    SHEET_SMALL_DIM = SHEET_SMALL + SHEETS(ELEMENT_TALENTS, ELEMENTART_SMALL),
+    SHEET_LARGE = SHEET_SMALL_DIM + SHEETS(ELEMENT_TALENTS, ELEMENTART_SMALL),
+    SHEET_LARGE_DIM = SHEET_LARGE + SHEETS(ALL_CELLS, ELEMENTART_SIZE),
+    SHEET_PARTS = SHEET_LARGE_DIM + SHEETS(ALL_CELLS, ELEMENTART_SIZE),
+    SHEET_TURNED,
+    SHEET_COUNT
+};
 
 /* The textures take their pixels from here again after a pause */
 static uint8_t s_aPixel[SHEET_COUNT][TEXTURE_SIZE][TEXTURE_SIZE][4];
 static SGL_Texture *s_apTexture[SHEET_COUNT];
-static int s_nElement = -1; /* whose colours all but the signs have */
+static int s_nElement = -1; /* whose colours all but the list have */
 
 const uint8_t *ELEMENTART_GetColor(int nElement, int nPixel)
 {
@@ -45,26 +59,26 @@ static void elementicon_Put(int nSheet, int x, int y, const uint8_t *pRGB, int n
     }
 }
 
-/* bDim: of something that is still closed, only a shade of its colours */
-static void elementicon_PaintSign(int nSheet, int nCell, int nElement, int nSign, int bDim)
+/* pRows: nSize rows of letters. bDim: of something that is still closed, only a shade of its colours */
+static void elementicon_PaintSign(int nSheet, int nCell, int nElement, const char *pRows, int nSize, int bDim)
 {
-    const int nLeft = MARGIN + nCell % COLUMNS * PITCH, nTop = MARGIN + nCell / COLUMNS * PITCH;
+    const int nPlace = nCell % CELLS(nSize);
+    const int nLeft = MARGIN + nPlace % COLUMNS(nSize) * PITCH(nSize), nTop = MARGIN + nPlace / COLUMNS(nSize) * PITCH(nSize);
+    static const uint8_t s_aNone[3];
 
-    for (int i = 0; i < ELEMENTICON_SIZE * ELEMENTICON_SIZE; i++) { /* clear what was there */
-        memset(s_aPixel[nSheet][nTop + i / ELEMENTICON_SIZE][nLeft + i % ELEMENTICON_SIZE], 0, 4);
-    }
-    for (int i = 0; i < ELEMENTART_SIZE * ELEMENTART_SIZE; i++) {
-        const int x = i % ELEMENTART_SIZE, y = i / ELEMENTART_SIZE, nPixel = ELEMENTART_aSign[nSign][y][x];
+    for (int i = 0; i < nSize * nSize; i++) {
+        const int x = i % nSize, y = i / nSize, nPixel = pRows[y * (nSize + 1) + x] - 'a';
         uint8_t aRGB[3];
 
-        if (nPixel == 0) {
-            continue;
+        memcpy(aRGB, nPixel != 0 ? ELEMENTART_GetColor(nElement, nPixel) : s_aNone, 3);
+        if (bDim && nPixel != 0) {
+            const int nGrey = (aRGB[0] + aRGB[1] + aRGB[2]) / 3;
+
+            for (int k = 0; k < 3; k++) {
+                aRGB[k] = (uint8_t)(aRGB[k] * 22 / 100 + nGrey * 20 / 100 + 6);
+            }
         }
-        memcpy(aRGB, ELEMENTART_GetColor(nElement, nPixel), 3);
-        for (int k = 0; k < 3 && bDim; k++) {
-            aRGB[k] = (uint8_t)(aRGB[k] * 4 / 10 + (aRGB[0] + aRGB[1] + aRGB[2]) / 30 + 8);
-        }
-        elementicon_Put(nSheet, nLeft + 2 * x, nTop + 2 * y, aRGB, 255);
+        elementicon_Put(nSheet + nCell / CELLS(nSize), nLeft + 2 * x, nTop + 2 * y, aRGB, nPixel != 0 ? 255 : 0);
     }
 }
 
@@ -85,10 +99,12 @@ static void elementicon_Draw(int nSheet, int x, int y, int sx, int sy, int w, in
     }
 }
 
-static void elementicon_DrawCell(int nSheet, int nCell, int nMidX, int nMidY)
+static void elementicon_DrawCell(int nSheet, int nCell, int nSize, int nMidX, int nMidY)
 {
-    elementicon_Draw(nSheet, nMidX - ELEMENTICON_SIZE / 2, nMidY - ELEMENTICON_SIZE / 2, MARGIN + nCell % COLUMNS * PITCH,
-                     MARGIN + nCell / COLUMNS * PITCH, ELEMENTICON_SIZE, ELEMENTICON_SIZE);
+    const int nPlace = nCell % CELLS(nSize);
+
+    elementicon_Draw(nSheet + nCell / CELLS(nSize), nMidX - nSize, nMidY - nSize, MARGIN + nPlace % COLUMNS(nSize) * PITCH(nSize),
+                     MARGIN + nPlace / COLUMNS(nSize) * PITCH(nSize), 2 * nSize, 2 * nSize);
 }
 
 void ELEMENTICON_DrawSign(int nSign, int nMidX, int nMidY)
@@ -98,11 +114,13 @@ void ELEMENTICON_DrawSign(int nSign, int nMidX, int nMidY)
     if (!s_bTried) {
         s_bTried = 1;
         for (int i = 0; i <= ELEMENT_COUNT; i++) {
-            elementicon_PaintSign(SHEET_SIGNS, i, i % ELEMENT_COUNT, i < ELEMENT_COUNT ? i : ELEMENTSIGN_TALK, 0);
+            elementicon_PaintSign(SHEET_LIST, i, i % ELEMENT_COUNT, ELEMENTART_aList[i][0], ELEMENTART_SIZE, 0);
         }
-        elementicon_Upload(SHEET_SIGNS);
+        for (int i = SHEET_LIST; i < SHEET_ELEMENT; i++) {
+            elementicon_Upload(i);
+        }
     }
-    elementicon_DrawCell(SHEET_SIGNS, nSign, nMidX, nMidY);
+    elementicon_DrawCell(SHEET_LIST, nSign, ELEMENTART_SIZE, nMidX, nMidY);
 }
 
 /* ---- the parts of a tree -------------------------------------------------------------------------- */
@@ -134,11 +152,15 @@ static void elementicon_SetElement(int nElement)
         return;
     }
     s_nElement = nElement;
-    for (int i = 0; i < ELEMENT_TALENTS; i++) {
-        const int nSign = ELEMENTSIGN_TALENTS + ELEMENT_GetInfo(nElement)->aTalent[i].nKind;
+    for (int i = 0; i < 2 * ALL_CELLS; i++) { /* bright, and dim */
+        const int nCell = i / 2, bDim = i % 2, bTalent = nCell < ELEMENT_TALENTS;
+        const int nKind = bTalent ? ELEMENT_GetInfo(nElement)->aTalent[nCell].nKind : 0;
 
-        elementicon_PaintSign(SHEET_TALENTS, i, nElement, nSign, 0);
-        elementicon_PaintSign(SHEET_DIM, i, nElement, nSign, 1);
+        elementicon_PaintSign(bDim ? SHEET_LARGE_DIM : SHEET_LARGE, nCell, nElement,
+                              ELEMENTART_aLarge[bTalent ? ELEMENTSIGN_TALENTS + nKind : nElement][0], ELEMENTART_SIZE, bDim);
+        if (bTalent) {
+            elementicon_PaintSign(bDim ? SHEET_SMALL_DIM : SHEET_SMALL, nCell, nElement, ELEMENTART_aSmall[nKind][0], ELEMENTART_SMALL, bDim);
+        }
     }
     for (int i = 0; i < TALENTART_SIZE * TALENTART_SIZE; i++) {
         const int x = i % TALENTART_SIZE, y = i / TALENTART_SIZE, nPixel = TALENTART_aPixel[y][x];
@@ -151,15 +173,19 @@ static void elementicon_SetElement(int nElement)
         elementicon_PaintTurned(nElement, TALENTART_CIRCLE, (i & 1) * CIRCLE / 2, (i >> 1) * CIRCLE / 2, i, CIRCLE_ALPHA);
         elementicon_PaintTurned(nElement, TALENTART_BRACKET, CIRCLE + 2, i * (BRACKET + 2), i, 255);
     }
-    for (int i = SHEET_TALENTS; i < SHEET_COUNT; i++) {
+    for (int i = SHEET_ELEMENT; i < SHEET_COUNT; i++) {
         elementicon_Upload(i);
     }
 }
 
-void ELEMENTICON_DrawTalent(int nElement, int nTalent, int nMidX, int nMidY, int bDim)
+void ELEMENTICON_DrawTalent(int nElement, int nTalent, int nMidX, int nMidY, int bLarge, int bDim)
 {
     elementicon_SetElement(nElement);
-    elementicon_DrawCell(bDim ? SHEET_DIM : SHEET_TALENTS, nTalent, nMidX, nMidY);
+    if (bLarge) {
+        elementicon_DrawCell(bDim ? SHEET_LARGE_DIM : SHEET_LARGE, nTalent, ELEMENTART_SIZE, nMidX, nMidY);
+    } else {
+        elementicon_DrawCell(bDim ? SHEET_SMALL_DIM : SHEET_SMALL, nTalent, ELEMENTART_SMALL, nMidX, nMidY);
+    }
 }
 
 void ELEMENTICON_DrawPart(int nElement, int nPart, int nMidX, int nMidY)

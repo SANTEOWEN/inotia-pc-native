@@ -232,10 +232,12 @@ static void elementmenu_DrawSign(ControlObject *pControl, int nSign, int bPlace,
     const UIRECT rect = ControlObject_GetAbsoluteRect(pControl);
     const int nX = (int)(rect.nX + rect.nW / 2), nY = (int)(rect.nY + rect.nH / 2);
 
-    if (bPlace || MENU_IsPressed(pControl)) {
-        ELEMENTICON_DrawPart(s_nElement, bPlace ? TALENTART_PLACE_OPEN : TALENTART_PLACE_CLOSED, nX, nY);
+    if (bPlace) {
+        ELEMENTICON_DrawPart(s_nElement, TALENTART_LARGE_OPEN, nX, nY);
+        ELEMENTICON_DrawTalent(s_nElement, ELEMENT_ITSELF, nX, nY, 1, 0);
+    } else {
+        ELEMENTICON_DrawSign(nSign, nX, nY - (MENU_IsPressed(pControl) ? 2 : 0));
     }
-    ELEMENTICON_DrawSign(nSign, nX, nY);
     if (bDot) {
         elementmenu_Fill(nX + 20, nY - 28, 8, 12, COLOR_LINE, 100);
         elementmenu_Fill(nX + 18, nY - 26, 12, 8, COLOR_LINE, 100);
@@ -326,7 +328,7 @@ static void elementmenu_DrawPlace(int nTalent, int nMidX, int nMidY, int bBig)
     const int nState = elementmenu_GetState(nTalent);
 
     ELEMENTICON_DrawPart(s_nElement, (bBig ? TALENTART_LARGE_LEARNED : TALENTART_PLACE_LEARNED) + nState, nMidX, nMidY);
-    ELEMENTICON_DrawTalent(s_nElement, nTalent, nMidX, nMidY, nState == TALENTSTATE_CLOSED);
+    ELEMENTICON_DrawTalent(s_nElement, nTalent, nMidX, nMidY, bBig, nState == TALENTSTATE_CLOSED);
 }
 
 /* A gem for each rank, on the lower edge */
@@ -458,7 +460,7 @@ static void elementmenu_DrawBarElement(int nMiddleX)
     char szText[128];
 
     ELEMENTICON_DrawPart(s_nElement, TALENTART_LARGE_LEARNED, x + 16 + PLACE_BIG / 2, y + BAR_H / 2);
-    ELEMENTICON_DrawSign(s_nElement, x + 16 + PLACE_BIG / 2, y + BAR_H / 2);
+    ELEMENTICON_DrawTalent(s_nElement, ELEMENT_ITSELF, x + 16 + PLACE_BIG / 2, y + BAR_H / 2, 1, 0);
     for (int i = 0; i < 3; i++) {
         elementmenu_DrawMaterial(i, nMiddleX + 6 + nPitch / 2 + nPitch * i, y + 18);
     }
