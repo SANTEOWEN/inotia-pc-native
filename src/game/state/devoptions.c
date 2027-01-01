@@ -229,9 +229,9 @@ void DEVOPTIONS_Process(void)
             int nX, nY;
 
             TRIALTRAP_GetPlace(atoi(getenv("INOTIA_TRIAL_TRAP")) % TRIALTRAP_KINDS, 0, &nX, &nY);
-            PLAYER_pActivePlayer->nX = (int16_t)(nX + 16);
-            PLAYER_pActivePlayer->nY = (int16_t)(nY + 40);
-            MAP_SetFocus(nX + 16, nY + 40);
+            PLAYER_pActivePlayer->nX = (int16_t)(nX + 32);
+            PLAYER_pActivePlayer->nY = (int16_t)(nY + 30);
+            MAP_SetFocus(nX + 32, nY + 30);
         }
         if (getenv("INOTIA_TRIAL_BOT") != NULL) {
             DEVOPTIONS_GoToNext();

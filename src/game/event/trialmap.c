@@ -1125,3 +1125,19 @@ uint8_t *TRIALMAP_Build(const uint8_t *pDesert, int nDesertSize, int nGround, in
     }
     return NULL;
 }
+
+int TRIALMAP_IsWallFoot(int nX, int nY)
+{
+    return s_pCliff != NULL && nX >= 0 && nX < W && nY > 2 && nY < H && !s_aCell[nY][nX].bBlock &&
+           (s_aCell[nY - 1][nX].nBase & ~MIRROR) == s_pCliff->aFlat[3];
+}
+
+int TRIALMAP_IsWater(int nX, int nY)
+{
+    return nX >= 0 && nX < W && nY >= 0 && nY < H && s_aCell[nY][nX].bWater;
+}
+
+int TRIALMAP_HasPlant(int nX, int nY)
+{
+    return nX >= 0 && nX < W && nY >= 0 && nY < H && s_aCell[nY][nX].bBlock && !s_aCell[nY][nX].bHigh && !s_aCell[nY][nX].bWater;
+}

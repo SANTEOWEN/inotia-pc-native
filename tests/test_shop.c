@@ -1853,7 +1853,9 @@ static void TestTrialTraps(CHAR *pHero)
     const int nX = pHero->nX, nY = pHero->nY, nMax = CHAR_GetAttr(pHero, CHAR_ATTR_MAX_HP);
 
     for (int nKind = 0; nKind < TRIALTRAP_KINDS; nKind++) {
-        CHECK(TRIALTRAP_GetCount(nKind) > 0);
+        CHECK(TRIALTRAP_GetCount(nKind) > 0 || nKind == TRIALTRAP_RAM || nKind == TRIALTRAP_BLADES); /* these need much room */
+        if (TRIALTRAP_GetCount(nKind) == 0)
+            continue;
         for (int i = 0; i < TRIALTRAP_GetCount(nKind); i++) {
             int nTrapX, nTrapY;
 

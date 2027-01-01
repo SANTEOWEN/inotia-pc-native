@@ -36,6 +36,11 @@ enum {
  * NULL */
 uint8_t *TRIALMAP_Build(const uint8_t *pDesert, int nDesertSize, int nGround, int nShape, uint32_t nSeed, int *pnSize);
 
+/* The cell is the free one right below a straight wall of the map that was made last */
+int TRIALMAP_IsWallFoot(int nX, int nY);
+int TRIALMAP_IsWater(int nX, int nY);
+int TRIALMAP_HasPlant(int nX, int nY); /* or a rock: something that stands in the way and hides what is behind it */
+
 #ifdef __cplusplus
 }
 #endif
