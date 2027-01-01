@@ -36,6 +36,7 @@
 #define PAD         14
 #define NODE_SIZE   (ELEMENTICON_SIZE + 4)
 #define BUTTON_H    58
+#define PILL_H      48 /* what is seen of it */
 #define BUTTON_GAP  10
 #define MATERIALS_H 92
 
@@ -399,20 +400,37 @@ static void elementmenu_DrawPanelTalent(void)
     }
 }
 
-/* Only its text, and a thin line under the one that matters */
+/* A bar with round ends, in steps as large as the pixels of the signs */
+static void elementmenu_FillPill(int x, int y, int w, int h, unsigned nRGB)
+{
+    const float fRadius = (float)h / 2.0f;
+    int nTop = 0, nLast = -1;
+
+    for (int i = 0; i <= h; i += 2) { /* rows of the same width at once */
+        const float fY = (float)i + 1.0f - fRadius;
+        const int nIn = i >= h ? -2 : (int)lroundf((fRadius - sqrtf(fRadius * fRadius - fY * fY)) / 2.0f) * 2;
+
+        if (nIn != nLast) {
+            if (nLast >= 0) {
+                GRPX_FillRectRGBAlpha(x + nLast, y + nTop, w - 2 * nLast, i - nTop, nRGB >> 16, nRGB >> 8 & 255, nRGB & 255, 100);
+            }
+            nTop = i;
+            nLast = nIn;
+        }
+    }
+}
+
+/* bMain: the one that matters is filled, the other one has only its edge */
 static void elementmenu_DrawButton(ControlObject *pControl, const char *szText, int bEnabled, int bMain)
 {
     const UIRECT rect = ControlObject_GetAbsoluteRect(pControl);
-    const int nX = (int)(rect.nX + rect.nW / 2), nY = (int)(rect.nY + rect.nH / 2);
+    const int x = (int)rect.nX + 6, y = (int)rect.nY, w = (int)rect.nW - 12; /* clear of the corners of the frame */
     const int bPressed = bEnabled && MENU_IsPressed(pControl);
 
-    elementmenu_DrawText(szText, nX, nY, GRPX_ALIGN_CENTER, 1,
-                         !bEnabled ? COLOR_OFF : bPressed ? COLOR_TEXT : bMain ? COLOR_GOLD : COLOR_DIM);
-    if (bMain && bEnabled) {
-        const int nW = GRPX_GetTextWidthWithFont(szText, (int)strlen(szText), 1) + (bPressed ? 40 : 16);
-
-        GRPX_FillRectRGBAlpha(nX - nW / 2, nY + 18, nW, 2, 226, 178, 104, 100);
-    }
+    elementmenu_FillPill(x, y, w, PILL_H, !bEnabled ? 0x3a342c : bMain ? COLOR_GOLD : 0x7d6a46);
+    elementmenu_FillPill(x + 2, y + 2, w - 4, PILL_H - 4, bPressed ? 0x8a6a3c : bMain && bEnabled ? 0x54401f : 0x15110f);
+    elementmenu_DrawText(szText, x + w / 2, y + PILL_H / 2, GRPX_ALIGN_CENTER, 1,
+                         !bEnabled ? COLOR_OFF : bPressed || bMain ? COLOR_TEXT : COLOR_GOLD);
 }
 
 static void elementmenu_DrawFirst(ControlObject *pControl)
