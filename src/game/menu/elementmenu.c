@@ -48,6 +48,7 @@
 #define COLOR_TEXT  0xffffff
 #define COLOR_BONUS 0x7ddc6a
 #define COLOR_DIM   0xa39c8e
+#define COLOR_OFF   0x5c564e
 #define COLOR_NONE  0xf08070
 
 /* What is chosen on the wheel: a talent or */
@@ -398,21 +399,37 @@ static void elementmenu_DrawPanelTalent(void)
     }
 }
 
+/* Only its text, and a thin line under the one that matters */
+static void elementmenu_DrawButton(ControlObject *pControl, const char *szText, int bEnabled, int bMain)
+{
+    const UIRECT rect = ControlObject_GetAbsoluteRect(pControl);
+    const int nX = (int)(rect.nX + rect.nW / 2), nY = (int)(rect.nY + rect.nH / 2);
+    const int bPressed = bEnabled && MENU_IsPressed(pControl);
+
+    elementmenu_DrawText(szText, nX, nY, GRPX_ALIGN_CENTER, 1,
+                         !bEnabled ? COLOR_OFF : bPressed ? COLOR_TEXT : bMain ? COLOR_GOLD : COLOR_DIM);
+    if (bMain && bEnabled) {
+        const int nW = GRPX_GetTextWidthWithFont(szText, (int)strlen(szText), 1) + (bPressed ? 40 : 16);
+
+        GRPX_FillRectRGBAlpha(nX - nW / 2, nY + 18, nW, 2, 226, 178, 104, 100);
+    }
+}
+
 static void elementmenu_DrawFirst(ControlObject *pControl)
 {
     if (s_nSelected == HUB) {
-        GAMEMENU_DrawTextButton(pControl, "Enter trial", 1);
+        elementmenu_DrawButton(pControl, "Enter trial", 1, 1);
     } else {
-        GAMEMENU_DrawTextButton(pControl, "Learn", ELEMENT_CanLearn(s_nElement, s_nSelected));
+        elementmenu_DrawButton(pControl, "Learn", ELEMENT_CanLearn(s_nElement, s_nSelected), 1);
     }
 }
 
 static void elementmenu_DrawSecond(ControlObject *pControl)
 {
     if (s_nSelected == HUB) {
-        GAMEMENU_DrawTextButton(pControl, "Reset", ELEMENT_GetSpent(s_nElement, -1) > 0);
+        elementmenu_DrawButton(pControl, "Reset", ELEMENT_GetSpent(s_nElement, -1) > 0, 0);
     } else {
-        GAMEMENU_DrawTextButton(pControl, "Back", 1);
+        elementmenu_DrawButton(pControl, "Back", 1, 0);
     }
 }
 
