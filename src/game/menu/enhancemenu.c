@@ -413,7 +413,11 @@ static void enhancemenu_DrawForge(void)
         GAMEMENU_DrawAlpha(IMGSYS_UI_003, LOC_SLOT_ON, nX - 39, nMidY - 39, GRPX_ALIGN_LEFT, 2, nFade);
         if (s_nDone > 5 && nFade < 50) {
             snprintf(szText, sizeof szText, "%s %d", ARMORTRAIT_GetInfo(nTrait)->szName, nLevel);
-            enhancemenu_DrawText(szText, nX + 50, nMidY, GRPX_ALIGN_LEFT, 1, COLOR_TEXT);
+            if (nX + 50 + GRPX_GetTextWidthWithFont(szText, (int)strlen(szText), 1) < x + w - FRAME) {
+                enhancemenu_DrawText(szText, nX + 50, nMidY, GRPX_ALIGN_LEFT, 1, COLOR_TEXT);
+            } else { /* a narrow screen: above the piece */
+                enhancemenu_DrawText(szText, x + w / 2, nMidY - 56, GRPX_ALIGN_CENTER, 1, COLOR_TEXT);
+            }
         }
     }
     enhancemenu_DrawFrame(&s_Forge, 0);

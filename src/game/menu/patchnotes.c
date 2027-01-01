@@ -46,7 +46,7 @@
 #define COLOR_TEXT 0xffffff
 
 #define TEXT_FONT 1
-#define TEXT_MAX  16384 /* also PATCHNOTES_TEXT must fit */
+#define TEXT_MAX  20480 /* also PATCHNOTES_TEXT must fit */
 #define NOTE_LINES  1024
 
 typedef struct {

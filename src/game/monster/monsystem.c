@@ -27,7 +27,7 @@ int MONSYSTEM_GetMoney(CHAR *pChar)
 
     aParam[0] = pChar->nLevel;
     aParam[1] = MATH_GetRandom(50, 100);
-    nMoney = CAL_CalculateExpress(EXPRESS_MONEY, aParam, 2);
+    nMoney = CAL_CalculateExpress(EXPRESS_MONEY, aParam, 2) * MONSYSTEM_MONEY_RATE / 100; /* PORT */
     return FAIRY_GetMoney(MASTERMODE_GetMoney(pChar, nMoney > 1 ? nMoney : 1)); /* PORT: Master Mode, the gold fairy */
 }
 

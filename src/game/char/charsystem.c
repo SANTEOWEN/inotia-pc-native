@@ -23,6 +23,7 @@
 #include "game/event/trial.h"
 #include "game/hud/instantmsg.h"
 #include "game/item/armortrait.h"
+#include "game/monster/monsystem.h"
 #include "game/state/clet.h"
 #include "game/sys/checktime.h"
 #include "game/sys/flurry.h"
@@ -914,6 +915,9 @@ void CHARSYSTEM_DropItem(CHAR *pChar)
                 continue;
             }
             nChance = nChance * (nItemChance + 1000) / 1000;
+            if (nDrop == DROP_MONEY) { /* PORT */
+                nChance = nChance * MONSYSTEM_MONEY_CHANCE / 100;
+            }
             if (nDrop == DROP_EQUIP && MERCENARYGROUPSKILLSYSTEM_CheckCondition(0x8e, 0)) {
                 nChance += 10;
             } else if (nDrop == DROP_KIND3 && MERCENARYGROUPSKILLSYSTEM_CheckCondition(0x82, 0)) {
@@ -1030,10 +1034,6 @@ void CHARSYSTEM_ResetAttributeAsParty(void)
         int nMax;
         int nPercent;
 
-        if (pChar->nType == CHAR_TYPE_MONSTER) { /* PORT: bosssolo.c */
-            CHAR_ResetAttrUpdated(pChar, CHAR_ATTR_MOVE_SPEED);
-            CHAR_ResetAttrUpdated(pChar, CHAR_ATTR_ATTACK_FRAME);
-        }
         if (pChar->nState != CHAR_STATE_NORMAL || pChar->nType != CHAR_TYPE_MONSTER) {
             continue;
         }

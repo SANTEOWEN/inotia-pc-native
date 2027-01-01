@@ -9,7 +9,6 @@
  * finds no way to the hero; then draws a fight. Exits 77 (skipped) when RAW_DIR has no packs. */
 #include "game/char/act.h"
 #include "game/char/bossparry.h"
-#include "game/char/bosssolo.h"
 #include "game/char/bossrescale.h"
 #include "game/char/char.h"
 #include "game/char/char_util.h"
@@ -315,8 +314,8 @@ static void CheckMoney(CHAR *p)
     }
     printf("money at level %d: %d to %d (%s)\n", p->nLevel, nMin, nMax, szExpr);
     /* "3 4a*b*500/+", b from 50 to 100 */
-    CHECK_EQ(nMin, 3 + 4 * p->nLevel * 50 / 500);
-    CHECK_EQ(nMax, 3 + 4 * p->nLevel * 100 / 500);
+    CHECK_EQ(nMin, (3 + 4 * p->nLevel * 50 / 500) * MONSYSTEM_MONEY_RATE / 100);
+    CHECK_EQ(nMax, (3 + 4 * p->nLevel * 100 / 500) * MONSYSTEM_MONEY_RATE / 100);
     for (int i = 0; i < QUESTDROPBASE_nRecordCount; i++) {
         const QUESTDROPBASE_Record *pDrop = QUESTDROPBASE_GET(i);
 
@@ -655,6 +654,7 @@ static void CheckMasterDrops(void)
         printf("%s %d: %d and %d things (%d%%), money %d and %d times\n", aCase[i].szName, nID, anItems[0], anItems[1],
                nRate, anMoney[0], anMoney[1]);
         CHECK(MATH_Abs(nRate - aCase[i].nRate) <= 15);
+        CHECK(aCase[i].nRank != 0 || MATH_Abs(anMoney[0] * 100 / aCase[i].nKills - 49) <= 3); /* 36 in the original */
         CHECK(anMoney[0] < 500 || MATH_Abs(nMoneyRate - 100) <= 10);
     }
     MAP_nID = nOldMap;
@@ -1030,124 +1030,40 @@ static void CheckStunSkills(void)
     ProtectHero();
 }
 
-/* Pixels it comes nearer in five seconds to a hero who walks away from it */
-static int GetChaseGain(CHAR *pBoss)
-{
-    const int nStep = CHAR_GetAttr(s_pHero, CHAR_ATTR_MOVE_SPEED);
-    int nWalked = 0;
-
-    for (int f = 0; f < 75; f++) {
-        const int nTimes = 1 + CHAR_HasExtraStep(pBoss);
-
-        nWalked += CHAR_GetAttr(pBoss, CHAR_ATTR_MOVE_SPEED) * nTimes;
-        g_nGlobalCoolTimeCount++;
-    }
-    return nWalked - 75 * nStep;
-}
-
-/* Frames from one blow of its usual attack to the next */
-static int GetBlowGap(CHAR *pBoss)
-{
-    int nLast = -1, nGap = 1000;
-
-    Place(s_pHero, s_nX, s_nY);
-    Place(pBoss, s_nX + 24, s_nY);
-    HATESYSTEM_Add(pBoss, s_pHero, 1000000);
-    CHAR_SetTarget(pBoss, s_pHero);
-    for (int f = 0; f < 200; f++) {
-        const int nCount = pBoss->nActHitCount;
-
-        ProtectHero();
-        CHAR_RemoveStateAll(s_pHero);
-        CHAR_RemoveBuffAll(s_pHero);
-        Tick();
-        if (pBoss->nActHitCount > nCount) {
-            if (nLast >= 0)
-                nGap = MATH_Min(nGap, f - nLast);
-            nLast = f;
-        }
-    }
-    return nGap;
-}
-
-/* Bosses are held back when the hero has nobody with him (bosssolo.c), and only then */
+/* A boss is as fast against a hero alone as against a party */
 static void CheckSoloBosses(void)
 {
     CHAR *pFriend = CHARSYSTEM_Produce(CHAR_TYPE_PLAYER, 1);
-    const int nOldLevel = s_pHero->nLevel;
-    int nBosses = 0, nWalk = 0, nStrike = 0;
+    int nBosses = 0, nFast = 0;
 
     CHECK(pFriend != NULL);
     if (pFriend == NULL)
         return;
     Place(pFriend, s_nX, s_nY);
     pFriend->nState = CHAR_STATE_EVENT; /* out of the way */
-    CHECK_EQ(PARTY_GetSize(), 1);
     for (int nID = 3; nID < MONDATABASE_nRecordCount; nID++) {
         CHAR *p = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, nID);
-        int nMove, nAttack, nLife;
+        int nMove;
 
         if (p == NULL)
             continue;
-        s_pHero->nLevel = MATH_Max(1, p->nLevel - 5);
-        CHAR_ResetAttrUpdatedAll(p);
-        Place(p, s_nX + 24, s_nY);
-        nMove = CHAR_GetAttr(p, CHAR_ATTR_MOVE_SPEED);
-        nAttack = CHAR_GetAttr(p, CHAR_ATTR_ATTACK_FRAME);
-        nLife = CHAR_GetAttr(p, CHAR_ATTR_MAX_HP);
-        /* somebody joins in the middle of the fight, and leaves */
-        CHECK(PARTY_Include(pFriend));
         if (MASTERMODE_IsBoss(p)) {
-            const int nPartyMove = CHAR_GetAttr(p, CHAR_ATTR_MOVE_SPEED);
-            const int nPartyAttack = CHAR_GetAttr(p, CHAR_ATTR_ATTACK_FRAME);
-
+            CHECK_EQ(PARTY_GetSize(), 1);
+            Place(p, s_nX + 24, s_nY);
+            nMove = CHAR_GetAttr(p, CHAR_ATTR_MOVE_SPEED);
+            CHECK_EQ(CHAR_GetAttr(p, CHAR_ATTR_ATTACK_FRAME), MONDATABASE_GET(nID)->nAttr5D);
             nBosses++;
-            nWalk += nPartyMove > nMove;
-            nStrike += nPartyAttack < nAttack;
-            CHECK_EQ(nMove, MATH_Min(nPartyMove, BOSSSOLO_MOVE_MAX));
-            CHECK_EQ(nAttack, MATH_Max(nPartyAttack, BOSSSOLO_ATTACK_MIN));
-            CHECK_EQ(nPartyAttack, MONDATABASE_GET(nID)->nAttr5D);
-        } else {
-            CHECK_EQ(CHAR_GetAttr(p, CHAR_ATTR_MOVE_SPEED), nMove);
-            CHECK_EQ(CHAR_GetAttr(p, CHAR_ATTR_ATTACK_FRAME), nAttack);
-        }
-        CHECK(PARTY_Exclude(pFriend, 1));
-        CHECK_EQ(CHAR_GetAttr(p, CHAR_ATTR_MOVE_SPEED), nMove);
-        CHECK_EQ(CHAR_GetAttr(p, CHAR_ATTR_ATTACK_FRAME), nAttack);
-        CHECK_EQ(CHAR_GetAttr(p, CHAR_ATTR_MAX_HP), nLife);
-        RemoveMonsters();
-    }
-    printf("alone, %d of %d bosses walk slower and %d strike slower\n", nWalk, nBosses, nStrike);
-    CHECK(nWalk > 100 && nStrike > 50 && nStrike < nBosses);
-
-    /* Yirzuch, who strikes every 10 frames, in both modes: with somebody he catches up in Master Mode */
-    s_pHero->nControl = CHAR_CONTROL_EVENT;
-    for (int i = 0; i < 4; i++) {
-        const int bAlone = i & 1;
-        CHAR *p;
-        int nGain;
-
-        MASTERMODE_Set(i > 1);
-        if (!bAlone)
+            nFast += MONDATABASE_GET(nID)->nAttr5D < 15;
             CHECK(PARTY_Include(pFriend));
-        p = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, 104);
-        CHECK(p != NULL);
-        if (p == NULL)
-            break;
-        s_pHero->nLevel = p->nLevel - 5;
-        CHAR_ResetAttrUpdatedAll(p);
-        nGain = GetChaseGain(p);
-        CHECK(bAlone ? nGain < -75 : i > 1 ? nGain > 0 : nGain == 0);
-        CHECK_EQ(GetBlowGap(p), bAlone ? BOSSSOLO_ATTACK_MIN : 10);
-        RemoveMonsters();
-        if (!bAlone)
+            CHAR_ResetAttrUpdatedAll(p);
+            CHECK_EQ(CHAR_GetAttr(p, CHAR_ATTR_MOVE_SPEED), nMove);
             CHECK(PARTY_Exclude(pFriend, 1));
+        }
+        RemoveMonsters();
     }
-    MASTERMODE_Initialize();
+    printf("alone, %d bosses keep their speed, %d strike more than once a second\n", nBosses, nFast);
+    CHECK(nFast > 50);
     CHARSYSTEM_Remove(pFriend);
-    s_pHero->nLevel = nOldLevel;
-    CHAR_ResetAttrUpdatedAll(s_pHero);
-    ProtectHero();
 }
 
 /* Normal Mode: a boss announces usual blows, never one that burns, poisons or stuns, and they can be parried */
