@@ -10,11 +10,9 @@
 #include "game/char/player.h"
 #include "game/char/weaponfxart.h"
 #include "game/core/map.h"
-#include "game/core/spr.h"
 #include "game/data/tables.h"
 #include "game/draw/map_draw.h"
 #include "game/draw/snasys_draw.h"
-#include "game/draw/spr_draw.h"
 #include "game/event/trialmap.h"
 #include "game/event/trialtrapart.h"
 #include "game/sgl/grp.h"
@@ -163,6 +161,8 @@ static int trialtrap_HasTrap(int nX, int nY, int nReach)
 static void trialtrap_AddHole(int nX, int nY, int nDelay, int bJet)
 {
     if (s_nHoles < HOLES_MAX) {
+        nX += MATH_GetRandom(-1, 1); /* not as if drawn with a ruler */
+        nY += MATH_GetRandom(-1, 1);
         s_aHole[s_nHoles++] = (TRIALHOLE){(int16_t)nX, (int16_t)nY, (uint8_t)nDelay, (uint8_t)bJet};
     }
 }
@@ -211,7 +211,20 @@ static void trialtrap_PlaceStrip(int bJet)
     }
 }
 
-/* Free and dry cells around that one, and nothing below that hides what lies there */
+/* A tree or a rock in the rows below hides what lies there */
+static int trialtrap_IsHidden(int x, int y, int nWidth)
+{
+    for (int i = -3; i <= nWidth + 2; i++) {
+        for (int k = 0; k <= 5; k++) {
+            if (TRIALMAP_HasPlant(x + i, y + k)) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+/* Free and dry cells around that one */
 static int trialtrap_HasRoom(int x, int y, int nBefore, int nAfter)
 {
     for (int i = -nBefore; i <= nAfter; i++) {
@@ -221,14 +234,7 @@ static int trialtrap_HasRoom(int x, int y, int nBefore, int nAfter)
             }
         }
     }
-    for (int i = -3; i <= nAfter + 2; i++) {
-        for (int k = nAfter; k <= nAfter + 5; k++) {
-            if (TRIALMAP_HasPlant(x + i, y + k)) {
-                return 0;
-            }
-        }
-    }
-    return 1;
+    return !trialtrap_IsHidden(x, y + nAfter, nAfter);
 }
 
 static void trialtrap_PlaceRams(void)
@@ -239,7 +245,7 @@ static void trialtrap_PlaceRams(void)
         const int n = (nFirst + i * 37) % (MAP_nW * MAP_nH), x = n % MAP_nW, y = n / MAP_nW;
 
         if (TRIALMAP_IsWallFoot(x, y) && TRIALMAP_IsWallFoot(x + 1, y) && trialtrap_Look(x, y - 1, 0, 1) >= 4 &&
-            trialtrap_Look(x + 1, y - 1, 0, 1) >= 4 && !trialtrap_HasTrap(x, y, 4)) {
+            trialtrap_Look(x + 1, y - 1, 0, 1) >= 4 && !trialtrap_HasTrap(x, y, 4) && !trialtrap_IsHidden(x, y, 1)) {
             s_aRam[s_nRams++] = (TRIALPLACE){(x + 1) * CELL, y * CELL, MATH_GetRandom(0, RAM_CYCLE - 1)};
         }
     }
@@ -587,54 +593,67 @@ void TRIALTRAP_GetPlace(int nKind, int nIndex, int *pnX, int *pnY)
 
 /* ---- how they look ------------------------------------------------------------------------------------ */
 
-#define PICTURES_MAX 36 /* frames of all parts */
-#define PICTURE_SIZE (40 * 74)
-#define COLORS       16
+static uint8_t s_aKey[128]; /* what each character of the pictures means */
 
-static uint16_t s_aPalette[COLORS];
-static SPR s_aPicture[PICTURES_MAX];
-static int s_nPaletteElement = -1;
-
-static void trialtrap_MakePalette(void)
+/* What is there already, with a pixel of a picture over it. nDust: percent of the ground that is seen on it */
+static uint16_t trialtrap_MixPixel(uint16_t nOld, int nPixel, int nDust)
 {
-    static const uint8_t s_aaRest[COLORS - 8][3] = {{16, 14, 24},    {44, 50, 76},    {70, 78, 108}, {98, 110, 144},
-                                                    {142, 154, 184}, {188, 200, 220}, {28, 30, 50},  {250, 252, 255}};
+    static const uint8_t s_aShadow[] = {84, 70, 56, 42}; /* percent that are left */
+    const uint8_t (*pRamp)[3] = WEAPONFXART_aColor[s_nElement + 1];
+    const uint8_t *pRGB = nPixel >= TRIALTRAPART_COLOR    ? TRIALTRAPART_aColor[nPixel - TRIALTRAPART_COLOR]
+                          : nPixel >= TRIALTRAPART_SHADOW ? NULL
+                          : nPixel >= TRIALTRAPART_LIGHT  ? pRamp[3]
+                          : nPixel >= TRIALTRAPART_HALF   ? pRamp[nPixel - TRIALTRAPART_HALF]
+                                                          : pRamp[nPixel - TRIALTRAPART_SOLID];
+    int aOld[3];
 
-    s_nPaletteElement = s_nElement;
-    for (int i = 1; i < COLORS; i++) {
-        const uint8_t *pRGB = i < 8 ? WEAPONFXART_aColor[s_nElement + 1][i - 1] : s_aaRest[i - 8];
-
-        s_aPalette[i] = (uint16_t)GRP_procGetPixelFromRGB(pRGB[0], pRGB[1], pRGB[2]);
+    if (nPixel < TRIALTRAPART_HALF || (nPixel >= TRIALTRAPART_COLOR && nDust == 0)) {
+        return (uint16_t)GRP_procGetPixelFromRGB(pRGB[0], pRGB[1], pRGB[2]);
     }
-}
-
-static const SPR *trialtrap_GetPicture(int nPart, int nFrame)
-{
-    static uint8_t s_aaPixel[PICTURES_MAX][PICTURE_SIZE];
-    const TRIALTRAPART_PART *pPart = &TRIALTRAPART_aPart[nPart];
-    int nPicture = nFrame;
-
-    for (int i = 0; i < nPart; i++) {
-        nPicture += TRIALTRAPART_aPart[i].nFrames;
-    }
-    if (s_nPaletteElement != s_nElement) {
-        trialtrap_MakePalette();
-    }
-    if (s_aPicture[nPicture].pPixels == NULL) {
-        const int nX = pPart->nX + nFrame * pPart->nW, nY = pPart->nY;
-
-        for (int i = 0; i < pPart->nW * pPart->nH; i++) {
-            s_aaPixel[nPicture][i] = (uint8_t)(TRIALTRAPART_aPixel[nY + i / pPart->nW][nX + i % pPart->nW] - 'a');
+    GRP_procGetRGBFromPixel(nOld, &aOld[0], &aOld[1], &aOld[2]);
+    for (int i = 0; i < 3; i++) {
+        if (pRGB == NULL) {
+            aOld[i] = aOld[i] * s_aShadow[nPixel - TRIALTRAPART_SHADOW] / 100;
+        } else if (nPixel >= TRIALTRAPART_COLOR) {
+            aOld[i] = pRGB[1] < 32 ? pRGB[i] : (aOld[i] * nDust + pRGB[i] * (100 - nDust)) / 100; /* none in the dark of a hole */
+        } else if (nPixel >= TRIALTRAPART_LIGHT) {
+            aOld[i] = MATH_Min(aOld[i] + pRGB[i] * (nPixel - TRIALTRAPART_LIGHT + 1) * 7 / 100, 255);
+        } else {
+            aOld[i] = (aOld[i] * 45 + pRGB[i] * 55) / 100;
         }
-        s_aPicture[nPicture] = (SPR){pPart->nW, pPart->nH, pPart->nOriginX, pPart->nOriginY, SPR_FLAG_PALETTED | SPR_FLAG_TRANSPARENT,
-                                     0, 0, 0, s_aPalette, s_aPalette, s_aaPixel[nPicture]};
     }
-    return &s_aPicture[nPicture];
+    return (uint16_t)GRP_procGetPixelFromRGB(aOld[0], aOld[1], aOld[2]);
 }
 
 static void trialtrap_Show(int nPart, int nFrame, int nX, int nY)
 {
-    SPR_Draw(trialtrap_GetPicture(nPart, nFrame), MAP_SCREEN_X(nX), MAP_SCREEN_Y(nY));
+    const TRIALTRAPART_PART *pPart = &TRIALTRAPART_aPart[nPart];
+    const int nLeft = GRP_nDisplayBX + MAP_SCREEN_X(nX) - pPart->nOriginX, nTop = GRP_nDisplayBY + MAP_SCREEN_Y(nY) - pPart->nOriginY;
+    const int nEX = MATH_Min(nLeft + pPart->nW - 1, GRP_nClipEX), nEY = MATH_Min(nTop + pPart->nH - 1, GRP_nClipEY);
+    const int nBX = MATH_Max(nLeft, GRP_nClipBX);
+
+    if (s_aKey[(uint8_t)TRIALTRAPART_szKey[1]] == 0) {
+        for (int i = 0; TRIALTRAPART_szKey[i] != 0; i++) {
+            s_aKey[(uint8_t)TRIALTRAPART_szKey[i]] = (uint8_t)i;
+        }
+    }
+    for (int y = MATH_Max(nTop, GRP_nClipBY); y <= nEY; y++) {
+        const char *pSource = &TRIALTRAPART_aPixel[pPart->nY + y - nTop][pPart->nX + nFrame * pPart->nW];
+        uint16_t *pLine = (uint16_t *)((uint8_t *)GRP_GetFrameBufferPtr() + (ptrdiff_t)GRP_nBPL * y);
+
+        /* the stones around a hole, not the spike above them */
+        const int nDust = nPart == TRIALTRAPART_SPIKE && y - nTop > pPart->nOriginY - 6          ? 30
+                          : nPart == TRIALTRAPART_JAWS || nPart == TRIALTRAPART_BLADES ? 20
+                                                                                       : 0;
+
+        for (int x = nBX; x <= nEX; x++) {
+            const int nPixel = s_aKey[(uint8_t)pSource[x - nLeft]];
+
+            if (nPixel != 0) {
+                pLine[x] = trialtrap_MixPixel(pLine[x], nPixel, nDust);
+            }
+        }
+    }
 }
 
 /* Where an element breaks out: an effect of the game's own (EFFECTINFOBASE), a part of its frames, and how far
@@ -678,28 +697,30 @@ static int trialtrap_IsAbove(int nY)
 
 static void trialtrap_DrawHole(const TRIALHOLE *p, int bAbove)
 {
-    static const uint8_t s_aFlame[] = {3, 3, 4, 4, 5, 5, 4, 5, 5, 4, 4, 5, 5, 4, 5, 6, 6, 6, 7, 7};
+    static const uint8_t s_aFlame[] = {8, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 2, 2, 3, 3, 8, 8, 9, 9};
     const int nTime = trialtrap_GetHoleTime(p), nOut = nTime - HOLES_WARN;
-    int nPart = TRIALTRAPART_SPIKE, nFrame;
+    const int nKind = (p->nX * 7 + p->nY * 3) % 5 % 2 * (TRIALTRAPART_aPart[TRIALTRAPART_SPIKE].nFrames / 2); /* there are two */
+    int nFrame = 0;
 
-    if (p->bJet && nTime >= 0) {
-        nPart = TRIALTRAPART_JET;
-        nFrame = nOut >= 0 ? s_aFlame[nOut] : nTime < 4 ? 0 : 1 + nTime / 2 % 2;
-    } else if (nTime < 0) {
-        nFrame = 0;
-    } else {
+    if (!p->bJet && nTime >= 0) {
         nFrame = nOut < 0 ? (nTime < HOLES_WARN - 2 ? 1 : 2) : nOut < 1 ? 3 : nOut < 4 ? 4 : nOut < HOLES_OUT - 4 ? 5 : nOut < HOLES_OUT - 2 ? 3 : 2;
     }
-    if (bAbove == (nOut >= 0 && trialtrap_IsAbove(p->nY))) {
-        trialtrap_Show(nPart, nFrame, p->nX, p->nY);
+    if (bAbove == (nFrame > 2 && trialtrap_IsAbove(p->nY))) {
+        trialtrap_Show(TRIALTRAPART_SPIKE, nKind + nFrame, p->nX, p->nY);
+    }
+    if (p->bJet && nTime >= 0 && bAbove == (nOut >= 0 && trialtrap_IsAbove(p->nY))) {
+        const int nShift = nKind != 0 ? 2 : 0; /* they do not burn alike */
+
+        trialtrap_Show(TRIALTRAPART_JET, nOut < 0 ? nTime / 3 % 2 : s_aFlame[nOut] > 1 && s_aFlame[nOut] < 8 ? 2 + (s_aFlame[nOut] + nShift) % 6 : s_aFlame[nOut],
+                       p->nX, p->nY);
     }
 }
 
 static void trialtrap_DrawRam(const TRIALPLACE *p, int bAbove)
 {
-    static const uint8_t s_aFar[] = {2, 10, 26, 40, 40}; /* as in traps.js: how far out its foot is */
+    static const uint8_t s_aFar[] = {1, 12, 28, 38}; /* how far out its foot is, as in traps.js */
     const int nTime = trialtrap_GetRamTime(p), nOut = nTime - RAM_WARN, nBack = nOut - RAM_STRIKE - RAM_HOLD;
-    const int nFrame = nOut < 0 ? 0 : nOut < 2 ? 1 + nOut : nOut < RAM_STRIKE + 1 ? 3 : nBack < 0 ? 4 : nBack < RAM_BACK / 2 ? 2 : 1;
+    const int nFrame = nOut < 0 ? 0 : nOut < 2 ? 1 + nOut : nBack < 0 ? 3 : nBack < RAM_BACK / 2 ? 2 : 1;
 
     if (bAbove == (nFrame > 0 && trialtrap_IsAbove(p->nY + s_aFar[nFrame]))) {
         trialtrap_Show(TRIALTRAPART_RAM, nFrame, p->nX + (nTime >= 0 && nOut < 0 ? nTime / 2 % 2 : 0), p->nY);
@@ -712,7 +733,7 @@ void TRIALTRAP_Draw(int bAbove)
         return;
     }
     for (int i = 0; i < s_nPits && !bAbove; i++) {
-        trialtrap_Show(TRIALTRAPART_BLADES, s_nWave > 0 ? s_nTick % 4 : 0, s_aPit[i].nX, s_aPit[i].nY);
+        trialtrap_Show(TRIALTRAPART_BLADES, s_nWave > 0 ? s_nTick / 2 % 6 : 0, s_aPit[i].nX, s_aPit[i].nY);
     }
     for (int i = 0; i < s_nRams; i++) {
         trialtrap_DrawRam(&s_aRam[i], bAbove);
@@ -720,7 +741,7 @@ void TRIALTRAP_Draw(int bAbove)
     for (int i = 0; i < s_nJaws && !bAbove; i++) {
         const int nTime = s_aJaws[i].nTime;
 
-        trialtrap_Show(TRIALTRAPART_JAWS, nTime == 0 ? 0 : nTime < 2 ? 1 : nTime <= 2 + JAWS_BITE ? 2 : nTime < JAWS_SHUT ? 3 : 4,
+        trialtrap_Show(TRIALTRAPART_JAWS, nTime == 0 ? 0 : nTime < 2 || nTime >= JAWS_SHUT ? 1 : 2,
                        s_aJaws[i].nX, s_aJaws[i].nY);
     }
     for (int i = 0; i < s_nHoles; i++) {
@@ -734,17 +755,19 @@ void TRIALTRAP_Draw(int bAbove)
             continue;
         }
         if (nTime < VENT_WARN && !bAbove) {
-            trialtrap_Show(TRIALTRAPART_MARK, nTime * 4 / VENT_WARN, p->nX, p->nY);
+            const int nFrame = nTime * 8 / VENT_WARN;
+
+            trialtrap_Show(nFrame < 4 ? TRIALTRAPART_MARK : TRIALTRAPART_MARK2, nFrame % 4, p->nX, p->nY);
         } else if (nTime >= VENT_WARN && nTime < VENT_WARN + VENT_BURST && bAbove == trialtrap_IsAbove(p->nY)) {
             trialtrap_ShowBurst(nTime - VENT_WARN, p->nX, p->nY);
         }
     }
     for (int i = 0; i < trialtrap_CountBalls(); i++) {
         const TRIALBALL *p = &s_aBall[i];
-        const int nTurn = s_nTick % 4;
+        const int nTurn = s_nTick % 5; /* a fifth of the way round, then it looks the same */
 
         if (bAbove == trialtrap_IsAbove(p->nY)) {
-            trialtrap_Show(TRIALTRAPART_BALL, p->nStepX + p->nStepY > 0 ? nTurn : 3 - nTurn, p->nX, p->nY);
+            trialtrap_Show(TRIALTRAPART_BALL, (p->nStepX != 0 ? 0 : 5) + (p->nStepX + p->nStepY > 0 ? 4 - nTurn : nTurn), p->nX, p->nY);
         }
     }
 }
