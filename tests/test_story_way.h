@@ -897,6 +897,14 @@ static void PickUp(int nItem)
 {
     int nHave = INVEN_GetItemCount(nItem);
 
+    for (int i = 0; i < MAPITEMSYSTEM_nCount;) { /* loot beside it could reach the bags only when the event has begun */
+        const ITEM *pItem = MAPITEMSYSTEM_pPool[i].pItem;
+
+        if (!s_bLoot && ITEM_GetID(pItem) != nItem && !(ITEM_GetClass(pItem)->nFlags & ITEMCLASS_QUEST))
+            MAPITEMSYSTEM_DestroySlot(i);
+        else
+            i++;
+    }
     CHAR_PickItemAll(PLAYER_pMainPlayer, 12);
     for (int i = 0; i < 40 && INVEN_GetItemCount(nItem) == nHave && IsQuiet(); i++)
         WayFrame();

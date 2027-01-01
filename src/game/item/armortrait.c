@@ -2,6 +2,7 @@
 #include "game/item/armortrait.h"
 
 #include "game/char/element.h"
+#include "game/char/mastermode.h"
 #include "game/char/player.h"
 #include "game/data/extratable.h"
 #include "game/data/tables.h"
@@ -398,11 +399,13 @@ void ARMORTRAIT_OnDrop(const CHAR *pMonster)
     if (s_nFirstItem < 0 || pMonster->nType != CHAR_TYPE_MONSTER || TRIAL_IsOn()) { /* a trial has materials of its own */
         return;
     }
-    if (MONDATABASE_GET(pMonster->nID)->nFlags != 0) {
-        armortrait_Drop(pMonster, nTier, DROP_BOSS);
-        armortrait_Drop(pMonster, ARMORTRAIT_SIGIL, 1);
-    } else if (MATH_GetRandom(1, 1000) <= DROP_CHANCE * (PARTY_GetItemChance() + 1000) / 1000) {
-        armortrait_Drop(pMonster, nTier, 1);
+    for (int nTimes = MASTERMODE_GetDropTimes(pMonster); nTimes > 0; nTimes--) {
+        if (MONDATABASE_GET(pMonster->nID)->nFlags != 0) {
+            armortrait_Drop(pMonster, nTier, DROP_BOSS);
+            armortrait_Drop(pMonster, ARMORTRAIT_SIGIL, 1);
+        } else if (MATH_GetRandom(1, 1000) <= DROP_CHANCE * (PARTY_GetItemChance() + 1000) / 1000) {
+            armortrait_Drop(pMonster, nTier, 1);
+        }
     }
 }
 
