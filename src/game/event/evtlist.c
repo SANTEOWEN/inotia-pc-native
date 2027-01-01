@@ -22,12 +22,22 @@ enum { /* locs of IMAGE_FRAME (names invented) */
 };
 
 #define LIST_X        10
-#define LIST_WIDTH    0x1ba
-#define LIST_BOTTOM   0x18e /* of the window */
+#define LIST_BOTTOM   0x19 /* from the bottom of the window */
 #define LIST_STEP     0x32
 #define BUTTON_BORDER 0x24
-#define BUTTON_TEXT_WIDTH 0x18a
+#define BUTTON_TEXT_BORDER 0x30
 #define SCROLL_MARGIN 0x1e
+
+/* PORT: a line of LOC_TEXT_LINE (bStrong) or LOC_LIST_LINE of any width */
+static void evtlist_DrawLongLine(int x, int y, int w, int bStrong)
+{
+    if (bStrong) {
+        GRPX_FillRectRGBAlpha(x, y - 1, w, 3, 0xa8, 0x86, 0x6c, 100);
+        GRPX_FillRectRGBAlpha(x, y - 1, w, 1, 0xe2, 0xcb, 0x9e, 100);
+    } else {
+        GRPX_FillRectRGBAlpha(x, y, w, 1, 0xa8, 0x86, 0x6c, 60);
+    }
+}
 
 /* ---- the window --------------------------------------------------------------------- */
 
@@ -43,10 +53,22 @@ ControlObject *EVTWINDOW_Create(ControlObject *pParent, int64_t nY)
     return pWindow;
 }
 
+void EVTWINDOW_Resize(ControlObject *pWindow, int64_t nY, int64_t nWidth, int64_t nHeight)
+{
+    const UIRECT rect = ControlObject_GetAbsoluteRect(ControlObject_GetParent(pWindow));
+
+    ControlObject_SetRect(pWindow, (rect.nW - nWidth) / 2 - CalcResolutionWidth(),
+                          (rect.nH - nHeight) / 2 - CalcResolutionHeight() + nY, nWidth, nHeight);
+}
+
 void EVTWINDOW_DrawLine(const ControlObject *pWindow, int y)
 {
     const UIRECT rect = ControlObject_GetAbsoluteRect(pWindow);
 
+    if (rect.nW > EVTWINDOW_WIDTH) { /* PORT: the picture is as wide as the usual window */
+        evtlist_DrawLongLine((int)rect.nX + 4, (int)rect.nY + y, (int)rect.nW - 8, 1);
+        return;
+    }
     MENU_DrawLoc(IMAGE_FRAME, LOC_TEXT_LINE, (int)(rect.nX + rect.nW / 2), (int)rect.nY + y, GRPX_ALIGN_CENTER, 1);
 }
 
@@ -73,7 +95,8 @@ void EVTLIST_Create(EVTLIST *pList, ControlObject *pWindow, CONTROL_SCROLLDRAWPR
 {
     memset(pList, 0, sizeof *pList);
     pList->pScroll = ControlScroll_Create(pWindow, CONTROLSCROLL_VERTICAL, fpDraw);
-    pList->pGroup = UI_CreateGroupBaseControl(pList->pScroll, 0, 0, LIST_WIDTH, 0);
+    pList->nWidth = ControlObject_GetAbsoluteRect(pWindow).nW - 2 * LIST_X;
+    pList->pGroup = UI_CreateGroupBaseControl(pList->pScroll, 0, 0, pList->nWidth, 0);
 }
 
 void EVTLIST_AddButtons(EVTLIST *pList, const char *const *pszText, int nCount, CONTROL_EXECUTEPROC fpExecute,
@@ -93,10 +116,11 @@ void EVTLIST_AddButtons(EVTLIST *pList, const char *const *pszText, int nCount, 
         int64_t nHeight;
 
         X_TEXTCTRL_InitTextControl(&pList->pText[i]);
-        X_TEXTCTRL_SetTextControl(&pList->pText[i], pszText[i], BUTTON_TEXT_WIDTH, 0, 1, EVTWINDOW_COLOR);
+        X_TEXTCTRL_SetTextControl(&pList->pText[i], pszText[i], (int)pList->nWidth - BUTTON_TEXT_BORDER, 0, 1,
+                                  EVTWINDOW_COLOR);
         nHeight = pList->pText[i].nHeight + BUTTON_BORDER;
         ControlObject_SetControlEventCallType(pButton, CONTROL_CALL_ON_RELEASE);
-        ControlObject_SetRect(pButton, 0, y, LIST_WIDTH, nHeight);
+        ControlObject_SetRect(pButton, 0, y, pList->nWidth, nHeight);
         ControlButton_SetDrawType(pButton, 5);
         ControlButton_SetDrawProc(pButton, fpDraw);
         ControlButton_SetScrollControl(pButton, pList->pScroll);
@@ -108,11 +132,17 @@ void EVTLIST_AddButtons(EVTLIST *pList, const char *const *pszText, int nCount, 
     pList->nHeight = y;
 }
 
+int64_t EVTLIST_GetWindowHeight(const EVTLIST *pList, int64_t nY)
+{
+    return nY + pList->nHeight + LIST_BOTTOM;
+}
+
 void EVTLIST_Place(EVTLIST *pList, int64_t nY)
 {
+    const int64_t nBottom = ControlObject_GetAbsoluteRect(ControlObject_GetParent(pList->pScroll)).nH - LIST_BOTTOM;
     const UIRECT rect = ControlObject_GetRelativeRect(pList->pGroup);
 
-    ControlObject_SetRect(pList->pScroll, LIST_X, nY, LIST_WIDTH, LIST_BOTTOM - nY);
+    ControlObject_SetRect(pList->pScroll, LIST_X, nY, pList->nWidth, nBottom - nY);
     ControlScroll_SetOption(pList->pScroll, pList->nHeight, LIST_STEP);
     ControlScroll_SetTargetGroup(pList->pScroll, pList->pGroup);
     ControlObject_SetRect(pList->pGroup, rect.nX, rect.nY, rect.nW, pList->nHeight);
@@ -165,9 +195,13 @@ void EVTLIST_DrawButton(EVTLIST *pList, const ControlObject *pButton, int nIcon)
 
     if (nIndex < 0 || pList->pText == NULL || pList->pText[nIndex].nHeight <= 0)
         return;
-    if (nIndex == 0)
-        MENU_DrawLoc(IMAGE_FRAME, LOC_LIST_LINE, x, y - 5, GRPX_ALIGN_LEFT, 1);
-    MENU_DrawLoc(IMAGE_FRAME, LOC_LIST_LINE, x, y + h - 5, GRPX_ALIGN_LEFT, 1);
+    if (w > EVTWINDOW_WIDTH) { /* PORT */
+        evtlist_DrawLongLine(x, y + h - 1, w, 0);
+    } else {
+        if (nIndex == 0)
+            MENU_DrawLoc(IMAGE_FRAME, LOC_LIST_LINE, x, y - 5, GRPX_ALIGN_LEFT, 1);
+        MENU_DrawLoc(IMAGE_FRAME, LOC_LIST_LINE, x, y + h - 5, GRPX_ALIGN_LEFT, 1);
+    }
     if (MENU_IsPressed(pButton))
         GRPX_FillRectRGBAlpha(x, y + 2, w, h - 3, 0xff, 0x82, 0x3b, 0x1e);
     else

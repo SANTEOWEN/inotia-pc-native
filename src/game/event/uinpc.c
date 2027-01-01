@@ -19,12 +19,16 @@
 #include "game/menu/menu.h"
 #include "game/sgl/grp.h"
 #include "game/sys/color.h"
+#include "game/sys/math.h"
 #include "game/sys/memorytext.h"
 #include "game/ui/popup.h"
 
 #define IMAGE_FRAME 0x13
 #define LOC_TITLE   4
 #define TEXT_Y      0x37
+#define TEXT_BORDER 0x19
+#define WINDOW_Y    0x14
+#define SCREEN_BORDER 0x30 /* PORT: what a tall window leaves free */
 
 #define SYMBOL_RESTED 0x67
 enum { /* TEXTDATABASE rows (names invented) */
@@ -103,7 +107,9 @@ ControlObject *UINpc_CreateMainControl(ControlObject *pParent)
 {
     const char *aszText[NPCTASKLIST_MAX];
 
-    s_pWindow = EVTWINDOW_Create(pParent, 0x14);
+    s_pWindow = EVTWINDOW_Create(pParent, WINDOW_Y);
+    if (UINpc_pGameStateNpc != NULL && UINpc_pGameStateNpc->nID == TRIAL_GetKeeperID()) /* PORT: she has more to say and to offer */
+        EVTWINDOW_Resize(s_pWindow, WINDOW_Y, EVTWINDOW_WIDE, EVTWINDOW_HEIGHT);
     EVTLIST_Create(&s_List, s_pWindow, UINpc_ListScrollDraw);
     for (int i = 0; i < NPCTASKLIST_nCount; i++)
         aszText[i] = NPCTASKLIST_GetSlot(i)->szText;
@@ -115,10 +121,19 @@ ControlObject *UINpc_CreateMainControl(ControlObject *pParent)
 /* 0x00169cf4 size 384 */
 void UINpc_Enter(void)
 {
+    const int64_t nWidth = ControlObject_GetAbsoluteRect(s_pWindow).nW;
+    int64_t nListY;
+
     X_TEXTCTRL_InitTextControl(&s_DescText);
     if (NPCTASKLIST_pDescText != NULL)
-        X_TEXTCTRL_SetTextControl(&s_DescText, NPCTASKLIST_pDescText, 0x19c, 0, 1, EVTWINDOW_COLOR);
-    EVTLIST_Place(&s_List, s_DescText.nHeight < 1 ? TEXT_Y : s_DescText.nHeight + 0x43);
+        X_TEXTCTRL_SetTextControl(&s_DescText, NPCTASKLIST_pDescText, (int)nWidth - 2 * TEXT_BORDER, 0, 1, EVTWINDOW_COLOR);
+    nListY = s_DescText.nHeight < 1 ? TEXT_Y : s_DescText.nHeight + 0x43;
+    if (nWidth > EVTWINDOW_WIDTH) { /* PORT: as high as it needs to be to show all of the buttons */
+        const int64_t nMax = ControlObject_GetAbsoluteRect(ControlObject_GetParent(s_pWindow)).nH - 2 * SCREEN_BORDER;
+
+        EVTWINDOW_Resize(s_pWindow, WINDOW_Y, nWidth, MATH_Min(EVTLIST_GetWindowHeight(&s_List, nListY), nMax));
+    }
+    EVTLIST_Place(&s_List, nListY);
     UINpc_InitGraph();
     s_List.bPressed = 0;
 }
@@ -168,7 +183,7 @@ void UINpc_Draw(void)
                                  (int)(rect.nY - GRPX_GetFontHeight(1) / 2) + 6, rect.nW - 0x78, 1, 0, 2,
                                  EVTWINDOW_COLOR);
     if (s_DescText.nHeight > 0)
-        X_TEXTCTRL_DrawTextControl(&s_DescText, (int)rect.nX + 0x19, (int)rect.nY + TEXT_Y);
+        X_TEXTCTRL_DrawTextControl(&s_DescText, (int)rect.nX + TEXT_BORDER, (int)rect.nY + TEXT_Y);
     if (s_List.pGroup == NULL || ControlObject_GetCount(s_List.pGroup) == 0)
         return;
     ControlScroll_Draw(s_List.pScroll);

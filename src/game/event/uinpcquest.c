@@ -16,6 +16,7 @@
 #include "game/event/extraquest.h"
 #include "game/event/quest.h"
 #include "game/event/questreward.h"
+#include "game/event/trial.h"
 #include "game/item/item.h"
 #include "game/menu/menu.h"
 #include "game/sgl/sgl.h"
@@ -33,6 +34,9 @@ enum { SYMBOL_ACCEPTED = 0x5d, SYMBOL_COMPLETED = 0x5e, SYMBOL_EXP = 0x61 };
 #define TEXT_X             0x19
 #define TEXT_Y             0x37
 #define TEXT_W             0x19c
+#define WINDOW_Y           0x14
+#define BAR_X              6 /* behind the text */
+#define OK_WIDTH           0xbe
 #define TEXT_H             0x144
 #define REWARD_GAP         8
 #define POPUP_WIDTH        0x1c2
@@ -48,6 +52,7 @@ static ControlObject *s_pScroll;      /* 0x2e7318 */
 static ControlObject *s_pOK;          /* 0x2e7320 */
 static UI_BUTTON_NODE s_OKNode;       /* 0x2e7328 */
 static X_TEXTCTRL     s_Text;         /* 0x2e7350 */
+static int64_t        s_nTextWidth;   /* PORT: TEXT_W in the usual window */
 static uint8_t        s_bPressed;     /* 0x2e7b50 */
 static int            s_nPopupState;  /* 0x2e7b54: the state the quest had */
 static uint8_t        s_bNoEvent;     /* 0x2e7b58: no event took over */
@@ -100,14 +105,21 @@ static void UINpcQuest_DrawButtonOK(ControlObject *pButton)
 /* 0x0016aae4 size 396 */
 ControlObject *UINpcQuest_CreateMainControl(ControlObject *pParent)
 {
-    s_pWindow = EVTWINDOW_Create(pParent, 0x14);
+    int64_t nWidth = EVTWINDOW_WIDTH;
+
+    s_pWindow = EVTWINDOW_Create(pParent, WINDOW_Y);
+    if (UINpc_pGameStateNpc != NULL && UINpc_pGameStateNpc->nID == TRIAL_GetKeeperID()) { /* PORT: as her list */
+        nWidth = EVTWINDOW_WIDE;
+        EVTWINDOW_Resize(s_pWindow, WINDOW_Y, nWidth, EVTWINDOW_HEIGHT);
+    }
+    s_nTextWidth = nWidth - (EVTWINDOW_WIDTH - TEXT_W);
     s_pScroll = ControlScroll_Create(s_pWindow, CONTROLSCROLL_VERTICAL, UINpcQuest_ScrollDraw);
-    ControlObject_SetRect(s_pScroll, TEXT_X, TEXT_Y, TEXT_W, TEXT_H);
-    ControlScroll_SetBarData(s_pScroll, 0x1a2, 2, 0x140);
+    ControlObject_SetRect(s_pScroll, TEXT_X, TEXT_Y, s_nTextWidth, TEXT_H);
+    ControlScroll_SetBarData(s_pScroll, s_nTextWidth + BAR_X, 2, 0x140);
     ControlScroll_SetBarDrawType(s_pScroll, 0, 0);
     s_pOK = ControlButton_Create(s_pWindow, UINpcQuest_ButtonOKExe);
     ControlObject_SetControlEventCallType(s_pOK, CONTROL_CALL_ON_RELEASE);
-    ControlObject_SetRect(s_pOK, 0x88, 0x187, 0xbe, 0x30);
+    ControlObject_SetRect(s_pOK, (nWidth - OK_WIDTH) / 2, 0x187, OK_WIDTH, 0x30);
     ControlButton_SetDrawType(s_pOK, 5);
     ControlButton_SetDrawProc(s_pOK, UINpcQuest_DrawButtonOK);
     s_OKNode.pControl = s_pOK;
@@ -156,11 +168,11 @@ void UINpcQuest_Enter(void)
         nHeight -= nReward + REWARD_GAP;
         nHeight -= nHeight % GRPX_GetFontHeight(1); /* no half line at the end */
     }
-    ControlObject_SetRect(s_pScroll, TEXT_X, TEXT_Y, TEXT_W, nHeight);
-    ControlScroll_SetBarData(s_pScroll, 0x1a2, 2, nHeight - 4);
+    ControlObject_SetRect(s_pScroll, TEXT_X, TEXT_Y, s_nTextWidth, nHeight);
+    ControlScroll_SetBarData(s_pScroll, s_nTextWidth + BAR_X, 2, nHeight - 4);
     ControlScroll_SetBarDrawType(s_pScroll, 0, 0);
     if (nReward > 0)
-        UIQuestReward_SetRect(TEXT_X, TEXT_Y + TEXT_H - nReward, TEXT_W);
+        UIQuestReward_SetRect(TEXT_X, TEXT_Y + TEXT_H - nReward, s_nTextWidth);
     X_TEXTCTRL_InitTextControl(&s_Text);
     if (UINpcQuest_MakeText()) {
         ControlScroll_SetOption(s_pScroll, s_Text.nHeight, GRPX_GetFontHeight(1));
