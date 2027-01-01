@@ -8,6 +8,7 @@
 #include "game/char/charsystem.h"
 #include "game/data/tables.h"
 #include "game/draw/map_draw.h"
+#include "game/event/trial.h"
 #include "game/sys/key.h"
 #include "game/sys/math.h"
 #include "game/sys/securevar.h"
@@ -155,6 +156,10 @@ int SHORTCUT_GetState(CHAR *pChar, PLAYERSHORTCUT *pShortcut)
         int64_t nReadyTick;
 
         if (pShortcut->u.nCount == 0) {
+            pShortcut->nState = SHORTCUT_UNUSABLE;
+            return SHORTCUT_UNUSABLE;
+        }
+        if (pData->nFlags & 0x20 && TRIAL_IsOn()) { /* PORT: no potion there */
             pShortcut->nState = SHORTCUT_UNUSABLE;
             return SHORTCUT_UNUSABLE;
         }

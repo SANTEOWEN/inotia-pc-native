@@ -435,7 +435,7 @@ int EVTSYSTEM_DoCheckLocationEvent(int nWhen, int nCX, int nCY)
 /* 0x001ab9ec size 296 */
 int EVTSYSTEM_DoCheckAllEvent(int nWhen)
 {
-    if (GAMESTATE_nState == GAMESTATE_EVENT || TRIAL_IsOn()) /* PORT: second check */
+    if (GAMESTATE_nState == GAMESTATE_EVENT || TRIAL_IsOn() || TRIAL_IsTravelling()) /* PORT: second check */
         return -1;
     for (int i = 0; i < EVTINFOBASE_nRecordCount; i++) {
         if (!EVTSYSTEM_GetEventState(i) && EVTSYSTEM_CheckCondition(i, nWhen)) {

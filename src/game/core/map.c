@@ -412,6 +412,7 @@ void MAP_Load(int nID, int bForce)
     char szName[16];
     uint8_t *pFile = NULL;
     uint8_t *pDecoded = NULL;
+    uint8_t *pBuilt;
     const uint8_t *p;
     int nSize;
     unsigned nLinks, i;
@@ -475,6 +476,11 @@ void MAP_Load(int nID, int bForce)
         pFile = pDecoded;
     } else {
         pDecoded = pFile + 1;
+    }
+    pBuilt = TRIAL_BuildMap(nID, pDecoded, nSize); /* PORT: a new map instead of this one */
+    if (pBuilt != NULL) {
+        MEM_Free(pFile);
+        pFile = pDecoded = pBuilt;
     }
 
     MAP_nID = nID;

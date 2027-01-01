@@ -12,6 +12,7 @@
 #include "game/core/save.h"
 #include "game/data/tables.h"
 #include "game/draw/imgsys.h"
+#include "game/event/trial.h"
 #include "game/hud/controllayout.h"
 #include "game/hud/hud.h"
 #include "game/hud/instantmsg.h"
@@ -697,5 +698,9 @@ void UIPlay_DrawMinimap(void)
         if (nLoc >= 0)
             MENU_DrawLoc(IMGSYS_UI_002, nLoc, x + nRate * (pChar->nX >> 4),
                          y - 3 + nRate * (pChar->nY >> 4), GRPX_ALIGN_CENTER, 1);
+        else if (pChar->nState == CHAR_STATE_NORMAL && TRIAL_IsMarked(pChar)) { /* PORT */
+            GRPX_FillRect(x + nRate * (pChar->nX >> 4) - 3, y + nRate * (pChar->nY >> 4) - 3, 6, 6, (int)0xff000020);
+            GRPX_FillRect(x + nRate * (pChar->nX >> 4) - 2, y + nRate * (pChar->nY >> 4) - 2, 4, 4, (int)0xff283aff);
+        }
     }
 }

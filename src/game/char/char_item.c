@@ -194,18 +194,25 @@ static int char_IsMapItemNear(const CHAR *pChar, const MAPITEM *pMapItem, int nR
     return MATH_Abs(pMapItem->nX - pChar->nX) <= nRange && MATH_Abs(pMapItem->nY - pChar->nY) <= nRange;
 }
 
-/* Uses the mana gems at nSlot; what comes after one moves up into the slot. How
+/* PORT: it is used at once, and never comes into the bags */
+static int char_IsGem(int nItemID)
+{
+    return nItemID == ITEM_ID_MANA_GEM || nItemID == TRIAL_GetGemID();
+}
+
+/* Uses the gems at nSlot, all of them of one kind; what comes after one moves up into the slot. How
  * many there were (name invented) */
 static int char_UseManaGemAt(CHAR *pChar, int nSlot, int nRange)
 {
+    const int nGemID = ITEM_GetID(MAPITEMSYSTEM_pPool[nSlot].pItem);
     int nCount = 0;
 
-    while (nSlot < MAPITEMSYSTEM_nCount) {
+    while (nSlot < MAPITEMSYSTEM_nCount && char_IsGem(nGemID)) {
         MAPITEM *pMapItem = &MAPITEMSYSTEM_pPool[nSlot];
         ITEM *pItem = pMapItem->pItem;
 
         if (!char_IsMapItemNear(pChar, pMapItem, nRange) || (pMapItem->nFlags & MAPITEM_FLAG_PICKED) ||
-            ITEM_GetID(pItem) != ITEM_ID_MANA_GEM || !CHAR_UseItemEx(pChar, pItem, 1)) {
+            ITEM_GetID(pItem) != nGemID || !CHAR_UseItemEx(pChar, pItem, 1)) {
             break;
         }
         MAPITEMSYSTEM_RemoveSlot(nSlot);
@@ -325,7 +332,7 @@ int CHAR_PickItemAll(CHAR *pChar, int nRange)
                 pMapItem->nFlags &= (uint8_t)~MAPITEM_FLAG_PICKED;
             }
         }
-        if ((pMapItem->nFlags & MAPITEM_FLAG_PICKED) || ITEM_GetID(pMapItem->pItem) == ITEM_ID_MANA_GEM) {
+        if ((pMapItem->nFlags & MAPITEM_FLAG_PICKED) || char_IsGem(ITEM_GetID(pMapItem->pItem))) {
             continue;
         }
         if (!char_PickItemLater(pChar, pMapItem, nDelay, 0)) {
@@ -340,8 +347,8 @@ int CHAR_PickItemAll(CHAR *pChar, int nRange)
 }
 
 /* PORT: for autoassist.c. What has lain there for nMinTime frames and fits into the bags; the
- * rest stays without a message. bGems: the mana gems too, which are used at once. */
-void CHAR_PickItemAuto(CHAR *pChar, int nRange, int nMinTime, int bGems)
+ * rest stays without a message. bMana, bLife: the gems too, which are used at once. */
+void CHAR_PickItemAuto(CHAR *pChar, int nRange, int nMinTime, int bMana, int bLife)
 {
     const uint64_t nTime = (uint64_t)g_nGlobalCoolTimeCount;
     const int bIdle = NOTIFIER_IsEmpty();
@@ -357,8 +364,8 @@ void CHAR_PickItemAuto(CHAR *pChar, int nRange, int nMinTime, int bGems)
         if (bIdle) {
             pMapItem->nFlags &= (uint8_t)~MAPITEM_FLAG_PICKED; /* nothing is on its way */
         }
-        if (ITEM_GetID(pMapItem->pItem) == ITEM_ID_MANA_GEM) {
-            if (bGems && !bGem && char_UseManaGemAt(pChar, i, nRange) > 0) {
+        if (char_IsGem(ITEM_GetID(pMapItem->pItem))) {
+            if ((ITEM_GetID(pMapItem->pItem) == ITEM_ID_MANA_GEM ? bMana : bLife) && !bGem && char_UseManaGemAt(pChar, i, nRange) > 0) {
                 bGem = 1;
                 i--; /* another one is in the slot now */
             }
@@ -581,6 +588,16 @@ static int char_UseManaGem(CHAR *pChar)
     return 1;
 }
 
+#define GEM_LIFE 10 /* percent */
+
+/* PORT: the red one. It stays there while nobody needs it */
+static int char_UseHealthGem(void)
+{
+    const int nRow = ITEMSYSTEM_FindInRecover(ITEM_ID_HP_POTION);
+
+    return PARTY_AddHPMPAsRate(GEM_LIFE, 0, nRow < 0 ? -1 : ITEMRECOVERBASE_GET(nRow)->nEffectID);
+}
+
 /* PORT: for autoassist.c. The smallest healing potion that gives nLife, else the biggest. An
  * elixir gives everything, is dear and stays for the player to use. */
 ITEM *CHAR_FindHealingPotion(CHAR *pChar, int nLife)
@@ -616,6 +633,9 @@ static int char_UseRecoverItem(CHAR *pChar, int nItemID)
     int nValue = 100;
     int bUsed = 0;
 
+    if (TRIAL_RefusePotion()) { /* PORT */
+        return 0;
+    }
     if ((pChar->nStateMask & 0x10004) != 0 || nRow < 0) { /* states 2 and 16 */
         return 0;
     }
@@ -731,7 +751,9 @@ int CHAR_UseItemEx(CHAR *pChar, ITEM *pItem, int bCheck)
         bUsed = 1;
         break;
     default:
-        if (ITEMDATABASE_GET(nItemID)->nClassMask & ITEMDATA_RECIPE) {
+        if (nItemID == TRIAL_GetGemID()) { /* PORT */
+            bUsed = char_UseHealthGem();
+        } else if (ITEMDATABASE_GET(nItemID)->nClassMask & ITEMDATA_RECIPE) {
             bUsed = CHAR_ProcessRecipe(nItemID);
             bRecipe = bUsed;
         } else if (ITEMDATABASE_GET(nItemID)->nFlags & ITEMDATA_SHORTCUT) {
@@ -796,6 +818,9 @@ int CHAR_ProcessShortcut(CHAR *pChar, int nKeyCode)
         nSymbol = 0x83;
         goto message;
     default:
+        if (pShortcut->nType == CHAR_SHORTCUT_ITEM && pShortcut->u.nCount != 0) {
+            TRIAL_RefusePotion(); /* PORT */
+        }
         return 1;
     }
 

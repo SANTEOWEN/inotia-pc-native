@@ -46,6 +46,7 @@ enum {
     MEMORYTEXT_TRIAL_RUNE,
     MEMORYTEXT_TRIAL_RUNE_DESC,
     MEMORYTEXT_TRIAL_RECIPE,
+    MEMORYTEXT_TRIAL_GEM,
     MEMORYTEXT_EXTRA_END
 };
 /* PORT: puts the name from HERONAME_Get into the texts. What GetText gave out before stays

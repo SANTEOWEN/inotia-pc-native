@@ -9,6 +9,7 @@
 #include "game/draw/effect.h"
 #include "game/draw/map_draw.h"
 #include "game/draw/snasys_draw.h"
+#include "game/event/trial.h"
 #include "game/item/item.h"
 #include "game/item/item_extern.h"
 #include "game/sgl/grp.h"
@@ -690,12 +691,14 @@ int64_t MAPITEMDROP_Draw(void *pDrop, void *pUnused)
 {
     const MAPITEMDROP *p = (const MAPITEMDROP *)pDrop;
 
+    SPR *pOwn = TRIAL_GetDropSprite(ITEM_GetID(p->pItem)); /* PORT */
+
     (void)pUnused;
     if (p->nTime > 0)
         SNASYS_DrawAnimationAsSprite(SNA_DROP, p->nAnimation,
                                      SNASYS_GetFrameSize(SNA_DROP, p->nAnimation) - p->nTime - 1,
                                      MAP_SCREEN_X(p->nX), MAP_SCREEN_Y(p->nY), NULL,
-                                     SNASYS_GetSprite(SNA_DROP, DROP_SPRITE));
+                                     pOwn != NULL ? pOwn : SNASYS_GetSprite(SNA_DROP, DROP_SPRITE));
     return 1;
 }
 

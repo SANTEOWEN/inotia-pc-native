@@ -10,6 +10,7 @@
 #include "game/char/player.h"
 #include "game/core/util.h"
 #include "game/data/tables.h"
+#include "game/event/trial.h"
 #include "game/event/tutorial.h"
 #include "game/hud/instantmsg.h"
 #include "game/item/item.h"
@@ -22,6 +23,7 @@
 #define LOOT_RANGE   64 /* pixels, four cells to every side; walking over things has 12 */
 #define LOOT_TIME    10 /* frames that a thing can be seen before it is taken */
 #define EMPTY_TIME   450 /* frames until it says again that there is no potion, half a minute */
+#define GEM_LIFE     90 /* percent: a health gem of the trial gives 10 */
 #define GEM_MANA     80 /* percent: a mana gem gives 20 */
 
 /* Somebody in the party has less mana than a gem fills up */
@@ -78,7 +80,7 @@ static void autoassist_DrinkPotion(CHAR *pHero)
     ITEM *pPotion;
     int nMissing, nItemID;
 
-    if (g_nGlobalCoolTimeCount <= CHECKTIME_nPotionTick || tutorialstate == TUTORIAL_POTION) {
+    if (g_nGlobalCoolTimeCount <= CHECKTIME_nPotionTick || tutorialstate == TUTORIAL_POTION || TRIAL_IsOn()) {
         return;
     }
     nMissing = autoassist_GetMissingLife(AUTOASSIST_POTION_PERCENT);
@@ -109,6 +111,6 @@ void AUTOASSIST_Process(void)
     }
     autoassist_DrinkPotion(pHero);
     if (FAIRY_IsLooting() && MAPITEMSYSTEM_nCount > 0) {
-        CHAR_PickItemAuto(pHero, LOOT_RANGE, LOOT_TIME, autoassist_NeedsMana());
+        CHAR_PickItemAuto(pHero, LOOT_RANGE, LOOT_TIME, autoassist_NeedsMana(), autoassist_GetMissingLife(GEM_LIFE) > 0);
     }
 }

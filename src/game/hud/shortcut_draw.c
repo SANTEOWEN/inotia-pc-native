@@ -5,6 +5,7 @@
 #include "game/char/char_extern.h"
 #include "game/core/snasys.h"
 #include "game/draw/spr_draw.h"
+#include "game/event/trial.h"
 #include "game/hud/hud.h"
 #include "game/hud/hud_extern.h"
 #include "game/hud/imgfont.h"
@@ -170,7 +171,9 @@ void SHORTCUTPorting_Draw(const CHAR *pChar, const PLAYERSHORTCUT *pShortcut, in
     if (pShortcut == NULL)
         return;
     if (pShortcut->nType == CHAR_SHORTCUT_ITEM) {
-        ITEM_DrawByIDPorting(pShortcut->nID, x, y, pShortcut->u.nCount != 0 ? 0 : 50, 0, 0);
+        const int bOff = TRIAL_IsOn() && ITEMDATABASE_GET(pShortcut->nID)->nFlags & ITEMFLAG_POTION; /* PORT */
+
+        ITEM_DrawByIDPorting(pShortcut->nID, x, y, pShortcut->u.nCount != 0 && !bOff ? 0 : 50, 0, 0);
         if (pShortcut->nID == ITEM_TUTORIAL_POTION && tutorialdraw && tutorialpotion &&
             tutorialstate == TUTORIAL_USE_POTION)
             TutorialSkillButtonDraw(x, y);

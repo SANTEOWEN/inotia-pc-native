@@ -17,7 +17,10 @@
 #include "game/char/teleport.h"
 #include "game/char/char_extern.h"
 #include "game/core/appinfo.h"
+#include "game/core/lzma.h"
 #include "game/core/map.h"
+#include "game/core/mem.h"
+#include "game/core/res.h"
 #include "game/core/save.h"
 #include "game/core/util.h"
 #include "game/data/tables.h"
@@ -26,6 +29,7 @@
 #include "game/event/npc.h"
 #include "game/event/storyway.h"
 #include "game/event/trial.h"
+#include "game/event/trialmap.h"
 #include "game/item/item.h"
 #include "game/item/mixsystem.h"
 #include "game/menu/menu.h"
@@ -1777,6 +1781,58 @@ static CHAR *FindChar(int nType, int nID)
     return NULL;
 }
 
+/* In the bags and on the ground */
+static int CountMaterial(int nItemID)
+{
+    int nCount = INVEN_GetItemCount(nItemID);
+
+    for (int i = 0; i < MAPITEMSYSTEM_nCount; i++)
+        nCount += ITEM_GetID(MAPITEMSYSTEM_pPool[i].pItem) == nItemID;
+    return nCount;
+}
+
+/* They wait out of sight, in different parts of the map, and nobody in a wall */
+static void CheckPacks(void)
+{
+    int nQuarters = 0;
+
+    for (int i = 0; i < CHARSYSTEM_POOL_SIZE; i++) {
+        const CHAR *pChar = &CHARSYSTEM_pPool[i];
+        const int nX = pChar->nX >> 4, nY = pChar->nY >> 4;
+
+        if (pChar->nType != CHAR_TYPE_MONSTER || pChar->nState == CHAR_STATE_FREE)
+            continue;
+        CHECK(!MAP_IsBlocking(nX, nY));
+        CHECK(abs(nX - (PLAYER_pActivePlayer->nX >> 4)) > 9 || abs(nY - (PLAYER_pActivePlayer->nY >> 4)) > 6);
+        nQuarters |= 1 << (nX >= MAP_nW / 2) << 2 * (nY >= MAP_nH / 2);
+    }
+    CHECK((nQuarters & (nQuarters - 1)) != 0); /* more than one */
+}
+
+/* A potion does nothing there; a red gem heals, and stays where it is while nobody is hurt */
+static void TestTrialGem(CHAR *pHero)
+{
+    const int nMax = CHAR_GetAttr(pHero, CHAR_ATTR_MAX_HP), nPotions = INVEN_GetItemCount(5);
+
+    INVEN_SaveItemData(5, 2);
+    pHero->nLife = nMax / 2;
+    CHECK(!CHAR_UseItemEx(pHero, INVEN_FindItem(5), 0));
+    CHECK(pHero->nLife == nMax / 2 && INVEN_GetItemCount(5) == nPotions + 2);
+    MAPITEMSYSTEM_CreateItem(TRIAL_GetGemID(), 1, pHero->nX, pHero->nY);
+    CHAR_PickItemAll(pHero, 12);
+    CHECK_EQ(pHero->nLife, nMax / 2 + nMax / 10);
+    CHECK_EQ(CountMaterial(TRIAL_GetGemID()), 0);
+    for (int i = 0; i < PARTY_MAX; i++) {
+        if (PARTY_GetMember(i) != NULL)
+            PARTY_GetMember(i)->nLife = CHAR_GetAttr(PARTY_GetMember(i), CHAR_ATTR_MAX_HP);
+    }
+    MAPITEMSYSTEM_CreateItem(TRIAL_GetGemID(), 1, pHero->nX, pHero->nY);
+    CHAR_PickItemAll(pHero, 12);
+    CHECK_EQ(CountMaterial(TRIAL_GetGemID()), 1);
+    CHECK_EQ(INVEN_GetItemCount(TRIAL_GetGemID()), 0);
+    Shot("trial_gem");
+}
+
 /* Kills what the wave has brought. How many there were */
 static int ClearWave(void)
 {
@@ -1785,16 +1841,19 @@ static int ClearWave(void)
     for (int i = 0; i < 300 && !TRIAL_IsFighting(); i++)
         Frames(1);
     CHECK(TRIAL_IsFighting());
+    CheckPacks();
     Frames(12);
     if (TRIAL_GetWave() == 3)
         Shot("trial");
-    for (int k = 0; k < 400 && TRIAL_IsFighting(); k++) { /* the others come when these fall */
+    for (int k = 0; k < 60 && TRIAL_IsFighting(); k++) {
         for (int i = 0; i < CHARSYSTEM_POOL_SIZE; i++) {
             CHAR *pChar = &CHARSYSTEM_pPool[i];
 
             if (pChar->nType != CHAR_TYPE_MONSTER || pChar->nState != CHAR_STATE_NORMAL)
                 continue;
             CHECK(pChar->nID >= TRIAL_GetMonsterID(0)); /* none of the story */
+            pChar->nX = PLAYER_pMainPlayer->nX; /* those far away stand still */
+            pChar->nY = PLAYER_pMainPlayer->nY;
             pChar->nLife = 1;
             CHAR_AddDamage(PLAYER_pMainPlayer, pChar, 100, CHAR_HIT_NORMAL, 0);
             nKilled++;
@@ -1804,16 +1863,6 @@ static int ClearWave(void)
     }
     CHECK(!TRIAL_IsFighting());
     return nKilled;
-}
-
-/* In the bags and on the ground */
-static int CountMaterial(int nItemID)
-{
-    int nCount = INVEN_GetItemCount(nItemID);
-
-    for (int i = 0; i < MAPITEMSYSTEM_nCount; i++)
-        nCount += ITEM_GetID(MAPITEMSYSTEM_pPool[i].pItem) == nItemID;
-    return nCount;
 }
 
 static void TestTrialFight(void)
@@ -1828,6 +1877,8 @@ static void TestTrialFight(void)
     CHECK(TRIAL_IsOn() && TRIAL_GetWave() == 1);
     CHECK(MAP_IsNoSave(MAP_nID) && MAPSYSTEM_nLinkCount == 0);
     CHECK(FindChar(CHAR_TYPE_NPC, TRIAL_GetKeeperID()) != NULL);
+    CHECK(MAP_nW == TRIALMAP_W && MAP_nH == TRIALMAP_H);
+    TestTrialGem(PLAYER_pActivePlayer);
     for (int nWave = 1; nWave <= TRIAL_WAVES; nWave++) {
         CHECK_EQ(TRIAL_GetWave(), nWave);
         CHECK_EQ(ClearWave(), nWave % 5 == 0 ? 9 : 11 + nWave);
@@ -1924,6 +1975,28 @@ static void TestTalents(CHAR *pHero, CHAR *pMate)
     CHECK_EQ(FIRETALENT_GetPoints(), 15);
 }
 
+/* The same number gives the same map, another one another, and there is room in each */
+static void TestTrialMaps(void)
+{
+    uint8_t *pFile = NULL, *pMap = NULL, *pFirst, *pAgain, *pOther;
+    int nSize, nFirst, nAgain, nOther;
+
+    CHECK(RES_LoadToPool("m381.dat", &pFile, &nSize) == 0 && pFile[0] == 1);
+    CHECK(LZMA_Decode(pFile + 1, nSize, &pMap, &nSize));
+    pFirst = TRIALMAP_Build(pMap, nSize, 7, &nFirst);
+    pAgain = TRIALMAP_Build(pMap, nSize, 7, &nAgain);
+    pOther = TRIALMAP_Build(pMap, nSize, 8, &nOther);
+    CHECK(pFirst != NULL && pAgain != NULL && pOther != NULL);
+    CHECK(nFirst == nAgain && memcmp(pFirst, pAgain, (size_t)nFirst) == 0);
+    CHECK(nFirst != nOther || memcmp(pFirst, pOther, (size_t)nFirst) != 0);
+    CHECK(TRIALMAP_Build(pMap, 100, 7, &nOther) == NULL); /* not the map that it knows */
+    MEM_Free(pFirst);
+    MEM_Free(pAgain);
+    MEM_Free(pOther);
+    MEM_Free(pMap);
+    MEM_Free(pFile);
+}
+
 static void TestTrial(void)
 {
     const int nQuest = TRIAL_GetQuestID();
@@ -1941,19 +2014,34 @@ static void TestTrial(void)
     QUESTSYSTEM_ChangeQuestState(nQuest, QUESTSTATE_GOING);
     UIPopupMsg_ButtonOKExe(NULL);
     CHECK(!UIPopupMsg_bOn);
+    TestTrialMaps();
     TestTrialFight();
     CHECK_EQ(QUESTSYSTEM_pState[nQuest], QUESTSTATE_GOING); /* the weapon is missing */
 
-    TRIAL_Start(); /* everybody down: back, and nobody is dead */
+    CHARSYSTEM_Die(pMate);
+    TRIAL_Start(); /* who is dead stays so, on the way in and on the way out */
     Frames(20);
     WaitForMap(381);
-    CHARSYSTEM_Die(pMate);
+    Frames(20);
     CHECK_EQ(pMate->nState, CHAR_STATE_DEAD);
+    TRIAL_Leave();
+    Frames(20);
+    WaitForMap(325);
+    CHECK(pHero->nState == CHAR_STATE_NORMAL && pMate->nState == CHAR_STATE_DEAD);
+    CHARSYSTEM_Revive(pMate, pHero->nX, pHero->nY, 100, 0);
+
+    TRIAL_Start(); /* everybody down: back, one of them with a little life */
+    Frames(20);
+    WaitForMap(381);
+    Frames(20);
+    CHARSYSTEM_Die(pMate);
     CHARSYSTEM_Die(pHero);
     Frames(20);
     WaitForMap(325);
-    CHECK(!TRIAL_IsOn() && pHero->nState == CHAR_STATE_NORMAL && pMate->nState == CHAR_STATE_NORMAL);
-    CHECK_EQ(pMate->nLife, CHAR_GetAttr(pMate, CHAR_ATTR_MAX_HP));
+    CHECK(!TRIAL_IsOn() && pHero->nState == CHAR_STATE_NORMAL && pMate->nState == CHAR_STATE_DEAD);
+    CHECK(pHero->nLife >= CHAR_GetAttr(pHero, CHAR_ATTR_MAX_HP) / 10 && pHero->nLife < CHAR_GetAttr(pHero, CHAR_ATTR_MAX_HP) / 4);
+    CHECK_EQ(MERCENARYSYSTEM_pSlotList[pMate->nMercenarySlot].nMapID, 325); /* not in a map that is gone */
+    CHARSYSTEM_Revive(pMate, pHero->nX, pHero->nY, 100, 0);
 
     TestTrialRecipe(pHero);
     CHECK_EQ(QUESTSYSTEM_pState[nQuest], QUESTSTATE_READY);

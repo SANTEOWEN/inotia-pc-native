@@ -3,7 +3,6 @@
 #include <string.h>
 
 #include "game/core/spr.h"
-#include "game/draw/spr_draw.h"
 #include "game/event/trialart.h"
 #include "game/sgl/grp.h"
 #include "game/sgl/grpx.h"
@@ -57,23 +56,25 @@ void TRIALICON_Draw(int nIcon, int x, int y, int nAlign, int nAlpha, int bGrey)
     }
 }
 
-void TRIALICON_DrawDropped(int nIcon, int x, int y)
+SPR *TRIALICON_GetDropSprite(int nDrop)
 {
-    static uint16_t s_aPalette[256];
-    static uint8_t s_aDrop[TRIALICON_TALENTS][TRIALART_DROP * TRIALART_DROP];
-    SPR spr = {TRIALART_DROP, TRIALART_DROP, TRIALART_DROP / 2 - 1, TRIALART_DROP / 2 - 1, SPR_FLAG_PALETTED | SPR_FLAG_TRANSPARENT,
-               0, 0, 0, s_aPalette, s_aPalette, NULL};
+    static uint16_t s_aPalette[TRIALART_COLORS];
+    static uint8_t s_aDrop[TRIALART_DROPS][TRIALART_DROP * TRIALART_DROP];
+    static SPR s_aSpr[TRIALART_DROPS];
 
-    if (GRP_nBPP != 2 || nIcon < 0 || nIcon >= TRIALICON_TALENTS) {
-        return;
+    if (GRP_nBPP != 2 || nDrop < 0 || nDrop >= TRIALART_DROPS) {
+        return NULL;
     }
-    if (s_aPalette[1] == 0) {
+    if (s_aSpr[0].pPixels == NULL) {
         for (int i = 1; i < TRIALART_COLORS; i++) {
             s_aPalette[i] =
                 (uint16_t)GRP_procGetPixelFromRGB(TRIALART_aColor[i][0], TRIALART_aColor[i][1], TRIALART_aColor[i][2]);
         }
         memcpy(s_aDrop, TRIALART_aDrop, sizeof s_aDrop);
+        for (int i = 0; i < TRIALART_DROPS; i++) {
+            s_aSpr[i] = (SPR){TRIALART_DROP, TRIALART_DROP, TRIALART_DROP / 2 - 1, TRIALART_DROP / 2 - 1,
+                              SPR_FLAG_PALETTED | SPR_FLAG_TRANSPARENT, 0, 0, 0, s_aPalette, s_aPalette, s_aDrop[i]};
+        }
     }
-    spr.pPixels = s_aDrop[nIcon];
-    SPR_Draw(&spr, x, y);
+    return &s_aSpr[nDrop];
 }

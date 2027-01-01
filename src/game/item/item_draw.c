@@ -55,8 +55,8 @@ void ITEMDATA_Draw(const ITEMDATABASE_Record *pData, int x, int y)
 /* 0x1b8900 size 180 */
 void ITEM_DrawDropped(const ITEM *pItem, int x, int y)
 {
-    if (pItem != NULL && TRIAL_GetItemIcon(ITEM_GetID(pItem)) >= 0) /* PORT: they have models of their own */
-        TRIALICON_DrawDropped(TRIAL_GetItemIcon(ITEM_GetID(pItem)), x, y);
+    if (pItem != NULL && TRIAL_GetDropSprite(ITEM_GetID(pItem)) != NULL) /* PORT: a model of its own */
+        SPR_Draw(TRIAL_GetDropSprite(ITEM_GetID(pItem)), x, y);
     else if (pItem != NULL)
         SPR_Draw(SNASYS_GetSprite(SNA_ITEM, ITEM_GetData(pItem)->nDropSprite), x, y);
 }

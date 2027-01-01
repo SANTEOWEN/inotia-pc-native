@@ -19,18 +19,21 @@ enum {
     TRIALICON_COUNT = TRIALICON_TALENTS + 5
 };
 
+/* Models on the ground: the materials by their TRIALICON_*, and the gem that heals */
+#define TRIALDROP_GEM  TRIALICON_TALENTS
+#define TRIALART_DROPS (TRIALDROP_GEM + 1)
+
 #define TRIALART_SIZE   32
 #define TRIALART_DROP   16 /* the models on the ground */
-#define TRIALART_COLORS 44
+#define TRIALART_COLORS 52
 
 extern const uint8_t TRIALART_aColor[TRIALART_COLORS][3]; /* 0 is clear */
 extern const uint8_t TRIALART_aIcon[TRIALICON_COUNT][TRIALART_SIZE][TRIALART_SIZE];
-extern const uint8_t TRIALART_aDrop[TRIALICON_TALENTS][TRIALART_DROP][TRIALART_DROP];
+extern const uint8_t TRIALART_aDrop[TRIALART_DROPS][TRIALART_DROP][TRIALART_DROP];
 
 /* 64 pixels wide. nGrey: 1 for something that is not learned yet */
 void TRIALICON_Draw(int nIcon, int x, int y, int nAlign, int nAlpha, int bGrey);
-/* A material on the ground of the map. x, y as for SPR_Draw */
-void TRIALICON_DrawDropped(int nIcon, int x, int y);
+struct SPR *TRIALICON_GetDropSprite(int nDrop); /* for SPR_Draw; NULL: none */
 
 #ifdef __cplusplus
 }

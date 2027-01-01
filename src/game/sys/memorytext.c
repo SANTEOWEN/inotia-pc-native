@@ -197,7 +197,8 @@ static const char *memorytext_GetExtra(int nTextID)
         "Nerissa the Elementalist",
         "You smell of dust and small victories. &NCome back at $Rlevel 80$B. The fire would only laugh at you now.",
         "Weapons sleep until an element wakes them. &NClear my $Strial$B, bring the materials to the $SFusion "
-        "Machine$B, and spend what you learned on your $Stalents$B.",
+        "Machine$B, and spend what you learned on your $Stalents$B. &N$RNo potion works in there.$B Look for the "
+        "red gems that the monsters leave.",
         "Is it too hot for you? I can take you back. You keep everything that you have found.",
         "Enter the Fire trial",
         "Fire talents",
@@ -222,6 +223,7 @@ static const char *memorytext_GetExtra(int nTextID)
         "Blank Rune",
         "It takes any element and holds it in a weapon. Found in the last chest of a trial.",
         "Fire I",
+        "Health Gem",
     };
 
     return nTextID >= MEMORYTEXT_LIGHT_NAME && nTextID < MEMORYTEXT_EXTRA_END ? aszText[nTextID - MEMORYTEXT_LIGHT_NAME]

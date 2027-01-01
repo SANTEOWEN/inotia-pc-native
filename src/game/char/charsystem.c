@@ -945,39 +945,19 @@ void CHARSYSTEM_DropItem(CHAR *pChar)
     charsystem_DropPity(pChar, bEpic, charsystem_DropPremium(pChar, bDue && !ITEMSYSTEM_HasFixedEquip(pChar->nID)));
 }
 
-/* 0x001a7104 size 556 : a mana gem, more likely from slow weapons than from
- * skills */
-void CHARSYSTEM_DropManaGem(CHAR *pChar, CHAR *pTarget, int nActID)
+/* A gem flies out of pTarget (inlined, name invented) */
+static void charsystem_ThrowGem(CHAR *pChar, CHAR *pTarget, int nItemID)
 {
-    static const uint8_t s_aChance[9] = {60, 70, 70, 70, 90, 70, 70, 90, 90}; /* 0xb3a28, by ITEMCLASSBASE row */
     static const int8_t  s_aX[4] = {18, -51, -18, 51};                         /* 0xadaa0 */
     static const int8_t  s_aY[4] = {41, 13, -57, -24};                         /* 0xad2c0 */
     static const uint16_t s_aAnimation[4] = {1878, 1879, 1877, 1880};          /* 0xadb30 */
-    int nChance = 0;
     int nFirst;
     int nDirection;
     int nX;
     int nY;
     int nTry;
-    ITEM *pItem;
+    ITEM *pItem = ITEMSYSTEM_CreatePerfectItem(nItemID);
 
-    if (ACTDATABASE_GET(nActID)->nFlags & ACT_FLAG_SKILL) {
-        nChance = 10;
-    } else if (pChar != NULL) {
-        int nClass = CHAR_GetEquipClassID(pChar, CHAR_EQUIP_WEAPON);
-
-        if (nClass < 0) {
-            nClass = CHAR_GetEquipClassID(pChar, CHAR_EQUIP_OFFHAND);
-        }
-        if (nClass < 0) {
-            return;
-        }
-        nChance = nClass < 9 ? s_aChance[nClass] : 0;
-    }
-    if (MATH_GetRandom(1, 999) >= nChance) {
-        return;
-    }
-    pItem = ITEMSYSTEM_CreatePerfectItem(9);
     if (pItem == NULL) {
         return;
     }
@@ -993,6 +973,34 @@ void CHARSYSTEM_DropManaGem(CHAR *pChar, CHAR *pTarget, int nActID)
         }
     }
     MAPITEMSYSTEM_AddDrop(pChar, pTarget->nX, pTarget->nY, nX, nY, s_aAnimation[nDirection], pItem);
+}
+
+/* 0x001a7104 size 556 : a mana gem, more likely from slow weapons than from
+ * skills */
+void CHARSYSTEM_DropManaGem(CHAR *pChar, CHAR *pTarget, int nActID)
+{
+    static const uint8_t s_aChance[9] = {60, 70, 70, 70, 90, 70, 70, 90, 90}; /* 0xb3a28, by ITEMCLASSBASE row */
+    int nChance = 0;
+
+    if (ACTDATABASE_GET(nActID)->nFlags & ACT_FLAG_SKILL) {
+        nChance = 10;
+    } else if (pChar != NULL) {
+        int nClass = CHAR_GetEquipClassID(pChar, CHAR_EQUIP_WEAPON);
+
+        if (nClass < 0) {
+            nClass = CHAR_GetEquipClassID(pChar, CHAR_EQUIP_OFFHAND);
+        }
+        if (nClass < 0) {
+            return;
+        }
+        nChance = nClass < 9 ? s_aChance[nClass] : 0;
+    }
+    if (MATH_GetRandom(1, 999) < nChance) {
+        charsystem_ThrowGem(pChar, pTarget, 9);
+    }
+    if (TRIAL_IsOn() && MATH_GetRandom(1, 999) < nChance) { /* PORT */
+        charsystem_ThrowGem(pChar, pTarget, TRIAL_GetGemID());
+    }
 }
 
 /* ---- attributes -------------------------------------------------------------------------------- */

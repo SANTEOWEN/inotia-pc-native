@@ -13,8 +13,11 @@
 #include "game/char/teleport.h"
 #include "game/event/trial.h"
 #include "game/core/map.h"
+#include "game/draw/map_draw.h"
 #include "game/data/tables.h"
 #include "game/item/item.h"
+#include "game/state/state.h"
+#include "game/sys/math.h"
 #include "game/ui/ui.h"
 
 /* INOTIA_LOG_HERO: one line whenever the numbers of the hero change */
@@ -30,7 +33,7 @@ static void DEVOPTIONS_LogHero(const CHAR *pHero)
         fprintf(stderr, "[trial] %d s wave %d fight %d left %d life", s_nFrame / 15, s_nWaveBefore, s_bFightBefore, TRIAL_GetLeft());
         for (int i = 0; i < PARTY_MAX; i++) {
             if (PARTY_GetMember(i) != NULL)
-                fprintf(stderr, " %d", PARTY_GetMember(i)->nLife);
+                fprintf(stderr, " %d%s", PARTY_GetMember(i)->nLife, PARTY_GetMember(i)->nState == CHAR_STATE_DEAD ? "(dead)" : "");
         }
         fprintf(stderr, "\n");
     }
@@ -46,6 +49,43 @@ static void DEVOPTIONS_LogHero(const CHAR *pHero)
     s_nLife = pHero->nLife;
     s_nExperience = nExperience;
     fprintf(stderr, "[hero] level %d life %d experience %d\n", s_nLevel, s_nLife, s_nExperience);
+}
+
+/* INOTIA_TRIAL_BOT: goes to the next monster, or to the chest, every time the fight is over for 2 s */
+static void DEVOPTIONS_GoToNext(void)
+{
+    static int s_nIdle;
+    CHAR *pHero = PLAYER_pActivePlayer, *pNext = NULL;
+    int nBest = 1 << 30;
+
+    if (!TRIAL_IsOn() || GAMESTATE_nState != GAMESTATE_PLAY) {
+        return;
+    }
+    CHAR_FOR_EACH (pChar) {
+        const int nDistance = MATH_GetDistance(pChar->nX, pChar->nY, pHero->nX, pHero->nY);
+
+        if (pChar->nState == CHAR_STATE_NORMAL && nDistance < nBest &&
+            ((pChar->nType == CHAR_TYPE_MONSTER && CHAR_GetPartyIndex(pChar) < 0 && CHAR_FindSummoner(pChar) == NULL) ||
+             (pChar->nType == CHAR_TYPE_NPC && pChar->nID == 212))) {
+            nBest = nDistance;
+            pNext = pChar;
+        }
+    }
+    s_nIdle = nBest > (s_nIdle > 0 ? 40 : 110) ? s_nIdle + 1 : 0;
+    if (pNext == NULL || (s_nIdle < 30 && pNext->nType == CHAR_TYPE_MONSTER)) {
+        return;
+    }
+    for (int i = 0; i < PARTY_MAX; i++) {
+        if (PARTY_GetMember(i) != NULL && PARTY_GetMember(i)->nState == CHAR_STATE_NORMAL) {
+            PARTY_GetMember(i)->nX = pNext->nX;
+            PARTY_GetMember(i)->nY = (int16_t)(pNext->nY + (pNext->nType == CHAR_TYPE_MONSTER ? 8 : 24));
+        }
+    }
+    s_nIdle = 0;
+    MAP_SetFocus(pHero->nX, pHero->nY);
+    if (pNext->nType == CHAR_TYPE_NPC) {
+        CHAR_OpenTreasureBox(pHero, pNext);
+    }
 }
 
 /* INOTIA_START_ITEMS: "id,id,...": into the bags */
@@ -114,19 +154,31 @@ void DEVOPTIONS_Process(void)
     const char *szMap = getenv("INOTIA_START_MAP");
     const char *szLevel = getenv("INOTIA_START_LEVEL");
     const char *szPopup = getenv("INOTIA_START_POPUP");
-    static int s_nFrames, s_nTrialFrames;
+    static int s_nFrames, s_nTrialFrames, s_nDeadFrames;
     int nMap, nX = 10, nY = 10;
 
     if (PLAYER_pActivePlayer != NULL && szPopup != NULL && ++s_nFrames == 60) {
         UI_SetPopupProcessInfo(UIPOPUPPROCESS_PUSH, atoi(szPopup));
     }
+    /* INOTIA_START_DEAD: a bit for each member of the party that falls */
+    s_nDeadFrames += PLAYER_pActivePlayer != NULL;
+    for (int i = 0; PLAYER_pActivePlayer != NULL && getenv("INOTIA_START_DEAD") != NULL && s_nDeadFrames == 10 && i < PARTY_MAX; i++) {
+        if (atoi(getenv("INOTIA_START_DEAD")) >> i & 1 && PARTY_GetMember(i) != NULL) {
+            PARTY_GetMember(i)->nLife = 0;
+            CHARSYSTEM_Die(PARTY_GetMember(i));
+        }
+    }
     /* INOTIA_TRIAL: begins at this wave */
     if (PLAYER_pActivePlayer != NULL && getenv("INOTIA_TRIAL") != NULL && ++s_nTrialFrames == 20) {
         TRIAL_Start();
         TRIAL_SetWave(atoi(getenv("INOTIA_TRIAL")));
+        TRIAL_SetSeed(getenv("INOTIA_TRIAL_SEED") != NULL ? (uint32_t)atoi(getenv("INOTIA_TRIAL_SEED")) : 0);
     }
     if (PLAYER_pActivePlayer != NULL) {
         DEVOPTIONS_LogHero(PLAYER_pActivePlayer);
+        if (getenv("INOTIA_TRIAL_BOT") != NULL) {
+            DEVOPTIONS_GoToNext();
+        }
     }
     if (s_bDone || PLAYER_pActivePlayer == NULL) {
         return;
