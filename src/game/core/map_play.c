@@ -9,6 +9,7 @@
 #include "game/core/util.h"
 #include "game/data/tables.h"
 #include "game/draw/map_draw.h"
+#include "game/event/trial.h"
 #include "game/sys/math.h"
 
 uint8_t MAP_bFocusMove;
@@ -46,7 +47,8 @@ const MAPLINK *MAP_FindMapLinkNoDir(int nCX, int nCY)
 /* 0x001c14d8 size 84 */
 int MAP_IsNoSave(int nMapID)
 {
-    return (MAPINFOBASE_GET(nMapID)->nFlags & 1) || !SAVE_bSaveFlag;
+    return (MAPINFOBASE_GET(nMapID)->nFlags & 1) || !SAVE_bSaveFlag ||
+           (TRIAL_IsOn() && nMapID == MAP_nID); /* PORT */
 }
 
 /* ---- walking ---------------------------------------------------------------------- */

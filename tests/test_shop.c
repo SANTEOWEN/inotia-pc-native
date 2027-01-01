@@ -1806,6 +1806,16 @@ static int ClearWave(void)
     return nKilled;
 }
 
+/* In the bags and on the ground */
+static int CountMaterial(int nItemID)
+{
+    int nCount = INVEN_GetItemCount(nItemID);
+
+    for (int i = 0; i < MAPITEMSYSTEM_nCount; i++)
+        nCount += ITEM_GetID(MAPITEMSYSTEM_pPool[i].pItem) == nItemID;
+    return nCount;
+}
+
 static void TestTrialFight(void)
 {
     const int nEmber = TRIAL_GetItemID(TRIALITEM_EMBER), nCore = TRIAL_GetItemID(TRIALITEM_CORE);
@@ -1814,13 +1824,13 @@ static void TestTrialFight(void)
 
     TRIAL_Start();
     Frames(20);
-    WaitForMap(382);
+    WaitForMap(381);
     CHECK(TRIAL_IsOn() && TRIAL_GetWave() == 1);
     CHECK(MAP_IsNoSave(MAP_nID) && MAPSYSTEM_nLinkCount == 0);
     CHECK(FindChar(CHAR_TYPE_NPC, TRIAL_GetKeeperID()) != NULL);
     for (int nWave = 1; nWave <= TRIAL_WAVES; nWave++) {
         CHECK_EQ(TRIAL_GetWave(), nWave);
-        CHECK_EQ(ClearWave(), nWave % 5 == 0 ? 5 : 8);
+        CHECK_EQ(ClearWave(), nWave % 5 == 0 ? 9 : 11 + nWave);
         if (nWave % 5 != 0)
             continue;
         Frames(3);
@@ -1829,15 +1839,18 @@ static void TestTrialFight(void)
         Shot("trial_chest");
         CHAR_OpenTreasureBox(PLAYER_pActivePlayer, pBox);
         CHAR_OpenTreasureBox(PLAYER_pActivePlayer, pBox); /* not twice */
-        CHECK_EQ(INVEN_GetItemCount(nCore), nWave == 5 ? 1 : 3);
+        CHECK_EQ(CountMaterial(nCore), nWave == 5 ? 1 : 3);
+        Frames(40);
+        Shot("trial_drops");
     }
-    CHECK_EQ(INVEN_GetItemCount(TRIAL_GetItemID(TRIALITEM_RUNE)), 1);
+    CHECK_EQ(CountMaterial(TRIAL_GetItemID(TRIALITEM_RUNE)), 1);
     CHECK_EQ(FIRETALENT_GetPoints(), nPoints + 1);
     MAPITEMSYSTEM_CreateItem(nEmber, 2, PLAYER_pActivePlayer->nX + 90, PLAYER_pActivePlayer->nY); /* comes along */
     Frames(160);
     WaitForMap(325);
     CHECK(!TRIAL_IsOn());
-    CHECK(INVEN_GetItemCount(nEmber) >= 2);
+    CHECK(INVEN_GetItemCount(nEmber) >= 2); /* and so does what the chest had */
+    CHECK(INVEN_GetItemCount(nCore) == 3 && INVEN_GetItemCount(TRIAL_GetItemID(TRIALITEM_RUNE)) == 1);
 }
 
 static void TestTrialRecipe(CHAR *pHero)
@@ -1933,7 +1946,7 @@ static void TestTrial(void)
 
     TRIAL_Start(); /* everybody down: back, and nobody is dead */
     Frames(20);
-    WaitForMap(382);
+    WaitForMap(381);
     CHARSYSTEM_Die(pMate);
     CHECK_EQ(pMate->nState, CHAR_STATE_DEAD);
     CHARSYSTEM_Die(pHero);

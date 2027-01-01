@@ -40,7 +40,7 @@
 #define NPC_MERCHANT    3    /* the purple cloak */
 #define NPC_CHEST       212  /* the large one */
 #define MAP_VILLAGE     325  /* Mist Village */
-#define MAP_ARENA       382  /* Blazing Desert 3; the game cannot be saved there */
+#define MAP_ARENA       381  /* Blazing Desert 2, 40 x 40 cells */
 #define OPTION_FIRE     17   /* ITEMOPTINFOBASE, the first of six elements */
 #define OPTION_ELEMENTS 6
 #define FIRE_I          50   /* per mille: half of what the weapons of the original have */
@@ -450,12 +450,12 @@ void TRIAL_EndCloak(void)
 /* ---- the arena -------------------------------------------------------------------------------------------- */
 
 #define SECOND       15 /* frames of the game */
-#define WAVE_SIZE    8
-#define BOSS_GUARDS  4  /* monsters beside a boss */
-#define ALIVE_MAX    4  /* at once; the others of the wave come when these fall */
-#define EMBER_CHANCE 30 /* percent */
+#define WAVE_SIZE    (11 + s_nWave)
+#define BOSS_GUARDS  8  /* monsters beside a boss */
+#define ALIVE_MAX    (s_nWave % 5 == 0 ? 5 : 8) /* at once; the others of the wave come when these fall */
+#define EMBER_CHANCE 15 /* percent */
 #define NEAR_MIN     4  /* cells from the one who is played */
-#define NEAR_MAX     6
+#define NEAR_MAX     7
 #define PLACES_MAX   400
 
 /* Cells where she stands and where the party comes to, on both maps */
@@ -463,10 +463,10 @@ void TRIAL_EndCloak(void)
 #define VILLAGE_KEEPER_Y 18
 #define VILLAGE_X        25
 #define VILLAGE_Y        20
-#define ARENA_KEEPER_X   9  /* not beside them: the big button would talk to her */
-#define ARENA_KEEPER_Y   8
-#define ARENA_X          14
-#define ARENA_Y          12
+#define ARENA_KEEPER_X   15 /* not beside them: the big button would talk to her */
+#define ARENA_KEEPER_Y   23
+#define ARENA_X          20
+#define ARENA_Y          27
 
 enum { PHASE_OFF, PHASE_TRAVEL, PHASE_BREAK, PHASE_FIGHT, PHASE_CHEST, PHASE_DONE, PHASE_FAILED };
 
@@ -563,6 +563,12 @@ static void trial_EmptyArena(void)
         for (int x = 0; x < MAP_nW; x++) {
             MAP_nBaseInfo[y][x] &= (uint8_t)~(MAP_INFO_LINK | MAP_INFO_EVENT);
         }
+    }
+    for (int i = 0; i < MATH_Max(MAP_nW, MAP_nH); i++) { /* the ways out are closed */
+        MAP_nBaseInfo[0][MATH_Min(i, MAP_nW - 1)] |= MAP_INFO_BLOCK;
+        MAP_nBaseInfo[MAP_nH - 1][MATH_Min(i, MAP_nW - 1)] |= MAP_INFO_BLOCK;
+        MAP_nBaseInfo[MATH_Min(i, MAP_nH - 1)][0] |= MAP_INFO_BLOCK;
+        MAP_nBaseInfo[MATH_Min(i, MAP_nH - 1)][MAP_nW - 1] |= MAP_INFO_BLOCK;
     }
     MAP_MakeMapLinkArea();
 }
@@ -664,14 +670,14 @@ static int trial_Interpolate(int nLevel, int nColumn)
  * all at him, where one meets two or three on a usual map, so each of them is weaker */
 static void trial_SetStrength(int nMonster)
 {
-    static const uint16_t s_aRate[TRIALMONSTER_COUNT][2] = {{100, 100}, {120, 90}, {500, 200}, {1000, 220}, {100, 100}};
+    static const uint16_t s_aRate[TRIALMONSTER_COUNT][2] = {{100, 100}, {120, 90}, {730, 345}, {1480, 330}, {100, 100}};
     const int nLevel = MATH_Min(MATH_Max(PLAYER_pMainPlayer->nLevel, TRIAL_LEVEL), 120);
     MONDATABASE_Record *pRow =
         (MONDATABASE_Record *)(MONDATABASE_pData + (size_t)TRIAL_GetMonsterID(nMonster) * MONDATABASE_nRecordSize);
 
     pRow->nLevel = (uint8_t)nLevel;
-    pRow->nAttr1E = (uint32_t)(trial_Interpolate(nLevel, 1) * (32 + 3 * s_nWave) / 100 * s_aRate[nMonster][0] / 100);
-    pRow->nAttr04 = (uint16_t)(trial_Interpolate(nLevel, 2) * (14 + s_nWave) / 100 * s_aRate[nMonster][1] / 100);
+    pRow->nAttr1E = (uint32_t)(trial_Interpolate(nLevel, 1) * (22 + 2 * s_nWave) / 100 * s_aRate[nMonster][0] / 100);
+    pRow->nAttr04 = (uint16_t)(trial_Interpolate(nLevel, 2) * (8 + s_nWave * 3 / 5) / 100 * s_aRate[nMonster][1] / 100);
 }
 
 /* The cells where one can walk to from the player, near but not beside him */
@@ -777,6 +783,9 @@ void TRIAL_OnDie(CHAR *pChar)
         s_nBossX = pChar->nX;
         s_nBossY = pChar->nY;
     } else if (MATH_GetRandom(1, 100) <= EMBER_CHANCE) {
+        if (MAPITEMSYSTEM_nCount > MAPITEMSYSTEM_POOL_SIZE - 6) { /* before other things take their places */
+            trial_CollectMaterials();
+        }
         MAPITEMSYSTEM_CreateItem(TRIAL_GetItemID(TRIALITEM_EMBER), 1, pChar->nX, pChar->nY);
     }
 }
@@ -795,17 +804,10 @@ static void trial_EndWave(void)
     trial_Say("The boss left a large chest. Open it!", 3);
 }
 
-static void trial_Give(int nItem, int nCount, const CHAR *pBox)
+/* Lies beside the chest for them to pick up */
+static void trial_Give(int nItem, const CHAR *pBox, int nAside)
 {
-    ITEM *pItem = ITEMSYSTEM_CreateItem(TRIAL_GetItemID(nItem));
-
-    if (pItem == NULL) {
-        return;
-    }
-    ITEM_SetCount(pItem, nCount);
-    if (!INVEN_SaveItem(pItem)) { /* no room: it lies beside the chest, and there may be some when they leave */
-        MAPITEMSYSTEM_Add(pItem, pBox->nX, pBox->nY + 12);
-    }
+    MAPITEMSYSTEM_CreateItem(TRIAL_GetItemID(nItem), 1, pBox->nX + nAside, pBox->nY + 14);
 }
 
 int TRIAL_OpenChest(const CHAR *pBox)
@@ -817,7 +819,7 @@ int TRIAL_OpenChest(const CHAR *pBox)
         return 1; /* it is fading away */
     }
     if (s_nWave < TRIAL_WAVES) {
-        trial_Give(TRIALITEM_CORE, 1, pBox);
+        trial_Give(TRIALITEM_CORE, pBox, 0);
         trial_ReviveParty(); /* a rest half way */
         for (int i = 0; i < PARTY_MAX; i++) {
             CHAR *pMember = PARTY_GetMember(i);
@@ -827,17 +829,18 @@ int TRIAL_OpenChest(const CHAR *pBox)
                 pMember->nMana = CHAR_GetAttr(pMember, CHAR_ATTR_MAX_MP);
             }
         }
-        trial_Say("You found 1 Molten Core, and its warmth heals the party. The next wave is on its way!", 4);
+        trial_Say("There is 1 Molten Core in it, and its warmth heals the party. The next wave is on its way!", 4);
         s_nWave++;
         s_nPhase = PHASE_BREAK;
         s_nTime = 6 * SECOND;
         return 1;
     }
-    trial_Give(TRIALITEM_CORE, 2, pBox);
-    trial_Give(TRIALITEM_RUNE, 1, pBox);
+    trial_Give(TRIALITEM_CORE, pBox, -20);
+    trial_Give(TRIALITEM_CORE, pBox, 20);
+    trial_Give(TRIALITEM_RUNE, pBox, 0);
     FIRETALENT_AddPoints(1);
     s_nClears = MATH_Min(s_nClears + 1, UINT16_MAX);
-    trial_Say("Trial cleared! You found 2 Molten Cores, 1 Blank Rune and 1 talent point.", 6);
+    trial_Say("Trial cleared! You get 2 Molten Cores, 1 Blank Rune and 1 talent point.", 6);
     SOUNDSYSTEM_Play(0x3b);
     s_nPhase = PHASE_DONE;
     s_nTime = 8 * SECOND;

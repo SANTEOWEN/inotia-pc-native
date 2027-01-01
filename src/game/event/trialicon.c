@@ -1,7 +1,11 @@
 /* trialicon.c - see trialart.h. */
 #include <stddef.h>
+#include <string.h>
 
+#include "game/core/spr.h"
+#include "game/draw/spr_draw.h"
 #include "game/event/trialart.h"
+#include "game/sgl/grp.h"
 #include "game/sgl/grpx.h"
 
 #define TEXTURE_SIZE 256 /* SGL_grpResume makes all of them this large */
@@ -51,4 +55,25 @@ void TRIALICON_Draw(int nIcon, int x, int y, int nAlign, int nAlpha, int bGrey)
         GRPX_DrawPartEx(s_apTexture[bGrey != 0], x, y, CELL_MARGIN + nIcon % COLUMNS * CELL_PITCH,
                         CELL_MARGIN + nIcon / COLUMNS * CELL_PITCH, CELL_SIZE, CELL_SIZE, 0, 0, nAlign, 1, nAlpha);
     }
+}
+
+void TRIALICON_DrawDropped(int nIcon, int x, int y)
+{
+    static uint16_t s_aPalette[256];
+    static uint8_t s_aDrop[TRIALICON_TALENTS][TRIALART_DROP * TRIALART_DROP];
+    SPR spr = {TRIALART_DROP, TRIALART_DROP, TRIALART_DROP / 2 - 1, TRIALART_DROP / 2 - 1, SPR_FLAG_PALETTED | SPR_FLAG_TRANSPARENT,
+               0, 0, 0, s_aPalette, s_aPalette, NULL};
+
+    if (GRP_nBPP != 2 || nIcon < 0 || nIcon >= TRIALICON_TALENTS) {
+        return;
+    }
+    if (s_aPalette[1] == 0) {
+        for (int i = 1; i < TRIALART_COLORS; i++) {
+            s_aPalette[i] =
+                (uint16_t)GRP_procGetPixelFromRGB(TRIALART_aColor[i][0], TRIALART_aColor[i][1], TRIALART_aColor[i][2]);
+        }
+        memcpy(s_aDrop, TRIALART_aDrop, sizeof s_aDrop);
+    }
+    spr.pPixels = s_aDrop[nIcon];
+    SPR_Draw(&spr, x, y);
 }
