@@ -73,7 +73,7 @@ static uint16_t elementfx_GetColor(const uint8_t *pRGB)
 static const SPR *elementfx_GetSign(int nElement)
 {
     static uint16_t s_aaPalette[ELEMENT_COUNT][16];
-    static uint8_t s_aaPixel[ELEMENT_COUNT][ELEMENTART_SMALL * ELEMENTART_SMALL];
+    static uint8_t s_aaPixel[ELEMENT_COUNT][ELEMENTART_BATTLE * ELEMENTART_BATTLE];
     static SPR s_aSpr[ELEMENT_COUNT];
     SPR *pSpr = &s_aSpr[nElement];
 
@@ -81,10 +81,10 @@ static const SPR *elementfx_GetSign(int nElement)
         for (int i = 1; i < 16; i++) {
             s_aaPalette[nElement][i] = elementfx_GetColor(ELEMENTART_GetColor(nElement, i));
         }
-        for (int i = 0; i < ELEMENTART_SMALL * ELEMENTART_SMALL; i++) {
-            s_aaPixel[nElement][i] = (uint8_t)(ELEMENTART_aBattle[nElement][i / ELEMENTART_SMALL][i % ELEMENTART_SMALL] - 'a');
+        for (int i = 0; i < ELEMENTART_BATTLE * ELEMENTART_BATTLE; i++) {
+            s_aaPixel[nElement][i] = (uint8_t)(ELEMENTART_aBattle[nElement][i / ELEMENTART_BATTLE][i % ELEMENTART_BATTLE] - 'a');
         }
-        *pSpr = (SPR){ELEMENTART_SMALL, ELEMENTART_SMALL, ELEMENTART_SMALL / 2, ELEMENTART_SMALL / 2,
+        *pSpr = (SPR){ELEMENTART_BATTLE, ELEMENTART_BATTLE, ELEMENTART_BATTLE / 2, ELEMENTART_BATTLE / 2,
                       SPR_FLAG_PALETTED | SPR_FLAG_TRANSPARENT, 0, 0, 0, s_aaPalette[nElement], s_aaPalette[nElement],
                       s_aaPixel[nElement]};
     }

@@ -21,7 +21,6 @@
 #define STACK_MAX  4       /* tiles on top of each other in a cell */
 #define THINGS_MAX 520
 #define MIRROR     0x800
-#define TILE_DARK  1781
 #define NO_TILE    0
 #define ROOM_MIN   1300    /* cells to walk on */
 #define SPURS_MAX  4       /* on each side */
@@ -92,7 +91,7 @@ typedef struct TRIALCLIFF {
     uint8_t  nExtra;         /* rows that a wall is further from the edge */
 } TRIALCLIFF;
 
-static const TRIALCLIFF s_aCliff[TRIALGROUND_COUNT] = {
+static const TRIALCLIFF s_aCliff[] = { /* a cave has those of the desert: its own ones end in the dark, and that looked broken */
     [TRIALGROUND_DESERT] = {{0, 451, 460, 468, 477},
                             {{0, 452, 461, 469, 478}, {0, 449, 462, 470, 479, 483}},
                             {{0, 473, 458, 466, 475, 482}, {0, 450, 459, 467, 476}},
@@ -115,17 +114,6 @@ static const TRIALCLIFF s_aCliff[TRIALGROUND_COUNT] = {
                             {286, 285},
                             1,
                             1},
-    [TRIALGROUND_CAVE] = {{0, 524, 460, 468, 477},
-                          {{0, 525, 461, 469, 478}, {0, 526, 462, 470, 479, 483}},
-                          {{0, 522, 458, 466, 475, 482}, {0, 523, 459, 467, 476}},
-                          {541, 541, 472, 480, 484, 486},
-                          {542, 542, 474, 481, 485, 487},
-                          {0, 536, 543, 543, 543},
-                          {0, 0, 537, 544, 544},
-                          {556, 521},
-                          {557, 453},
-                          1,
-                          0},
 };
 static const TRIALCLIFF *s_pCliff;
 
@@ -178,10 +166,8 @@ static int trialmap_StoneTile(void)
 static void trialmap_Ground(int x, int nFrom, int nTo)
 {
     for (int y = nFrom; y <= nTo; y++) {
-        trialmap_Base(x, y, s_nGround == TRIALGROUND_CAVE     ? TILE_DARK
-                            : s_nGround == TRIALGROUND_FOREST ? trialmap_GrassTile(x, y)
-                                                              : trialmap_StoneTile());
-        trialmap_At(x, y)->bFlat = s_nGround != TRIALGROUND_CAVE;
+        trialmap_Base(x, y, s_nGround == TRIALGROUND_FOREST ? trialmap_GrassTile(x, y) : trialmap_StoneTile());
+        trialmap_At(x, y)->bFlat = 1;
     }
 }
 
@@ -202,7 +188,7 @@ static void trialmap_Column(int x, int nRow, int nTop, const uint16_t *pTile, in
  * two columns and changes it by one. Each returns the next column. pnTop[x]: the first row of high ground */
 static int trialmap_Flat(int x, int nLevel, const int *pnTop)
 {
-    trialmap_Column(x, nLevel - 1, pnTop[x], s_pCliff->aFlat, 3, x % 2 != 0 && s_nGround == TRIALGROUND_DESERT ? MIRROR : 0, 0);
+    trialmap_Column(x, nLevel - 1, pnTop[x], s_pCliff->aFlat, 3, x % 2 != 0 && s_nGround != TRIALGROUND_FOREST ? MIRROR : 0, 0);
     trialmap_Shade(x, nLevel + 3, 1820);
     trialmap_Shade(x, nLevel + 4, 1832);
     return x + 1;
@@ -330,19 +316,13 @@ static int trialmap_EdgeTile(int nPlace, int nLength, int nBegin, int bFromBelow
     const int bRise = nBegin == EDGE_UP || (nBegin == EDGE_CORNER && bFromBelow);
     const int bFirst = nPlace == 0, bEnd = nPlace == nLength - 1, bBeforeEnd = nPlace == nLength - 2;
 
-    if (s_nGround == TRIALGROUND_DESERT) {
+    if (s_nGround != TRIALGROUND_FOREST) {
         return bFirst ? (bRise ? 453 : 456) : bEnd ? (bUpNext ? 455 : 448) : s_aMiddle[(nPlace - bRise) % 3];
     }
-    if (s_nGround == TRIALGROUND_FOREST) {
-        return bFirst       ? (bRise ? 234 : 244)
-               : bEnd       ? (bUpNext ? 243 : bLast ? 246 : 236)
-               : bBeforeEnd ? (bUpNext ? 242 : bLast ? 245 : 235)
-                            : (nPlace == 1 && !bRise ? 245 : 235);
-    }
-    return bFirst                  ? (!bRise ? 534 : nBegin == EDGE_CORNER ? 530 : 519)
-           : bEnd                  ? (bUpNext ? 532 : 521)
-           : bBeforeEnd && bUpNext ? 531
-                                   : (nPlace == 1 && !bRise ? 535 : 520);
+    return bFirst       ? (bRise ? 234 : 244)
+           : bEnd       ? (bUpNext ? 243 : bLast ? 246 : 236)
+           : bBeforeEnd ? (bUpNext ? 242 : bLast ? 245 : 235)
+                        : (nPlace == 1 && !bRise ? 245 : 235);
 }
 
 /* From column x to nEnd. *pnRow: its row at the start, afterwards at the end. It begins where one comes from below
@@ -651,7 +631,9 @@ static void trialmap_Patch(void)
         return;
     }
     for (int i = 0; i < nWidth * nHeight; i++) {
-        if (!trialmap_IsPlain(s_aCell[nY + i / nWidth][nX + i % nWidth].nBase)) {
+        const TRIALCELL *pCell = &s_aCell[nY + i / nWidth][nX + i % nWidth];
+
+        if (!trialmap_IsPlain(pCell->nBase) || pCell->bHigh != s_aCell[nY][nX].bHigh) {
             return;
         }
     }
@@ -1115,7 +1097,7 @@ uint8_t *TRIALMAP_Build(const uint8_t *pDesert, int nDesertSize, int nGround, in
     }
     s_nRandom = nSeed * 2654435761u | 1;
     s_nGround = nGround;
-    s_pCliff = &s_aCliff[nGround];
+    s_pCliff = &s_aCliff[nGround == TRIALGROUND_CAVE ? TRIALGROUND_DESERT : nGround];
     for (int i = 0; i < TRIES_MAX; i++) {
         trialmap_Fill(pDesert, nShape);
         if (!s_aCell[TRIALMAP_START_Y][TRIALMAP_START_X].bBlock && !s_aCell[TRIALMAP_KEEPER_Y][TRIALMAP_KEEPER_X].bHigh &&

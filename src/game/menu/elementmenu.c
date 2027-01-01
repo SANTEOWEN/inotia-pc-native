@@ -1,6 +1,7 @@
 /* elementmenu.c - PORT: the scene TALENTS, all that Nerissa the Elementalist has to offer, on the whole screen: the
- * elements at the left, beside them the three branches of one of them as trees, and below these what is chosen.
- * Nothing here is in the original. */
+ * elements at the left, the talents of one of them on a wheel, and what is chosen there at the right. Nothing here
+ * is in the original, but the rings, the glow, the badges, the frames and the buttons are its own. */
+#include <math.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
@@ -12,7 +13,6 @@
 #include "game/item/item.h"
 #include "game/menu/gamemenu.h"
 #include "game/menu/menu.h"
-#include "game/menu/pill.h"
 #include "game/menu/selectmode.h"
 #include "game/sgl/sgl.h"
 #include "game/sys/key.h"
@@ -25,40 +25,47 @@
 #include "game/ui/ui.h"
 
 /* Places on the screen, which is 640 high */
-#define EDGE       4
-#define BACK_H     84 /* the back button, above the elements */
-#define LIST_W_MIN 150
-#define LIST_W_MAX 220
-#define LIST_ROWS  7
-#define LIST_GAP   4
-#define GAP        8
-#define HEAD_H     64
-#define BAR_H      130
-#define WIDE       1100 /* what is beside the list: room for more in the bar */
-
-/* A branch */
-#define CARD_HEAD 44
-#define NAME_H    28 /* below the last talent */
-#define PLACE     64 /* of a talent */
-#define PLACE_BIG 84 /* of the first and of the last one */
+#define EDGE        4
+#define BACK_H      84 /* the back button, above the elements */
+#define LIST_W_MIN  164
+#define LIST_W_MAX  236
+#define LIST_ROWS   7
+#define LIST_GAP    4
+#define PANEL_W_MAX 470
+#define PANEL_W_MIN 330 /* rather a smaller wheel */
+#define PANEL_W_WIDE 380
+#define PAD         20
+#define NODE_SIZE    64
+#define HEAD_SIZE    84  /* the large sign in the panel */
+#define BUTTON_H     52
+#define BUTTON_GAP  10
+#define MATERIALS_H 92
+#define BAND_H      38
 
 /* Pictures of IMGSYS_UI_TITLE_SETTINGS_01 */
 #define LOC_BACK_ON 2
 #define LOC_BACK    3
+
+/* IMGSYS_UI_005: what is around a skill */
+#define LOC_BADGE 15
+#define LOC_RING  18
+#define LOC_GLOW  20
+/* IMGSYS_UI_003 */
+#define LOC_CHECK 25
+#define LOC_PLUS  26
+/* The long button of IMGSYS_UI_012 */
+#define LOC_LONG  24
 
 /* RGB */
 #define COLOR_GOLD  0xe2cb9e
 #define COLOR_TEXT  0xffffff
 #define COLOR_BONUS 0x7ddc6a
 #define COLOR_DIM   0xa39c8e
+#define COLOR_OFF   0x8a8278
 #define COLOR_NONE  0xf08070
-#define COLOR_LINE  0x0c080c
-#define COLOR_FRAME 0x70583a
-#define COLOR_BRASS 0xe0b468
-#define COLOR_STEEL 0x4a4654
 
-/* What is chosen: a talent, or the element itself */
-#define ELEMENT_ITSELF ELEMENT_TALENTS
+/* What is chosen on the wheel: a talent or */
+#define HUB ELEMENT_TALENTS
 
 enum { BUTTON_FIRST, BUTTON_SECOND, BUTTON_COUNT }; /* learn or enter, back to the element or reset */
 
@@ -66,54 +73,44 @@ static ControlObject *s_pScene;
 static ControlObject *s_pBack;
 static ControlObject *s_apElement[ELEMENT_COUNT];
 static ControlObject *s_pTalk; /* in the last place of the list */
-static ControlObject *s_apNode[ELEMENT_TALENTS];
+static ControlObject *s_apNode[ELEMENT_TALENTS + 1];
 static ControlObject *s_apButton[BUTTON_COUNT];
 static int64_t s_nScreenW, s_nScreenH;
-static UIRECT s_Head, s_aCard[ELEMENT_BRANCHES], s_Bar;
-static int s_nSideW;   /* the part of the bar with the buttons */
+static int s_nMidX, s_nMidY; /* of the wheel */
+static int s_nZoom;          /* of the wheel, in percent */
+static UIRECT s_Panel;
+static int s_nFont; /* of the texts in there, with more room a larger one */
+static int s_nLineH;
 static int s_nElement; /* stays from one time to the next */
-static int s_nSelected = ELEMENT_ITSELF;
-static int s_bFocus; /* the keys are on "Enter trial" */
+static int s_nSelected = HUB;
+static int s_bList;   /* the keys move in the list */
 static X_TEXTCTRL s_Text;
-
-static int elementmenu_GetTextX(void)
-{
-    return (int)s_Bar.nX + 24 + PLACE_BIG;
-}
-
-/* The part of the bar between the text and the buttons: the materials and the trial, or what a talent needs */
-static int elementmenu_GetMiddleX(void)
-{
-    const int nWidth = s_nSelected != ELEMENT_ITSELF ? 214 : s_Bar.nW >= WIDE ? 490 : 380;
-
-    return (int)(s_Bar.nX + s_Bar.nW) - s_nSideW - nWidth;
-}
+static const int s_aImage[] = {IMGSYS_UI_TITLE_SETTINGS_01, IMGSYS_UI_012}; /* the others always are there */
 
 static void elementmenu_SetText(void)
 {
     char szText[256];
 
-    if (s_nSelected == ELEMENT_ITSELF) {
+    if (s_nSelected == HUB) {
         snprintf(szText, sizeof szText, "%s", ELEMENT_GetInfo(s_nElement)->szText);
     } else {
         ELEMENT_Describe(s_nElement, s_nSelected, ELEMENT_GetRank(s_nElement, s_nSelected), szText, sizeof szText);
     }
     X_TEXTCTRL_DestroyTextControl(&s_Text);
     X_TEXTCTRL_InitTextControl(&s_Text);
-    X_TEXTCTRL_SetTextControl(&s_Text, szText, elementmenu_GetMiddleX() - GAP - elementmenu_GetTextX(), 0, 0, 0xffffffff);
+    X_TEXTCTRL_SetTextControl(&s_Text, szText, (int)s_Panel.nW - 2 * PAD, 0, s_nFont, 0xffffffff);
 }
 
 static void elementmenu_Select(int nTalent)
 {
     s_nSelected = nTalent;
-    s_bFocus = 0;
     elementmenu_SetText();
 }
 
 static void elementmenu_SelectElement(int nElement)
 {
     s_nElement = nElement;
-    elementmenu_Select(ELEMENT_ITSELF);
+    elementmenu_Select(HUB);
 }
 
 static int64_t elementmenu_Close(ControlObject *pControl)
@@ -128,6 +125,7 @@ static int64_t elementmenu_Close(ControlObject *pControl)
 static int64_t elementmenu_ButtonElementExe(ControlObject *pControl)
 {
     SOUNDSYSTEM_Play(1);
+    s_bList = 1;
     elementmenu_SelectElement((int)ControlObject_GetID(pControl));
     return CONTROL_HANDLED;
 }
@@ -144,6 +142,7 @@ static int64_t elementmenu_ButtonTalkExe(ControlObject *pControl)
 static int64_t elementmenu_ButtonNodeExe(ControlObject *pControl)
 {
     SOUNDSYSTEM_Play(1);
+    s_bList = 0;
     elementmenu_Select((int)ControlObject_GetID(pControl));
     return CONTROL_HANDLED;
 }
@@ -151,7 +150,7 @@ static int64_t elementmenu_ButtonNodeExe(ControlObject *pControl)
 static int64_t elementmenu_ButtonFirstExe(ControlObject *pControl)
 {
     (void)pControl;
-    if (s_nSelected == ELEMENT_ITSELF) {
+    if (s_nSelected == HUB) {
         SOUNDSYSTEM_Play(2);
         UI_SetPopupProcessInfo(UIPOPUPPROCESS_CLEAR, 0);
         UIPlayPorting_bDrawFlag = 1;
@@ -167,53 +166,15 @@ static int64_t elementmenu_ButtonSecondExe(ControlObject *pControl)
 {
     (void)pControl;
     SOUNDSYSTEM_Play(2);
-    if (s_nSelected == ELEMENT_ITSELF) {
+    if (s_nSelected == HUB) {
         ELEMENT_Reset(s_nElement);
     } else {
-        elementmenu_Select(ELEMENT_ITSELF);
+        elementmenu_Select(HUB);
     }
     return CONTROL_HANDLED;
 }
 
 /* ---- drawing -------------------------------------------------------------------------------- */
-
-static void elementmenu_Fill(int x, int y, int w, int h, unsigned nRGB, int nAlpha)
-{
-    GRPX_FillRectRGBAlpha(x, y, w, h, nRGB >> 16, nRGB >> 8 & 255, nRGB & 255, (unsigned)nAlpha);
-}
-
-/* A plate whose corners are cut off in steps of a pixel of the art */
-static void elementmenu_FillCut(int x, int y, int w, int h, int nCut, unsigned nRGB, int nAlpha)
-{
-    for (int i = 0; i < nCut; i += 2) {
-        elementmenu_Fill(x + nCut - i, y + i, w - 2 * (nCut - i), 2, nRGB, nAlpha);
-        elementmenu_Fill(x + nCut - i, y + h - 2 - i, w - 2 * (nCut - i), 2, nRGB, nAlpha);
-    }
-    elementmenu_Fill(x, y + nCut, w, h - 2 * nCut, nRGB, nAlpha);
-}
-
-/* ... with an edge around it */
-static void elementmenu_DrawPlate(const UIRECT *pRect, unsigned nEdge, unsigned nGround)
-{
-    const int x = (int)pRect->nX, y = (int)pRect->nY, w = (int)pRect->nW, h = (int)pRect->nH;
-
-    elementmenu_FillCut(x, y, w, h, 12, COLOR_LINE, 100);
-    elementmenu_FillCut(x + 2, y + 2, w - 4, h - 4, 12, nEdge, 100);
-    elementmenu_FillCut(x + 4, y + 4, w - 8, h - 8, 12, COLOR_LINE, 100);
-    elementmenu_FillCut(x + 6, y + 6, w - 12, h - 12, 10, nGround, 100);
-}
-
-static void elementmenu_DrawText(const char *szText, int x, int nMidY, int nAlign, int nFont, unsigned nColor)
-{
-    SELECTMODE_DrawText(szText, x, GAMEMENU_GetTextTop(nMidY, nFont), nAlign, nFont, nColor);
-}
-
-static unsigned elementmenu_GetColor(int nPixel)
-{
-    const uint8_t *pRGB = ELEMENTART_GetColor(s_nElement, nPixel);
-
-    return (unsigned)pRGB[0] << 16 | (unsigned)pRGB[1] << 8 | pRGB[2];
-}
 
 static void elementmenu_DrawBack(ControlObject *pControl)
 {
@@ -226,22 +187,49 @@ static void elementmenu_DrawBack(ControlObject *pControl)
     }
 }
 
-/* Only the sign; a place as in the trees behind the chosen one, and a green dot while there are points to spend */
-static void elementmenu_DrawSign(ControlObject *pControl, int nSign, int bPlace, int bDot)
+static void elementmenu_DrawText(const char *szText, int x, int nMidY, int nAlign, int nFont, unsigned nColor)
+{
+    SELECTMODE_DrawText(szText, x, GAMEMENU_GetTextTop(nMidY, nFont), nAlign, nFont, nColor);
+}
+
+/* The round frame of a skill, nPercent as large, and the glow around the one that is chosen */
+static void elementmenu_DrawRing(int nMidX, int nMidY, int nPercent, int bGlow)
+{
+    GAMEMENU_DrawPicture(IMGSYS_UI_005, LOC_RING, nMidX, nMidY, nPercent, 1, 0);
+    if (bGlow) {
+        GAMEMENU_DrawPicture(IMGSYS_UI_005, LOC_GLOW, nMidX, nMidY, nPercent, 2, 0);
+    }
+}
+
+/* A digit in a round badge, as the levels of the skills have it */
+static void elementmenu_DrawBadge(int nNumber, int nMidX, int nMidY)
+{
+    static const uint8_t s_aDigit[] = {24, 29, 30, 34, 35, 40, 43, 44, 45, 45}; /* 0..8 of IMGSYS_UI_003 */
+
+    MENU_DrawLoc(IMGSYS_UI_005, LOC_BADGE, nMidX, nMidY, GRPX_ALIGN_CENTER, 1);
+    if (nNumber <= 8) {
+        MENU_DrawLoc(IMGSYS_UI_003, s_aDigit[nNumber], nMidX, nMidY, GRPX_ALIGN_CENTER, 1);
+    } else { /* there is none for 9 */
+        elementmenu_DrawText("9", nMidX + 1, nMidY, GRPX_ALIGN_CENTER, 0, COLOR_GOLD);
+    }
+}
+
+/* Only the sign; a ring for the chosen one, and a green dot while there are points to spend */
+static void elementmenu_DrawSign(ControlObject *pControl, int nSign, int bRing, int bDot)
 {
     const UIRECT rect = ControlObject_GetAbsoluteRect(pControl);
     const int nX = (int)(rect.nX + rect.nW / 2), nY = (int)(rect.nY + rect.nH / 2);
 
-    if (bPlace) {
-        ELEMENTICON_DrawPart(s_nElement, TALENTART_LARGE_OPEN, nX, nY);
-        ELEMENTICON_DrawTalent(s_nElement, ELEMENT_ITSELF, nX, nY, 1, 0);
+    if (bRing) {
+        ELEMENTICON_DrawTalent(s_nElement, ELEMENT_TALENTS, nX, nY, 1, 0);
+        elementmenu_DrawRing(nX, nY, 84, 1);
     } else {
         ELEMENTICON_DrawSign(nSign, nX, nY - (MENU_IsPressed(pControl) ? 2 : 0));
     }
     if (bDot) {
-        elementmenu_Fill(nX + 20, nY - 28, 8, 12, COLOR_LINE, 100);
-        elementmenu_Fill(nX + 18, nY - 26, 12, 8, COLOR_LINE, 100);
-        elementmenu_Fill(nX + 20, nY - 26, 8, 8, 0x6ee25c, 100);
+        GRPX_FillRectRGBAlpha(nX + 24, nY - 30, 8, 12, 12, 8, 12, 100);
+        GRPX_FillRectRGBAlpha(nX + 22, nY - 28, 12, 8, 12, 8, 12, 100);
+        GRPX_FillRectRGBAlpha(nX + 24, nY - 28, 8, 8, 110, 226, 92, 100);
     }
 }
 
@@ -257,191 +245,110 @@ static void elementmenu_DrawTalk(ControlObject *pControl)
     elementmenu_DrawSign(pControl, ELEMENT_COUNT, 0, TRIAL_GetQuestMark() != 0);
 }
 
-/* ---- the trees */
-
-/* The steps from one talent to another; each branch has a shape of its own */
-typedef struct TREESHAPE {
-    uint8_t aAside[ELEMENT_RINGS]; /* percent of the width, to both sides */
-    uint8_t nSteps;
-    uint8_t aStep[8][2];
-} TREESHAPE;
-
-static const TREESHAPE s_aShape[ELEMENT_BRANCHES] = {
-    {{0, 27, 27, 0}, 6, {{0, 1}, {0, 2}, {1, 3}, {2, 4}, {3, 5}, {4, 5}}},
-    {{0, 27, 27, 0}, 8, {{0, 1}, {0, 2}, {1, 3}, {2, 4}, {1, 4}, {2, 3}, {3, 5}, {4, 5}}},
-    {{0, 18, 30, 0}, 6, {{0, 1}, {0, 2}, {1, 3}, {2, 4}, {3, 5}, {4, 5}}},
-};
-
-static int elementmenu_IsBig(int nTalent)
-{
-    const int nRing = ELEMENT_GetRing(nTalent);
-
-    return nRing == 0 || nRing == ELEMENT_RINGS - 1;
-}
-
-/* The middle of a talent on the screen */
+/* Where a talent is, from the middle of the wheel */
 static void elementmenu_GetPlace(int nTalent, int *pnX, int *pnY)
 {
-    const int nBranch = nTalent / ELEMENT_NODES, nRing = ELEMENT_GetRing(nTalent);
-    const UIRECT *pCard = &s_aCard[nBranch];
-    const int nTop = (int)pCard->nY + CARD_HEAD + GAP + 4 + PLACE_BIG / 2;
-    const int nBottom = (int)(pCard->nY + pCard->nH) - NAME_H - 10 - PLACE_BIG / 2;
-    const int nAside = MATH_Min((int)pCard->nW, 340) * s_aShape[nBranch].aAside[nRing] / 100;
+    static const struct {
+        float fAside, fFar;
+    } s_aPlace[ELEMENT_NODES] = {{0, 91}, {-34, 146}, {34, 146}, {-15, 199}, {15, 199}, {0, 243}};
+    const float fAngle = ((float)(nTalent / ELEMENT_NODES * 120 - 90) + s_aPlace[nTalent % ELEMENT_NODES].fAside) * 3.14159265f / 180.0f;
 
-    *pnX = (int)(pCard->nX + pCard->nW / 2) + (nTalent % ELEMENT_NODES % 2 == 1 ? -nAside : nAside);
-    *pnY = nTop + (nBottom - nTop) * nRing / (ELEMENT_RINGS - 1);
+    *pnX = nTalent == HUB ? 0 : (int)lroundf(cosf(fAngle) * s_aPlace[nTalent % ELEMENT_NODES].fFar);
+    *pnY = nTalent == HUB ? 0 : (int)lroundf(sinf(fAngle) * s_aPlace[nTalent % ELEMENT_NODES].fFar);
 }
 
-static int elementmenu_GetState(int nTalent)
+/* From one talent outwards to the next, in the colours of the element once that is open */
+static void elementmenu_DrawLine(int nFrom, int nTo)
 {
-    return ELEMENT_GetRank(s_nElement, nTalent) > 0  ? TALENTSTATE_LEARNED
-           : ELEMENT_IsOpen(s_nElement, nTalent) ? TALENTSTATE_OPEN
-                                                     : TALENTSTATE_CLOSED;
-}
-
-/* In the colours of the element from one that is learned to the next that is open, with a gem once that is learned too */
-static void elementmenu_DrawStep(int nFrom, int nTo)
-{
-    const int bLit = elementmenu_GetState(nFrom) == TALENTSTATE_LEARNED && elementmenu_GetState(nTo) != TALENTSTATE_CLOSED;
-    const int bDone = bLit && elementmenu_GetState(nTo) == TALENTSTATE_LEARNED;
-    const unsigned nRGB = bLit ? elementmenu_GetColor(bDone ? 6 : 4) : 0x706c7e;
-    const int nColor = (int)(0xff000000u | (nRGB & 255) << 16 | (nRGB & 0xff00) | nRGB >> 16);
+    const int bOpen = ELEMENT_IsOpen(s_nElement, nTo) && ELEMENT_GetRank(s_nElement, nFrom) > 0;
+    const uint8_t *pRGB = ELEMENTART_GetColor(s_nElement, 6);
+    const int nColor = bOpen ? (int)(0xff000000u | (unsigned)pRGB[2] << 16 | (unsigned)pRGB[1] << 8 | pRGB[0]) : (int)0xff3e586eu;
     int x1, y1, x2, y2, bFlat;
 
     elementmenu_GetPlace(nFrom, &x1, &y1);
     elementmenu_GetPlace(nTo, &x2, &y2);
     bFlat = MATH_Abs(x2 - x1) > MATH_Abs(y2 - y1);
-    for (int i = 0; i < 2 * 9; i++) { /* first a wide dark one */
-        const int n = i % 9 - 4, x = bFlat ? 0 : n, y = bFlat ? n : 0;
-
-        if (i < 9 || MATH_Abs(n) <= 1) {
-            GRPX_DrawLine(x1 + x, y1 + y, x2 + x, y2 + y, i < 9 ? (int)0xff0c080cu : nColor);
+    for (int k = 0; k < 2; k++) { /* first a wide dark one */
+        for (int i = k - 3; i <= 3 - k; i++) {
+            if (k == 0 || MATH_Abs(i) <= 1) {
+                GRPX_DrawLine(s_nMidX + x1 + (bFlat ? 0 : i), s_nMidY + y1 + (bFlat ? i : 0), s_nMidX + x2 + (bFlat ? 0 : i),
+                              s_nMidY + y2 + (bFlat ? i : 0), k == 0 ? (int)0xff0c0a0cu : nColor);
+            }
         }
     }
-    if (bDone) {
-        ELEMENTICON_DrawPart(s_nElement, TALENTART_GEM_LIT, (x1 + x2) / 2, (y1 + y2) / 2);
-    }
 }
 
-static void elementmenu_DrawPlace(int nTalent, int nMidX, int nMidY, int bBig)
-{
-    const int nState = elementmenu_GetState(nTalent);
-
-    ELEMENTICON_DrawPart(s_nElement, (bBig ? TALENTART_LARGE_LEARNED : TALENTART_PLACE_LEARNED) + nState, nMidX, nMidY);
-    ELEMENTICON_DrawTalent(s_nElement, nTalent, nMidX, nMidY, bBig, nState == TALENTSTATE_CLOSED);
-}
-
-/* A gem for each rank, on the lower edge */
-static void elementmenu_DrawRanks(int nTalent, int nMidX, int nY)
-{
-    const int nRank = ELEMENT_GetRank(s_nElement, nTalent), nMax = ELEMENT_GetMaxRank(nTalent);
-
-    for (int i = 0; i < nMax; i++) {
-        ELEMENTICON_DrawPart(s_nElement, i < nRank ? TALENTART_GEM_FULL : TALENTART_GEM_EMPTY, nMidX + (2 * i - nMax + 1) * 8, nY);
-    }
-}
-
+/* Round and in the ring of a skill; its badge has the rank, a tick once there is no more to learn, or a plus for a point that can
+ * be spent here */
 static void elementmenu_DrawNode(ControlObject *pControl)
 {
-    const int nTalent = (int)ControlObject_GetID(pControl), bBig = elementmenu_IsBig(nTalent);
-    const int nSize = bBig ? PLACE_BIG : PLACE;
-    int x, y;
+    const int nTalent = (int)ControlObject_GetID(pControl);
+    const int bOn = !s_bList && (nTalent == s_nSelected || MENU_IsPressed(pControl));
+    int nRank, x, y;
 
+    if (nTalent == HUB) {
+        return; /* part of the wheel */
+    }
     elementmenu_GetPlace(nTalent, &x, &y);
-    elementmenu_DrawPlace(nTalent, x, y, bBig);
-    elementmenu_DrawRanks(nTalent, x, y + nSize / 2 - 2);
-    if (nTalent == s_nSelected || MENU_IsPressed(pControl)) {
-        ELEMENTICON_DrawBrackets(s_nElement, x - nSize / 2 - 6, y - nSize / 2 - 6, nSize + 12, nSize + 12);
+    x += s_nMidX;
+    y += s_nMidY;
+    nRank = ELEMENT_GetRank(s_nElement, nTalent);
+    ELEMENTICON_DrawTalent(s_nElement, nTalent, x, y, 0, !ELEMENT_IsOpen(s_nElement, nTalent));
+    elementmenu_DrawRing(x, y, 68, bOn);
+    if (nRank == ELEMENT_GetMaxRank(nTalent)) {
+        GAMEMENU_DrawPicture(IMGSYS_UI_003, LOC_CHECK, x + 22, y + 21, 42, 1, 0);
+    } else if (nRank > 0) {
+        elementmenu_DrawBadge(nRank, x + 22, y + 21);
+    } else if (ELEMENT_CanLearn(s_nElement, nTalent)) {
+        GAMEMENU_DrawPicture(IMGSYS_UI_003, LOC_PLUS, x + 22, y + 21, 42, 1, 0);
     }
 }
 
-/* A dark one of the element, and some red, blue or green for the branch */
-static unsigned elementmenu_MixColor(int nBranch, int nPercent)
+static void elementmenu_DrawWheel(void)
 {
-    static const uint8_t s_aaTone[ELEMENT_BRANCHES][3] = {{190, 62, 48}, {78, 84, 200}, {52, 146, 88}};
-    const uint8_t *pRGB = ELEMENTART_GetColor(s_nElement, 1);
-    unsigned nRGB = 0;
+    static const uint8_t s_aStep[][2] = {{0, 1}, {0, 2}, {1, 3}, {2, 4}, {3, 5}, {4, 5}};
+    static const int s_aRingY[ELEMENT_RINGS] = {0, 118, 173, 226};
+    const GRPX_ZOOM Old = GRPX_SetZoom((GRPX_ZOOM){s_nMidX, s_nMidY, s_nZoom});
 
-    for (int i = 0; i < 3; i++) {
-        nRGB = nRGB << 8 | (unsigned)(10 + (pRGB[i] * 2 + s_aaTone[nBranch][i]) * nPercent / 300);
+    ELEMENTICON_DrawWheel(s_nElement, s_nMidX, s_nMidY);
+    ELEMENTICON_DrawTalent(s_nElement, HUB, s_nMidX, s_nMidY, 1, 0);
+    if (s_nSelected == HUB && !s_bList) {
+        GAMEMENU_DrawPicture(IMGSYS_UI_005, LOC_GLOW, s_nMidX, s_nMidY, 116, 2, 0);
     }
-    return nRGB;
-}
-
-static void elementmenu_DrawBranch(int nBranch)
-{
-    const ELEMENTINFO *pInfo = ELEMENT_GetInfo(s_nElement);
-    const UIRECT *pCard = &s_aCard[nBranch];
-    const TREESHAPE *pShape = &s_aShape[nBranch];
-    const int x = (int)pCard->nX, y = (int)pCard->nY, w = (int)pCard->nW, h = (int)pCard->nH, nFirst = nBranch * ELEMENT_NODES;
-    const int bChosen = s_nSelected / ELEMENT_NODES == nBranch, nLast = nFirst + ELEMENT_NODES - 1;
-    int nMax = 0, nTopX, nTopY, nLastX, nLastY;
-    char szText[16];
-
-    for (int i = nFirst; i <= nLast; i++) {
-        nMax += ELEMENT_GetMaxRank(i);
+    for (int i = 0; i < ELEMENT_BRANCHES; i++) {
+        for (size_t k = 0; k < sizeof s_aStep / sizeof s_aStep[0]; k++) {
+            elementmenu_DrawLine(i * ELEMENT_NODES + s_aStep[k][0], i * ELEMENT_NODES + s_aStep[k][1]);
+        }
     }
-    elementmenu_DrawPlate(pCard, bChosen ? COLOR_BRASS : COLOR_STEEL, elementmenu_MixColor(nBranch, 24));
-    elementmenu_FillCut(x + 6, y + 6, w - 12, CARD_HEAD - 6, 10, elementmenu_MixColor(nBranch, 62), 100);
-    elementmenu_Fill(x + 6, y + CARD_HEAD - 12, w - 12, 12, elementmenu_MixColor(nBranch, 62), 100);
-    elementmenu_Fill(x + 14, y + CARD_HEAD + 2, w - 28, 2, bChosen ? COLOR_BRASS : COLOR_STEEL, 100);
-    elementmenu_DrawText(pInfo->aszBranch[nBranch], x + 22, y + CARD_HEAD / 2 + 3, GRPX_ALIGN_LEFT, 1, COLOR_GOLD);
-    snprintf(szText, sizeof szText, "%d / %d", ELEMENT_GetSpent(s_nElement, nBranch), nMax);
-    elementmenu_DrawText(szText, x + w - 22, y + CARD_HEAD / 2 + 3, GRPX_ALIGN_RIGHT, 0, COLOR_TEXT);
-    elementmenu_GetPlace(nFirst, &nTopX, &nTopY);
-    elementmenu_GetPlace(nLast, &nLastX, &nLastY);
-    ELEMENTICON_DrawCircle(s_nElement, nTopX, (nTopY + nLastY) / 2);
-    for (int i = 0; i < pShape->nSteps; i++) {
-        elementmenu_DrawStep(nFirst + pShape->aStep[i][0], nFirst + pShape->aStep[i][1]);
+    for (int i = 1; i < ELEMENT_RINGS; i++) { /* between the branches, as many points as the ring needs */
+        elementmenu_DrawBadge(ELEMENT_GetNeed(i), s_nMidX, s_nMidY + s_aRingY[i]);
+        elementmenu_DrawBadge(ELEMENT_GetNeed(i), s_nMidX - s_aRingY[i] * 866 / 1000, s_nMidY - s_aRingY[i] / 2);
+        elementmenu_DrawBadge(ELEMENT_GetNeed(i), s_nMidX + s_aRingY[i] * 866 / 1000, s_nMidY - s_aRingY[i] / 2);
     }
-    for (int i = nFirst; i <= nLast; i++) {
+    for (int i = 0; i < ELEMENT_TALENTS; i++) {
         ControlButton_Draw(s_apNode[i]);
     }
-    elementmenu_DrawText(pInfo->aTalent[nLast].szName, nLastX, y + h - NAME_H / 2 - 4, GRPX_ALIGN_CENTER, 0,
-                         elementmenu_GetState(nLast) == TALENTSTATE_CLOSED ? COLOR_DIM : COLOR_GOLD);
+    GRPX_SetZoom(Old);
 }
 
-/* ---- the head: the name, what the colours of the places mean, and the points */
+/* ---- the panel: what is chosen */
 
-static void elementmenu_DrawLegend(int x, int nMidY)
+/* Returns where the next line goes. szSmall: below the name; the band below both has two texts, each in its corner */
+static int elementmenu_DrawHead(const char *szName, const char *szSmall, const char *szLeft, const char *szRight, unsigned nRightColor)
 {
-    static const struct {
-        const char *szText;
-        unsigned nRGB;
-    } s_aLegend[] = {{"Learned", 0}, {"Open", COLOR_BRASS}, {"Locked", 0x646474}};
+    const int x = (int)s_Panel.nX + PAD, y = (int)s_Panel.nY + PAD, nW = (int)s_Panel.nW - 2 * PAD;
+    const int nMidX = x + HEAD_SIZE / 2, nMidY = y + HEAD_SIZE / 2, nTextX = x + HEAD_SIZE + 10, nBandY = y + HEAD_SIZE + 8;
 
-    for (int i = 0; i < 3; i++) {
-        elementmenu_FillCut(x, nMidY - 9, 18, 18, 6, COLOR_LINE, 100);
-        elementmenu_FillCut(x + 2, nMidY - 7, 14, 14, 4, i == 0 ? elementmenu_GetColor(7) : s_aLegend[i].nRGB, 100);
-        elementmenu_FillCut(x + 6, nMidY - 3, 6, 6, 2, COLOR_LINE, 100);
-        elementmenu_DrawText(s_aLegend[i].szText, x + 26, nMidY, GRPX_ALIGN_LEFT, 0, COLOR_DIM);
-        x += 26 + GRPX_GetTextWidthWithFont(s_aLegend[i].szText, (int)strlen(s_aLegend[i].szText), 0) + 20;
-    }
+    ELEMENTICON_DrawTalent(s_nElement, s_nSelected, nMidX, nMidY, 1, s_nSelected != HUB && !ELEMENT_IsOpen(s_nElement, s_nSelected));
+    elementmenu_DrawRing(nMidX, nMidY, 84, 0);
+    elementmenu_DrawText(szName, nTextX, nMidY - 14, GRPX_ALIGN_LEFT, 1, COLOR_GOLD);
+    elementmenu_DrawText(szSmall, nTextX, nMidY + 15, GRPX_ALIGN_LEFT, 0, COLOR_DIM);
+    UI_FillRoundRect2(x, nBandY, nW, BAND_H, 70);
+    elementmenu_DrawText(szLeft, x + 14, nBandY + BAND_H / 2, GRPX_ALIGN_LEFT, s_nFont, COLOR_TEXT);
+    elementmenu_DrawText(szRight, x + nW - 14, nBandY + BAND_H / 2, GRPX_ALIGN_RIGHT, s_nFont, nRightColor);
+    X_TEXTCTRL_DrawTextControl(&s_Text, x + 2, nBandY + BAND_H + 12);
+    return nBandY + BAND_H + 12 + s_Text.nHeight + 24;
 }
-
-static void elementmenu_DrawHead(void)
-{
-    const int x = (int)s_Head.nX, y = (int)s_Head.nY, nRight = x + (int)s_Head.nW;
-    const int nPoints = ELEMENT_GetPoints(s_nElement), nSpent = ELEMENT_GetSpent(s_nElement, -1);
-    const int nBarX = nRight - 10 * ELEMENT_POINTS;
-    char szText[64];
-
-    ELEMENTICON_DrawPart(s_nElement, TALENTART_TITLE, x + 28, y + HEAD_H / 2);
-    snprintf(szText, sizeof szText, "%s Talents", ELEMENT_GetInfo(s_nElement)->szName);
-    elementmenu_DrawText(szText, x + 64, y + 20, GRPX_ALIGN_LEFT, 1, COLOR_GOLD);
-    elementmenu_DrawText("Choose your path", x + 64, y + 46, GRPX_ALIGN_LEFT, 0, COLOR_DIM);
-    elementmenu_DrawLegend((x + 64 + nBarX) / 2 - 40, y + HEAD_H / 2);
-    elementmenu_DrawText("Points available", nBarX, y + 20, GRPX_ALIGN_LEFT, 0, COLOR_DIM);
-    snprintf(szText, sizeof szText, "%d / %d", nPoints, ELEMENT_POINTS);
-    elementmenu_DrawText(szText, nRight - 2, y + 20, GRPX_ALIGN_RIGHT, 1, nPoints > 0 ? COLOR_BONUS : COLOR_GOLD);
-    for (int i = 0; i < ELEMENT_POINTS; i++) { /* spent, to be spent, still to be won */
-        elementmenu_Fill(nBarX + 10 * i, y + 42, 8, 8,
-                         i < nSpent ? elementmenu_GetColor(6) : i < nSpent + nPoints ? COLOR_BONUS : 0x322e38, 100);
-    }
-    elementmenu_Fill(x, y + HEAD_H - 4, (int)s_Head.nW, 2, COLOR_FRAME, 100);
-}
-
-/* ---- the bar: what is chosen */
 
 static void elementmenu_DrawMaterial(int nItem, int nMidX, int y)
 {
@@ -450,118 +357,135 @@ static void elementmenu_DrawMaterial(int nItem, int nMidX, int y)
 
     TRIALICON_Draw(TRIAL_GetItemIcon(nItemID), nMidX, y, GRPX_ALIGN_CENTER, 0);
     snprintf(szText, sizeof szText, "x %d", (int)INVEN_GetItemCount(nItemID));
-    elementmenu_DrawText(szText, nMidX, y + 74, GRPX_ALIGN_CENTER, 0, COLOR_TEXT);
+    elementmenu_DrawText(szText, nMidX, y + 72, GRPX_ALIGN_CENTER, s_nFont, COLOR_TEXT);
 }
 
-static void elementmenu_DrawBarElement(int nMiddleX)
+static void elementmenu_DrawPanelElement(void)
 {
     const ELEMENTINFO *pInfo = ELEMENT_GetInfo(s_nElement);
-    const int x = (int)s_Bar.nX, y = (int)s_Bar.nY, nPitch = s_Bar.nW >= WIDE ? 76 : 62, nTextX = nMiddleX + 3 * nPitch + 16;
-    char szText[128];
+    const int x = (int)s_Panel.nX + PAD, nW = (int)s_Panel.nW - 2 * PAD, nPoints = ELEMENT_GetPoints(s_nElement);
+    char szText[128], szRight[16];
+    int y;
 
-    ELEMENTICON_DrawPart(s_nElement, TALENTART_LARGE_LEARNED, x + 16 + PLACE_BIG / 2, y + BAR_H / 2);
-    ELEMENTICON_DrawTalent(s_nElement, ELEMENT_ITSELF, x + 16 + PLACE_BIG / 2, y + BAR_H / 2, 1, 0);
+    snprintf(szText, sizeof szText, "Points: %d", nPoints);
+    snprintf(szRight, sizeof szRight, "%d / %d", ELEMENT_GetSpent(s_nElement, -1), ELEMENT_POINTS);
+    y = elementmenu_DrawHead(pInfo->szName, "Talents", szText, szRight, nPoints > 0 ? COLOR_BONUS : COLOR_GOLD);
     for (int i = 0; i < 3; i++) {
-        elementmenu_DrawMaterial(i, nMiddleX + 6 + nPitch / 2 + nPitch * i, y + 18);
+        elementmenu_DrawMaterial(i, x + nW * (2 * i + 1) / 6, y - 12);
     }
-    snprintf(szText, sizeof szText, "Rune: 15 %s", pInfo->aszMaterial[0][0]);
-    elementmenu_DrawText(szText, nTextX, y + 24, GRPX_ALIGN_LEFT, 0, COLOR_GOLD);
-    elementmenu_DrawText("+ 1 Blank Rune, fused", nTextX, y + 44, GRPX_ALIGN_LEFT, 0, COLOR_GOLD);
-    snprintf(szText, sizeof szText, s_Bar.nW >= WIDE ? "Best wave: %d / %d  (%d x)" : "Best wave: %d / %d",
-             TRIAL_GetBestWave(s_nElement), TRIAL_WAVES, TRIAL_GetClears(s_nElement));
-    elementmenu_DrawText(szText, nTextX, y + 66, GRPX_ALIGN_LEFT, 0, COLOR_TEXT);
+    y += MATERIALS_H;
+    snprintf(szText, sizeof szText, "15 %s", pInfo->aszMaterial[0][0]);
+    elementmenu_DrawText(szText, x + 2, y, GRPX_ALIGN_LEFT, 0, COLOR_GOLD);
+    elementmenu_DrawText("+ 1 Blank Rune at a Fusion Machine", x + 2, y + s_nLineH, GRPX_ALIGN_LEFT, 0, COLOR_GOLD);
+    y += 2 * s_nLineH + 8;
+    snprintf(szText, sizeof szText, "Best wave: %d / %d  (%d x)", TRIAL_GetBestWave(s_nElement), TRIAL_WAVES,
+             TRIAL_GetClears(s_nElement));
+    elementmenu_DrawText(szText, x + 2, y, GRPX_ALIGN_LEFT, 0, COLOR_TEXT);
     for (int i = 0; i < 2; i++) {
-        snprintf(szText, sizeof szText, "%d: %s", 5 * (i + 1), pInfo->aMonster[TRIALMONSTER_BOSS1 + i].szName);
-        elementmenu_DrawText(szText, nTextX, y + 86 + 20 * i, GRPX_ALIGN_LEFT, 0, COLOR_DIM);
+        snprintf(szText, sizeof szText, "Wave %d: %s", 5 * (i + 1), pInfo->aMonster[TRIALMONSTER_BOSS1 + i].szName);
+        elementmenu_DrawText(szText, x + 2, y + (i + 1) * s_nLineH, GRPX_ALIGN_LEFT, 0, COLOR_DIM);
     }
 }
 
-static void elementmenu_DrawBarTalent(int nMiddleX)
+static void elementmenu_DrawPanelTalent(void)
 {
-    const ELEMENTINFO *pInfo = ELEMENT_GetInfo(s_nElement);
+    const ELEMENTTALENT *pTalent = &ELEMENT_GetInfo(s_nElement)->aTalent[s_nSelected];
     const int nRank = ELEMENT_GetRank(s_nElement, s_nSelected), nMax = ELEMENT_GetMaxRank(s_nSelected);
-    const int nNeed = ELEMENT_GetNeed(ELEMENT_GetRing(s_nSelected)), x = (int)s_Bar.nX, y = (int)s_Bar.nY;
-    const char *szBranch = pInfo->aszBranch[s_nSelected / ELEMENT_NODES];
-    const int bOpen = ELEMENT_IsOpen(s_nElement, s_nSelected);
-    char szText[128];
+    const int nBranch = s_nSelected / ELEMENT_NODES, nNeed = ELEMENT_GetNeed(ELEMENT_GetRing(s_nSelected));
+    const int x = (int)s_Panel.nX + PAD + 2, nPoints = ELEMENT_GetPoints(s_nElement);
+    const char *szBranch = ELEMENT_GetInfo(s_nElement)->aszBranch[nBranch];
+    char szText[128], szRight[48];
+    int y;
 
-    elementmenu_DrawPlace(s_nSelected, x + 16 + PLACE_BIG / 2, y + BAR_H / 2, 1);
-    elementmenu_DrawText(pInfo->aTalent[s_nSelected].szName, elementmenu_GetTextX(), y + 26, GRPX_ALIGN_LEFT, 1, COLOR_GOLD);
-    snprintf(szText, sizeof szText, "Rank %d / %d", nRank, nMax);
-    elementmenu_DrawText(szText, nMiddleX - 14, y + 26, GRPX_ALIGN_RIGHT, 0, nRank > 0 ? COLOR_BONUS : COLOR_DIM);
-    nMiddleX += 16;
-    elementmenu_DrawText("Requires", nMiddleX, y + 26, GRPX_ALIGN_LEFT, 0, COLOR_DIM);
-    if (nNeed == 0) {
-        snprintf(szText, sizeof szText, "Nothing");
-    } else {
-        snprintf(szText, sizeof szText, "%d points in %s", nNeed, szBranch);
+    snprintf(szText, sizeof szText, "Points: %d", nPoints);
+    snprintf(szRight, sizeof szRight, "Rank %d / %d", nRank, nMax);
+    y = elementmenu_DrawHead(pTalent->szName, szBranch, szText, szRight, nRank > 0 ? COLOR_BONUS : COLOR_GOLD);
+    for (int i = 1; i <= nMax && nMax > 1; i++) {
+        snprintf(szText, sizeof szText, "Rank %d:  %d%s", i, pTalent->nStep * i,
+                 pTalent->nKind == ELEMENTKIND_REACH || pTalent->nKind == ELEMENTKIND_JUMP || pTalent->nKind == ELEMENTKIND_TIME ? "" : "%");
+        elementmenu_DrawText(szText, x, y, GRPX_ALIGN_LEFT, s_nFont, i == nRank ? COLOR_BONUS : i < nRank ? COLOR_TEXT : COLOR_DIM);
+        y += s_nLineH + 2;
     }
-    elementmenu_DrawText(szText, nMiddleX, y + 50, GRPX_ALIGN_LEFT, 0, bOpen ? COLOR_GOLD : COLOR_NONE);
-    if (nRank == nMax) {
-        elementmenu_DrawText("Fully learned", nMiddleX, y + 84, GRPX_ALIGN_LEFT, 0, COLOR_BONUS);
-    } else {
-        elementmenu_DrawText("Cost: 1 point", nMiddleX, y + 78, GRPX_ALIGN_LEFT, 0, COLOR_TEXT);
-        if (ELEMENT_GetPoints(s_nElement) == 0) {
-            elementmenu_DrawText(ELEMENT_GetSpent(s_nElement, -1) >= ELEMENT_POINTS ? "All points are spent" : "Its trial gives points",
-                                 nMiddleX, y + 102, GRPX_ALIGN_LEFT, 0, COLOR_NONE);
-        }
+    y += 8;
+    if (!ELEMENT_IsOpen(s_nElement, s_nSelected)) {
+        snprintf(szText, sizeof szText, "Spend %d points in %s first", nNeed, szBranch);
+        elementmenu_DrawText(szText, x, y, GRPX_ALIGN_LEFT, 0, COLOR_NONE);
+    } else if (nRank < nMax && nPoints == 0) {
+        elementmenu_DrawText(ELEMENT_GetSpent(s_nElement, -1) >= ELEMENT_POINTS ? "All points are spent" : "Its trial gives you points", x, y,
+                             GRPX_ALIGN_LEFT, 0, COLOR_NONE);
     }
 }
 
-static void elementmenu_DrawBar(void)
+/* A long button of the original, made as short as it has to be: its left and its right end. nFrame: what its picture has around it */
+static void elementmenu_DrawLong(int nImage, int nLoc, int nFrame, int x, int y, int w, int nMode, int nAlpha)
 {
-    const int y = (int)s_Bar.nY, nRight = (int)(s_Bar.nX + s_Bar.nW), nMiddleX = elementmenu_GetMiddleX();
+    const GRPX_PART *pPart = IMGSYS_GetLoc(nImage, nLoc);
+    const int nLeft = w / 2, nRight = w - nLeft;
 
-    elementmenu_DrawPlate(&s_Bar, COLOR_FRAME, 0x17131a);
-    elementmenu_Fill(nMiddleX, y + 18, 2, BAR_H - 36, COLOR_FRAME, 100);
-    elementmenu_Fill(nRight - s_nSideW, y + 18, 2, BAR_H - 36, COLOR_FRAME, 100);
-    X_TEXTCTRL_DrawTextControl(&s_Text, elementmenu_GetTextX(), s_nSelected == ELEMENT_ITSELF ? y + (BAR_H - s_Text.nHeight) / 2 : y + 46);
-    if (s_nSelected == ELEMENT_ITSELF) {
-        elementmenu_DrawBarElement(nMiddleX);
-    } else {
-        elementmenu_DrawBarTalent(nMiddleX);
-    }
-    for (int i = 0; i < BUTTON_COUNT; i++) {
-        ControlButton_Draw(s_apButton[i]);
-    }
-    if (s_bFocus) {
-        const UIRECT rect = ControlObject_GetAbsoluteRect(s_apButton[BUTTON_FIRST]);
+    if (pPart != NULL) {
+        SGL_Texture *pTexture = IMGSYS_GetGroup(nImage);
 
-        ELEMENTICON_DrawBrackets(s_nElement, (int)rect.nX, (int)rect.nY - 6, (int)rect.nW, PILL_H + 12);
+        GRPX_DrawPartEx(pTexture, x, y - 13, pPart->nSrcX + nFrame, pPart->nSrcY, nLeft, pPart->nHeight, 0, 0, GRPX_ALIGN_LEFT, nMode,
+                        nAlpha);
+        GRPX_DrawPartEx(pTexture, x + nLeft, y - 13, pPart->nSrcX + pPart->nWidth - nFrame - nRight, pPart->nSrcY, nRight, pPart->nHeight,
+                        0, 0, GRPX_ALIGN_LEFT, nMode, nAlpha);
     }
+}
+
+/* bMain: the one that matters is the brown one */
+static void elementmenu_DrawButton(ControlObject *pControl, const char *szText, int bEnabled, int bMain)
+{
+    const UIRECT rect = ControlObject_GetAbsoluteRect(pControl);
+    const int x = (int)rect.nX, y = (int)rect.nY, w = (int)rect.nW, bPressed = bEnabled && MENU_IsPressed(pControl);
+
+    elementmenu_DrawLong(IMGSYS_UI_012, LOC_LONG, 9, x, y, w, 1, !bEnabled ? 60 : bMain ? 0 : 35);
+    if (bPressed) {
+        elementmenu_DrawLong(IMGSYS_UI_012, LOC_LONG, 9, x, y, w, 2, 40);
+    }
+    elementmenu_DrawText(szText, x + w / 2, y + BUTTON_H / 2, GRPX_ALIGN_CENTER, w >= 150 ? 1 : 0,
+                         !bEnabled ? COLOR_OFF : bPressed || bMain ? COLOR_TEXT : COLOR_GOLD);
 }
 
 static void elementmenu_DrawFirst(ControlObject *pControl)
 {
-    if (s_nSelected == ELEMENT_ITSELF) {
-        PILL_Draw(pControl, "Enter trial", 1, 1);
+    if (s_nSelected == HUB) {
+        elementmenu_DrawButton(pControl, "Enter trial", 1, 1);
     } else {
-        PILL_Draw(pControl, "Learn", ELEMENT_CanLearn(s_nElement, s_nSelected), 1);
+        elementmenu_DrawButton(pControl, "Learn", ELEMENT_CanLearn(s_nElement, s_nSelected), 1);
     }
 }
 
 static void elementmenu_DrawSecond(ControlObject *pControl)
 {
-    if (s_nSelected == ELEMENT_ITSELF) {
-        PILL_Draw(pControl, "Reset", ELEMENT_GetSpent(s_nElement, -1) > 0, 0);
+    if (s_nSelected == HUB) {
+        elementmenu_DrawButton(pControl, "Reset", ELEMENT_GetSpent(s_nElement, -1) > 0, 0);
     } else {
-        PILL_Draw(pControl, "Back", 1, 0);
+        elementmenu_DrawButton(pControl, "Back", 1, 0);
     }
 }
 
 static void elementmenu_Draw(void)
 {
-    elementmenu_Fill(0, 0, (int)s_nScreenW, (int)s_nScreenH, 0x08060a, 70);
+    const int x = (int)s_Panel.nX, y = (int)s_Panel.nY, w = (int)s_Panel.nW, h = (int)s_Panel.nH;
+
+    GRPX_FillRectRGBAlpha(0, 0, (int)s_nScreenW, (int)s_nScreenH, 8, 6, 10, 45);
     ControlButton_Draw(s_pBack);
     for (int i = 0; i < ELEMENT_COUNT; i++) {
         ControlButton_Draw(s_apElement[i]);
     }
     ControlButton_Draw(s_pTalk);
-    elementmenu_DrawHead();
-    for (int i = 0; i < ELEMENT_BRANCHES; i++) {
-        elementmenu_DrawBranch(i);
+    elementmenu_DrawWheel();
+    GRPX_FillRectRGBAlpha(x + 8, y + 8, w - 16, h - 16, 0, 0, 0, 60);
+    UI_DrawBorderFrame(x, y, w, h);
+    GAMEMENU_DrawCorners(x - 2, y - 2, x + w - 39, y + h - 39);
+    if (s_nSelected == HUB) {
+        elementmenu_DrawPanelElement();
+    } else {
+        elementmenu_DrawPanelTalent();
     }
-    elementmenu_DrawBar();
+    for (int i = 0; i < BUTTON_COUNT; i++) {
+        ControlButton_Draw(s_apButton[i]);
+    }
 }
 
 /* ---- the scene ------------------------------------------------------------------------------ */
@@ -569,21 +493,20 @@ static void elementmenu_Draw(void)
 /* Again when the screen has another size */
 static void elementmenu_Layout(void)
 {
-    int nListW, nCellW, nCellH, nLeft, nWide, nCardW, nCardY;
+    int nListW, nCellW, nCellH, nFree, nButtonW, nWheel;
 
     s_nScreenW = SGL_GetScreenWidth();
     s_nScreenH = SGL_GetScreenHeight();
-    nListW = MATH_Min(MATH_Max((int)s_nScreenW * 14 / 100, LIST_W_MIN), LIST_W_MAX);
-    nLeft = EDGE + nListW + GAP;
-    nWide = (int)s_nScreenW - nLeft - GAP;
-    s_Head = (UIRECT){nLeft, GAP, nWide, HEAD_H};
-    s_Bar = (UIRECT){nLeft, s_nScreenH - GAP - BAR_H, nWide, BAR_H};
-    nCardY = GAP + HEAD_H + 2;
-    nCardW = (nWide - (ELEMENT_BRANCHES - 1) * GAP) / ELEMENT_BRANCHES;
-    for (int i = 0; i < ELEMENT_BRANCHES; i++) {
-        s_aCard[i] = (UIRECT){nLeft + i * (nCardW + GAP), nCardY, nCardW, s_Bar.nY - 6 - nCardY};
-    }
-    s_nSideW = nWide >= WIDE ? 230 : 186;
+    nWheel = MATH_Min((int)s_nScreenW - LIST_W_MIN - PANEL_W_MIN - 4 * EDGE, 2 * ELEMENTWHEEL_RADIUS);
+    s_nZoom = nWheel * 100 / (2 * ELEMENTWHEEL_RADIUS);
+    nFree = (int)s_nScreenW - nWheel - 4 * EDGE;
+    nListW = MATH_Min(MATH_Max(nFree * 30 / 100, LIST_W_MIN), LIST_W_MAX);
+    s_Panel.nW = MATH_Min(nFree - nListW, PANEL_W_MAX);
+    s_Panel.nX = s_nScreenW - EDGE - s_Panel.nW;
+    s_Panel.nY = EDGE;
+    s_Panel.nH = s_nScreenH - 2 * EDGE;
+    s_nMidX = (EDGE + nListW + (int)s_Panel.nX) / 2;
+    s_nMidY = (int)s_nScreenH / 2;
     ControlObject_SetRect(s_pScene, 0, 0, s_nScreenW, s_nScreenH);
     nCellW = (nListW - LIST_GAP) / 2;
     nCellH = ((int)s_nScreenH - BACK_H - EDGE - (LIST_ROWS - 1) * LIST_GAP) / LIST_ROWS;
@@ -591,15 +514,20 @@ static void elementmenu_Layout(void)
         ControlObject_SetRect(i < ELEMENT_COUNT ? s_apElement[i] : s_pTalk, EDGE + i % 2 * (nCellW + LIST_GAP),
                               BACK_H + i / 2 * (nCellH + LIST_GAP), nCellW, nCellH);
     }
-    for (int i = 0; i < ELEMENT_TALENTS; i++) {
-        const int nSize = elementmenu_IsBig(i) ? PLACE_BIG : PLACE + 8;
+    for (int i = 0; i <= HUB; i++) {
+        const int nSize = i == HUB ? 2 * ELEMENTWHEEL_HUB - 20 : NODE_SIZE;
         int x, y;
 
         elementmenu_GetPlace(i, &x, &y);
-        ControlObject_SetRect(s_apNode[i], x - nSize / 2, y - nSize / 2, nSize, nSize);
+        ControlObject_SetRect(s_apNode[i], s_nMidX + (x - nSize / 2) * s_nZoom / 100, s_nMidY + (y - nSize / 2) * s_nZoom / 100,
+                              nSize * s_nZoom / 100, nSize * s_nZoom / 100);
     }
+    s_nFont = s_Panel.nW >= PANEL_W_WIDE ? 1 : 0;
+    s_nLineH = s_nFont > 0 ? 32 : 26;
+    nButtonW = ((int)s_Panel.nW - 2 * PAD - BUTTON_GAP) / 2;
     for (int i = 0; i < BUTTON_COUNT; i++) {
-        ControlObject_SetRect(s_apButton[i], s_Bar.nX + s_Bar.nW - s_nSideW + 8, s_Bar.nY + 13 + i * (PILL_H + 8), s_nSideW - 18, PILL_H);
+        ControlObject_SetRect(s_apButton[i], s_Panel.nX + PAD + i * (nButtonW + BUTTON_GAP), s_Panel.nY + s_Panel.nH - PAD - BUTTON_H,
+                              nButtonW, BUTTON_H);
     }
     elementmenu_SetText();
 }
@@ -618,7 +546,9 @@ static ControlObject *elementmenu_CreateButton(CONTROL_EXECUTEPROC fpExecute, CO
 void Scene_Init_POPUP_SC_TALENTS(void)
 {
     UI_SetRefreshLCDFlag(1);
-    IMGSYS_UnitLoad(IMGSYS_UI_TITLE_SETTINGS_01);
+    for (size_t i = 0; i < sizeof s_aImage / sizeof s_aImage[0]; i++) {
+        IMGSYS_UnitLoad(s_aImage[i]);
+    }
     s_pScene = UI_CreateGroupBaseControl(InputLayer_GetMenu(), 0, 0, SGL_GetScreenWidth(), SGL_GetScreenHeight());
     s_pBack = elementmenu_CreateButton(elementmenu_Close, elementmenu_DrawBack, 0);
     ControlObject_SetRect(s_pBack, 0, 2, 74, 81);
@@ -626,14 +556,14 @@ void Scene_Init_POPUP_SC_TALENTS(void)
         s_apElement[i] = elementmenu_CreateButton(elementmenu_ButtonElementExe, elementmenu_DrawElement, i);
     }
     s_pTalk = elementmenu_CreateButton(elementmenu_ButtonTalkExe, elementmenu_DrawTalk, 0);
-    for (int i = 0; i < ELEMENT_TALENTS; i++) {
+    for (int i = 0; i <= HUB; i++) {
         s_apNode[i] = elementmenu_CreateButton(elementmenu_ButtonNodeExe, elementmenu_DrawNode, i);
     }
     s_apButton[BUTTON_FIRST] = elementmenu_CreateButton(elementmenu_ButtonFirstExe, elementmenu_DrawFirst, 0);
     s_apButton[BUTTON_SECOND] = elementmenu_CreateButton(elementmenu_ButtonSecondExe, elementmenu_DrawSecond, 0);
     X_TEXTCTRL_InitTextControl(&s_Text);
-    s_nSelected = ELEMENT_ITSELF;
-    s_bFocus = 0;
+    s_nSelected = HUB;
+    s_bList = 1;
     elementmenu_Layout();
 }
 
@@ -651,7 +581,9 @@ void Scene_Process_POPUP_SC_TALENTS(void)
 void Scene_Terminate_POPUP_SC_TALENTS(void)
 {
     X_TEXTCTRL_DestroyTextControl(&s_Text);
-    IMGSYS_UnitUnload(IMGSYS_UI_TITLE_SETTINGS_01);
+    for (size_t i = 0; i < sizeof s_aImage / sizeof s_aImage[0]; i++) {
+        IMGSYS_UnitUnload(s_aImage[i]);
+    }
     TouchHandle_DeleteControl(s_pScene);
     s_pScene = s_pBack = NULL;
 }
@@ -661,33 +593,33 @@ void Scene_Resume_POPUP_SC_TALENTS(void)
     UI_SetRefreshLCDFlag(1);
 }
 
-/* ---- keys: the arrows go through the list and, from its right side on, over the trees ---- */
+/* ---- keys: the arrows go through the list and, from its right side on, over the wheel ---- */
 
 static void elementmenu_MoveInList(int nDX, int nDY)
 {
     const int nPlace = s_nElement + nDX + 2 * nDY;
 
     if (nDX > 0 && (s_nElement % 2 == 1 || s_nElement == ELEMENT_COUNT - 1)) {
-        elementmenu_Select(0);
+        s_bList = 0;
+        elementmenu_Select(HUB);
     } else if (nPlace >= 0 && nPlace < ELEMENT_COUNT && (nDX == 0 || nPlace / 2 == s_nElement / 2)) {
         elementmenu_SelectElement(nPlace);
     }
 }
 
-/* The nearest talent in that direction; what lies aside counts more */
-static void elementmenu_MoveInTrees(int nDX, int nDY)
+/* The nearest place in that direction; what lies aside counts more */
+static void elementmenu_MoveOnWheel(int nDX, int nDY)
 {
     int nBest = -1, nBestWay = 1 << 20, nX, nY;
 
     elementmenu_GetPlace(s_nSelected, &nX, &nY);
-    for (int i = 0; i < ELEMENT_TALENTS; i++) {
+    for (int i = 0; i <= HUB; i++) {
         int x, y, nAhead, nAside;
 
         elementmenu_GetPlace(i, &x, &y);
         nAhead = (x - nX) * nDX + (y - nY) * nDY;
         nAside = MATH_Abs((x - nX) * nDY) + MATH_Abs((y - nY) * nDX);
-        if (i != s_nSelected && nAhead > 10 && nAhead * 2 > nAside && nAhead + 2 * nAside < nBestWay &&
-            (nDY == 0 || i / ELEMENT_NODES == s_nSelected / ELEMENT_NODES)) {
+        if (i != s_nSelected && nAhead > 10 && nAhead * 2 > nAside && nAhead + 2 * nAside < nBestWay) {
             nBest = i;
             nBestWay = nAhead + 2 * nAside;
         }
@@ -695,19 +627,18 @@ static void elementmenu_MoveInTrees(int nDX, int nDY)
     if (nBest >= 0) {
         elementmenu_Select(nBest);
     } else if (nDX < 0) {
-        elementmenu_Select(ELEMENT_ITSELF);
+        s_bList = 1;
+        elementmenu_Select(HUB);
     }
 }
 
 static void elementmenu_Move(int nDX, int nDY)
 {
     SOUNDSYSTEM_Play(1);
-    if (s_bFocus) {
-        s_bFocus = 0;
-    } else if (s_nSelected == ELEMENT_ITSELF) {
+    if (s_bList) {
         elementmenu_MoveInList(nDX, nDY);
     } else {
-        elementmenu_MoveInTrees(nDX, nDY);
+        elementmenu_MoveOnWheel(nDX, nDY);
     }
 }
 
@@ -723,9 +654,8 @@ static void elementmenu_PressKey(void)
         elementmenu_Move(-1, 0);
     } else if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_RIGHT)) {
         elementmenu_Move(1, 0);
-    } else if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_OK) && s_nSelected == ELEMENT_ITSELF && !s_bFocus) {
-        SOUNDSYSTEM_Play(1);
-        s_bFocus = 1; /* and enters with the next one, so that nobody is in a trial by mistake */
+    } else if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_OK) && s_bList) { /* so that nobody is in a trial by mistake */
+        elementmenu_ButtonNodeExe(s_apNode[HUB]);
     } else if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_OK)) {
         elementmenu_ButtonFirstExe(NULL);
     }

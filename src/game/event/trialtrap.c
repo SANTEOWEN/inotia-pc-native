@@ -23,7 +23,7 @@
 #define SAFE       6  /* cells around the start */
 
 #define HOLES_MAX    320
-#define STRIPS       10 /* every other one has jets */
+#define STRIPS       4 /* every other one has jets */
 #define STRIP_MIN    3  /* cells */
 #define STRIP_MAX    12
 #define HOLES_CYCLE  (4 * SECOND)
@@ -32,30 +32,30 @@
 #define HOLE_X       10 /* pixels around one that are dangerous */
 #define HOLE_Y       8
 
-#define VENTS        18
-#define HUNTS        4  /* those that come where the hero is */
+#define VENTS        8
+#define HUNTS        1  /* the one that comes where the hero is */
 #define VENT_WARN    20
 #define VENT_BURST   14
 #define VENT_HURTS   6  /* the first frames of them */
 #define REACH_X      23 /* pixels */
 #define REACH_Y      14
 
-#define BALLS        4
+#define BALLS        2
 #define BALL_WAVE    3  /* the first wave with one */
 #define BALL_SPEED   3  /* pixels in a frame */
 #define BALL_WAY     7  /* cells at least */
 
-#define JAWS         9
+#define JAWS         4
 #define JAWS_BITE    3  /* frames */
 #define JAWS_X       12 /* pixels */
 #define JAWS_Y       8
 #define JAWS_SHUT    (4 * SECOND)
 #define JAWS_OPEN    6  /* frames until it is open again */
 
-#define PITS         5
+#define PITS         2
 #define PIT_REACH    15 /* pixels */
 
-#define RAMS         5
+#define RAMS         2
 #define RAM_CYCLE    (4 * SECOND)
 #define RAM_WARN     10 /* frames in which it shakes */
 #define RAM_STRIKE   4
@@ -101,7 +101,7 @@ typedef struct TRIALBALL {
 } TRIALBALL;
 
 static TRIALHOLE s_aHole[HOLES_MAX]; /* of a strip from the north to the south */
-static TRIALVENT s_aVent[VENTS + HUNTS]; /* the last ones hunt */
+static TRIALVENT s_aVent[VENTS + HUNTS]; /* the last one hunts */
 static TRIALBALL s_aBall[BALLS];
 static TRIALPLACE s_aJaws[JAWS], s_aPit[PITS], s_aRam[RAMS];
 static int s_nHoles, s_nVents, s_nBalls, s_nJaws, s_nPits, s_nRams;
@@ -110,7 +110,6 @@ static int s_nWave; /* 0: they sleep */
 static int s_nTick;
 static int s_nHunt; /* frames until the next one */
 static int s_aGuard[PARTY_MAX];
-static int s_nLastX, s_nLastY; /* where the hero was */
 
 /* ---- where they are ------------------------------------------------------------------------------- */
 
@@ -176,7 +175,7 @@ static void trialtrap_PlaceStrip(int bJet)
         const int x = MATH_GetRandom(2, MAP_nW - 3), y = MATH_GetRandom(2, MAP_nH - 3), bAcross = MATH_GetRandom(0, 1);
         int nBefore, nLength;
 
-        if (!trialtrap_IsFree(x, y) || TRIALMAP_IsWater(x, y) || trialtrap_HasTrap(x, y, 7)) {
+        if (!trialtrap_IsFree(x, y) || TRIALMAP_IsWater(x, y) || trialtrap_HasTrap(x, y, 10)) {
             continue;
         }
         nBefore = trialtrap_Look(x, y, -bAcross, -!bAcross);
@@ -245,7 +244,7 @@ static void trialtrap_PlaceRams(void)
         const int n = (nFirst + i * 37) % (MAP_nW * MAP_nH), x = n % MAP_nW, y = n / MAP_nW;
 
         if (TRIALMAP_IsWallFoot(x, y) && TRIALMAP_IsWallFoot(x + 1, y) && trialtrap_Look(x, y - 1, 0, 1) >= 4 &&
-            trialtrap_Look(x + 1, y - 1, 0, 1) >= 4 && !trialtrap_HasTrap(x, y, 4) && !trialtrap_IsHidden(x, y, 1)) {
+            trialtrap_Look(x + 1, y - 1, 0, 1) >= 4 && !trialtrap_HasTrap(x, y, 8) && !trialtrap_IsHidden(x, y, 1)) {
             s_aRam[s_nRams++] = (TRIALPLACE){(x + 1) * CELL, y * CELL, MATH_GetRandom(0, RAM_CYCLE - 1)};
         }
     }
@@ -256,8 +255,8 @@ static void trialtrap_PlacePits(void)
     for (int i = 0; i < TRIES && s_nPits < PITS; i++) {
         const int x = MATH_GetRandom(2, MAP_nW - 3), y = MATH_GetRandom(2, MAP_nH - 3);
 
-        if (trialtrap_HasRoom(x, y, 1, 2) && !trialtrap_HasTrap(x, y, 4) &&
-            !trialtrap_IsClose(x * CELL, y * CELL, s_aPit, s_nPits, 9 * CELL)) {
+        if (trialtrap_HasRoom(x, y, 1, 2) && !trialtrap_HasTrap(x, y, 8) &&
+            !trialtrap_IsClose(x * CELL, y * CELL, s_aPit, s_nPits, 16 * CELL)) {
             s_aPit[s_nPits++] = (TRIALPLACE){(x + 1) * CELL, (y + 1) * CELL, 0};
         }
     }
@@ -268,8 +267,8 @@ static void trialtrap_PlaceJaws(void)
     for (int i = 0; i < TRIES && s_nJaws < JAWS; i++) {
         const int x = MATH_GetRandom(2, MAP_nW - 3), y = MATH_GetRandom(2, MAP_nH - 3);
 
-        if (trialtrap_HasRoom(x, y, 1, 1) && !trialtrap_HasTrap(x, y, 3) &&
-            !trialtrap_IsClose(x * CELL, y * CELL, s_aJaws, s_nJaws, 6 * CELL)) {
+        if (trialtrap_HasRoom(x, y, 1, 1) && !trialtrap_HasTrap(x, y, 7) &&
+            !trialtrap_IsClose(x * CELL, y * CELL, s_aJaws, s_nJaws, 12 * CELL)) {
             s_aJaws[s_nJaws++] = (TRIALPLACE){x * CELL + CELL / 2, y * CELL + CELL / 2, 0};
         }
     }
@@ -279,7 +278,7 @@ static void trialtrap_PlaceVents(void)
 {
     for (int i = 0; i < TRIES && s_nVents < VENTS; i++) {
         const int x = MATH_GetRandom(2, MAP_nW - 3), y = MATH_GetRandom(2, MAP_nH - 3);
-        int bFree = !trialtrap_HasTrap(x, y, 2) && trialtrap_HasRoom(x, y, 1, 1);
+        int bFree = !trialtrap_HasTrap(x, y, 6) && trialtrap_HasRoom(x, y, 1, 1);
 
         for (int k = 0; k < s_nVents; k++) {
             bFree &= MATH_Abs(s_aVent[k].nX / CELL - x) > 5 || MATH_Abs(s_aVent[k].nY / CELL - y) > 4;
@@ -451,22 +450,9 @@ static void trialtrap_ProcessVents(void)
             p->nTime = i < VENTS ? nRest + MATH_GetRandom(0, 2 * SECOND) : INT32_MAX;
         }
     }
-    if (--s_nHunt <= 0) { /* one below the hero, later more where he is going to */
-        const int nCount = MATH_Min(1 + s_nWave / 4, HUNTS);
-        const int nWayX = MATH_Min(MATH_Max(pHero->nX - s_nLastX, -4), 4), nWayY = MATH_Min(MATH_Max(pHero->nY - s_nLastY, -4), 4);
-
-        for (int i = 0; i < nCount; i++) {
-            TRIALVENT *p = &s_aVent[VENTS + i];
-            const int nAhead = i * VENT_WARN / 2;
-
-            p->nX = pHero->nX + nWayX * nAhead + (i > 0 ? MATH_GetRandom(-20, 20) : 0);
-            p->nY = pHero->nY + nWayY * nAhead + (i > 0 ? MATH_GetRandom(-14, 14) : 0);
-            p->nTime = i * 6;
-            if (MAP_IsBlocking(p->nX / CELL, p->nY / CELL)) {
-                p->nTime = INT32_MAX;
-            }
-        }
-        s_nHunt = (15 - s_nWave) * SECOND / 2;
+    if (--s_nHunt <= 0) { /* below the hero */
+        s_aVent[VENTS] = (TRIALVENT){pHero->nX, pHero->nY, MAP_IsBlocking(pHero->nX / CELL, pHero->nY / CELL) ? INT32_MAX : 0};
+        s_nHunt = (18 - s_nWave) * SECOND / 2;
     }
 }
 
@@ -539,8 +525,6 @@ void TRIALTRAP_Process(int nWave)
             s_aGuard[i] = GUARD_TIME;
         }
     }
-    s_nLastX = PLAYER_pActivePlayer->nX;
-    s_nLastY = PLAYER_pActivePlayer->nY;
 }
 
 /* The spikes or the jets among the holes: how many, and the one with this index */
