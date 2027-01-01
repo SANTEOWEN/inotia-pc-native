@@ -8,7 +8,7 @@
  * the part to run; with INOTIA_TEST_STORY_LOOT auto loot is on, with
  * INOTIA_TEST_STORY_SCROLL the hero goes to a village and back all the time. Exits 77 (skipped) when RAW_DIR has no packs. */
 #include "game/char/char.h"
-#include "game/char/firetalent.h"
+#include "game/char/element.h"
 #include "game/char/char_extern.h"
 #include "game/char/charsystem.h"
 #include "game/char/fairy.h"

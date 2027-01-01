@@ -76,7 +76,7 @@ ITEM *ITEMSYSTEM_CreateItem(int nItemID)
     if (pItem == NULL)
         return NULL;
     pItem->nUID = APPINFO_AllocateItemUID();
-    pItem->nInfo = (uint16_t)UTIL_SetBitValue(pItem->nInfo, 15, 6, nItemID);
+    ITEM_SetID(pItem, nItemID);
     pData = ITEMDATABASE_GET(nItemID);
     pClass = ITEMDATA_GetClass(pData);
 

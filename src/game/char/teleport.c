@@ -35,7 +35,6 @@
 #include "game/ui/ui.h"
 #include "platform/cs/cs.h"
 
-#define ITEM_ID_LIMIT 1024 /* ITEM.nInfo has 10 bits for it */
 #define SCROLL_PRICE  1000 /* merchandise dealers ask for half of it */
 
 /* ---- the item ------------------------------------------------------------------------ */

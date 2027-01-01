@@ -13,6 +13,7 @@
 #include "game/draw/map_draw.h"
 #include "game/draw/snasys_draw.h"
 #include "game/draw/spr_draw.h"
+#include "game/event/trial.h"
 #include "game/hud/hud.h"
 #include "game/sgl/grp.h"
 #include "game/state/state.h"
@@ -102,7 +103,8 @@ static int gameplay_TalkToNPC(CHAR *pChar)
         tutorialstate = Tutorialgetstate();
         t_dealersaveinfo = 1;
     }
-    UI_SetPopupProcessInfo(UIPOPUPPROCESS_PUSH, POPUP_SC_NPC);
+    /* PORT: the first one */
+    UI_SetPopupProcessInfo(UIPOPUPPROCESS_PUSH, TRIAL_HasHub(pNPC->nID) ? POPUP_SC_TALENTS : POPUP_SC_NPC);
     return 1;
 }
 

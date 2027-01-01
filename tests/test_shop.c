@@ -11,7 +11,7 @@
 #include "game/char/char.h"
 #include "game/char/charsystem.h"
 #include "game/char/fairy.h"
-#include "game/char/firetalent.h"
+#include "game/char/element.h"
 #include "game/char/mercenary.h"
 #include "game/char/player.h"
 #include "game/char/teleport.h"
@@ -1299,6 +1299,9 @@ static void TestMix(void)
     CHECK_EQ(nLevel, 4);
     Tap(400, 310);
     CHECK_EQ(UIMix_GetType(), UIMIX_CHAOS);
+    Tap(349, 104);
+    Shot("mix_elements"); /* their recipes come behind the two of the original */
+    Tap(349, 104);
     TapRecipe(1); /* recipe 1, the high one, needs a chaos item */
     TapItem(FindSlot(pDagger));
     TapSelect();
@@ -1770,7 +1773,7 @@ static void TestStoryWay(void)
     CHECK(!MAP_IsBlocking(pHero->nX >> 4, pHero->nY >> 4));
 }
 
-/* ---- the elemental trial (trial.h, firetalent.h) ---- */
+/* ---- the elemental trial (trial.h, element.h) ---- */
 
 static CHAR *FindChar(int nType, int nID)
 {
@@ -1796,7 +1799,8 @@ static int CountMaterial(int nItemID)
 /* They wait out of sight, in different parts of the map, and nobody in a wall */
 static void CheckPacks(void)
 {
-    int nQuarters = 0;
+    const CHAR *pFirst = NULL;
+    int nFar = 0;
 
     for (int i = 0; i < CHARSYSTEM_POOL_SIZE; i++) {
         const CHAR *pChar = &CHARSYSTEM_pPool[i];
@@ -1806,9 +1810,11 @@ static void CheckPacks(void)
             continue;
         CHECK(!MAP_IsBlocking(nX, nY));
         CHECK(abs(nX - (PLAYER_pActivePlayer->nX >> 4)) > 9 || abs(nY - (PLAYER_pActivePlayer->nY >> 4)) > 6);
-        nQuarters |= 1 << (nX >= MAP_nW / 2) << 2 * (nY >= MAP_nH / 2);
+        if (pFirst == NULL)
+            pFirst = pChar;
+        nFar = MATH_Max(nFar, MATH_GetDistance(nX, nY, pFirst->nX >> 4, pFirst->nY >> 4));
     }
-    CHECK((nQuarters & (nQuarters - 1)) != 0); /* more than one */
+    CHECK(nFar > 12);
 }
 
 /* A potion does nothing there; a red gem heals, and stays where it is while nobody is hurt */
@@ -1853,7 +1859,7 @@ static int ClearWave(void)
 
             if (pChar->nType != CHAR_TYPE_MONSTER || pChar->nState != CHAR_STATE_NORMAL)
                 continue;
-            CHECK(pChar->nID >= TRIAL_GetMonsterID(0)); /* none of the story */
+            CHECK(pChar->nID >= TRIAL_GetMonsterID(TRIAL_GetElement(), 0)); /* none of the story */
             pChar->nX = PLAYER_pMainPlayer->nX; /* those far away stand still */
             pChar->nY = PLAYER_pMainPlayer->nY;
             pChar->nLife = 1;
@@ -1867,16 +1873,18 @@ static int ClearWave(void)
     return nKilled;
 }
 
-static void TestTrialFight(void)
+static void TestTrialFight(int nElement)
 {
-    const int nEmber = TRIAL_GetItemID(TRIALITEM_EMBER), nCore = TRIAL_GetItemID(TRIALITEM_CORE);
-    const int nPoints = FIRETALENT_GetPoints();
+    const int nEmber = TRIAL_GetItemID(nElement, TRIALITEM_SHARD), nCore = TRIAL_GetItemID(nElement, TRIALITEM_CORE);
+    const int nPoints = ELEMENT_GetPoints(nElement), nClears = TRIAL_GetClears(nElement);
+    const int nRunes = INVEN_GetItemCount(TRIAL_GetItemID(nElement, TRIALITEM_RUNE));
     CHAR *pBox;
 
-    TRIAL_Start();
+    TRIAL_Start(nElement);
     Frames(20);
     WaitForMap(381);
-    CHECK(TRIAL_IsOn() && TRIAL_GetWave() == 1);
+    CHECK(TRIAL_IsOn() && TRIAL_GetWave() == 1 && TRIAL_GetElement() == nElement);
+    CHECK((TRIAL_GetGroundTint() != NULL) == (nElement != ELEMENT_FIRE));
     CHECK(MAP_IsNoSave(MAP_nID) && MAPSYSTEM_nLinkCount == 0);
     CHECK(FindChar(CHAR_TYPE_NPC, TRIAL_GetKeeperID()) != NULL);
     CHECK(MAP_nW == TRIALMAP_W && MAP_nH == TRIALMAP_H);
@@ -1896,100 +1904,150 @@ static void TestTrialFight(void)
         Frames(40);
         Shot("trial_drops");
     }
-    CHECK_EQ(CountMaterial(TRIAL_GetItemID(TRIALITEM_RUNE)), 1);
-    CHECK_EQ(FIRETALENT_GetPoints(), nPoints + 1);
+    CHECK_EQ(CountMaterial(TRIAL_GetItemID(nElement, TRIALITEM_RUNE)), nRunes + 1);
+    CHECK_EQ(ELEMENT_GetPoints(nElement), nPoints + 3);
+    CHECK(TRIAL_GetBestWave(nElement) == TRIAL_WAVES && TRIAL_GetClears(nElement) == nClears + 1);
     MAPITEMSYSTEM_CreateItem(nEmber, 2, PLAYER_pActivePlayer->nX + 90, PLAYER_pActivePlayer->nY); /* comes along */
     Frames(160);
     WaitForMap(325);
     CHECK(!TRIAL_IsOn());
     CHECK(INVEN_GetItemCount(nEmber) >= 2); /* and so does what the chest had */
-    CHECK(INVEN_GetItemCount(nCore) == 3 && INVEN_GetItemCount(TRIAL_GetItemID(TRIALITEM_RUNE)) == 1);
+    CHECK(INVEN_GetItemCount(nCore) == 3 && INVEN_GetItemCount(TRIAL_GetItemID(nElement, TRIALITEM_RUNE)) == nRunes + 1);
 }
 
 /* The element covers all of the weapon but the string of a bow, and its icon is drawn with it */
-static void TestTrialLook(const ITEM *pWeapon)
+static void TestTrialLook(const ITEM *pWeapon, int nElement)
 {
     uint8_t aSword[] = {0, 1, 2, 1}, aBow[] = {0, 1, 2, 1};
-    const int nEffect = WEAPONFX_FromOption(TRIAL_GetElement(pWeapon));
 
     CHECK(WEAPONFX_Mark(aSword, 4, 0) == 3 && aSword[0] == 0 && aSword[2] == 1);
     CHECK(WEAPONFX_Mark(aBow, 4, 1) == 2 && aBow[2] == 0);
-    CHECK_EQ(nEffect, WEAPONFX_FIRE);
+    CHECK_EQ(ELEMENT_FromItem(pWeapon), nElement);
     CHECK(!WEAPONICON_Draw(ITEM_GetData(pWeapon), WEAPONFX_NONE, 0, 0, 100));
-    CHECK(WEAPONICON_Draw(ITEM_GetData(pWeapon), nEffect, 0, 0, 100));
-    CHECK(!WEAPONICON_Draw(ITEMDATABASE_GET(TRIAL_GetItemID(TRIALITEM_CORE)), nEffect, 0, 0, 100));
+    CHECK(WEAPONICON_Draw(ITEM_GetData(pWeapon), nElement + 1, 0, 0, 100));
+    CHECK(!WEAPONICON_Draw(ITEMDATABASE_GET(TRIAL_GetItemID(nElement, TRIALITEM_CORE)), nElement + 1, 0, 0, 100));
 }
 
+/* Each element has a recipe with its own shard, which puts it on a weapon that has none */
 static void TestTrialRecipe(CHAR *pHero)
 {
     ITEM *pWeapon = CHAR_GetEquipItem(pHero, CHAR_EQUIP_WEAPON);
-    ITEM *pOther = ITEMSYSTEM_CreatePerfectItem(TRIAL_GetItemID(TRIALITEM_CORE));
-    int nRecipe = -1;
+    const int nWeaponID = ITEM_GetID(pWeapon);
+    int nFound = 0;
 
+    CHECK(MIXSYSTEM_CreateRecipeList(1, 1));
+    CHECK_EQ(MIXSYSTEM_nRecipeListCount, 2 + ELEMENT_COUNT);
     for (int i = 0; i < RECIPEBASE_nRecordCount; i++) {
-        if (TRIAL_IsRecipe(i))
-            nRecipe = i;
+        const int nElement = TRIAL_GetRecipeElement(i);
+        ITEM *pItem, *pOther;
+
+        if (nElement < 0)
+            continue;
+        nFound |= 1 << nElement;
+        pItem = nElement == ELEMENT_FIRE ? pWeapon : ITEMSYSTEM_CreatePerfectItem(nWeaponID);
+        pOther = ITEMSYSTEM_CreatePerfectItem(TRIAL_GetItemID(nElement, TRIALITEM_CORE));
+        CHECK_EQ(MIXSYSTEM_GetStuffItem(i, 0), TRIAL_GetItemID(nElement, TRIALITEM_SHARD));
+        CHECK_EQ(MIXSYSTEM_GetStuffCount(i, 0), 15);
+        CHECK_EQ(MIXSYSTEM_GetStuffItem(i, 1), TRIAL_GetItemID(nElement, TRIALITEM_RUNE));
+        CHECK(pItem != NULL && pOther != NULL);
+        CHECK_EQ(ITEM_GetID(pOther), TRIAL_GetItemID(nElement, TRIALITEM_CORE));
+        CHECK_EQ(MIXSYSTEM_CheckMixture(i, pOther), MIXCHECK_NOT_WEAPON);
+        CHECK_EQ(MIXSYSTEM_CheckMixture(i, pItem), MIXCHECK_OK);
+        CHECK(MIXSYSTEM_GetCost(i, pItem) > 0);
+        CHECK_EQ(MIXSYSTEM_MakeItem(i, &pItem), 0);
+        CHECK_EQ(MIXSYSTEM_CheckMixture(i, pItem), MIXCHECK_HAS_ELEMENT);
+        TestTrialLook(pItem, nElement);
     }
-    CHECK(nRecipe > 0 && MIXSYSTEM_CreateRecipeList(1, 1));
-    CHECK_EQ(MIXSYSTEM_nRecipeListCount, 3);
-    CHECK_EQ(MIXSYSTEM_GetStuffItem(nRecipe, 0), TRIAL_GetItemID(TRIALITEM_EMBER));
-    CHECK_EQ(MIXSYSTEM_GetStuffCount(nRecipe, 0), 15);
-    CHECK_EQ(MIXSYSTEM_GetStuffItem(nRecipe, 1), TRIAL_GetItemID(TRIALITEM_RUNE));
-    CHECK(pWeapon != NULL && pOther != NULL);
-    CHECK_EQ(MIXSYSTEM_CheckMixture(nRecipe, pOther), MIXCHECK_NOT_WEAPON);
-    CHECK_EQ(MIXSYSTEM_CheckMixture(nRecipe, pWeapon), MIXCHECK_OK);
-    CHECK(MIXSYSTEM_GetCost(nRecipe, pWeapon) > 0);
-    CHECK_EQ(MIXSYSTEM_MakeItem(nRecipe, &pWeapon), 0);
-    CHECK_EQ(MIXSYSTEM_CheckMixture(nRecipe, pWeapon), MIXCHECK_HAS_ELEMENT);
-    TestTrialLook(pWeapon);
+    CHECK_EQ(nFound, (1 << ELEMENT_COUNT) - 1);
     CHAR_ResetAttrUpdatedAll(pHero);
-    CHECK_EQ(CHAR_GetAttr(pHero, 0x16), 50);
+    CHECK_EQ(ELEMENT_GetChance(pHero, ELEMENT_FIRE), ELEMENT_GetInfo(ELEMENT_FIRE)->nChance);
 }
 
-static void TestTalents(CHAR *pHero, CHAR *pMate)
+/* Every talent of every element: the rings open one after the other, and each has a text and a value */
+static void TestTalents(void)
 {
-    uint8_t aSave[16];
-    CHAR *pMonster;
-    int nLife;
+    char szText[256];
 
-    FIRETALENT_Initialize();
-    CHECK(!FIRETALENT_Learn(FIRETALENT_KINDLE));
-    FIRETALENT_AddPoints(40);
-    CHECK_EQ(FIRETALENT_GetPoints(), 15);
-    CHECK(!FIRETALENT_Learn(FIRETALENT_CHAIN));
-    CHECK_EQ(FIRETALENT_GetBurstReach(pHero), 3);
-    for (int i = 0; i < FIRETALENT_RANKS; i++) {
-        for (int k = 0; k < FIRETALENT_COUNT; k++)
-            CHECK(FIRETALENT_Learn(k)); /* each needs one before it */
+    for (int e = 0; e < ELEMENT_COUNT; e++) {
+        ELEMENT_Initialize();
+        CHECK(!ELEMENT_Learn(e, 0));
+        ELEMENT_AddPoints(e, 200);
+        CHECK_EQ(ELEMENT_GetPoints(e), ELEMENT_POINTS);
+        for (int k = 0; k < ELEMENT_TALENTS; k++) {
+            const ELEMENTTALENT *pTalent = &ELEMENT_GetInfo(e)->aTalent[k];
+            const int nValue = ELEMENT_GetValue(e, pTalent->nKind);
+
+            if (k % ELEMENT_NODES == 0)
+                ELEMENT_Reset(e);
+            CHECK(ELEMENT_GetRing(k) == 0 || ELEMENT_GetSpent(e, k / ELEMENT_NODES) >= ELEMENT_GetNeed(ELEMENT_GetRing(k)));
+            CHECK(k % ELEMENT_NODES != 0 || !ELEMENT_IsOpen(e, k + 1));
+            for (int i = 0; i < ELEMENT_GetMaxRank(k); i++)
+                CHECK(ELEMENT_Learn(e, k));
+            CHECK(!ELEMENT_Learn(e, k));
+            CHECK(k % ELEMENT_NODES == 0 || ELEMENT_GetValue(e, pTalent->nKind) > nValue);
+            ELEMENT_Describe(e, k, 1, szText, sizeof szText);
+            CHECK(strlen(pTalent->szName) > 0 && strlen(szText) > 10 && strchr(szText, '#') == NULL);
+        }
+        CHECK_EQ(ELEMENT_GetSpent(e, -1), 14);
     }
-    CHECK(FIRETALENT_GetPoints() == 0 && !FIRETALENT_Learn(FIRETALENT_KINDLE));
-    CHECK_EQ(FIRETALENT_GetBurstReach(pHero), 6);
-    CHECK_EQ(FIRETALENT_GetBurstChance(pHero), 90);
-    CHECK_EQ(FIRETALENT_GetBurstChance(pMate), 0); /* no weapon of Fire */
-    pMonster = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, TRIAL_GetMonsterID(TRIALMONSTER_GHOST));
+    ELEMENT_Initialize();
+}
+
+static CHAR *AddTrialMonster(const CHAR *pHero)
+{
+    CHAR *pMonster = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, TRIAL_GetMonsterID(ELEMENT_FIRE, TRIALMONSTER_FIRST));
+
     pMonster->nX = (int16_t)(pHero->nX + 32);
     pMonster->nY = pHero->nY;
     CHAR_SetSituation(pMonster, CHAR_STATE_NORMAL);
-    CHECK_EQ(FIRETALENT_GetDamage(pHero, pMonster, 1000), 1000);
-    CHAR_BurstAt(pHero, pMonster->nX, pMonster->nY);
-    CHECK(pMonster->nLife < CHAR_GetAttr(pMonster, CHAR_ATTR_MAX_HP));
-    CHECK_EQ(FIRETALENT_GetDamage(pHero, pMonster, 1000), 1240); /* it burns */
-    CHECK_EQ(FIRETALENT_GetDamage(pMate, pMonster, 1000), 1000);
-    CHECK_EQ(FIRETALENT_GetDamage(pMonster, pHero, 1000), 1000);
-    nLife = pMonster->nLife;
-    for (int i = 0; i < 16; i++)
-        FIRETALENT_Process();
-    CHECK(pMonster->nLife < nLife);
-    CHARSYSTEM_Remove(pMonster);
-    FIRETALENT_Process();
+    return pMonster;
+}
 
-    CHECK_EQ(FIRETALENT_Save(aSave), 10);
-    FIRETALENT_Load(NULL);
-    CHECK(FIRETALENT_GetPoints() == 0 && FIRETALENT_GetRank(FIRETALENT_CHAIN) == 0);
-    FIRETALENT_Load(aSave);
-    CHECK_EQ(FIRETALENT_GetRank(FIRETALENT_CHAIN), 3);
-    FIRETALENT_Reset();
-    CHECK_EQ(FIRETALENT_GetPoints(), 15);
+/* What an element sets off hurts, and marks those that it can mark; none of them breaks with all talents */
+static void TestElementFight(CHAR *pHero, CHAR *pMate)
+{
+    uint8_t aSave[ELEMENT_SAVE_SIZE];
+    static const uint8_t s_aOld[] = {0x46, 0x54, 1, 6, 4, 3, 2, 1, 0, 0};
+
+    for (int e = 0; e < ELEMENT_COUNT; e++) {
+        CHAR *pMonster = AddTrialMonster(pHero);
+        const int nLife = pMonster->nLife;
+
+        ELEMENT_AddPoints(e, ELEMENT_POINTS);
+        for (int i = 0; i < 3; i++) {
+            for (int k = 0; k < ELEMENT_TALENTS; k++)
+                ELEMENT_Learn(e, k);
+        }
+        CHECK_EQ(ELEMENT_GetSpent(e, -1), ELEMENT_POINTS);
+        ELEMENT_Strike(pHero, pMonster, e, CHAR_GetUsualDamage(pHero));
+        for (int i = 0; i < 100; i++) {
+            ELEMENT_Process();
+            ELEMENTFX_Process();
+        }
+        CHECK(pMonster->nLife < nLife); /* poison takes a while */
+        CHECK(!ELEMENT_IsMarked(pMonster, e) || ELEMENT_GetInfo(e)->szMarked != NULL);
+        CHARSYSTEM_Remove(pMonster);
+        ELEMENT_Forget(pMonster);
+        CHECK(!ELEMENT_IsMarked(pMonster, e));
+        pHero->nLife = CHAR_GetAttr(pHero, CHAR_ATTR_MAX_HP);
+    }
+    {
+        CHAR *pMonster = AddTrialMonster(pHero);
+
+        CHECK_EQ(ELEMENT_GetDamage(pMate, pMonster, 1000), 1000); /* no weapon with an element */
+        CHECK(ELEMENT_GetDamage(pHero, pMonster, 1000) >= 1000);
+        CHECK_EQ(ELEMENT_GetDamage(pMonster, pMate, 10), 10);
+        CHECK(ELEMENT_GetDamage(pMonster, pHero, 1000) <= 1000);
+        CHARSYSTEM_Remove(pMonster);
+    }
+    CHECK_EQ(ELEMENT_Save(aSave), ELEMENT_SAVE_SIZE);
+    ELEMENT_Load(NULL, NULL);
+    CHECK_EQ(ELEMENT_GetSpent(ELEMENT_HELL, -1), 0);
+    ELEMENT_Load(aSave, NULL);
+    CHECK_EQ(ELEMENT_GetSpent(ELEMENT_HELL, -1), ELEMENT_POINTS);
+    ELEMENT_Load(NULL, s_aOld); /* version 5 of the test: its points come back */
+    CHECK(ELEMENT_GetPoints(ELEMENT_FIRE) == 10 && ELEMENT_GetSpent(ELEMENT_FIRE, -1) == 0);
+    ELEMENT_Initialize();
 }
 
 /* The same number gives the same map, another one another, and there is room in each */
@@ -2023,7 +2081,7 @@ static void TestTrial(void)
     MAPSYSTEM_ChangeMap(325, 25, 20, DIR_UP);
     CHECK(FindChar(CHAR_TYPE_NPC, TRIAL_GetKeeperID()) != NULL);
     CHECK(pHero->nLevel < TRIAL_LEVEL && !QUESTSYSTEM_IsReadyToBegin(nQuest));
-    TRIAL_Start(); /* too young */
+    TRIAL_Start(ELEMENT_FIRE); /* too young */
     CHECK_EQ(GAMESTATE_nState, GAMESTATE_PLAY);
     CHAR_SetLevel(pHero, 84);
     CHAR_SetLevel(pMate, 84);
@@ -2032,11 +2090,12 @@ static void TestTrial(void)
     UIPopupMsg_ButtonOKExe(NULL);
     CHECK(!UIPopupMsg_bOn);
     TestTrialMaps();
-    TestTrialFight();
+    TestTrialFight(ELEMENT_FIRE);
+    TestTrialFight(ELEMENT_HELL); /* the last rows of everything, and the dragon */
     CHECK_EQ(QUESTSYSTEM_pState[nQuest], QUESTSTATE_GOING); /* the weapon is missing */
 
     CHARSYSTEM_Die(pMate);
-    TRIAL_Start(); /* who is dead stays so, on the way in and on the way out */
+    TRIAL_Start(ELEMENT_WIND); /* who is dead stays so, on the way in and on the way out */
     Frames(20);
     WaitForMap(381);
     Frames(20);
@@ -2047,7 +2106,7 @@ static void TestTrial(void)
     CHECK(pHero->nState == CHAR_STATE_NORMAL && pMate->nState == CHAR_STATE_DEAD);
     CHARSYSTEM_Revive(pMate, pHero->nX, pHero->nY, 100, 0);
 
-    TRIAL_Start(); /* everybody down: back, one of them with a little life */
+    TRIAL_Start(ELEMENT_WIND); /* everybody down: back, one of them with a little life */
     Frames(20);
     WaitForMap(381);
     Frames(20);
@@ -2062,7 +2121,8 @@ static void TestTrial(void)
 
     TestTrialRecipe(pHero);
     CHECK_EQ(QUESTSYSTEM_pState[nQuest], QUESTSTATE_READY);
-    TestTalents(pHero, pMate);
+    TestTalents();
+    TestElementFight(pHero, pMate);
 }
 
 /* -------------------------------------------------------------------------------- */

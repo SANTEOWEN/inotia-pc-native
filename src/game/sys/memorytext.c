@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "game/char/element.h"
 #include "game/core/exceldata.h"
 #include "game/sys/heroname.h"
 
@@ -195,37 +196,29 @@ static const char *memorytext_GetExtra(int nTextID)
         "Takes the party to a village where you have already been.",
         "Movement speed while hidden:",
         "Nerissa the Elementalist",
-        "You smell of dust and small victories. &NCome back at $Rlevel 80$B. The fire would only laugh at you now.",
-        "Weapons sleep until an element wakes them. &NClear my $Strial$B, bring the materials to the $SFusion "
-        "Machine$B, and spend what you learned on your $Stalents$B. &N$RNo potion works in there.$B Look for the "
-        "red gems that the monsters leave.",
-        "Is it too hot for you? I can take you back. You keep everything that you have found.",
-        "Enter the Fire trial",
-        "Fire talents",
+        "You smell of dust and small victories. &NCome back at $Rlevel 80$B. The elements would only laugh at you now.",
+        "Each weapon can hold $Sone element$B, and there are $Sthirteen$B of them. &NClear the $Strial$B of an element, "
+        "bring what you find to the $SFusion Machine$B, and spend what you learned on its $Stalents$B. &N$RNo potion "
+        "works in there.$B Look for the red gems that the monsters leave.",
+        "Is it too much for you? I can take you back. You keep everything that you have found.",
+        "Elements and talents",
         "Leave the trial",
-        "Trained by Fire",
-        "Clear all $R10 waves$B of the $SFire trial$B, then make $SFire I$B on a weapon at the $SFusion Machine$B "
-        "(Chaos). It takes 15 Ember Shards and 1 Blank Rune. Return to $SNerissa the Elementalist$B.",
+        "Trained by the Elements",
+        "Clear all $R10 waves$B of $Sany trial$B, then put $Sits element$B into a weapon at the $SFusion Machine$B "
+        "(Chaos). It takes 15 of what its monsters drop and 1 Blank Rune. Return to $SNerissa the Elementalist$B.",
         "No, I am not the merchant. She wears purple and sells things. I wear black and teach. &NYou have come far "
-        "with plain steel, but what waits for you ahead will not fear it. &NEnter the $SFire trial$B, defeat the "
-        "$RRaging Minotaur$B, and make your first $Sweapon of Fire$B. Are you ready to burn?",
-        "Look at that blade. It breathes! &NFire bursts out of it now and hurts everyone around your enemy. &NCome "
-        "back to the trial as often as you like. Each time you clear it you learn something new.",
-        "Trial Ghostfire",
-        "Trial Burning Cactus",
-        "Hell Ghostfire",
-        "Raging Minotaur",
-        "Weapon of Fire",
-        "Ember Shard",
-        "A splinter that never cools down. Monsters of the Fire trial drop it. Used at the Fusion Machine.",
-        "Molten Core",
-        "The glowing heart of a boss of the Fire trial. The higher levels of Fire will need it.",
+        "with plain steel, but what waits for you ahead will not fear it. &NChoose a $Strial$B, defeat the $Rboss of "
+        "its tenth wave$B, and make your first $Sweapon with an element$B. Which one will it be?",
+        "Look at that blade. It breathes! &NCome back to the trials as often as you like. Each time you clear one you "
+        "learn something new about its element.",
+        "Weapon with an element",
         "Blank Rune",
         "It takes any element and holds it in a weapon. Found in the last chest of a trial.",
-        "Fire I",
         "Health Gem",
     };
 
+    if (nTextID >= MEMORYTEXT_ELEMENTS)
+        return ELEMENT_GetText(nTextID - MEMORYTEXT_ELEMENTS);
     return nTextID >= MEMORYTEXT_LIGHT_NAME && nTextID < MEMORYTEXT_EXTRA_END ? aszText[nTextID - MEMORYTEXT_LIGHT_NAME]
                                                                               : NULL;
 }

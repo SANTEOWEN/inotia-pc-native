@@ -1,6 +1,6 @@
 /* test_story_keep.h - INOTIA_TEST_STORY_KEEP: not a test. Plays the story until the party has met Dominique in Mist
- * Village, dresses it for the Fire trial and keeps two saved games in the save directory:
- * slot 1 before the trial, slot 2 with what the first Fire weapon takes and a few talent points. */
+ * Village, dresses it for the trials and keeps two saved games in the save directory:
+ * slot 1 before the trial, slot 2 with what a weapon of each element takes and some talent points. */
 
 #define KEEP_LEVEL 84
 #define KEEP_POTION 8 /* Healing Potion (XL) */
@@ -16,7 +16,7 @@ static ITEM *KeepMakeGear(int nItemID, int nRarity)
         ITEMOPTPOOL_FreeList(pItem->pOption);
         pItem->pOption = NULL;
         ITEMSYSTEM_MakeOptionEx(pItem, nRarity, ITEM_GetData(pItem)->nLevel);
-    } while (TRIAL_HasElement(pItem));
+    } while (ELEMENT_FromItem(pItem) >= 0);
     return pItem;
 }
 
@@ -168,10 +168,12 @@ static void KeepSaves(void)
 
     QUESTSYSTEM_ChangeQuestState(TRIAL_GetQuestID(), QUESTSTATE_GOING);
     UIPopupMsg_ButtonOKExe(NULL);
-    KeepGive(TRIAL_GetItemID(TRIALITEM_EMBER), 45);
-    KeepGive(TRIAL_GetItemID(TRIALITEM_RUNE), 3);
-    KeepGive(TRIAL_GetItemID(TRIALITEM_CORE), 3);
-    CHECK(INVEN_SaveItem(KeepMakeGear(ITEM_GetID(CHAR_GetEquipItem(pHero, CHAR_EQUIP_WEAPON)), 3))); /* to try it on */
-    FIRETALENT_AddPoints(8);
+    for (int i = 0; i < ELEMENT_COUNT; i++) { /* to try each of them */
+        KeepGive(TRIAL_GetItemID(i, TRIALITEM_SHARD), 15);
+        ELEMENT_AddPoints(i, 12);
+    }
+    KeepGive(TRIAL_GetItemID(ELEMENT_FIRE, TRIALITEM_RUNE), ELEMENT_COUNT);
+    for (int i = 0; i < 3; i++)
+        CHECK(INVEN_SaveItem(KeepMakeGear(ITEM_GetID(CHAR_GetEquipItem(pHero, CHAR_EQUIP_WEAPON)), 3)));
     KeepSave(1);
 }

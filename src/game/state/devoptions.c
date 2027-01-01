@@ -10,7 +10,7 @@
 #include "game/char/charsystem.h"
 #include "game/char/player.h"
 #include "game/char/fairy.h"
-#include "game/char/firetalent.h"
+#include "game/char/element.h"
 #include "game/char/teleport.h"
 #include "game/event/trial.h"
 #include "game/core/map.h"
@@ -104,6 +104,22 @@ static void DEVOPTIONS_AddItems(const char *szItems)
     }
 }
 
+/* INOTIA_TRIAL_SHOW: all four monsters of the element around the hero */
+static void DEVOPTIONS_ShowMonsters(int nElement)
+{
+    for (int i = 0; i < 4; i++) {
+        CHAR *pMonster = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, TRIAL_GetMonsterID(nElement, i));
+        fprintf(stderr, "[trial] show %d %p\n", TRIAL_GetMonsterID(nElement, i), (void *)pMonster);
+
+        if (pMonster != NULL) {
+            pMonster->nX = (int16_t)(PLAYER_pActivePlayer->nX + (i % 2 ? 72 : -72));
+            pMonster->nY = (int16_t)(PLAYER_pActivePlayer->nY + (i / 2 ? 24 : -32));
+            pMonster->nLife = 1000000;
+            CHAR_SetSituation(pMonster, CHAR_STATE_NORMAL);
+        }
+    }
+}
+
 /* INOTIA_START_MONSTER: one of MONDATABASE beside the hero */
 static void DEVOPTIONS_AddMonster(const char *szMonster)
 {
@@ -155,7 +171,7 @@ void DEVOPTIONS_Process(void)
     const char *szMap = getenv("INOTIA_START_MAP");
     const char *szLevel = getenv("INOTIA_START_LEVEL");
     const char *szPopup = getenv("INOTIA_START_POPUP");
-    static int s_nFrames, s_nTrialFrames, s_nDeadFrames;
+    static int s_nFrames, s_nTrialFrames, s_nShowFrames, s_nDeadFrames;
     int nMap, nX = 10, nY = 10;
 
     if (PLAYER_pActivePlayer != NULL && szPopup != NULL && ++s_nFrames == 60) {
@@ -171,12 +187,15 @@ void DEVOPTIONS_Process(void)
     }
     /* INOTIA_TRIAL: begins at this wave */
     if (PLAYER_pActivePlayer != NULL && getenv("INOTIA_TRIAL") != NULL && ++s_nTrialFrames == 20) {
-        TRIAL_Start();
+        TRIAL_Start(getenv("INOTIA_TRIAL_ELEMENT") != NULL ? atoi(getenv("INOTIA_TRIAL_ELEMENT")) % ELEMENT_COUNT : 0);
         TRIAL_SetWave(atoi(getenv("INOTIA_TRIAL")));
         TRIAL_SetSeed(getenv("INOTIA_TRIAL_SEED") != NULL ? (uint32_t)atoi(getenv("INOTIA_TRIAL_SEED")) : 0);
     }
     if (PLAYER_pActivePlayer != NULL) {
         DEVOPTIONS_LogHero(PLAYER_pActivePlayer);
+        if (getenv("INOTIA_TRIAL_SHOW") != NULL && GAMESTATE_nState == GAMESTATE_PLAY && TRIAL_IsOn() && ++s_nShowFrames == 130) {
+            DEVOPTIONS_ShowMonsters(TRIAL_GetElement());
+        }
         if (getenv("INOTIA_TRIAL_BOT") != NULL) {
             DEVOPTIONS_GoToNext();
         }
@@ -209,25 +228,30 @@ void DEVOPTIONS_Process(void)
             szIDs = strchr(szIDs, ',') != NULL ? strchr(szIDs, ',') + 1 : NULL;
         }
     }
-    for (int i = 0; getenv("INOTIA_START_FIRE") != NULL && i < INVEN_BAG_COUNT * INVEN_SLOT_COUNT; i++) {
-        ITEM *pItem = INVEN_pItem[i / INVEN_SLOT_COUNT][i % INVEN_SLOT_COUNT];
+    if (getenv("INOTIA_START_ELEMENT") != NULL) { /* an ELEMENT_* for the weapons of the party, those in the bags take the next ones */
+        int nElement = atoi(getenv("INOTIA_START_ELEMENT"));
 
-        if (pItem != NULL && ITEM_GetData(pItem)->nItemClass <= 8 && !TRIAL_HasElement(pItem)) {
-            TRIAL_MakeWeapon(pItem);
-        }
-    }
-    if (getenv("INOTIA_START_FIRE") != NULL) { /* Fire I for the weapons of the party */
         for (int i = 0; i < PARTY_MAX; i++) {
             ITEM *pWeapon = PARTY_GetMember(i) != NULL ? CHAR_GetEquipItem(PARTY_GetMember(i), CHAR_EQUIP_WEAPON) : NULL;
 
-            if (pWeapon != NULL && !TRIAL_HasElement(pWeapon)) {
-                TRIAL_MakeWeapon(pWeapon);
+            if (pWeapon != NULL && ELEMENT_FromItem(pWeapon) < 0) {
+                TRIAL_MakeWeapon(pWeapon, nElement % ELEMENT_COUNT);
                 CHAR_ResetAttrUpdatedAll(PARTY_GetMember(i));
             }
         }
+        for (int i = 0; i < INVEN_BAG_COUNT * INVEN_SLOT_COUNT; i++) {
+            ITEM *pItem = INVEN_pItem[i / INVEN_SLOT_COUNT][i % INVEN_SLOT_COUNT];
+
+            if (pItem != NULL && ITEM_GetData(pItem)->nItemClass <= 8 && ELEMENT_FromItem(pItem) < 0) {
+                TRIAL_MakeWeapon(pItem, nElement++ % ELEMENT_COUNT);
+            }
+        }
     }
-    if (getenv("INOTIA_START_POINTS") != NULL) { /* for the talents of Fire */
-        FIRETALENT_AddPoints(atoi(getenv("INOTIA_START_POINTS")));
+    for (int i = 0; getenv("INOTIA_START_POINTS") != NULL && i < ELEMENT_COUNT; i++) { /* for the talents of each element */
+        ELEMENT_AddPoints(i, atoi(getenv("INOTIA_START_POINTS")));
+        for (int k = 0; getenv("INOTIA_START_LEARN") != NULL && k < 3 * ELEMENT_TALENTS; k++) { /* INOTIA_START_LEARN: and spends them */
+            ELEMENT_Learn(i, k % ELEMENT_TALENTS);
+        }
     }
     if (szLevel != NULL && atoi(szLevel) > 0) {
         CHAR_SetLevel(PLAYER_pActivePlayer, atoi(szLevel));

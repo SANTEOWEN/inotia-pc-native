@@ -51,7 +51,8 @@ enum { /* ITEM.nEnchant bits 0-1 */
 
 typedef struct ITEM {
     uint64_t nUID;      /* +0 APPINFO_AllocateItemUID */
-    uint16_t nInfo;     /* +8 bits 2-5: ITEMGRADEBASE id; bits 6-15: ITEMDATABASE id */
+    uint16_t nInfo;     /* +8 bits 2-5: ITEMGRADEBASE id; bits 6-15: ITEMDATABASE id;
+                         * PORT: bits 0-1, never used before, are its bits 10 and 11 */
     uint8_t  unk_a[6];
     int64_t  nValue;    /* +0x10 depends on the item; all but gold keep 32 bits.
                          *   gold       the amount
@@ -193,7 +194,13 @@ static_assert(sizeof(ITEMLOC) == 0x18 && offsetof(ITEMLOC, nX) == 0x10, "ITEMLOC
  * so it had macros for them; the names here are invented. */
 static inline int ITEM_GetID(const ITEM *pItem)
 {
-    return UTIL_GetBitValue(pItem->nInfo, 15, 6);
+    return UTIL_GetBitValue(pItem->nInfo, 15, 6) | (pItem->nInfo & 3) << 10; /* PORT: the second part */
+}
+#define ITEM_ID_LIMIT 4096 /* PORT: 1024 in the original */
+static inline void ITEM_SetID(ITEM *pItem, int nItemID) /* PORT */
+{
+    pItem->nInfo = (uint16_t)(UTIL_SetBitValue(pItem->nInfo, 15, 6, nItemID & 0x3ff) & ~3);
+    pItem->nInfo = (uint16_t)(pItem->nInfo | nItemID >> 10);
 }
 static inline int ITEM_GetGrade(const ITEM *pItem)
 {

@@ -8,6 +8,7 @@
 #include "game/draw/draw_extern.h"
 #include "game/draw/spr_draw.h"
 #include "game/char/weaponfx.h"
+#include "game/char/element.h"
 #include "game/event/trial.h"
 #include "game/item/weaponicon.h"
 #include "game/event/trialart.h"
@@ -135,7 +136,7 @@ static void DrawItemIcon(int nItemID, int nSheet, int nCell, int x, int y, int n
     SGL_Texture *pSheet = TELEPORT_IsScroll(nItemID) ? TELEPORT_GetIconSheet() : NULL;
 
     if (nTrial >= 0)
-        TRIALICON_Draw(nTrial, x, y, nAlign, nAlpha, 0);
+        TRIALICON_Draw(nTrial, x, y, nAlign, nAlpha);
     else if (pSheet != NULL)
         GRPX_DrawPartEx(pSheet, x, y, 2, 2, ICON_SIZE, ICON_SIZE, 0, 0, nAlign, 1, nAlpha);
     else
@@ -159,7 +160,7 @@ void ITEM_DrawPorting(const ITEM *pItem, int x, int y, int nAlpha, int bCount)
     }
     if (!GetIconCell(nIcon, &nSheet, &nCell))
         return;
-    if (pItem == NULL || !WEAPONICON_Draw(ITEM_GetData(pItem), WEAPONFX_FromOption(TRIAL_GetElement(pItem)), x + 5, y + 5, nAlpha)) /* PORT */
+    if (pItem == NULL || !WEAPONICON_Draw(ITEM_GetData(pItem), ELEMENT_FromItem(pItem) + 1, x + 5, y + 5, nAlpha)) /* PORT */
         DrawItemIcon(pItem != NULL ? ITEM_GetID(pItem) : -1, nSheet, nCell, x + 5, y + 5, GRPX_ALIGN_LEFT, nAlpha);
     if (pItem != NULL && bCount && ITEMDATABASE_IsStack(ITEM_GetID(pItem)) &&
         ITEM_GetCount(pItem) > 1) {

@@ -471,7 +471,7 @@ int EFFECTSYSTEM_AddDropItem(void *pItem, int16_t x, int16_t y, EFFECTDROPITEM_C
     /* QUIRK: the length comes from pack 9, the animation is drawn from pack 0 */
     pDrop->nFrameCount = (int8_t)SNASYS_GetFrameSize(9, nAnimation);
     pDrop->nAnimation = (int16_t)nAnimation;
-    pDrop->nSprite = (int16_t)ITEMDATABASE_GET(UTIL_GetBitValue(nInfo, 15, 6))->nDropSprite;
+    pDrop->nSprite = (int16_t)ITEMDATABASE_GET(UTIL_GetBitValue(nInfo, 15, 6) | (nInfo & 3) << 10)->nDropSprite;
     pDrop->nX = x;
     pDrop->nY = y;
     pDrop->pItem = pItem;

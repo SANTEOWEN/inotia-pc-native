@@ -35,7 +35,7 @@ enum { /* NPCFUNCBASE rows with code (names invented) */
     NPCFUNC_LEGEND_SWORD = 0x2c,
     NPCFUNC_MATERIALS    = 51, /* PORT: the row of materialseller.h, behind those of the table */
     NPCFUNC_TRIAL        = 52, /* PORT: the first of those of trial.h */
-    NPCFUNC_TRIAL_LAST   = 54
+    NPCFUNC_TRIAL_LAST   = 53
 };
 
 typedef struct NPCTASK { /* 0x10 bytes */

@@ -6,6 +6,7 @@
 #include "game/core/map.h"
 #include "game/item/item.h"
 #include "game/char/teleport.h"
+#include "game/char/element.h"
 #include "game/event/trial.h"
 #include "game/item/item_extern.h"
 #include "game/item/mixsystem.h"
@@ -75,13 +76,15 @@ void ITEMSYSTEM_Create(void)
     MIXSYSTEM_Create();
     ITEMLOCSYSTEM_Create();
     TELEPORT_Create();   /* PORT */
-    TRIAL_CreateItems(); /* PORT: the last */
+    ELEMENT_CreateOptions(); /* PORT */
+    TRIAL_CreateItems();     /* PORT: the last */
 }
 
 /* 0x1ba0c0 size 92 */
 void ITEMSYSTEM_Destroy(void)
 {
     TRIAL_DestroyItems(); /* PORT: the first */
+    ELEMENT_DestroyOptions(); /* PORT */
     TELEPORT_Destroy();   /* PORT */
     ITEMLOCSYSTEM_Destroy();
     MIXSYSTEM_Destroy();
@@ -641,7 +644,7 @@ ITEM *ITEMSYSTEM_ReleaseSealedSkillBook(int nItemID)
     if (pItem == NULL)
         return NULL;
     pItem->nUID = APPINFO_AllocateItemUID();
-    pItem->nInfo = (uint16_t)UTIL_SetBitValue(pItem->nInfo, 15, 6, ITEMID_SKILLBOOK);
+    ITEM_SetID(pItem, ITEMID_SKILLBOOK);
     ITEM_SetGrade(pItem, ITEM_GRADE_NORMAL);
     for (i = 0; i < SKILLTRAINBASE_nRecordCount && nCount < 128; i++) {
         const SKILLTRAINBASE_Record *pTrain = SKILLTRAINBASE_GET(i);

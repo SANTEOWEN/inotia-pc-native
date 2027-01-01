@@ -479,7 +479,8 @@ int64_t UIPlay_CallMapName(ControlObject *pControl)
 {
     (void)pControl;
     INSTANTMSGSYSTEM_Add(INSTANTMSG_MAPNAME,
-                         MEMORYTEXT_GetText(MAPINFOBASE_GET(MAP_nID)->nNameText), 0, 0, 5,
+                         TRIAL_IsOn() ? TRIAL_GetName() /* PORT */
+                                      : MEMORYTEXT_GetText(MAPINFOBASE_GET(MAP_nID)->nNameText), 0, 0, 5,
                          INSTANTMSG_MAPNAME_FRAMES, 0, NULL);
     return CONTROL_HANDLED;
 }

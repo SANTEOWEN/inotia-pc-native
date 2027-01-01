@@ -27,8 +27,6 @@ typedef struct WEAPONFX_VIEW { /* a piece of the screen around the weapon */
 
 /* The effect of an item, WEAPONFX_NONE when it has none of its own. pPiece: see WEAPONFXITEM, may be NULL */
 int WEAPONFX_FindItem(int nItemID, int *pPiece);
-/* The effect of an option, ITEMOPTINFOBASE 17..22 */
-int WEAPONFX_FromOption(int nOptionID);
 
 /* The whole weapon is covered, from the handle to the tip. pShape: 1 where the weapon is, 2 where it is
  * white, 0 elsewhere; becomes pCover. bBow: the white is its string, which stays free. Returns the pixels covered */

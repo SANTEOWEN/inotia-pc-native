@@ -13,6 +13,7 @@
 #include "game/draw/snasys_draw.h"
 #include "game/draw/spr_draw.h"
 #include "game/event/quest.h"
+#include "game/event/trial.h"
 #include "game/event/tutorial.h"
 #include "game/sgl/grp.h"
 
@@ -25,14 +26,34 @@
 #define CHAR_SHADOW_PACK   8
 #define CHAR_SHADOW_SPRITE 0xf0
 
+static int s_bPlain; /* PORT: shadows keep their colours */
+
 static void map_SetColorBlack(void)
 {
     GRP_nColor = GRP_procGetPixelFromRGB(0, 0, 0);
 }
 
+/* PORT: in the colours of a trial (trial.h), in *pCopy; or as it is */
+static const SPR *map_Tint(const SPR *pSpr, SPR *pCopy)
+{
+    static uint16_t s_aColor[256];
+    const uint16_t *pTint = s_bPlain ? NULL : TRIAL_GetGroundTint();
+
+    if (pTint == NULL || pSpr == NULL || pSpr->pPalette == NULL || GRP_nBPP != 2)
+        return pSpr;
+    for (int i = 0; i < SPR_COLOR_COUNT(pSpr); i++)
+        s_aColor[i] = pTint[((const uint16_t *)pSpr->pPalette)[i]];
+    if (pSpr->nTransparent != SPR_NO_TRANSPARENT)
+        s_aColor[pSpr->nTransparent] = ((const uint16_t *)pSpr->pPalette)[pSpr->nTransparent];
+    *pCopy = *pSpr;
+    pCopy->pPalette = s_aColor;
+    return pCopy;
+}
+
 static void map_DrawTile(int nIndex, int bMirror, int x, int y)
 {
-    const SPR *pTile = &MAP_pTileSprite[nIndex];
+    SPR copy; /* PORT */
+    const SPR *pTile = map_Tint(&MAP_pTileSprite[nIndex], &copy);
 
     if (bMirror)
         SPR_DrawFlip(pTile, x + MAP_CELL_PX - 1, y, SPR_FLIP_X);
@@ -79,7 +100,8 @@ static void map_DrawFeature(const MAPFEATURE *pFeature)
     int x = MAP_SCREEN_X(pFeature->nX);
     int y = MAP_SCREEN_Y(pFeature->nY);
     int nFilters = MAPFEATURE_ApplyFIlter(pFeature);
-    const SPR *pSpr = MAPFEATURE_GetSprite(pFeature);
+    SPR copy; /* PORT */
+    const SPR *pSpr = map_Tint(MAPFEATURE_GetSprite(pFeature), &copy);
 
     if (pFeature->bMirror)
         SPR_DrawFlip(pSpr, x, y, SPR_FLIP_X);
@@ -220,17 +242,21 @@ void MAP_DrawPartial(int x, int y, int nBTX, int nBTY, int nETX, int nETY)
         }
     }
 
+    s_bPlain = 1; /* PORT */
     if (bShadow && MAP_bShadowTile1) {
         GRP_AddFilter(GRP_FILTER_MULTIPLY);
         map_DrawTiles(MAP_nShadowTile1, x, y, nBTX, nBTY, nETX, nETY);
         GRP_RemoveFilter();
         map_DrawFeatures(MAPFEATURE_LAYER_SHADOW, 0, nBTX, nBTY, nETX, nETY);
     }
+    s_bPlain = 0;
 
     if (bShadow && MAP_bShadowTile2) {
         map_DrawStack(0, 0, x, y, nBTX, nBTY, nETX, nETY);
         GRP_AddFilter(GRP_FILTER_MULTIPLY);
+        s_bPlain = 1; /* PORT */
         map_DrawTiles(MAP_nShadowTile2, x, y, nBTX, nBTY, nETX, nETY);
+        s_bPlain = 0;
         GRP_RemoveFilter();
         map_DrawStack(1, MAP_LAYER_DEPTH - 1, x, y, nBTX, nBTY, nETX, nETY);
     } else {

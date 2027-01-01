@@ -9,7 +9,7 @@
 #include "game/char/fairy.h"
 #include "game/char/player.h"
 #include "game/char/autoassist.h"
-#include "game/char/firetalent.h"
+#include "game/char/element.h"
 #include "game/char/teleport.h"
 #include "game/event/trial.h"
 #include "game/core/autosave.h"
@@ -234,7 +234,7 @@ static void GAMESTATE_ProcessPlay(void)
     FAIRY_Process();      /* PORT */
     AUTOASSIST_Process(); /* PORT */
     TELEPORT_Process();   /* PORT */
-    FIRETALENT_Process(); /* PORT */
+    ELEMENT_Process(); /* PORT */
     TRIAL_Process();      /* PORT */
     NOTIFIER_Process(1);
     g_nGlobalCoolTimeCount++;
@@ -343,6 +343,7 @@ void GAMESTATE_DrawPlay(void)
     if (!TELEPORT_IsHidden(PLAYER_pActivePlayer)) /* PORT */
         FAIRY_Draw();
     TELEPORT_Draw(1); /* PORT */
+    ELEMENTFX_Draw(); /* PORT */
     EFFECTSYSTEM_DrawTop();
     WEATHERSYSTEM_Draw();
     if (GAMEPLAY_nFillTrans != 100) {

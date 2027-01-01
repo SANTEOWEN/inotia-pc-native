@@ -38,14 +38,6 @@ int WEAPONFX_FindItem(int nItemID, int *pPiece)
     return WEAPONFX_NONE;
 }
 
-int WEAPONFX_FromOption(int nOptionID)
-{
-    static const uint8_t s_aEffect[] = {WEAPONFX_FIRE, WEAPONFX_WIND, WEAPONFX_FREEZE, WEAPONFX_DIVINE, WEAPONFX_DARKNESS,
-                                        WEAPONFX_POISON};
-
-    return nOptionID >= 17 && nOptionID <= 22 ? s_aEffect[nOptionID - 17] : WEAPONFX_NONE;
-}
-
 /* ---- colours ---- */
 
 static unsigned fx_Color(int nEffect, int nStep)

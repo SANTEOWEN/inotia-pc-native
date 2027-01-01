@@ -7,7 +7,8 @@
 
 #include "game/char/char_extern.h"
 #include "game/char/charsystem.h"
-#include "game/char/firetalent.h"
+#include "game/char/element.h"
+#include "game/char/weaponfxart.h"
 #include "game/char/mastermode.h"
 #include "game/char/mercenary.h"
 #include "game/char/player.h"
@@ -38,129 +39,164 @@
 /* Rows of the tables that ours are copies of, or that they point to */
 #define ITEM_MATERIAL   33   /* mithril */
 #define ITEM_MANA_GEM   9
-#define ITEM_ID_LIMIT   1024 /* ITEM.nInfo has 10 bits for it */
 #define ITEM_WEAPON     64   /* what the recipes that change a weapon have as result */
 #define EXPR_COST       176  /* as Chaos: 700 for each level */
 #define NPC_MERCHANT    3    /* the purple cloak */
 #define NPC_CHEST       212  /* the large one */
 #define MAP_VILLAGE     325  /* Mist Village */
 #define MAP_ARENA       381  /* Blazing Desert 2: its tiles, its music and its name */
-#define OPTION_FIRE     17   /* ITEMOPTINFOBASE, the first of six elements */
-#define OPTION_ELEMENTS 6
-#define FIRE_I          50   /* per mille: half of what the weapons of the original have */
 
-/* ---- rows: the materials and the recipe ------------------------------------------------------ */
+/* ---- rows: the materials and the recipes ------------------------------------------------------ */
 
-static EXTRATABLE s_aItemTable[TRIALITEM_COUNT], s_aDescTable[TRIALITEM_COUNT];
-static EXTRATABLE s_GemTable; /* the health gem, behind them */
-static EXTRATABLE s_aStuffTable[2], s_RecipeTable;
+/* In this order, since saves hold the numbers: shard and core of Fire, the rune, the gem, shard and core of each
+ * other element */
+#define ROW_RUNE     2
+#define ROW_GEM      3
+#define ROW_ELEMENTS 4
+#define ROWS         (ROW_ELEMENTS + 2 * (ELEMENT_COUNT - 1))
+
+static EXTRATABLE s_aItemTable[ROWS], s_aDescTable[ROWS];
+static EXTRATABLE s_aStuffTable[ELEMENT_COUNT * 2], s_aRecipeTable[ELEMENT_COUNT];
 static int s_nFirstItem = -1;
-static int s_nRecipe = -1;
+static int s_nFirstRecipe = -1;
 
 static void trial_RemoveRows(EXTRATABLE *pTable, int nCount)
 {
     while (nCount-- > 0) { /* the last one first */
-        EXTRATABLE_RemoveRow(&pTable[nCount]);
+        if (pTable[nCount].pNew != NULL) {
+            EXTRATABLE_RemoveRow(&pTable[nCount]);
+        }
     }
 }
 
 void TRIAL_DestroyItems(void)
 {
-    trial_RemoveRows(&s_RecipeTable, 1);
-    trial_RemoveRows(s_aStuffTable, 2);
-    trial_RemoveRows(s_aDescTable, TRIALITEM_COUNT);
-    trial_RemoveRows(&s_GemTable, 1);
-    trial_RemoveRows(s_aItemTable, TRIALITEM_COUNT);
-    s_nFirstItem = s_nRecipe = -1;
+    trial_RemoveRows(s_aRecipeTable, ELEMENT_COUNT);
+    trial_RemoveRows(s_aStuffTable, ELEMENT_COUNT * 2);
+    trial_RemoveRows(s_aDescTable, ROWS);
+    trial_RemoveRows(s_aItemTable, ROWS);
+    s_nFirstItem = s_nFirstRecipe = -1;
+}
+
+static uint16_t trial_GetElementText(int nElement, int nText)
+{
+    return (uint16_t)(MEMORYTEXT_ELEMENTS + nElement * ELEMENTTEXT_COUNT + nText);
+}
+
+static int trial_AddItem(int nRow, int nLike, int nNameText, int nDescText)
+{
+    ITEMDATABASE_Record *pItem = EXTRATABLE_ADD(&s_aItemTable[nRow], ITEMDATABASE);
+    ITEMDESCBASE_Record *pDesc;
+
+    if (pItem == NULL) {
+        return 0;
+    }
+    *pItem = *ITEMDATABASE_GET(nLike);
+    pItem->nNameText = (uint16_t)nNameText;
+    if (nDescText == 0) {
+        return 1;
+    }
+    pItem->nFlags = ITEMDATA_STACK;
+    pItem->nClassMask = ITEMDATA_NODROP | ITEMDATA_NOSHOP;
+    pDesc = EXTRATABLE_ADD(&s_aDescTable[nRow], ITEMDESCBASE);
+    if (pDesc == NULL) {
+        return 0;
+    }
+    pDesc->nItemID = (uint16_t)(s_nFirstItem + nRow);
+    pDesc->nDescText = (uint16_t)nDescText;
+    return 1;
+}
+
+static int trial_GetRow(int nElement, int nItem)
+{
+    return nItem == TRIALITEM_RUNE ? ROW_RUNE : nElement == ELEMENT_FIRE ? nItem : ROW_ELEMENTS + (nElement - 1) * 2 + nItem;
 }
 
 static int trial_AddItems(void)
 {
-    static const uint16_t s_aText[TRIALITEM_COUNT][2] = {
-        {MEMORYTEXT_TRIAL_EMBER, MEMORYTEXT_TRIAL_EMBER_DESC},
-        {MEMORYTEXT_TRIAL_CORE, MEMORYTEXT_TRIAL_CORE_DESC},
-        {MEMORYTEXT_TRIAL_RUNE, MEMORYTEXT_TRIAL_RUNE_DESC},
-    };
-
-    ITEMDATABASE_Record *pGem;
-
     s_nFirstItem = ITEMDATABASE_nRecordCount;
-    for (int i = 0; i < TRIALITEM_COUNT; i++) {
-        ITEMDATABASE_Record *pItem = EXTRATABLE_ADD(&s_aItemTable[i], ITEMDATABASE);
-        ITEMDESCBASE_Record *pDesc = EXTRATABLE_ADD(&s_aDescTable[i], ITEMDESCBASE);
+    for (int i = 0; i < ROWS; i++) {
+        const int nElement = i < ROW_ELEMENTS ? ELEMENT_FIRE : (i - ROW_ELEMENTS) / 2 + 1, nItem = i % 2; /* both begin even */
+        const int bDone = i == ROW_GEM    ? trial_AddItem(i, ITEM_MANA_GEM, MEMORYTEXT_TRIAL_GEM, 0)
+                          : i == ROW_RUNE ? trial_AddItem(i, ITEM_MATERIAL, MEMORYTEXT_TRIAL_RUNE, MEMORYTEXT_TRIAL_RUNE_DESC)
+                                          : trial_AddItem(i, ITEM_MATERIAL, trial_GetElementText(nElement, ELEMENTTEXT_MATERIAL + nItem),
+                                                          trial_GetElementText(nElement, ELEMENTTEXT_MATERIAL_DESC + nItem));
 
-        if (pItem == NULL || pDesc == NULL) {
+        if (!bDone) {
             return 0;
         }
-        *pItem = *ITEMDATABASE_GET(ITEM_MATERIAL);
-        pItem->nNameText = s_aText[i][0];
-        pItem->nFlags = ITEMDATA_STACK;
-        pItem->nClassMask = ITEMDATA_NODROP | ITEMDATA_NOSHOP;
-        pDesc->nItemID = (uint16_t)(s_nFirstItem + i);
-        pDesc->nDescText = s_aText[i][1];
     }
-    pGem = EXTRATABLE_ADD(&s_GemTable, ITEMDATABASE);
-    if (pGem == NULL) {
-        return 0;
-    }
-    *pGem = *ITEMDATABASE_GET(ITEM_MANA_GEM);
-    pGem->nNameText = MEMORYTEXT_TRIAL_GEM;
     return 1;
 }
 
-static int trial_AddRecipe(void)
+static int trial_AddRecipe(int nElement)
 {
-    static const uint8_t s_aStuff[2][2] = {{TRIALITEM_EMBER, 15}, {TRIALITEM_RUNE, 1}};
+    static const uint8_t s_aStuff[2][2] = {{TRIALITEM_SHARD, 15}, {TRIALITEM_RUNE, 1}};
     const int nFirst = MIXTUREBASE_nRecordCount;
     RECIPEBASE_Record *pRecipe;
 
     for (int i = 0; i < 2; i++) {
-        MIXTUREBASE_Record *pStuff = EXTRATABLE_ADD(&s_aStuffTable[i], MIXTUREBASE);
+        MIXTUREBASE_Record *pStuff = EXTRATABLE_ADD(&s_aStuffTable[nElement * 2 + i], MIXTUREBASE);
 
         if (pStuff == NULL) {
             return 0;
         }
-        pStuff->nItemID = (uint16_t)(s_nFirstItem + s_aStuff[i][0]);
+        pStuff->nItemID = (uint16_t)(s_nFirstItem + trial_GetRow(nElement, s_aStuff[i][0]));
         pStuff->nCount = s_aStuff[i][1];
     }
-    pRecipe = EXTRATABLE_ADD(&s_RecipeTable, RECIPEBASE);
+    pRecipe = EXTRATABLE_ADD(&s_aRecipeTable[nElement], RECIPEBASE);
     if (pRecipe == NULL) {
         return 0;
     }
     *pRecipe = *RECIPEBASE_GET(RECIPE_CHAOS);
-    pRecipe->nNameText = MEMORYTEXT_TRIAL_RECIPE;
+    pRecipe->nNameText = trial_GetElementText(nElement, ELEMENTTEXT_RECIPE);
     pRecipe->nResultItem = ITEM_WEAPON;
     pRecipe->nStuffStart = (uint16_t)nFirst;
     pRecipe->nStuffCount = 2;
     pRecipe->nCostExpr = EXPR_COST;
-    s_nRecipe = RECIPEBASE_nRecordCount - 1;
     return 1;
 }
 
 void TRIAL_CreateItems(void)
 {
+    int bDone;
+
     TRIAL_DestroyItems();
-    if (ITEMDATABASE_nRecordCount <= ITEM_MATERIAL || ITEMDATABASE_nRecordCount + TRIALITEM_COUNT + 1 > ITEM_ID_LIMIT ||
-        RECIPEBASE_nRecordCount <= RECIPE_CHAOS || !trial_AddItems() || !trial_AddRecipe()) {
+    if (ITEMDATABASE_nRecordCount <= ITEM_MATERIAL || ITEMDATABASE_nRecordCount + ROWS > ITEM_ID_LIMIT ||
+        RECIPEBASE_nRecordCount <= RECIPE_CHAOS) {
+        return;
+    }
+    s_nFirstRecipe = RECIPEBASE_nRecordCount;
+    bDone = trial_AddItems();
+    for (int i = 0; i < ELEMENT_COUNT && bDone; i++) {
+        bDone = trial_AddRecipe(i);
+    }
+    if (!bDone) {
         TRIAL_DestroyItems();
     }
 }
 
-int TRIAL_GetItemID(int nItem)
+int TRIAL_GetItemID(int nElement, int nItem)
 {
-    return s_nFirstItem < 0 ? -1 : s_nFirstItem + nItem;
+    return s_nFirstItem < 0 ? -1 : s_nFirstItem + trial_GetRow(nElement, nItem);
 }
 
 int TRIAL_GetItemIcon(int nItemID)
 {
-    return s_nFirstItem >= 0 && nItemID >= s_nFirstItem && nItemID < s_nFirstItem + TRIALITEM_COUNT
-               ? TRIALICON_EMBER + nItemID - s_nFirstItem
-               : -1;
+    const int nRow = nItemID - s_nFirstItem;
+
+    if (s_nFirstItem < 0 || nRow < 0 || nRow >= ROWS || nRow == ROW_GEM) {
+        return -1;
+    }
+    if (nRow < ROW_ELEMENTS) {
+        return TRIALICON_EMBER + nRow;
+    }
+    return TRIALICON_MATERIALS + (nRow - ROW_ELEMENTS) / 2 + nRow % 2 * (ELEMENT_COUNT - 1);
 }
 
 int TRIAL_GetGemID(void)
 {
-    return s_nFirstItem < 0 ? -1 : s_nFirstItem + TRIALITEM_COUNT;
+    return s_nFirstItem < 0 ? -1 : s_nFirstItem + ROW_GEM;
 }
 
 SPR *TRIAL_GetDropSprite(int nItemID)
@@ -169,40 +205,32 @@ SPR *TRIAL_GetDropSprite(int nItemID)
                                                             : TRIALICON_GetDropSprite(TRIAL_GetItemIcon(nItemID));
 }
 
-int TRIAL_IsRecipe(int nRecipe)
+int TRIAL_GetRecipeElement(int nRecipe)
 {
-    return s_nRecipe >= 0 && nRecipe == s_nRecipe;
+    return s_nFirstRecipe >= 0 && nRecipe >= s_nFirstRecipe && nRecipe < s_nFirstRecipe + ELEMENT_COUNT ? nRecipe - s_nFirstRecipe : -1;
 }
 
-int TRIAL_GetElement(const ITEM *pItem)
-{
-    for (const ITEMOPT *pOption = pItem->pOption; pOption != NULL; pOption = pOption->pNext) {
-        const int nID = ITEMOPT_GetID(pOption);
+static int trial_GetQuestThing(void);
 
-        if (nID >= OPTION_FIRE && nID < OPTION_FIRE + OPTION_ELEMENTS) {
-            return nID;
-        }
-    }
-    return 0;
-}
-
-int TRIAL_HasElement(const ITEM *pItem)
+int TRIAL_MakeWeapon(ITEM *pItem, int nElement)
 {
-    return TRIAL_GetElement(pItem) != 0;
-}
+    const ELEMENTINFO *pInfo = ELEMENT_GetInfo(nElement);
 
-int TRIAL_MakeWeapon(ITEM *pItem)
-{
-    if (!ITEM_AddOptionEx(pItem, ITEMOPT_KIND_ITEM, OPTION_FIRE, FIRE_I)) {
+    if (pInfo->nOption >= ITEMOPTINFOBASE_nRecordCount ||
+        !ITEM_AddOptionEx(pItem, ITEMOPT_KIND_ITEM, pInfo->nOption, pInfo->nChance)) {
         return 0;
     }
-    QUESTSYSTEM_OnEvent(QUESTSYSTEM_EVENT_KILL, TRIAL_GetMonsterID(TRIALMONSTER_WEAPON), 0);
+    QUESTSYSTEM_OnEvent(QUESTSYSTEM_EVENT_KILL, trial_GetQuestThing(), 0);
     return 1;
 }
 
 /* ---- rows: the monsters and the quest ----------------------------------------------------------- */
 
-static EXTRATABLE s_aMonsterTable[TRIALMONSTER_COUNT];
+/* Four for each element, and behind those of Fire one that only stands for a thing that the quest counts */
+#define MONSTER_WEAPON TRIALMONSTER_COUNT
+#define MONSTERS       (ELEMENT_COUNT * TRIALMONSTER_COUNT + 1)
+
+static EXTRATABLE s_aMonsterTable[MONSTERS];
 static EXTRATABLE s_aGoalTable[2], s_GroupTable, s_QuestTable;
 static int s_nFirstMonster = -1;
 static int s_nQuestID = -1;
@@ -212,28 +240,55 @@ void TRIAL_DestroyQuest(void)
     trial_RemoveRows(&s_QuestTable, 1);
     trial_RemoveRows(&s_GroupTable, 1);
     trial_RemoveRows(s_aGoalTable, 2);
-    trial_RemoveRows(s_aMonsterTable, TRIALMONSTER_COUNT);
+    trial_RemoveRows(s_aMonsterTable, MONSTERS);
     s_nFirstMonster = s_nQuestID = -1;
+}
+
+static int trial_GetQuestThing(void)
+{
+    return s_nFirstMonster < 0 ? -1 : s_nFirstMonster + MONSTER_WEAPON;
+}
+
+int TRIAL_GetMonsterID(int nElement, int nMonster)
+{
+    return s_nFirstMonster < 0 ? -1 : s_nFirstMonster + nElement * TRIALMONSTER_COUNT + nMonster + (nElement > 0);
+}
+
+/* The element of a monster of ours, -1: another one. *pnMonster: which of the four */
+static int trial_FindMonster(const CHAR *pChar, int *pnMonster)
+{
+    int nRow = pChar->nID - s_nFirstMonster;
+
+    if (pChar->nType != CHAR_TYPE_MONSTER || s_nFirstMonster < 0 || nRow < 0 || nRow >= MONSTERS || nRow == MONSTER_WEAPON) {
+        return -1;
+    }
+    nRow -= nRow > MONSTER_WEAPON;
+    *pnMonster = nRow % TRIALMONSTER_COUNT;
+    return nRow / TRIALMONSTER_COUNT;
 }
 
 static int trial_AddMonsters(void)
 {
-    static const uint16_t s_aLook[TRIALMONSTER_COUNT][2] = {
-        {504, MEMORYTEXT_TRIAL_GHOST}, {478, MEMORYTEXT_TRIAL_CACTUS}, {456, MEMORYTEXT_TRIAL_BOSS1},
-        {521, MEMORYTEXT_TRIAL_BOSS2}, {504, MEMORYTEXT_TRIAL_WEAPON},
-    };
-
     s_nFirstMonster = MONDATABASE_nRecordCount;
-    for (int i = 0; i < TRIALMONSTER_COUNT; i++) {
+    for (int i = 0; i < MONSTERS; i++) {
+        const int nRow = i - (i > MONSTER_WEAPON), nMonster = nRow % TRIALMONSTER_COUNT;
+        const ELEMENTMONSTER *pLook = &ELEMENT_GetInfo(nRow / TRIALMONSTER_COUNT)->aMonster[nMonster];
         MONDATABASE_Record *pMonster = EXTRATABLE_ADD(&s_aMonsterTable[i], MONDATABASE);
 
         if (pMonster == NULL) {
             return 0;
         }
-        *pMonster = *MONDATABASE_GET(s_aLook[i][0]);
-        pMonster->nNameText = s_aLook[i][1];
-        if (i == TRIALMONSTER_BOSS1 || i == TRIALMONSTER_BOSS2) {
-            pMonster->nFlags = i == TRIALMONSTER_BOSS1 ? 1 : 2;
+        *pMonster = *MONDATABASE_GET(pLook->nLook);
+        if (i == MONSTER_WEAPON) {
+            pMonster->nNameText = MEMORYTEXT_TRIAL_WEAPON;
+            continue;
+        }
+        pMonster->nNameText = trial_GetElementText(nRow / TRIALMONSTER_COUNT, ELEMENTTEXT_MONSTER + nMonster);
+        if (pLook->nPalette != ELEMENT_OWN_PALETTE) {
+            pMonster->nPalette = pLook->nPalette;
+        }
+        pMonster->nFlags = nMonster == TRIALMONSTER_BOSS1 ? 1 : nMonster == TRIALMONSTER_BOSS2 ? 2 : 0;
+        if (nMonster >= TRIALMONSTER_BOSS1) {
             pMonster->nDrawFlags |= MONSTER_NO_DROP; /* the chest has it */
         }
     }
@@ -242,12 +297,12 @@ static int trial_AddMonsters(void)
 
 void TRIAL_CreateQuest(void)
 {
-    static const uint8_t s_aGoal[2] = {TRIALMONSTER_BOSS2, TRIALMONSTER_WEAPON};
+    static const uint8_t s_aGoal[2] = {TRIALMONSTER_BOSS2, MONSTER_WEAPON}; /* the boss of any element counts as that of Fire */
     QUESTGROUPBASE_Record *pGroup;
     QUESTINFOBASE_Record *pInfo;
 
     TRIAL_DestroyQuest();
-    if (MONDATABASE_nRecordCount <= 521 || !trial_AddMonsters()) {
+    if (MONDATABASE_nRecordCount <= 552 || !trial_AddMonsters()) {
         TRIAL_DestroyQuest();
         return;
     }
@@ -282,11 +337,6 @@ void TRIAL_CreateQuest(void)
     s_nQuestID = QUESTINFOBASE_nRecordCount - 1;
 }
 
-int TRIAL_GetMonsterID(int nMonster)
-{
-    return s_nFirstMonster < 0 ? -1 : s_nFirstMonster + nMonster;
-}
-
 int TRIAL_GetQuestID(void)
 {
     return s_nQuestID;
@@ -304,7 +354,7 @@ int TRIAL_IsQuestLocked(int nQuestID)
 
 /* ---- rows: the woman in black --------------------------------------------------------------------- */
 
-enum { KEEPER_ENTER, KEEPER_TALENTS, KEEPER_LEAVE, KEEPER_FUNCS };
+enum { KEEPER_ELEMENTS, KEEPER_LEAVE, KEEPER_FUNCS };
 
 static EXTRATABLE s_InfoTable, s_TalkTable, s_LinkTable, s_aFuncTable[KEEPER_FUNCS];
 static NPCDESCBASE_Record *s_pTalk; /* changes with the moment */
@@ -335,7 +385,7 @@ void TRIAL_CreateKeeper(void)
         NPCFUNCBASE_Record *pFunc = EXTRATABLE_ADD(&s_aFuncTable[i], NPCFUNCBASE);
 
         if (pFunc != NULL) {
-            pFunc->nNameText = (uint16_t)(MEMORYTEXT_TRIAL_ENTER + i);
+            pFunc->nNameText = (uint16_t)(MEMORYTEXT_TRIAL_ELEMENTS + i);
             pFunc->nPriceRate = 100;
         }
     }
@@ -381,26 +431,31 @@ int TRIAL_AddTasks(int nNPCID)
     if (TRIAL_IsOn()) {
         NPCTASKLIST_Add(NPCTASK_FUNCTION, NPCFUNC_TRIAL + KEEPER_LEAVE);
     } else if (!trial_IsTooYoung()) {
-        NPCTASKLIST_Add(NPCTASK_FUNCTION, NPCFUNC_TRIAL + KEEPER_ENTER);
-        NPCTASKLIST_Add(NPCTASK_FUNCTION, NPCFUNC_TRIAL + KEEPER_TALENTS);
+        NPCTASKLIST_Add(NPCTASK_FUNCTION, NPCFUNC_TRIAL + KEEPER_ELEMENTS);
     }
     return 1;
+}
+
+int TRIAL_HasHub(int nNPCID)
+{
+    return s_nKeeperID >= 0 && nNPCID == s_nKeeperID && !TRIAL_IsOn() && !trial_IsTooYoung();
+}
+
+int TRIAL_GetQuestMark(void)
+{
+    const int nState = s_nQuestID < 0 ? QUESTSTATE_ENDED : QUESTSYSTEM_pState[s_nQuestID];
+
+    return nState == QUESTSTATE_NONE ? 1 : nState == QUESTSTATE_READY ? 2 : 0;
 }
 
 void TRIAL_ExeFunction(int nFuncID)
 {
     UI_SetPopupProcessInfo(UIPOPUPPROCESS_CLEAR, 0);
-    switch (nFuncID - NPCFUNC_TRIAL) {
-    case KEEPER_ENTER:
-        TRIAL_Start();
-        break;
-    case KEEPER_TALENTS:
+    if (nFuncID == NPCFUNC_TRIAL + KEEPER_ELEMENTS) {
         UI_SetPopupProcessInfo(UIPOPUPPROCESS_PUSH, POPUP_SC_TALENTS);
         return;
-    default:
-        TRIAL_Leave();
-        break;
     }
+    TRIAL_Leave();
     UIPlayPorting_bDrawFlag = 1;
 }
 
@@ -433,21 +488,58 @@ static unsigned trial_Blacken(unsigned nColor)
            (unsigned)((nGrey - (nMax - b) * nGrey / nMax / 4) >> 3);
 }
 
-void TRIAL_BeginCloak(const CHAR *pChar, int nPack, int nAnimation, int nFrame)
-{
-    const SNAANIFRAME *pKey;
-    const SNAFRAME *pFrame;
+/* ---- the colours of an element ---- */
 
-    s_nCloaks = 0;
-    if (s_nKeeperID < 0 || pChar->nType != CHAR_TYPE_NPC || pChar->nID != s_nKeeperID || GRP_nBPP != 2) {
+static uint16_t s_aMonsterTint[0x10000], s_aGroundTint[0x10000]; /* RGB565, for s_nTint */
+static int s_nTint = -1;
+
+static int trial_Mix(const uint8_t (*pRamp)[3], int nSteps, int nLight, int nChannel, int nOld, int nShare)
+{
+    const int nPlace = nLight * (nSteps - 1), nStep = MATH_Min(nPlace / 255, nSteps - 2), nPart = nPlace - nStep * 255;
+    const int nNew = pRamp[nStep][nChannel] + (pRamp[nStep + 1][nChannel] - pRamp[nStep][nChannel]) * nPart / 255;
+
+    return (nNew * nShare + nOld * (100 - nShare)) / 100;
+}
+
+static void trial_MakeTint(int nElement)
+{
+    const uint8_t (*pGround)[3] = ELEMENT_GetInfo(nElement)->aaGround;
+
+    if (s_nTint == nElement) {
         return;
     }
-    pKey = SNAANI_GetAniFrame(SNASYS_GetAnimation(nPack, nAnimation), nFrame);
-    pFrame = pKey != NULL ? SNASYS_GetFrame(nPack, pKey->nFrameID) : NULL;
+    s_nTint = nElement;
+    for (int i = 0; i < 0x10000; i++) {
+        const int aOld[3] = {(i >> 11) * 255 / 31, (i >> 5 & 63) * 255 / 63, (i & 31) * 255 / 31};
+        const int nLight = (aOld[0] * 30 + aOld[1] * 52 + aOld[2] * 18) / 100;
+        int aMonster[3], aGround[3];
+
+        for (int k = 0; k < 3; k++) {
+            aMonster[k] = trial_Mix(WEAPONFXART_aColor[nElement + 1], WEAPONFXART_STEPS, nLight, k, aOld[k], 78);
+            aGround[k] = trial_Mix(pGround, 3, nLight, k, aOld[k], 85);
+        }
+        s_aMonsterTint[i] = (uint16_t)(aMonster[0] >> 3 << 11 | aMonster[1] >> 2 << 5 | aMonster[2] >> 3);
+        s_aGroundTint[i] = (uint16_t)(aGround[0] >> 3 << 11 | aGround[1] >> 2 << 5 | aGround[2] >> 3);
+    }
+}
+
+const uint16_t *TRIAL_GetGroundTint(void)
+{
+    return TRIAL_IsOn() && s_nTint > ELEMENT_FIRE ? s_aGroundTint : NULL;
+}
+
+/* Gives the sprites of a frame other colours until TRIAL_EndCloak. pPalette: what they would be drawn with, NULL
+ * their own; pTint: NULL for the cloak */
+static void trial_Recolour(int nPack, int nAnimation, int nFrame, const SNAPAL *pPalette, const uint16_t *pTint)
+{
+    const SNAANIFRAME *pKey = SNAANI_GetAniFrame(SNASYS_GetAnimation(nPack, nAnimation), nFrame);
+    const SNAFRAME *pFrame = pKey != NULL ? SNASYS_GetFrame(nPack, pKey->nFrameID) : NULL;
+
     for (int i = 0; pFrame != NULL && i < pFrame->nLayers && s_nCloaks < CLOAK_SPRITES; i++) {
         const SNAFRAMELAYER *pLayer = SNAFRAME_GetLayer(pFrame, i);
         SPR *pSpr = pLayer->nFlags & SNAFRAMELAYER_COSTUME ? NULL : SNASYS_GetSprite(nPack, pLayer->nSpriteID);
-        int bDone = pSpr == NULL || pSpr->pPalette == NULL;
+        const uint16_t *pColor = pSpr == NULL ? NULL : pPalette != NULL ? pPalette->pColors : pSpr->pPalette;
+        int nColors, bDone = pColor == NULL;
 
         for (int j = 0; j < s_nCloaks; j++) {
             bDone |= s_apCloak[j] == pSpr;
@@ -455,14 +547,36 @@ void TRIAL_BeginCloak(const CHAR *pChar, int nPack, int nAnimation, int nFrame)
         if (bDone) {
             continue;
         }
-        for (int j = 0; j < SPR_COLOR_COUNT(pSpr); j++) {
-            const unsigned nColor = ((const uint16_t *)pSpr->pPalette)[j];
-
-            s_aaCloak[s_nCloaks][j] = (uint16_t)(j == pSpr->nTransparent ? nColor : trial_Blacken(nColor));
+        nColors = pPalette != NULL ? MATH_Min(pPalette->nColors, 256) : SPR_COLOR_COUNT(pSpr);
+        for (int j = 0; j < nColors; j++) {
+            s_aaCloak[s_nCloaks][j] =
+                (uint16_t)(j == pSpr->nTransparent ? pColor[j] : pTint != NULL ? pTint[pColor[j]] : trial_Blacken(pColor[j]));
         }
         SPR_SetPalette(pSpr, s_aaCloak[s_nCloaks]);
         s_apCloak[s_nCloaks++] = pSpr;
     }
+}
+
+void TRIAL_BeginCloak(const CHAR *pChar, int nPack, int nAnimation, int nFrame)
+{
+    s_nCloaks = 0;
+    if (s_nKeeperID >= 0 && pChar->nType == CHAR_TYPE_NPC && pChar->nID == s_nKeeperID && GRP_nBPP == 2) {
+        trial_Recolour(nPack, nAnimation, nFrame, NULL, NULL);
+    }
+}
+
+int TRIAL_BeginTint(const CHAR *pChar, int nPack, int nAnimation, int nFrame, int nPalette)
+{
+    int nMonster;
+    const int nElement = GRP_nBPP == 2 ? trial_FindMonster(pChar, &nMonster) : -1;
+
+    s_nCloaks = 0;
+    if (nElement < 0 || !ELEMENT_GetInfo(nElement)->aMonster[nMonster].bTint) {
+        return 0;
+    }
+    trial_MakeTint(nElement);
+    trial_Recolour(nPack, nAnimation, nFrame, nPalette < 0 ? NULL : SNASYS_GetPalette(nPack, nPalette), s_aMonsterTint);
+    return s_nCloaks > 0;
 }
 
 void TRIAL_EndCloak(void)
@@ -503,11 +617,21 @@ static int s_nSearch; /* frames since one of them has fallen */
 static uint32_t s_nSeed;
 static unsigned s_nDead; /* a bit for each member of the party who was dead on the way in */
 static int s_nBossX, s_nBossY;
-static int s_nBestWave, s_nClears; /* in the save file */
+static int s_nElement;
+static uint8_t s_aBestWave[ELEMENT_COUNT]; /* in the save file, as the next one */
+static uint16_t s_aClears[ELEMENT_COUNT];
 
 int TRIAL_IsOn(void)
 {
     return s_nPhase > PHASE_TRAVEL;
+}
+
+const char *TRIAL_GetName(void)
+{
+    static char s_szName[32];
+
+    snprintf(s_szName, sizeof s_szName, "%s trial", ELEMENT_GetInfo(s_nElement)->szName);
+    return s_szName;
 }
 
 int TRIAL_IsTravelling(void)
@@ -518,6 +642,21 @@ int TRIAL_IsTravelling(void)
 int TRIAL_GetWave(void)
 {
     return s_nWave;
+}
+
+int TRIAL_GetElement(void)
+{
+    return s_nElement;
+}
+
+int TRIAL_GetBestWave(int nElement)
+{
+    return s_aBestWave[nElement];
+}
+
+int TRIAL_GetClears(int nElement)
+{
+    return s_aClears[nElement];
 }
 
 int TRIAL_IsFighting(void)
@@ -538,11 +677,13 @@ static void trial_Say(const char *szText, int nSeconds)
 void TRIAL_Initialize(void)
 {
     s_nPhase = PHASE_OFF;
-    s_nBestWave = s_nClears = 0;
+    memset(s_aBestWave, 0, sizeof s_aBestWave);
+    memset(s_aClears, 0, sizeof s_aClears);
 }
 
-#define SAVE_VERSION 1
-#define SAVE_SIZE    3 /* without the header */
+#define SAVE_VERSION 2
+#define SAVE_ENTRY   3 /* of an element; version 1 has only Fire */
+#define SAVE_SIZE    (ELEMENT_COUNT * SAVE_ENTRY) /* without the header */
 
 int TRIAL_Save(uint8_t *p)
 {
@@ -551,17 +692,19 @@ int TRIAL_Save(uint8_t *p)
     MEM_WriteUint16_S(&q, TRIAL_SAVE_MAGIC);
     MEM_WriteUint8_S(&q, SAVE_VERSION);
     MEM_WriteUint8_S(&q, SAVE_SIZE);
-    MEM_WriteUint8_S(&q, (uint8_t)s_nBestWave);
-    MEM_WriteUint16_S(&q, (uint16_t)s_nClears);
+    for (int i = 0; i < ELEMENT_COUNT; i++) {
+        MEM_WriteUint8_S(&q, s_aBestWave[i]);
+        MEM_WriteUint16_S(&q, s_aClears[i]);
+    }
     return (int)(q - p);
 }
 
 void TRIAL_Load(const uint8_t *pBlock)
 {
     TRIAL_Initialize();
-    if (pBlock != NULL && pBlock[3] >= SAVE_SIZE) {
-        s_nBestWave = pBlock[4];
-        s_nClears = MEM_ReadUint16(pBlock + 5);
+    for (int i = 0; pBlock != NULL && i < ELEMENT_COUNT && (i + 1) * SAVE_ENTRY <= pBlock[3]; i++) {
+        s_aBestWave[i] = (uint8_t)MATH_Min(pBlock[4 + i * SAVE_ENTRY], TRIAL_WAVES);
+        s_aClears[i] = MEM_ReadUint16(pBlock + 5 + i * SAVE_ENTRY);
     }
 }
 
@@ -626,7 +769,7 @@ void TRIAL_OnMapLoad(void)
     const int bEnter = s_nPhase == PHASE_TRAVEL && MAP_nID == MAP_ARENA;
 
     s_nPhase = PHASE_OFF;
-    FIRETALENT_Forget(NULL);
+    ELEMENT_Forget(NULL);
     if (s_nKeeperID < 0) {
         return;
     }
@@ -653,11 +796,13 @@ void TRIAL_SetWave(int nWave)
     s_nFirstWave = MATH_Min(MATH_Max(nWave, 1), TRIAL_WAVES);
 }
 
-void TRIAL_Start(void)
+void TRIAL_Start(int nElement)
 {
     if (GAMESTATE_nState != GAMESTATE_PLAY || s_nPhase != PHASE_OFF || trial_IsTooYoung()) {
         return;
     }
+    s_nElement = nElement;
+    trial_MakeTint(nElement);
     s_nDead = 0;
     for (int i = 0; i < PARTY_MAX; i++) {
         s_nDead |= (unsigned)(PARTY_GetMember(i) != NULL && PARTY_GetMember(i)->nState == CHAR_STATE_DEAD) << i;
@@ -728,10 +873,10 @@ static int trial_Interpolate(int nLevel, int nColumn)
  * come in packs, and no potion works, so each of them is weaker than on a usual map */
 static void trial_SetStrength(int nMonster)
 {
-    static const uint16_t s_aRate[TRIALMONSTER_COUNT][2] = {{110, 175}, {130, 160}, {730, 345}, {1480, 300}, {100, 100}};
+    static const uint16_t s_aRate[TRIALMONSTER_COUNT][2] = {{110, 175}, {130, 160}, {730, 345}, {1480, 260}};
     const int nLevel = MATH_Min(MATH_Max(PLAYER_pMainPlayer->nLevel, TRIAL_LEVEL), 120);
     MONDATABASE_Record *pRow =
-        (MONDATABASE_Record *)(MONDATABASE_pData + (size_t)TRIAL_GetMonsterID(nMonster) * MONDATABASE_nRecordSize);
+        (MONDATABASE_Record *)(MONDATABASE_pData + (size_t)TRIAL_GetMonsterID(s_nElement, nMonster) * MONDATABASE_nRecordSize);
 
     pRow->nLevel = (uint8_t)nLevel;
     pRow->nAttr1E = (uint32_t)(trial_Interpolate(nLevel, 1) * (22 + 2 * s_nWave) / 100 * s_aRate[nMonster][0] / 100);
@@ -769,7 +914,7 @@ static int trial_FindPlaces(int nCX, int nCY, int nReach, TRIALPLACE *pPlace)
 
 static void trial_AddMonster(int nMonster, TRIALPLACE place)
 {
-    CHAR *pMonster = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, TRIAL_GetMonsterID(nMonster));
+    CHAR *pMonster = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, TRIAL_GetMonsterID(s_nElement, nMonster));
 
     if (pMonster != NULL) {
         pMonster->nX = (int16_t)(place.nX * 16 + 8);
@@ -827,7 +972,7 @@ static void trial_AddPack(int nCount, int nBoss)
     for (int i = 0; i < nCount; i++) {
         const int nPlace = nPlaces > 1 ? MATH_GetRandom(1, nPlaces - 1) : 0; /* 0 is the middle */
 
-        trial_AddMonster((i + s_nPacks + s_nWave) % 3 == 0 ? TRIALMONSTER_CACTUS : TRIALMONSTER_GHOST, s_aPlace[nPlace]);
+        trial_AddMonster((i + s_nPacks + s_nWave) % 3 == 0 ? TRIALMONSTER_SECOND : TRIALMONSTER_FIRST, s_aPlace[nPlace]);
         if (nPlaces > 1) {
             s_aPlace[nPlace] = s_aPlace[--nPlaces];
         }
@@ -836,11 +981,10 @@ static void trial_AddPack(int nCount, int nBoss)
 
 static int trial_CountMonsters(void)
 {
-    int nCount = 0;
+    int nCount = 0, nMonster;
 
     CHAR_FOR_EACH (pChar) {
-        nCount += pChar->nType == CHAR_TYPE_MONSTER && pChar->nState != CHAR_STATE_FREE && s_nFirstMonster >= 0 &&
-                  pChar->nID >= s_nFirstMonster && pChar->nID < s_nFirstMonster + TRIALMONSTER_WEAPON;
+        nCount += pChar->nState != CHAR_STATE_FREE && trial_FindMonster(pChar, &nMonster) >= 0;
     }
     return nCount;
 }
@@ -850,7 +994,7 @@ static void trial_BeginWave(void)
     const int bBoss = s_nWave % 5 == 0;
     char szText[64];
 
-    for (int i = 0; i < TRIALMONSTER_WEAPON; i++) {
+    for (int i = 0; i < TRIALMONSTER_COUNT; i++) {
         trial_SetStrength(i);
     }
     s_nPacks = 0;
@@ -879,19 +1023,23 @@ int TRIAL_IsMarked(const CHAR *pChar)
 
 void TRIAL_OnDie(CHAR *pChar)
 {
-    if (!TRIAL_IsOn() || pChar->nType != CHAR_TYPE_MONSTER || s_nFirstMonster < 0 || pChar->nID < s_nFirstMonster ||
-        pChar->nID >= s_nFirstMonster + TRIALMONSTER_WEAPON) {
+    int nMonster;
+
+    if (!TRIAL_IsOn() || trial_FindMonster(pChar, &nMonster) < 0) {
         return;
     }
-    if (pChar->nID >= s_nFirstMonster + TRIALMONSTER_BOSS1) {
+    if (nMonster >= TRIALMONSTER_BOSS1) {
         s_nBossX = pChar->nX;
         s_nBossY = pChar->nY;
+        if (nMonster == TRIALMONSTER_BOSS2 && s_nElement != ELEMENT_FIRE) { /* the quest asks for that one */
+            QUESTSYSTEM_OnEvent(QUESTSYSTEM_EVENT_KILL, TRIAL_GetMonsterID(ELEMENT_FIRE, TRIALMONSTER_BOSS2), 0);
+        }
     } else {
         if (MAPITEMSYSTEM_nCount > MAPITEMSYSTEM_POOL_SIZE - 6) { /* before other things take their places */
             trial_CollectMaterials();
         }
         if (MATH_GetRandom(1, 100) <= EMBER_CHANCE) {
-            MAPITEMSYSTEM_CreateItem(TRIAL_GetItemID(TRIALITEM_EMBER), 1, pChar->nX, pChar->nY);
+            MAPITEMSYSTEM_CreateItem(TRIAL_GetItemID(s_nElement, TRIALITEM_SHARD), 1, pChar->nX, pChar->nY);
         }
         if (MATH_GetRandom(1, 100) <= GEM_CHANCE) {
             MAPITEMSYSTEM_CreateItem(TRIAL_GetGemID(), 1, pChar->nX + 10, pChar->nY + 4);
@@ -901,7 +1049,7 @@ void TRIAL_OnDie(CHAR *pChar)
 
 static void trial_EndWave(void)
 {
-    s_nBestWave = MATH_Max(s_nBestWave, s_nWave);
+    s_aBestWave[s_nElement] = (uint8_t)MATH_Max(s_aBestWave[s_nElement], s_nWave);
     if (s_nWave % 5 != 0) {
         s_nWave++;
         s_nPhase = PHASE_BREAK;
@@ -916,11 +1064,14 @@ static void trial_EndWave(void)
 /* Lies beside the chest for them to pick up */
 static void trial_Give(int nItem, const CHAR *pBox, int nAside)
 {
-    MAPITEMSYSTEM_CreateItem(TRIAL_GetItemID(nItem), 1, pBox->nX + nAside, pBox->nY + 14);
+    MAPITEMSYSTEM_CreateItem(TRIAL_GetItemID(s_nElement, nItem), 1, pBox->nX + nAside, pBox->nY + 14);
 }
 
 int TRIAL_OpenChest(const CHAR *pBox)
 {
+    const ELEMENTINFO *pInfo = ELEMENT_GetInfo(s_nElement);
+    char szText[160];
+
     if (!TRIAL_IsOn() || pBox == NULL || pBox->nID != NPC_CHEST) {
         return 0;
     }
@@ -937,7 +1088,10 @@ int TRIAL_OpenChest(const CHAR *pBox)
                 pMember->nMana = CHAR_GetAttr(pMember, CHAR_ATTR_MAX_MP);
             }
         }
-        trial_Say("There is 1 Molten Core in it, and its warmth heals the party. The next wave is on its way!", 4);
+        ELEMENT_AddPoints(s_nElement, 1);
+        snprintf(szText, sizeof szText, "You get 1 %s and 1 talent point, and the party is healed. The next wave is on its way!",
+                 pInfo->aszMaterial[1][0]);
+        trial_Say(szText, 4);
         s_nWave++;
         s_nPhase = PHASE_BREAK;
         s_nTime = 6 * SECOND;
@@ -946,9 +1100,11 @@ int TRIAL_OpenChest(const CHAR *pBox)
     trial_Give(TRIALITEM_CORE, pBox, -20);
     trial_Give(TRIALITEM_CORE, pBox, 20);
     trial_Give(TRIALITEM_RUNE, pBox, 0);
-    FIRETALENT_AddPoints(1);
-    s_nClears = MATH_Min(s_nClears + 1, UINT16_MAX);
-    trial_Say("Trial cleared! You get 2 Molten Cores, 1 Blank Rune and 1 talent point.", 6);
+    ELEMENT_AddPoints(s_nElement, 2);
+    s_aClears[s_nElement] = (uint16_t)MATH_Min(s_aClears[s_nElement] + 1, UINT16_MAX);
+    snprintf(szText, sizeof szText, "%s trial cleared! You get 2 x %s, 1 Blank Rune and 2 talent points.", pInfo->szName,
+             pInfo->aszMaterial[1][0]);
+    trial_Say(szText, 6);
     SOUNDSYSTEM_Play(0x3b);
     s_nPhase = PHASE_DONE;
     s_nTime = 8 * SECOND;
@@ -1008,7 +1164,7 @@ void TRIAL_Process(void)
         }
         break;
     case PHASE_FAILED:
-        trial_Say("The fire was stronger this time. You keep what you found.", 6);
+        trial_Say("The element was stronger this time. You keep what you found.", 6);
         TRIAL_Leave();
         break;
     default:
@@ -1018,20 +1174,21 @@ void TRIAL_Process(void)
 
 void TRIAL_Draw(void)
 {
-    char szText[64];
+    const char *szName = ELEMENT_GetInfo(s_nElement)->szName;
+    char szText[80];
 
     if (!TRIAL_IsOn()) {
         return;
     }
     if (s_nPhase == PHASE_FIGHT) {
-        snprintf(szText, sizeof szText, "Fire trial   Wave %d / %d   Enemies left: %d", s_nWave, TRIAL_WAVES, s_nLeft);
+        snprintf(szText, sizeof szText, "%s trial   Wave %d / %d   Enemies left: %d", szName, s_nWave, TRIAL_WAVES, s_nLeft);
     } else if (s_nPhase == PHASE_BREAK) {
-        snprintf(szText, sizeof szText, "Fire trial   Wave %d / %d in %d", s_nWave, TRIAL_WAVES,
+        snprintf(szText, sizeof szText, "%s trial   Wave %d / %d in %d", szName, s_nWave, TRIAL_WAVES,
                  (s_nTime + SECOND - 1) / SECOND);
     } else if (s_nPhase == PHASE_DONE) {
-        snprintf(szText, sizeof szText, "Fire trial cleared   Back to the village in %d", (s_nTime + SECOND - 1) / SECOND);
+        snprintf(szText, sizeof szText, "%s trial cleared   Back to the village in %d", szName, (s_nTime + SECOND - 1) / SECOND);
     } else {
-        snprintf(szText, sizeof szText, "Fire trial   Open the chest");
+        snprintf(szText, sizeof szText, "%s trial   Open the chest", szName);
     }
     FIGHTINFO_DrawNote(szText, (int)SGL_GetScreenWidth() / 2, 80); /* below the plate of a boss */
 }

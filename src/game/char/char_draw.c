@@ -24,6 +24,7 @@
 #include "game/draw/snasys_draw.h"
 #include "game/draw/spr_draw.h"
 #include "game/char/weaponfx.h"
+#include "game/char/element.h"
 #include "game/event/trial.h"
 #include "game/sgl/grp.h"
 #include "game/state/clet.h"
@@ -519,7 +520,7 @@ static int CHAR_BeginWeaponFx(CHAR *pChar, const SNAFRAMELAYER *pLayer, const SP
         (nSlot != CHAR_EQUIP_WEAPON && nSlot != CHAR_EQUIP_OFFHAND) || (pItem = CHAR_GetEquipItem(pChar, nSlot)) == NULL) {
         return 0;
     }
-    s_nFxEffect = WEAPONFX_FromOption(TRIAL_GetElement(pItem));
+    s_nFxEffect = ELEMENT_FromItem(pItem) + 1;
     nClass = ITEMDATABASE_GET(ITEM_GetID(pItem))->nItemClass;
     if (s_nFxEffect == WEAPONFX_NONE || nClass > WEAPONFX_CLASS_LAST) {
         return 0;
@@ -681,8 +682,13 @@ void CHAR_DrawEx(CHAR *pChar, int x, int y, int nDirection, int nAnimation, int 
                                          (unsigned)pChar->nDirection3, &bMirror);
     }
     if (nDisplayType == CHAR_DISPLAY_PALETTE) {
-        SNASYS_DrawAnimationAsPaletteID(pDefine->nSprite, nView + pDefine->nAnimation, nFrame, x, y, bMirror,
-                                        CHAR_GetPaletteID(pChar));
+        int nPalette = CHAR_GetPaletteID(pChar);
+
+        if (TRIAL_BeginTint(pChar, pDefine->nSprite, nView + pDefine->nAnimation, nFrame, nPalette)) { /* PORT */
+            nPalette = -1;
+        }
+        SNASYS_DrawAnimationAsPaletteID(pDefine->nSprite, nView + pDefine->nAnimation, nFrame, x, y, bMirror, nPalette);
+        TRIAL_EndCloak(); /* PORT */
     } else {
         if (HEROLOOK_IsHero(pChar)) { /* PORT: each time, since the look may have changed */
             CHAR_UpdateCostumePieceIndex(pChar);

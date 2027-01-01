@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "game/core/mem.h"
+#include "game/char/element.h"
 #include "game/event/trial.h"
 #include "game/item/item_extern.h"
 #include "game/sys/cal.h"
@@ -164,8 +165,8 @@ int MIXSYSTEM_CheckMixture(int nRecipe, const ITEM *pItem)
     if (pItem == NULL)
         return MIXCHECK_NO_EQUIP;
     nFlags = ITEM_GetClass(pItem)->nFlags;
-    if (TRIAL_IsRecipe(nRecipe)) /* PORT */
-        return !(nFlags & ITEMCLASS_WEAPON) ? MIXCHECK_NOT_WEAPON : TRIAL_HasElement(pItem) ? MIXCHECK_HAS_ELEMENT : MIXCHECK_OK;
+    if (TRIAL_GetRecipeElement(nRecipe) >= 0) /* PORT */
+        return !(nFlags & ITEMCLASS_WEAPON) ? MIXCHECK_NOT_WEAPON : ELEMENT_FromItem(pItem) >= 0 ? MIXCHECK_HAS_ELEMENT : MIXCHECK_OK;
     switch (nRecipe) {
     case RECIPE_SOCKET:
         if (!(nFlags & ITEMCLASS_EQUIP))
@@ -200,8 +201,8 @@ int MIXSYSTEM_MakeItem(int nRecipe, ITEM **ppItem)
     if (MIXSYSTEM_IsNeedEuip(nRecipe)) {
         int bDone = 1;
 
-        if (TRIAL_IsRecipe(nRecipe)) /* PORT */
-            bDone = TRIAL_MakeWeapon(*ppItem);
+        if (TRIAL_GetRecipeElement(nRecipe) >= 0) /* PORT */
+            bDone = TRIAL_MakeWeapon(*ppItem, TRIAL_GetRecipeElement(nRecipe));
         else if (nRecipe == RECIPE_SOCKET)
             bDone = ITEMSYSTEM_ApplySocketForMixure(*ppItem);
         else if (nRecipe == RECIPE_CHAOS || nRecipe == RECIPE_CHAOS_HIGH)

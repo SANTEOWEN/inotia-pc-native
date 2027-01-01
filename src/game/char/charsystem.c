@@ -8,7 +8,7 @@
 #include "game/char/char_extern.h"
 #include "game/char/char_util.h"
 #include "game/char/fairy.h"
-#include "game/char/firetalent.h"
+#include "game/char/element.h"
 #include "game/char/mastermode.h"
 #include "game/char/mercenary.h"
 #include "game/char/monsterai.h"
@@ -659,7 +659,7 @@ void CHARSYSTEM_Die(CHAR *pChar)
     CHAR_RemoveBuffAll(pChar);
     CHAR_RemoveStateAll(pChar);
     CHAR_ResetAttrUpdatedAll(pChar);
-    FIRETALENT_Forget(pChar); /* PORT */
+    ELEMENT_Forget(pChar); /* PORT */
     if (CHAR_GetPartyIndex(pChar) != -1) {
         charsystem_DieInParty(pChar);
         return;
