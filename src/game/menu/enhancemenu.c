@@ -1,11 +1,12 @@
 /* enhancemenu.c - PORT: the scene ENHANCE of the armour sellers (item/armortrait.h), on the whole screen: whose armour
- * at the top, the pieces at the left, the attributes in the middle, and what the chosen one costs at the right.
- * Nothing here is in the original. */
+ * and the pieces at the left, the smith and below him the attributes in the middle, and what the chosen one costs at
+ * the right. The window is not in the original, but its frames, slots, rings and buttons are, and so is the smith. */
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 
 #include "game/char/player.h"
+#include "game/event/forge.h"
 #include "game/event/trialart.h"
 #include "game/item/armortrait.h"
 #include "game/menu/gamemenu.h"
@@ -24,22 +25,40 @@
 #include "game/ui/ui.h"
 
 /* Places on the screen, which is 640 high */
-#define EDGE         4
-#define TOP_H        84 /* the back button and the owners */
-#define TAB_W_MAX    230
-#define CELL         80 /* of a piece */
-#define COLUMNS      3
-#define ROWS         6
-#define PAGE         (COLUMNS * ROWS)
-#define PIECES_MAX   (INVEN_BAG_COUNT * INVEN_SLOT_COUNT)
-#define PANEL_W_MIN  330
-#define PANEL_W_MAX  440
-#define PANEL_W_WIDE 360
-#define PAD          20
-#define BUTTON_H     58
-#define ICON         64
-#define TRAIT_COLUMNS 2
-#define TRAIT_ROWS   (ARMORTRAIT_COUNT / TRAIT_COLUMNS)
+#define EDGE          4
+#define GAP           4
+#define TAB_Y         92 /* below the back button */
+#define PIECES_X      84 /* the frames of the owners go a little into this panel, as in the original */
+#define CELL          78 /* of a piece */
+#define SLOT          74
+#define COLUMNS_MAX   4
+#define ROWS          6
+#define PAGE_MAX      (COLUMNS_MAX * ROWS)
+#define PIECES_MAX    (INVEN_BAG_COUNT * INVEN_SLOT_COUNT)
+#define PANEL_W_MIN   330
+#define PANEL_W_WIDE  380
+#define PAD           20
+#define BAND_H        38
+#define ICON          64 /* of an attribute */
+#define FRAME         8 /* of a panel, to its inner side */
+#define FORGE_PANEL_H (FORGE_H + 2 * FRAME)
+#define TRAIT_COLUMNS 4
+#define TRAIT_ROWS    (ARMORTRAIT_COUNT / TRAIT_COLUMNS)
+#define DONE_FRAMES   32 /* so long the finished piece is shown */
+
+/* Sounds: a blow on a shield, and what the original plays when something is made */
+#define SOUND_BLOW 56
+#define SOUND_DONE 9
+
+/* Pictures of IMGSYS_UI_003 and IMGSYS_UI_004 */
+#define LOC_DISC     5
+#define LOC_BAG      6
+#define LOC_ARROW    0x24
+#define LOC_ARROW_ON 0x25
+#define LOC_SLOT_ON  0x26
+#define LOC_SLOT     0x29
+#define LOC_OWNER_ON 0x13
+#define LOC_OWNER    0x17
 
 /* Pictures of IMGSYS_UI_TITLE_SETTINGS_01 */
 #define LOC_BACK_ON 2
@@ -53,7 +72,7 @@
 #define COLOR_TEXT  0xffffff
 #define COLOR_BONUS 0x7ddc6a
 #define COLOR_DIM   0xa39c8e
-#define COLOR_OFF   0x5c564e
+#define COLOR_OFF   0x6c655b
 #define COLOR_NONE  0xf08070
 
 #define TAB_BAG  PARTY_MAX
@@ -62,30 +81,36 @@
 enum { FOCUS_TABS, FOCUS_PIECES, FOCUS_TRAITS }; /* where the keys move */
 
 static ControlObject *s_pScene, *s_pBack, *s_pEnhance, *s_apPage[2];
-static ControlObject *s_apTab[TABS], *s_apPiece[PAGE], *s_apTrait[ARMORTRAIT_COUNT];
+static ControlObject *s_apTab[TABS], *s_apPiece[PAGE_MAX], *s_apTrait[ARMORTRAIT_COUNT];
 static int64_t s_nScreenW, s_nScreenH;
-static UIRECT s_Panel;
+static UIRECT s_Pieces, s_Forge, s_Traits, s_Panel;
+static int s_nColumns, s_nRows;
 static int s_nFont; /* of the texts in there, with more room a larger one */
 static ITEM *s_apItem[PIECES_MAX]; /* of this owner */
 static int s_nItems;
 static int s_nTab, s_nPage, s_nItem, s_nTrait, s_nFocus;
+static int s_nDone; /* frames since a piece was finished, -1 none */
 static X_TEXTCTRL s_Text;
+
+static int enhancemenu_GetPageSize(void)
+{
+    return s_nColumns * s_nRows;
+}
 
 static ITEM *enhancemenu_GetItem(void)
 {
     return s_nItem < s_nItems ? s_apItem[s_nItem] : NULL;
 }
 
-/* A page of the bags needs buttons below only when there are more */
 static int enhancemenu_GetPages(void)
 {
-    return MATH_Max((s_nItems + PAGE - 1) / PAGE, 1);
+    return MATH_Max((s_nItems + enhancemenu_GetPageSize() - 1) / enhancemenu_GetPageSize(), 1);
 }
 
 static void enhancemenu_ShowControls(void)
 {
-    for (int i = 0; i < PAGE; i++) {
-        ControlObject_SetShow(s_apPiece[i], s_nPage * PAGE + i < s_nItems);
+    for (int i = 0; i < PAGE_MAX; i++) {
+        ControlObject_SetShow(s_apPiece[i], i < enhancemenu_GetPageSize() && s_nPage * enhancemenu_GetPageSize() + i < s_nItems);
     }
     for (int i = 0; i < 2; i++) {
         ControlObject_SetShow(s_apPage[i], enhancemenu_GetPages() > 1);
@@ -99,8 +124,9 @@ static void enhancemenu_SelectItem(int nItem)
 {
     int nTrait;
 
+    s_nDone = -1;
     s_nItem = MATH_Max(MATH_Min(nItem, s_nItems - 1), 0);
-    s_nPage = s_nItem / PAGE;
+    s_nPage = s_nItem / enhancemenu_GetPageSize();
     nTrait = ARMORTRAIT_FromItem(enhancemenu_GetItem(), NULL);
     s_nTrait = nTrait >= 0 ? nTrait : s_nTrait; /* most come to make it better */
     enhancemenu_ShowControls();
@@ -138,6 +164,9 @@ static int64_t enhancemenu_Close(ControlObject *pControl)
 
 static int64_t enhancemenu_ButtonTabExe(ControlObject *pControl)
 {
+    if (FORGE_IsWorking()) {
+        return CONTROL_HANDLED;
+    }
     SOUNDSYSTEM_Play(1);
     s_nFocus = FOCUS_PIECES;
     enhancemenu_SelectTab((int)ControlObject_GetID(pControl));
@@ -146,9 +175,12 @@ static int64_t enhancemenu_ButtonTabExe(ControlObject *pControl)
 
 static int64_t enhancemenu_ButtonPieceExe(ControlObject *pControl)
 {
+    if (FORGE_IsWorking()) {
+        return CONTROL_HANDLED;
+    }
     SOUNDSYSTEM_Play(1);
     s_nFocus = FOCUS_PIECES;
-    enhancemenu_SelectItem(s_nPage * PAGE + (int)ControlObject_GetID(pControl));
+    enhancemenu_SelectItem(s_nPage * enhancemenu_GetPageSize() + (int)ControlObject_GetID(pControl));
     return CONTROL_HANDLED;
 }
 
@@ -156,26 +188,62 @@ static int64_t enhancemenu_ButtonPageExe(ControlObject *pControl)
 {
     const int nPages = enhancemenu_GetPages();
 
+    if (FORGE_IsWorking()) {
+        return CONTROL_HANDLED;
+    }
     SOUNDSYSTEM_Play(1);
-    enhancemenu_SelectItem((s_nPage + (ControlObject_GetID(pControl) != 0 ? 1 : nPages - 1)) % nPages * PAGE);
+    enhancemenu_SelectItem((s_nPage + (ControlObject_GetID(pControl) != 0 ? 1 : nPages - 1)) % nPages * enhancemenu_GetPageSize());
     return CONTROL_HANDLED;
 }
 
 static int64_t enhancemenu_ButtonTraitExe(ControlObject *pControl)
 {
+    if (FORGE_IsWorking()) {
+        return CONTROL_HANDLED;
+    }
     SOUNDSYSTEM_Play(1);
     s_nFocus = FOCUS_TRAITS;
+    s_nDone = -1;
     s_nTrait = (int)ControlObject_GetID(pControl);
     return CONTROL_HANDLED;
 }
 
+static int enhancemenu_CanEnhance(void)
+{
+    const ITEM *pItem = enhancemenu_GetItem();
+    ARMORTRAITCOST Cost;
+
+    return pItem != NULL && !FORGE_IsWorking() && ARMORTRAIT_GetCost(pItem, s_nTrait, &Cost) && ARMORTRAIT_CanPay(&Cost);
+}
+
+/* The smith gets to work; with his last blow it is paid and done */
 static int64_t enhancemenu_ButtonEnhanceExe(ControlObject *pControl)
 {
-    ITEM *pItem = enhancemenu_GetItem();
-
     (void)pControl;
-    SOUNDSYSTEM_Play(pItem != NULL && ARMORTRAIT_Enhance(pItem, s_nTrait) ? 9 : 0);
+    if (enhancemenu_CanEnhance()) {
+        s_nDone = -1;
+        FORGE_Work();
+    } else if (!FORGE_IsWorking()) {
+        SOUNDSYSTEM_Play(0);
+    }
     return CONTROL_HANDLED;
+}
+
+static void enhancemenu_ProcessForge(void)
+{
+    const int nEvent = FORGE_Process();
+
+    if (s_nDone >= 0 && ++s_nDone >= DONE_FRAMES) {
+        s_nDone = -1;
+    }
+    if (nEvent == FORGE_NOTHING) {
+        return;
+    }
+    SOUNDSYSTEM_Play(SOUND_BLOW);
+    if (nEvent == FORGE_LAST_BLOW && enhancemenu_GetItem() != NULL && ARMORTRAIT_Enhance(enhancemenu_GetItem(), s_nTrait)) {
+        SOUNDSYSTEM_Play(SOUND_DONE);
+        s_nDone = 0;
+    }
 }
 
 /* ---- drawing -------------------------------------------------------------------------------- */
@@ -190,25 +258,50 @@ static void enhancemenu_Fill(int x, int y, int w, int h, unsigned nRGB, int nAlp
     GRPX_FillRectRGBAlpha(x, y, w, h, nRGB >> 16, nRGB >> 8 & 255, nRGB & 255, nAlpha);
 }
 
-/* Four corners around what is chosen; white where the keys are */
-static void enhancemenu_DrawMark(int x, int y, int nSize, int bKeys)
+/* A frame as around the bags, dark inside */
+static void enhancemenu_DrawFrame(const UIRECT *pRect, int bDark)
 {
-    const unsigned nRGB = bKeys ? COLOR_TEXT : COLOR_GOLD;
+    const int x = (int)pRect->nX, y = (int)pRect->nY, w = (int)pRect->nW, h = (int)pRect->nH;
 
-    for (int i = 0; i < 4; i++) {
-        enhancemenu_Fill(x + (i & 1 ? nSize - 16 : 0), y + (i & 2 ? nSize - 3 : 0), 16, 3, nRGB, 100);
-        enhancemenu_Fill(x + (i & 1 ? nSize - 3 : 0), y + (i & 2 ? nSize - 16 : 0), 3, 16, nRGB, 100);
+    if (bDark) {
+        enhancemenu_Fill(x + FRAME, y + FRAME, w - 2 * FRAME, h - 2 * FRAME, 0, 60);
+    }
+    UI_DrawBorderFrame(x, y, w, h);
+}
+
+static void enhancemenu_DrawCorners(const UIRECT *pRect)
+{
+    const int x = (int)pRect->nX, y = (int)pRect->nY;
+
+    GAMEMENU_DrawCorners(x - 2, y - 2, x + (int)pRect->nW - 39, y + (int)pRect->nH - 39);
+}
+
+/* The brown band of the original with a text at each end, or one in the middle */
+static void enhancemenu_DrawBand(int x, int y, int w, const char *szLeft, const char *szRight, unsigned nColor)
+{
+    UI_FillRoundRect2(x, y, w, BAND_H, 70);
+    if (szRight == NULL) {
+        enhancemenu_DrawText(szLeft, x + w / 2, y + BAND_H / 2, GRPX_ALIGN_CENTER, s_nFont, nColor);
+    } else {
+        enhancemenu_DrawText(szLeft, x + 14, y + BAND_H / 2, GRPX_ALIGN_LEFT, s_nFont, COLOR_TEXT);
+        enhancemenu_DrawText(szRight, x + w - 14, y + BAND_H / 2, GRPX_ALIGN_RIGHT, s_nFont, nColor);
     }
 }
 
-/* So many of five small steps are lit */
-static void enhancemenu_DrawSteps(int nMidX, int y, int nLevel, int nMax)
+/* An empty slot of the bags, and the piece in it with its level */
+static void enhancemenu_DrawSlot(const ITEM *pItem, int x, int y, int bOn)
 {
-    for (int i = 0; i < nMax; i++) {
-        const int x = nMidX - nMax * 7 + i * 14 + 1;
+    int nLevel;
 
-        enhancemenu_Fill(x - 1, y - 1, 14, 8, 0x0c0a0c, 100);
-        enhancemenu_Fill(x + 1, y + 1, 10, 4, i < nLevel ? COLOR_BONUS : 0x4a453e, 100);
+    MENU_DrawLoc(IMGSYS_UI_003, LOC_SLOT, x, y, GRPX_ALIGN_LEFT, 1);
+    if (pItem != NULL) {
+        ITEM_DrawPorting(pItem, x, y, 0, 0);
+        if (ARMORTRAIT_FromItem(pItem, &nLevel) >= 0) {
+            PILL_DrawBadge(nLevel, x + SLOT - 14, y + SLOT - 14);
+        }
+    }
+    if (bOn) {
+        GAMEMENU_DrawPicture(IMGSYS_UI_003, LOC_SLOT_ON, x + SLOT / 2, y + SLOT / 2, 100, 2, 0);
     }
 }
 
@@ -225,55 +318,105 @@ static void enhancemenu_DrawBack(ControlObject *pControl)
 
 static void enhancemenu_DrawTab(ControlObject *pControl)
 {
-    const int nTab = (int)ControlObject_GetID(pControl);
+    const int nTab = (int)ControlObject_GetID(pControl), bOn = nTab == s_nTab;
     const UIRECT rect = ControlObject_GetAbsoluteRect(pControl);
+    const int x = (int)rect.nX, y = (int)rect.nY;
 
-    PILL_Draw(pControl, nTab == TAB_BAG ? "Bags" : CHAR_GetName(PARTY_GetMember(nTab)), 1, nTab == s_nTab);
-    if (nTab == s_nTab && s_nFocus == FOCUS_TABS) {
-        enhancemenu_Fill((int)(rect.nX + rect.nW / 2) - 30, (int)rect.nY + PILL_H + 4, 60, 3, COLOR_TEXT, 100);
+    MENU_DrawLoc(IMGSYS_UI_004, bOn ? LOC_OWNER_ON : LOC_OWNER, x, y, GRPX_ALIGN_LEFT, 1);
+    if (nTab == TAB_BAG) {
+        GAMEMENU_DrawAlpha(IMGSYS_UI_003, LOC_BAG, x + 9 + 20, y + 9 + 25, GRPX_ALIGN_LEFT, 1, bOn ? 0 : 50);
+    } else {
+        UIPortrait_DrawPortPartyButton(PARTY_GetMember(nTab), x + 9, y + 9, bOn ? 0 : 60);
+    }
+    if (bOn && s_nFocus == FOCUS_TABS) {
+        enhancemenu_Fill(x + 30, y + 104, 44, 3, COLOR_TEXT, 100);
     }
 }
 
 static void enhancemenu_DrawPiece(ControlObject *pControl)
 {
     const UIRECT rect = ControlObject_GetAbsoluteRect(pControl);
-    const int nItem = s_nPage * PAGE + (int)ControlObject_GetID(pControl);
-    const int x = (int)rect.nX, y = (int)rect.nY;
-    int nLevel;
+    const int nItem = s_nPage * enhancemenu_GetPageSize() + (int)ControlObject_GetID(pControl);
 
-    if (nItem >= s_nItems) {
-        return;
-    }
-    ITEM_DrawPorting(s_apItem[nItem], x + 3, y - 1, 0, 0);
-    if (ARMORTRAIT_FromItem(s_apItem[nItem], &nLevel) >= 0) {
-        enhancemenu_DrawSteps(x + CELL / 2, y + CELL - 12, nLevel, nLevel);
-    }
-    if (nItem == s_nItem || MENU_IsPressed(pControl)) {
-        enhancemenu_DrawMark(x + 1, y + 1, CELL - 2, s_nFocus == FOCUS_PIECES);
+    if (nItem < s_nItems) {
+        enhancemenu_DrawSlot(s_apItem[nItem], (int)rect.nX, (int)rect.nY, nItem == s_nItem || MENU_IsPressed(pControl));
     }
 }
 
 static void enhancemenu_DrawPage(ControlObject *pControl)
 {
-    PILL_Draw(pControl, ControlObject_GetID(pControl) != 0 ? ">" : "<", 1, 0);
+    const UIRECT rect = ControlObject_GetAbsoluteRect(pControl);
+
+    GAMEMENU_DrawPicture(IMGSYS_UI_003, MENU_IsPressed(pControl) ? LOC_ARROW_ON : LOC_ARROW, (int)(rect.nX + rect.nW / 2),
+                         (int)(rect.nY + rect.nH / 2), 90, 1, ControlObject_GetID(pControl) != 0);
 }
 
+static void enhancemenu_DrawPieces(void)
+{
+    const int x = (int)s_Pieces.nX + PAD, y = (int)s_Pieces.nY + PAD, w = (int)s_Pieces.nW - 2 * PAD;
+    char szText[32];
+
+    enhancemenu_DrawFrame(&s_Pieces, 1);
+    enhancemenu_DrawBand(x, y, w, s_nTab == TAB_BAG ? "Bags" : CHAR_GetName(PARTY_GetMember(s_nTab)), NULL, COLOR_GOLD);
+    for (int i = 0; i < enhancemenu_GetPageSize(); i++) {
+        if (s_nPage * enhancemenu_GetPageSize() + i < s_nItems) {
+            ControlButton_Draw(s_apPiece[i]);
+        } else {
+            enhancemenu_DrawSlot(NULL, x + i % s_nColumns * CELL + 2, y + BAND_H + 12 + i / s_nColumns * CELL, 0);
+        }
+    }
+    if (enhancemenu_GetPages() > 1) {
+        ControlButton_Draw(s_apPage[0]);
+        ControlButton_Draw(s_apPage[1]);
+        snprintf(szText, sizeof szText, "%d / %d", s_nPage + 1, enhancemenu_GetPages());
+        enhancemenu_DrawText(szText, x + w / 2, (int)(s_Pieces.nY + s_Pieces.nH) - 42, GRPX_ALIGN_CENTER, 0, COLOR_DIM);
+    }
+}
+
+/* Round and in the ring of a skill; the badge has the level that the piece already has */
 static void enhancemenu_DrawTrait(ControlObject *pControl)
 {
     const UIRECT rect = ControlObject_GetAbsoluteRect(pControl);
     const int nTrait = (int)ControlObject_GetID(pControl), nMidX = (int)(rect.nX + rect.nW / 2);
-    const int y = (int)(rect.nY + (rect.nH - ICON - 34) / 2);
-    const int bOn = nTrait == s_nTrait || MENU_IsPressed(pControl);
+    const int nMidY = (int)(rect.nY + rect.nH / 2) - 14, bOn = nTrait == s_nTrait || MENU_IsPressed(pControl);
     int nLevel;
 
-    TRIALICON_Draw(TRIALICON_TRAITS + nTrait, nMidX, y, GRPX_ALIGN_CENTER, 0);
-    if (bOn) {
-        enhancemenu_DrawMark(nMidX - ICON / 2 - 7, y - 7, ICON + 14, s_nFocus == FOCUS_TRAITS);
-    }
+    GAMEMENU_DrawPicture(IMGSYS_UI_003, LOC_DISC, nMidX, nMidY, 92, 1, 0);
+    TRIALICON_Draw(TRIALICON_TRAITS + nTrait, nMidX, nMidY - ICON / 2, GRPX_ALIGN_CENTER, 0);
+    PILL_DrawRing(nMidX, nMidY, 112, bOn);
     if (ARMORTRAIT_FromItem(enhancemenu_GetItem(), &nLevel) == nTrait) {
-        enhancemenu_DrawSteps(nMidX, y + ICON - 2, nLevel, nLevel);
+        PILL_DrawBadge(nLevel, nMidX + 32, nMidY + 30);
     }
-    enhancemenu_DrawText(ARMORTRAIT_GetInfo(nTrait)->szName, nMidX, y + ICON + 22, GRPX_ALIGN_CENTER, 1, bOn ? COLOR_TEXT : COLOR_GOLD);
+    enhancemenu_DrawText(ARMORTRAIT_GetInfo(nTrait)->szName, nMidX, nMidY + 60, GRPX_ALIGN_CENTER, 0, bOn ? COLOR_TEXT : COLOR_GOLD);
+}
+
+/* The smith, and over the anvil what he has just finished */
+static void enhancemenu_DrawForge(void)
+{
+    const int x = (int)s_Forge.nX, y = (int)s_Forge.nY, w = (int)s_Forge.nW, h = (int)s_Forge.nH;
+    const ITEM *pItem = enhancemenu_GetItem();
+    char szText[48];
+    int nX, nY, nLevel, nTrait;
+
+    enhancemenu_Fill(x + FRAME, y + FRAME, w - 2 * FRAME, h - 2 * FRAME, 0x0c090a, 100);
+    FORGE_Draw(x + FRAME, y + FRAME, w - 2 * FRAME, h - 2 * FRAME, &nX, &nY);
+    nTrait = ARMORTRAIT_FromItem(pItem, &nLevel);
+    if (s_nDone >= 0 && nTrait >= 0) {
+        const int nRise = MATH_Min(s_nDone * 9, 72), nFade = MATH_Max(s_nDone - DONE_FRAMES + 8, 0) * 12;
+        const int nMidY = nY - 20 - nRise;
+
+        if (s_nDone < 6) {
+            enhancemenu_Fill(x + FRAME, y + FRAME, w - 2 * FRAME, h - 2 * FRAME, 0xffe0a0, 30 - 5 * s_nDone);
+        }
+        GAMEMENU_DrawAlpha(IMGSYS_UI_003, LOC_SLOT, nX - SLOT / 2, nMidY - SLOT / 2, GRPX_ALIGN_LEFT, 1, nFade);
+        ITEM_DrawPorting(pItem, nX - SLOT / 2, nMidY - SLOT / 2, nFade, 0);
+        GAMEMENU_DrawAlpha(IMGSYS_UI_003, LOC_SLOT_ON, nX - 39, nMidY - 39, GRPX_ALIGN_LEFT, 2, nFade);
+        if (s_nDone > 5 && nFade < 50) {
+            snprintf(szText, sizeof szText, "%s %d", ARMORTRAIT_GetInfo(nTrait)->szName, nLevel);
+            enhancemenu_DrawText(szText, nX + 50, nMidY, GRPX_ALIGN_LEFT, 1, COLOR_TEXT);
+        }
+    }
+    enhancemenu_DrawFrame(&s_Forge, 0);
 }
 
 static const char *enhancemenu_Percent(int nPerMille, char *szText, size_t nSize)
@@ -335,92 +478,87 @@ static void enhancemenu_DrawCost(const ARMORTRAITCOST *pCost, int x, int y, int 
         const int nItemID = pCost->aStuff[i].nItemID, nNeed = pCost->aStuff[i].nCount, nHave = INVEN_GetItemCount(nItemID);
         const int nMidX = x + w * (2 * i + 1) / (2 * pCost->nStuff);
 
-        ITEM_DrawByIDPorting(nItemID, nMidX, y + 30, 0, 0, 0);
+        MENU_DrawLoc(IMGSYS_UI_003, LOC_SLOT, nMidX - SLOT / 2, y, GRPX_ALIGN_LEFT, 1);
+        ITEM_DrawByIDPorting(nItemID, nMidX, y + 35, 0, 0, 0);
         snprintf(szText, sizeof szText, "%d / %d", nHave, nNeed);
-        enhancemenu_DrawText(szText, nMidX, y + 78, GRPX_ALIGN_CENTER, s_nFont, nHave < nNeed ? COLOR_NONE : COLOR_TEXT);
+        enhancemenu_DrawText(szText, nMidX, y + SLOT + 16, GRPX_ALIGN_CENTER, s_nFont, nHave < nNeed ? COLOR_NONE : COLOR_TEXT);
     }
-    enhancemenu_DrawPrice(pCost->nGold, x + w / 2, y + 114);
+    enhancemenu_DrawPrice(pCost->nGold, x + w / 2, y + SLOT + 46);
 }
 
 static void enhancemenu_DrawPanel(void)
 {
-    const int x = (int)s_Panel.nX + PAD, w = (int)s_Panel.nW - 2 * PAD;
+    const int x = (int)s_Panel.nX + PAD, w = (int)s_Panel.nW - 2 * PAD, nTextX = x + SLOT + 12;
     const ITEM *pItem = enhancemenu_GetItem();
     const ARMORTRAIT *pTrait = ARMORTRAIT_GetInfo(s_nTrait);
     ARMORTRAITCOST Cost;
-    char szText[256], szValue[16];
+    char szText[256], szValue[16], szAll[32] = "";
     int y = (int)s_Panel.nY + PAD, nLevel, nHas;
 
+    enhancemenu_DrawFrame(&s_Panel, 1);
+    enhancemenu_DrawCorners(&s_Panel);
     if (pItem == NULL) {
         enhancemenu_DrawText("No armor here", x + w / 2, y + 40, GRPX_ALIGN_CENTER, 1, COLOR_DIM);
         return;
     }
+    enhancemenu_DrawSlot(pItem, x, y, 0);
     ITEM_GetName(pItem, szText);
-    while (strlen(szText) > 3 && GRPX_GetTextWidthWithFont(szText, (int)strlen(szText), s_nFont) > w) {
+    while (strlen(szText) > 3 && GRPX_GetTextWidthWithFont(szText, (int)strlen(szText), s_nFont) > w - SLOT - 12) {
         szText[strlen(szText) - 1] = '\0';
     }
-    enhancemenu_DrawText(szText, x + w / 2, y + 14, GRPX_ALIGN_CENTER, s_nFont, COLOR_TEXT);
+    enhancemenu_DrawText(szText, nTextX, y + 24, GRPX_ALIGN_LEFT, s_nFont, COLOR_GOLD);
     snprintf(szText, sizeof szText, "Level %d", ITEM_GetAbilityLevel(pItem));
-    enhancemenu_DrawText(szText, x + w / 2, y + 40, GRPX_ALIGN_CENTER, 0, COLOR_DIM);
-    enhancemenu_Fill(x, y + 58, w, 2, 0x705a3a, 80);
-    TRIALICON_Draw(TRIALICON_TRAITS + s_nTrait, x, y + 72, GRPX_ALIGN_LEFT, 0);
-    enhancemenu_DrawText(pTrait->szName, x + ICON + 12, y + 88, GRPX_ALIGN_LEFT, 1, COLOR_GOLD);
+    enhancemenu_DrawText(szText, nTextX, y + 52, GRPX_ALIGN_LEFT, 0, COLOR_DIM);
+    y += SLOT + 10;
     if (s_nTab != TAB_BAG) {
-        snprintf(szText, sizeof szText, "All pieces: %s",
+        snprintf(szAll, sizeof szAll, "All: %s",
                  enhancemenu_Percent(ARMORTRAIT_GetValue(PARTY_GetMember(s_nTab), s_nTrait), szValue, sizeof szValue));
-        enhancemenu_DrawText(szText, x + ICON + 12, y + 118, GRPX_ALIGN_LEFT, s_nFont, COLOR_DIM);
     }
+    enhancemenu_DrawBand(x, y, w, pTrait->szName, szAll, COLOR_GOLD);
+    y += BAND_H + 10;
     X_TEXTCTRL_DestroyTextControl(&s_Text);
     X_TEXTCTRL_InitTextControl(&s_Text);
-    X_TEXTCTRL_SetTextControl(&s_Text, pTrait->szText, w, 0, s_nFont, 0xffffffff);
-    X_TEXTCTRL_DrawTextControl(&s_Text, x, y + 150);
-    enhancemenu_DrawValues(pItem, x, y + 236, w);
+    X_TEXTCTRL_SetTextControl(&s_Text, pTrait->szText, w - 4, 0, s_nFont, 0xffffffff);
+    X_TEXTCTRL_DrawTextControl(&s_Text, x + 2, y);
+    y += 100;
+    enhancemenu_DrawValues(pItem, x, y + 14, w);
+    y += 58;
     nHas = ARMORTRAIT_FromItem(pItem, &nLevel);
     if (!ARMORTRAIT_GetCost(pItem, s_nTrait, &Cost)) {
         const int bDone = nLevel >= ARMORTRAIT_LEVELS;
 
         snprintf(szText, sizeof szText, bDone ? "This is the highest level" : "More needs armor of level %d", nLevel * ARMORTRAIT_TIER_STEP);
-        enhancemenu_DrawText(szText, x + w / 2, y + 310, GRPX_ALIGN_CENTER, s_nFont, bDone ? COLOR_BONUS : COLOR_NONE);
+        enhancemenu_DrawText(szText, x + w / 2, y + 40, GRPX_ALIGN_CENTER, s_nFont, bDone ? COLOR_BONUS : COLOR_NONE);
         return;
     }
-    enhancemenu_DrawCost(&Cost, x, y + 276, w);
+    enhancemenu_DrawCost(&Cost, x, y, w);
     if (nHas >= 0 && nHas != s_nTrait) {
         snprintf(szText, sizeof szText, "Replaces %s %d", ARMORTRAIT_GetInfo(nHas)->szName, nLevel);
-        enhancemenu_DrawText(szText, x + w / 2, y + 426, GRPX_ALIGN_CENTER, s_nFont, COLOR_NONE);
+        enhancemenu_DrawText(szText, x + w / 2, y + SLOT + 82, GRPX_ALIGN_CENTER, 0, COLOR_NONE);
     }
 }
 
 static void enhancemenu_DrawEnhance(ControlObject *pControl)
 {
-    const ITEM *pItem = enhancemenu_GetItem();
-    ARMORTRAITCOST Cost;
-
-    PILL_Draw(pControl, "Enhance", pItem != NULL && ARMORTRAIT_GetCost(pItem, s_nTrait, &Cost) && ARMORTRAIT_CanPay(&Cost), 1);
+    PILL_Draw(pControl, "Enhance", enhancemenu_CanEnhance(), 1);
 }
 
 static void enhancemenu_Draw(void)
 {
-    const int x = (int)s_Panel.nX, y = (int)s_Panel.nY, w = (int)s_Panel.nW, h = (int)s_Panel.nH;
-
-    GRPX_FillRectRGBAlpha(0, 0, (int)s_nScreenW, (int)s_nScreenH, 8, 6, 10, 55);
+    enhancemenu_Fill(0, 0, (int)s_nScreenW, (int)s_nScreenH, 0x08060a, 55);
     ControlButton_Draw(s_pBack);
-    for (int i = 0; i < TABS; i++) {
-        if (i == TAB_BAG || PARTY_GetMember(i) != NULL) {
+    for (int i = 0; i < TABS; i++) { /* the chosen one lies over the panel */
+        if (i != s_nTab && (i == TAB_BAG || PARTY_GetMember(i) != NULL)) {
             ControlButton_Draw(s_apTab[i]);
         }
     }
-    for (int i = 0; i < PAGE; i++) {
-        ControlButton_Draw(s_apPiece[i]);
-    }
-    for (int i = 0; i < 2 && enhancemenu_GetPages() > 1; i++) {
-        ControlButton_Draw(s_apPage[i]);
-    }
+    enhancemenu_DrawPieces();
+    ControlButton_Draw(s_apTab[s_nTab]);
+    enhancemenu_DrawForge();
+    enhancemenu_DrawFrame(&s_Traits, 1);
     for (int i = 0; i < ARMORTRAIT_COUNT; i++) {
         ControlButton_Draw(s_apTrait[i]);
     }
-    GRPX_FillRectRGBAlpha(x + 4, y + 4, w - 8, h - 8, 0, 0, 0, 60);
-    UI_DrawBorderFrame(x, y, w, h);
-    GAMEMENU_DrawCorners(x - 2, y - 2, x + w - 39, y + h - 39);
     enhancemenu_DrawPanel();
     ControlButton_Draw(s_pEnhance);
 }
@@ -430,41 +568,47 @@ static void enhancemenu_Draw(void)
 /* Again when the screen has another size */
 static void enhancemenu_Layout(void)
 {
-    const int nGridX = EDGE + 8, nGridW = COLUMNS * CELL;
-    int nTabs = 1, nTabW, nMidX, nMidW, nPlace = 0;
+    const int nForgeMax = FORGE_W + 2 * FRAME;
+    int nPlace = 0, nMidX, nMidW, nTraitH;
 
     s_nScreenW = SGL_GetScreenWidth();
     s_nScreenH = SGL_GetScreenHeight();
-    s_Panel.nW = MATH_Min(MATH_Max((int)s_nScreenW * 32 / 100, PANEL_W_MIN), PANEL_W_MAX);
+    s_nColumns = s_nScreenW >= 1300 ? COLUMNS_MAX : s_nScreenW >= 1120 ? 3 : 2;
+    s_nRows = ROWS;
+    s_Pieces = (UIRECT){PIECES_X, EDGE, s_nColumns * CELL + 2 * PAD, s_nScreenH - 2 * EDGE};
+    nMidX = (int)(s_Pieces.nX + s_Pieces.nW) + GAP;
+    s_Panel.nW = MATH_Max((int)s_nScreenW * 30 / 100, PANEL_W_MIN);
+    nMidW = (int)s_nScreenW - EDGE - (int)s_Panel.nW - GAP - nMidX;
+    if (nMidW > nForgeMax) { /* the rest is for the panel */
+        s_Panel.nW += nMidW - nForgeMax;
+        nMidW = nForgeMax;
+    }
     s_Panel.nX = s_nScreenW - EDGE - s_Panel.nW;
     s_Panel.nY = EDGE;
     s_Panel.nH = s_nScreenH - 2 * EDGE;
+    s_Forge = (UIRECT){nMidX, EDGE, nMidW, FORGE_PANEL_H};
+    s_Traits = (UIRECT){nMidX, EDGE + FORGE_PANEL_H + GAP, nMidW, s_nScreenH - 2 * EDGE - FORGE_PANEL_H - GAP};
     s_nFont = s_Panel.nW >= PANEL_W_WIDE;
     ControlObject_SetRect(s_pScene, 0, 0, s_nScreenW, s_nScreenH);
-    for (int i = 0; i < PARTY_MAX; i++) {
-        nTabs += PARTY_GetMember(i) != NULL;
-    }
-    nTabW = MATH_Min(((int)s_Panel.nX - TOP_H - EDGE) / nTabs, TAB_W_MAX);
     for (int i = 0; i < TABS; i++) {
-        ControlObject_SetRect(s_apTab[i], TOP_H + nPlace * nTabW, 14, nTabW, BUTTON_H);
+        ControlObject_SetRect(s_apTab[i], 0, TAB_Y + nPlace * GAMEMENU_PARTY_BUTTON_H, GAMEMENU_PARTY_BUTTON_W, GAMEMENU_PARTY_BUTTON_H);
         nPlace += i == TAB_BAG || PARTY_GetMember(i) != NULL;
     }
-    for (int i = 0; i < PAGE; i++) {
-        ControlObject_SetRect(s_apPiece[i], nGridX + i % COLUMNS * CELL, TOP_H + 8 + i / COLUMNS * CELL, CELL, CELL);
+    for (int i = 0; i < PAGE_MAX; i++) {
+        ControlObject_SetRect(s_apPiece[i], s_Pieces.nX + PAD + 2 + i % s_nColumns * CELL,
+                              s_Pieces.nY + PAD + BAND_H + 12 + i / s_nColumns * CELL, SLOT, SLOT);
     }
     for (int i = 0; i < 2; i++) {
-        ControlObject_SetRect(s_apPage[i], nGridX + i * nGridW / 2, TOP_H + 12 + ROWS * CELL, nGridW / 2, BUTTON_H);
+        ControlObject_SetRect(s_apPage[i], s_Pieces.nX + PAD + i * (s_Pieces.nW - 2 * PAD - 64), s_Pieces.nY + s_Pieces.nH - 70, 64, 58);
     }
-    nMidX = nGridX + nGridW + 12;
-    nMidW = MATH_Min((int)s_Panel.nX - nMidX - 8, 560);
-    nMidX += ((int)s_Panel.nX - 8 - nMidX - nMidW) / 2;
+    nTraitH = ((int)s_Traits.nH - 2 * FRAME) / TRAIT_ROWS;
     for (int i = 0; i < ARMORTRAIT_COUNT; i++) {
-        const int nH = ((int)s_nScreenH - TOP_H - EDGE) / TRAIT_ROWS;
+        const int nW = (nMidW - 2 * FRAME) / TRAIT_COLUMNS;
 
-        ControlObject_SetRect(s_apTrait[i], nMidX + i % TRAIT_COLUMNS * nMidW / TRAIT_COLUMNS, TOP_H + i / TRAIT_COLUMNS * nH,
-                              nMidW / TRAIT_COLUMNS, nH);
+        ControlObject_SetRect(s_apTrait[i], nMidX + FRAME + i % TRAIT_COLUMNS * nW, s_Traits.nY + FRAME + i / TRAIT_COLUMNS * nTraitH, nW,
+                              nTraitH);
     }
-    ControlObject_SetRect(s_pEnhance, s_Panel.nX + PAD, s_Panel.nY + s_Panel.nH - PAD - BUTTON_H, s_Panel.nW - 2 * PAD, BUTTON_H);
+    ControlObject_SetRect(s_pEnhance, s_Panel.nX + PAD, s_Panel.nY + s_Panel.nH - PAD - PILL_H, s_Panel.nW - 2 * PAD, PILL_H);
 }
 
 static ControlObject *enhancemenu_CreateButton(CONTROL_EXECUTEPROC fpExecute, CONTROL_DRAWPROC fpDraw, int nID)
@@ -482,13 +626,14 @@ void Scene_Init_POPUP_SC_ENHANCE(void)
 {
     UI_SetRefreshLCDFlag(1);
     IMGSYS_UnitLoad(IMGSYS_UI_TITLE_SETTINGS_01);
+    IMGSYS_UnitLoad(PILL_IMAGE);
     s_pScene = UI_CreateGroupBaseControl(InputLayer_GetMenu(), 0, 0, SGL_GetScreenWidth(), SGL_GetScreenHeight());
     s_pBack = enhancemenu_CreateButton(enhancemenu_Close, enhancemenu_DrawBack, 0);
     ControlObject_SetRect(s_pBack, 0, 2, 74, 81);
     for (int i = 0; i < TABS; i++) {
         s_apTab[i] = enhancemenu_CreateButton(enhancemenu_ButtonTabExe, enhancemenu_DrawTab, i);
     }
-    for (int i = 0; i < PAGE; i++) {
+    for (int i = 0; i < PAGE_MAX; i++) {
         s_apPiece[i] = enhancemenu_CreateButton(enhancemenu_ButtonPieceExe, enhancemenu_DrawPiece, i);
     }
     for (int i = 0; i < 2; i++) {
@@ -501,6 +646,7 @@ void Scene_Init_POPUP_SC_ENHANCE(void)
     X_TEXTCTRL_InitTextControl(&s_Text);
     s_nTrait = 0;
     s_nFocus = FOCUS_PIECES;
+    FORGE_Reset();
     enhancemenu_Layout();
     enhancemenu_SelectTab(MATH_Max(CHAR_GetPartyIndex(PLAYER_pActivePlayer), 0));
 }
@@ -509,7 +655,9 @@ void Scene_Process_POPUP_SC_ENHANCE(void)
 {
     if (s_nScreenW != SGL_GetScreenWidth() || s_nScreenH != SGL_GetScreenHeight()) {
         enhancemenu_Layout();
+        enhancemenu_SelectItem(s_nItem);
     }
+    enhancemenu_ProcessForge();
     GAMEMENU_DrawBackground();
     GRPX_Start();
     enhancemenu_Draw();
@@ -520,6 +668,7 @@ void Scene_Terminate_POPUP_SC_ENHANCE(void)
 {
     X_TEXTCTRL_DestroyTextControl(&s_Text);
     IMGSYS_UnitUnload(IMGSYS_UI_TITLE_SETTINGS_01);
+    IMGSYS_UnitUnload(PILL_IMAGE);
     TouchHandle_DeleteControl(s_pScene);
     s_pScene = s_pBack = NULL;
 }
@@ -529,15 +678,15 @@ void Scene_Resume_POPUP_SC_ENHANCE(void)
     UI_SetRefreshLCDFlag(1);
 }
 
-/* ---- keys: tabs above, pieces at the left, attributes at their right ------------------------- */
+/* ---- keys: the owners at the left, then the pieces, then the attributes ---- */
 
 static void enhancemenu_MoveOnTabs(int nDX, int nDY)
 {
-    if (nDY > 0) {
+    if (nDX > 0) {
         s_nFocus = FOCUS_PIECES;
         return;
     }
-    for (int i = s_nTab + nDX; nDX != 0 && i >= 0 && i < TABS; i += nDX) {
+    for (int i = s_nTab + nDY; nDY != 0 && i >= 0 && i < TABS; i += nDY) {
         if (i == TAB_BAG || PARTY_GetMember(i) != NULL) {
             enhancemenu_SelectTab(i);
             return;
@@ -547,13 +696,13 @@ static void enhancemenu_MoveOnTabs(int nDX, int nDY)
 
 static void enhancemenu_MoveOnPieces(int nDX, int nDY)
 {
-    const int nNext = s_nItem + nDX + nDY * COLUMNS;
+    const int nNext = s_nItem + nDX + nDY * s_nColumns;
 
-    if (nDX > 0 && (s_nItem % COLUMNS == COLUMNS - 1 || nNext >= s_nItems)) {
+    if (nDX > 0 && (s_nItem % s_nColumns == s_nColumns - 1 || nNext >= s_nItems)) {
         s_nFocus = FOCUS_TRAITS;
-    } else if (nDY < 0 && nNext < 0) {
+    } else if (nDX < 0 && s_nItem % s_nColumns == 0) {
         s_nFocus = FOCUS_TABS;
-    } else if (nNext >= 0 && nNext < s_nItems && (nDX == 0 || nNext / COLUMNS == s_nItem / COLUMNS)) {
+    } else if (nNext >= 0 && nNext < s_nItems) {
         enhancemenu_SelectItem(nNext);
     }
 }
@@ -564,9 +713,8 @@ static void enhancemenu_MoveOnTraits(int nDX, int nDY)
 
     if (nDX < 0 && s_nTrait % TRAIT_COLUMNS == 0) {
         s_nFocus = FOCUS_PIECES;
-    } else if (nDY < 0 && nNext < 0) {
-        s_nFocus = FOCUS_TABS;
     } else if (nNext >= 0 && nNext < ARMORTRAIT_COUNT && (nDX == 0 || nNext / TRAIT_COLUMNS == s_nTrait / TRAIT_COLUMNS)) {
+        s_nDone = -1;
         s_nTrait = nNext;
     }
 }
@@ -587,6 +735,8 @@ static void enhancemenu_PressKey(void)
 {
     if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_BACK)) {
         enhancemenu_Close(NULL);
+    } else if (FORGE_IsWorking()) {
+        return;
     } else if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_UP)) {
         enhancemenu_Move(0, -1);
     } else if (KEYSET_HasCodeImpl(KEY_nCode, KEYSET_DOWN)) {

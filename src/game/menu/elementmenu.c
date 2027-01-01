@@ -13,6 +13,7 @@
 #include "game/item/item.h"
 #include "game/menu/gamemenu.h"
 #include "game/menu/menu.h"
+#include "game/menu/pill.h"
 #include "game/menu/selectmode.h"
 #include "game/sgl/sgl.h"
 #include "game/sys/key.h"
@@ -37,7 +38,7 @@
 #define PAD         20
 #define NODE_SIZE    64
 #define HEAD_SIZE    84  /* the large sign in the panel */
-#define BUTTON_H     52
+#define BUTTON_H     PILL_H
 #define BUTTON_GAP  10
 #define MATERIALS_H 92
 #define BAND_H      38
@@ -46,22 +47,15 @@
 #define LOC_BACK_ON 2
 #define LOC_BACK    3
 
-/* IMGSYS_UI_005: what is around a skill */
-#define LOC_BADGE 15
-#define LOC_RING  18
-#define LOC_GLOW  20
+#define LOC_GLOW    20 /* of IMGSYS_UI_005: around what is chosen */
 /* IMGSYS_UI_003 */
 #define LOC_CHECK 25
 #define LOC_PLUS  26
-/* The long button of IMGSYS_UI_012 */
-#define LOC_LONG  24
-
 /* RGB */
 #define COLOR_GOLD  0xe2cb9e
 #define COLOR_TEXT  0xffffff
 #define COLOR_BONUS 0x7ddc6a
 #define COLOR_DIM   0xa39c8e
-#define COLOR_OFF   0x8a8278
 #define COLOR_NONE  0xf08070
 
 /* What is chosen on the wheel: a talent or */
@@ -192,28 +186,6 @@ static void elementmenu_DrawText(const char *szText, int x, int nMidY, int nAlig
     SELECTMODE_DrawText(szText, x, GAMEMENU_GetTextTop(nMidY, nFont), nAlign, nFont, nColor);
 }
 
-/* The round frame of a skill, nPercent as large, and the glow around the one that is chosen */
-static void elementmenu_DrawRing(int nMidX, int nMidY, int nPercent, int bGlow)
-{
-    GAMEMENU_DrawPicture(IMGSYS_UI_005, LOC_RING, nMidX, nMidY, nPercent, 1, 0);
-    if (bGlow) {
-        GAMEMENU_DrawPicture(IMGSYS_UI_005, LOC_GLOW, nMidX, nMidY, nPercent, 2, 0);
-    }
-}
-
-/* A digit in a round badge, as the levels of the skills have it */
-static void elementmenu_DrawBadge(int nNumber, int nMidX, int nMidY)
-{
-    static const uint8_t s_aDigit[] = {24, 29, 30, 34, 35, 40, 43, 44, 45, 45}; /* 0..8 of IMGSYS_UI_003 */
-
-    MENU_DrawLoc(IMGSYS_UI_005, LOC_BADGE, nMidX, nMidY, GRPX_ALIGN_CENTER, 1);
-    if (nNumber <= 8) {
-        MENU_DrawLoc(IMGSYS_UI_003, s_aDigit[nNumber], nMidX, nMidY, GRPX_ALIGN_CENTER, 1);
-    } else { /* there is none for 9 */
-        elementmenu_DrawText("9", nMidX + 1, nMidY, GRPX_ALIGN_CENTER, 0, COLOR_GOLD);
-    }
-}
-
 /* Only the sign; a ring for the chosen one, and a green dot while there are points to spend */
 static void elementmenu_DrawSign(ControlObject *pControl, int nSign, int bRing, int bDot)
 {
@@ -222,7 +194,7 @@ static void elementmenu_DrawSign(ControlObject *pControl, int nSign, int bRing, 
 
     if (bRing) {
         ELEMENTICON_DrawTalent(s_nElement, ELEMENT_TALENTS, nX, nY, 1, 0);
-        elementmenu_DrawRing(nX, nY, 84, 1);
+        PILL_DrawRing(nX, nY, 84, 1);
     } else {
         ELEMENTICON_DrawSign(nSign, nX, nY - (MENU_IsPressed(pControl) ? 2 : 0));
     }
@@ -294,11 +266,11 @@ static void elementmenu_DrawNode(ControlObject *pControl)
     y += s_nMidY;
     nRank = ELEMENT_GetRank(s_nElement, nTalent);
     ELEMENTICON_DrawTalent(s_nElement, nTalent, x, y, 0, !ELEMENT_IsOpen(s_nElement, nTalent));
-    elementmenu_DrawRing(x, y, 68, bOn);
+    PILL_DrawRing(x, y, 68, bOn);
     if (nRank == ELEMENT_GetMaxRank(nTalent)) {
         GAMEMENU_DrawPicture(IMGSYS_UI_003, LOC_CHECK, x + 22, y + 21, 42, 1, 0);
     } else if (nRank > 0) {
-        elementmenu_DrawBadge(nRank, x + 22, y + 21);
+        PILL_DrawBadge(nRank, x + 22, y + 21);
     } else if (ELEMENT_CanLearn(s_nElement, nTalent)) {
         GAMEMENU_DrawPicture(IMGSYS_UI_003, LOC_PLUS, x + 22, y + 21, 42, 1, 0);
     }
@@ -321,9 +293,9 @@ static void elementmenu_DrawWheel(void)
         }
     }
     for (int i = 1; i < ELEMENT_RINGS; i++) { /* between the branches, as many points as the ring needs */
-        elementmenu_DrawBadge(ELEMENT_GetNeed(i), s_nMidX, s_nMidY + s_aRingY[i]);
-        elementmenu_DrawBadge(ELEMENT_GetNeed(i), s_nMidX - s_aRingY[i] * 866 / 1000, s_nMidY - s_aRingY[i] / 2);
-        elementmenu_DrawBadge(ELEMENT_GetNeed(i), s_nMidX + s_aRingY[i] * 866 / 1000, s_nMidY - s_aRingY[i] / 2);
+        PILL_DrawBadge(ELEMENT_GetNeed(i), s_nMidX, s_nMidY + s_aRingY[i]);
+        PILL_DrawBadge(ELEMENT_GetNeed(i), s_nMidX - s_aRingY[i] * 866 / 1000, s_nMidY - s_aRingY[i] / 2);
+        PILL_DrawBadge(ELEMENT_GetNeed(i), s_nMidX + s_aRingY[i] * 866 / 1000, s_nMidY - s_aRingY[i] / 2);
     }
     for (int i = 0; i < ELEMENT_TALENTS; i++) {
         ControlButton_Draw(s_apNode[i]);
@@ -340,7 +312,7 @@ static int elementmenu_DrawHead(const char *szName, const char *szSmall, const c
     const int nMidX = x + HEAD_SIZE / 2, nMidY = y + HEAD_SIZE / 2, nTextX = x + HEAD_SIZE + 10, nBandY = y + HEAD_SIZE + 8;
 
     ELEMENTICON_DrawTalent(s_nElement, s_nSelected, nMidX, nMidY, 1, s_nSelected != HUB && !ELEMENT_IsOpen(s_nElement, s_nSelected));
-    elementmenu_DrawRing(nMidX, nMidY, 84, 0);
+    PILL_DrawRing(nMidX, nMidY, 84, 0);
     elementmenu_DrawText(szName, nTextX, nMidY - 14, GRPX_ALIGN_LEFT, 1, COLOR_GOLD);
     elementmenu_DrawText(szSmall, nTextX, nMidY + 15, GRPX_ALIGN_LEFT, 0, COLOR_DIM);
     UI_FillRoundRect2(x, nBandY, nW, BAND_H, 70);
@@ -416,51 +388,21 @@ static void elementmenu_DrawPanelTalent(void)
     }
 }
 
-/* A long button of the original, made as short as it has to be: its left and its right end. nFrame: what its picture has around it */
-static void elementmenu_DrawLong(int nImage, int nLoc, int nFrame, int x, int y, int w, int nMode, int nAlpha)
-{
-    const GRPX_PART *pPart = IMGSYS_GetLoc(nImage, nLoc);
-    const int nLeft = w / 2, nRight = w - nLeft;
-
-    if (pPart != NULL) {
-        SGL_Texture *pTexture = IMGSYS_GetGroup(nImage);
-
-        GRPX_DrawPartEx(pTexture, x, y - 13, pPart->nSrcX + nFrame, pPart->nSrcY, nLeft, pPart->nHeight, 0, 0, GRPX_ALIGN_LEFT, nMode,
-                        nAlpha);
-        GRPX_DrawPartEx(pTexture, x + nLeft, y - 13, pPart->nSrcX + pPart->nWidth - nFrame - nRight, pPart->nSrcY, nRight, pPart->nHeight,
-                        0, 0, GRPX_ALIGN_LEFT, nMode, nAlpha);
-    }
-}
-
-/* bMain: the one that matters is the brown one */
-static void elementmenu_DrawButton(ControlObject *pControl, const char *szText, int bEnabled, int bMain)
-{
-    const UIRECT rect = ControlObject_GetAbsoluteRect(pControl);
-    const int x = (int)rect.nX, y = (int)rect.nY, w = (int)rect.nW, bPressed = bEnabled && MENU_IsPressed(pControl);
-
-    elementmenu_DrawLong(IMGSYS_UI_012, LOC_LONG, 9, x, y, w, 1, !bEnabled ? 60 : bMain ? 0 : 35);
-    if (bPressed) {
-        elementmenu_DrawLong(IMGSYS_UI_012, LOC_LONG, 9, x, y, w, 2, 40);
-    }
-    elementmenu_DrawText(szText, x + w / 2, y + BUTTON_H / 2, GRPX_ALIGN_CENTER, w >= 150 ? 1 : 0,
-                         !bEnabled ? COLOR_OFF : bPressed || bMain ? COLOR_TEXT : COLOR_GOLD);
-}
-
 static void elementmenu_DrawFirst(ControlObject *pControl)
 {
     if (s_nSelected == HUB) {
-        elementmenu_DrawButton(pControl, "Enter trial", 1, 1);
+        PILL_Draw(pControl, "Enter trial", 1, 1);
     } else {
-        elementmenu_DrawButton(pControl, "Learn", ELEMENT_CanLearn(s_nElement, s_nSelected), 1);
+        PILL_Draw(pControl, "Learn", ELEMENT_CanLearn(s_nElement, s_nSelected), 1);
     }
 }
 
 static void elementmenu_DrawSecond(ControlObject *pControl)
 {
     if (s_nSelected == HUB) {
-        elementmenu_DrawButton(pControl, "Reset", ELEMENT_GetSpent(s_nElement, -1) > 0, 0);
+        PILL_Draw(pControl, "Reset", ELEMENT_GetSpent(s_nElement, -1) > 0, 0);
     } else {
-        elementmenu_DrawButton(pControl, "Back", 1, 0);
+        PILL_Draw(pControl, "Back", 1, 0);
     }
 }
 
