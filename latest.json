@@ -1,9 +1,9 @@
 {
- "versionCode": 44,
- "versionName": "1.32",
- "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- The parry is now in Normal Mode too, for all classes. While you fight a boss, the parry button is there (key F on PC), and gold rings above the boss show when a hit lands. A parry in time leaves the boss off guard for 3 seconds: it does nothing, takes 50% more damage, and your first hit is a critical one.\n- Normal Mode does not get harder: the random stuns, burn and poison stay in Master Mode only. The gold rings announce a usual hit about every 20 seconds, and every stun skill a boss already had.\n- A parry at the wrong time makes the button rest for 5 seconds, as in Master Mode.\n- The rings are no longer cut off when a boss stands at the top of the screen.\n- Everything else in Master Mode is as before.",
- "news": "- The parry is now in Normal Mode too, for all classes. While you fight a boss, the parry button is there (key F on PC), and gold rings above the boss show when a hit lands. A parry in time leaves the boss off guard for 3 seconds: it does nothing, takes 50% more damage, and your first hit is a critical one.\n- Normal Mode does not get harder: the random stuns, burn and poison stay in Master Mode only. The gold rings announce a usual hit about every 20 seconds, and every stun skill a boss already had.\n- A parry at the wrong time makes the button rest for 5 seconds, as in Master Mode.\n- The rings are no longer cut off when a boss stands at the top of the screen.\n- Everything else in Master Mode is as before.",
- "apkSha256": "818f7a1cb480e31e65a1e8a00c1723ee9688e722e8829361702815aaa55228a3",
+ "versionCode": 45,
+ "versionName": "1.33",
+ "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- New: the elemental trials, from level 80. Talk to Nerissa, the Elementalist in the black cloak in Mist Village. There are 13 elements: Fire, Freeze, Wind, Divine, Darkness, Poison, Calm, Blood, Lightning, Moonlight, Souls, Nature and Hellfire.\n- A trial has 10 waves of monsters, with a boss in wave 5 and in wave 10. Each boss leaves a large chest. The map is a new one every time, with traps to look out for. Potions do not work there; monsters drop red gems that heal.\n- New: elements for weapons. Take the materials of a trial to a Fusion Machine and put the element into your weapon. Each weapon holds one element. It shows on the whole weapon and on its picture.\n- New: talents. Every element has a wheel with 18 talents. You get the points from the trials, and \"Reset\" gives them back.\n- New: armor enhancement at every armor seller. The blacksmith puts one of 8 attributes into a piece of armor, up to level 5: Stone Skin, Giant's Heart, Mending, Thorns, Boss Ward, Last Stand, Gem Blessing or Battle Focus.\n- Both are cheap in gold: an element costs about 40 silver for a weapon of level 80, and armor of level 80 costs 8 silver for the first level of an attribute and 40 silver for the last.\n- New materials for armor drop from monsters everywhere, and bosses drop Guardian Sigils. The last level also needs the core of a trial boss.",
+ "news": "- New: the elemental trials, from level 80. Talk to Nerissa, the Elementalist in the black cloak in Mist Village. There are 13 elements: Fire, Freeze, Wind, Divine, Darkness, Poison, Calm, Blood, Lightning, Moonlight, Souls, Nature and Hellfire.\n- A trial has 10 waves of monsters, with a boss in wave 5 and in wave 10. Each boss leaves a large chest. The map is a new one every time, with traps to look out for. Potions do not work there; monsters drop red gems that heal.\n- New: elements for weapons. Take the materials of a trial to a Fusion Machine and put the element into your weapon. Each weapon holds one element. It shows on the whole weapon and on its picture.\n- New: talents. Every element has a wheel with 18 talents. You get the points from the trials, and \"Reset\" gives them back.\n- New: armor enhancement at every armor seller. The blacksmith puts one of 8 attributes into a piece of armor, up to level 5: Stone Skin, Giant's Heart, Mending, Thorns, Boss Ward, Last Stand, Gem Blessing or Battle Focus.\n- Both are cheap in gold: an element costs about 40 silver for a weapon of level 80, and armor of level 80 costs 8 silver for the first level of an attribute and 40 silver for the last.\n- New materials for armor drop from monsters everywhere, and bosses drop Guardian Sigils. The last level also needs the core of a trial boss.",
+ "apkSha256": "d39a2e8e169ff29a4982879267b3237117ba9b057cd0f333a551f39548fe2973",
  "patches": [
   {
    "from": [
@@ -33,9 +33,9 @@
     30,
     31
    ],
-   "file": "inotia4-7-to-44.patch",
-   "size": 3602216,
-   "sha256": "e6e7f747ca1ee236ba299403efe64cff144c39b0a66e7f72ed88e6ff6d47ee4f"
+   "file": "inotia4-7-to-45.patch",
+   "size": 4015912,
+   "sha256": "6c7fe1bf27a81146662a56b94623b8292e5861d4410d0d46d0369d9f31dca64d"
   },
   {
    "from": [
@@ -50,11 +50,12 @@
     40,
     41,
     42,
-    43
+    43,
+    44
    ],
-   "file": "inotia4-32-to-44.patch",
-   "size": 3556818,
-   "sha256": "53ce393883a6058f60da7987ab916e14e3990b4a65140364bdc659ea1712b05f"
+   "file": "inotia4-32-to-45.patch",
+   "size": 3970514,
+   "sha256": "12d61bd0df612944bc6199b10423c300b5cbf8ce60b53d3dfbd120a7752a99f1"
   }
  ]
 }
