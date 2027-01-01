@@ -4,6 +4,7 @@ Version 1.33
 - New: elements for weapons. Take the materials of a trial to a Fusion Machine and put the element into your weapon. Each weapon holds one element. It shows on the whole weapon and on its picture.
 - New: talents. Every element has a wheel with 18 talents. You get the points from the trials, and "Reset" gives them back.
 - New: armor enhancement at every armor seller. The blacksmith puts one of 8 attributes into a piece of armor, up to level 5: Stone Skin, Giant's Heart, Mending, Thorns, Boss Ward, Last Stand, Gem Blessing or Battle Focus.
+- Both are cheap in gold: an element costs about 40 silver for a weapon of level 80, and armor of level 80 costs 8 silver for the first level of an attribute and 40 silver for the last.
 - New materials for armor drop from monsters everywhere, and bosses drop Guardian Sigils. The last level also needs the core of a trial boss.
 
 Version 1.32

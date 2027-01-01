@@ -1997,7 +1997,7 @@ static void TestTrialRecipe(CHAR *pHero)
         CHECK_EQ(ITEM_GetID(pOther), TRIAL_GetItemID(nElement, TRIALITEM_CORE));
         CHECK_EQ(MIXSYSTEM_CheckMixture(i, pOther), MIXCHECK_NOT_WEAPON);
         CHECK_EQ(MIXSYSTEM_CheckMixture(i, pItem), MIXCHECK_OK);
-        CHECK(MIXSYSTEM_GetCost(i, pItem) > 0);
+        CHECK_EQ(MIXSYSTEM_GetCost(i, pItem), 50 * ITEM_GetAbilityLevel(pItem));
         CHECK_EQ(MIXSYSTEM_MakeItem(i, &pItem), 0);
         CHECK_EQ(MIXSYSTEM_CheckMixture(i, pItem), MIXCHECK_HAS_ELEMENT);
         TestTrialLook(pItem, nElement);

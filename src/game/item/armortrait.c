@@ -22,7 +22,7 @@
 #define LOW_LIFE       30 /* percent */
 #define DROP_CHANCE    180 /* per mille */
 #define DROP_BOSS      3
-#define GOLD_RATE      100 /* for each level of the armour and of the attribute */
+#define GOLD_RATE      10 /* copper, for each level of the armour and of the attribute */
 
 static const ARMORTRAIT s_aTrait[ARMORTRAIT_COUNT] = {
     [ARMORTRAIT_STONE]  = {"Stone Skin", "You take less damage from every hit.", 10, 250, ELEMENT_NATURE},

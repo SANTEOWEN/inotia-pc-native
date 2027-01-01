@@ -216,6 +216,7 @@ static const char *memorytext_GetExtra(int nTextID)
         "Blank Rune",
         "It takes any element and holds it in a weapon. Found in the last chest of a trial.",
         "Health Gem",
+        "a50*", /* for each level of the weapon; Chaos takes 700 */
     };
 
     if (nTextID >= MEMORYTEXT_ARMOR)
@@ -270,7 +271,7 @@ const char *MEMORYTEXT_GetText_E(int nTextID)
 {
     if (nTextID < MEMORYTEXT_nRecordCount_E)
         return EXCELDATA_GetMemoryText(MEMORYTEXT_pData_E, nTextID);
-    return NULL;
+    return memorytext_GetExtra(nTextID); /* PORT: NULL in the original */
 }
 
 /* 0x1cb1d0 size 20 */

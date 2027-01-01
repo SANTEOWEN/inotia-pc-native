@@ -42,7 +42,6 @@
 #define ITEM_MATERIAL   33   /* mithril */
 #define ITEM_MANA_GEM   9
 #define ITEM_WEAPON     64   /* what the recipes that change a weapon have as result */
-#define EXPR_COST       176  /* as Chaos: 700 for each level */
 #define NPC_MERCHANT    3    /* the purple cloak */
 #define NPC_CHEST       212  /* the large one */
 #define MAP_VILLAGE     325  /* Mist Village */
@@ -155,7 +154,7 @@ static int trial_AddRecipe(int nElement)
     pRecipe->nResultItem = ITEM_WEAPON;
     pRecipe->nStuffStart = (uint16_t)nFirst;
     pRecipe->nStuffCount = 2;
-    pRecipe->nCostExpr = EXPR_COST;
+    pRecipe->nCostExpr = MEMORYTEXT_TRIAL_COST;
     return 1;
 }
 
