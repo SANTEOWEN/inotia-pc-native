@@ -8,6 +8,7 @@
 #include "game/char/teleport.h"
 #include "game/char/element.h"
 #include "game/event/trial.h"
+#include "game/item/armortrait.h"
 #include "game/item/item_extern.h"
 #include "game/item/mixsystem.h"
 #include "game/sys/achievements.h"
@@ -77,13 +78,15 @@ void ITEMSYSTEM_Create(void)
     ITEMLOCSYSTEM_Create();
     TELEPORT_Create();   /* PORT */
     ELEMENT_CreateOptions(); /* PORT */
-    TRIAL_CreateItems();     /* PORT: the last */
+    TRIAL_CreateItems();     /* PORT */
+    ARMORTRAIT_Create();     /* PORT: the last */
 }
 
 /* 0x1ba0c0 size 92 */
 void ITEMSYSTEM_Destroy(void)
 {
-    TRIAL_DestroyItems(); /* PORT: the first */
+    ARMORTRAIT_Destroy(); /* PORT: the first */
+    TRIAL_DestroyItems(); /* PORT */
     ELEMENT_DestroyOptions(); /* PORT */
     TELEPORT_Destroy();   /* PORT */
     ITEMLOCSYSTEM_Destroy();
@@ -524,11 +527,13 @@ int ITEMSYSTEM_ChangeOption(ITEM *pItem)
 {
     const ITEMOPT *pOption;
     int nKind = ITEMOPT_KIND_ITEM, nOptionID = 0, nValue = 0;
+    int nTrait, nTraitLevel; /* PORT */
 
     if (!ITEMSYSTEM_CanChangeOption(pItem))
         return 0;
+    nTrait = ARMORTRAIT_FromItem(pItem, &nTraitLevel);
     for (pOption = pItem->pOption; pOption != NULL; pOption = pOption->pNext) {
-        if (ITEMOPT_GetKind(pOption) != ITEMOPT_KIND_ITEM) {
+        if (ITEMOPT_GetKind(pOption) == ITEMOPT_KIND_JEWEL) {
             nKind = ITEMOPT_GetKind(pOption);
             nOptionID = ITEMOPT_GetID(pOption);
             nValue = pOption->nValue;
@@ -542,6 +547,8 @@ int ITEMSYSTEM_ChangeOption(ITEM *pItem)
         ITEMSYSTEM_MakeOptionEx(pItem, UTIL_PlayDice(1, 3, 2), -1);
     if (nKind != ITEMOPT_KIND_ITEM)
         ITEM_AddOptionEx(pItem, nKind, nOptionID, nValue);
+    if (nTrait >= 0) /* PORT */
+        ARMORTRAIT_Put(pItem, nTrait, nTraitLevel);
     return 1;
 }
 

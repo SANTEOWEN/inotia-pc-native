@@ -21,6 +21,7 @@
 #include "game/draw/map_draw.h"
 #include "game/hud/hud.h"
 #include "game/hud/fightinfo.h"
+#include "game/item/armortrait.h"
 #include "game/menu/achievementmenu.h"
 #include "game/menu/menu.h"
 #include "game/menu/menu_extern.h"
@@ -235,6 +236,7 @@ static void GAMESTATE_ProcessPlay(void)
     AUTOASSIST_Process(); /* PORT */
     TELEPORT_Process();   /* PORT */
     ELEMENT_Process(); /* PORT */
+    ARMORTRAIT_Process(); /* PORT */
     TRIAL_Process();      /* PORT */
     NOTIFIER_Process(1);
     g_nGlobalCoolTimeCount++;

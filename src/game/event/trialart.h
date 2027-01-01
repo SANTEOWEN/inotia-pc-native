@@ -1,4 +1,4 @@
-/* trialart.h - PORT: pictures of the materials of the elemental trials. */
+/* trialart.h - PORT: pictures of the materials of the elemental trials and of armour. */
 #ifndef INOTIA_GAME_EVENT_TRIALART_H
 #define INOTIA_GAME_EVENT_TRIALART_H
 
@@ -16,16 +16,18 @@ enum {
     TRIALICON_RUNE,
     TRIALICON_HEART,     /* for the higher levels, not given yet */
     TRIALICON_MATERIALS, /* of the monsters, from ELEMENT_FREEZE on, and then as many of the bosses */
-    TRIALICON_COUNT = TRIALICON_MATERIALS + 24
+    TRIALICON_ARMOR = TRIALICON_MATERIALS + 24, /* the materials of item/armortrait.h */
+    TRIALICON_TRAITS = TRIALICON_ARMOR + 6,     /* and its attributes; these have no model on the ground */
+    TRIALICON_COUNT = TRIALICON_TRAITS + 8
 };
 
 /* Models on the ground: the materials by their TRIALICON_*, and the gem that heals */
-#define TRIALDROP_GEM  TRIALICON_COUNT
+#define TRIALDROP_GEM  TRIALICON_TRAITS
 #define TRIALART_DROPS (TRIALDROP_GEM + 1)
 
 #define TRIALART_SIZE   32
 #define TRIALART_DROP   16 /* the models on the ground */
-#define TRIALART_COLORS 153
+#define TRIALART_COLORS 209
 
 extern const uint8_t TRIALART_aColor[TRIALART_COLORS][3]; /* 0 is clear */
 extern const uint8_t TRIALART_aIcon[TRIALICON_COUNT][TRIALART_SIZE][TRIALART_SIZE];

@@ -21,6 +21,7 @@
 #include "game/data/tables.h"
 #include "game/draw/effect.h"
 #include "game/item/acttrans.h"
+#include "game/item/armortrait.h"
 #include "game/item/item.h"
 #include "game/sys/math.h"
 #include "game/sys/soundsystem.h"
@@ -211,7 +212,7 @@ int CHAR_AddDamage(CHAR *pChar, CHAR *pTarget, int nDamage, int nHit, int bSkill
     int nHate;
 
     nDamage = FAIRY_GetDamage(pChar, pTarget, MASTERMODE_GetDamage(pChar, pTarget, nDamage)); /* PORT */
-    nDamage = ELEMENT_GetDamage(pChar, pTarget, nDamage); /* PORT */
+    nDamage = ELEMENT_GetDamage(pChar, pTarget, ARMORTRAIT_GetDamage(pChar, pTarget, nDamage)); /* PORT */
     nDamage = BOSSPARRY_GetDamage(pTarget, nDamage);
     nHate = nDamage;
     if (nDamage < 1 || (pTarget->nStateMask & CHARSTATE_BIT(CHARSTATE_IMMUNE)) != 0) {
@@ -233,6 +234,7 @@ int CHAR_AddDamage(CHAR *pChar, CHAR *pTarget, int nDamage, int nHit, int bSkill
     if (nHit != CHAR_HIT_TICK) {
         EVADE_OnHit(pChar, pTarget); /* PORT */
         ELEMENT_OnHurt(pTarget, pChar); /* PORT */
+        ARMORTRAIT_OnHurt(pTarget, pChar); /* PORT */
     }
     char_AddHitEffect(pChar, pTarget, nHit, bSkill);
     pTarget->bHit |= 1;

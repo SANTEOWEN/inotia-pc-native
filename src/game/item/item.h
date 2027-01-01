@@ -24,7 +24,7 @@ struct CHAR;
 enum { /* ITEMOPT.nInfo bits 13-15 */
     ITEMOPT_KIND_ITEM  = 0, /* rolled, fixed for the item, or a book's skill */
     ITEMOPT_KIND_JEWEL = 1, /* from a jewel put into a socket */
-    ITEMOPT_KIND_2     = 2  /* has a colour of its own in UIDesc_AddOption; nothing makes it */
+    ITEMOPT_KIND_2     = 2  /* has a colour of its own in UIDesc_AddOption; PORT: armortrait.h, nothing else makes it */
 };
 
 typedef struct ITEMOPT {
@@ -339,6 +339,7 @@ int  ITEM_GetOptionCount(const ITEM *pItem);
 int  ITEM_GetCumulateCount(const ITEM *pItem); /* 1 for what does not stack */
 int  ITEM_GetIconImage(const ITEM *pItem);     /* that of the class when broken */
 void ITEM_DrawDropped(const ITEM *pItem, int x, int y);
+struct SPR *ITEM_GetOwnDropSprite(const ITEM *pItem); /* PORT: NULL: one of the original */
 void ITEM_Draw(const ITEM *pItem, int x, int y);
 void ITEM_DrawEx(const ITEM *pItem, int x, int y, int bCount);
 /* From the GRPX icon sheets; nAlpha: percent */

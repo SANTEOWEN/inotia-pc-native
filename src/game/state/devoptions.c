@@ -16,6 +16,7 @@
 #include "game/core/map.h"
 #include "game/draw/map_draw.h"
 #include "game/data/tables.h"
+#include "game/item/armortrait.h"
 #include "game/item/item.h"
 #include "game/state/state.h"
 #include "game/sys/math.h"
@@ -101,6 +102,29 @@ static void DEVOPTIONS_AddItems(const char *szItems)
         if (nID > 0 && nID < ITEMDATABASE_nRecordCount)
             INVEN_SaveItem(ITEMSYSTEM_CreatePerfectItem((int)nID));
         szItems = *pEnd == ',' ? pEnd + 1 : pEnd;
+    }
+}
+
+/* INOTIA_START_ARMOR: so many of each material for armour, which also lie on the ground, and of the cores; what the
+ * hero wears gets attributes */
+static void DEVOPTIONS_AddArmor(const char *szCount)
+{
+    for (int i = 0; szCount != NULL && i < ARMORTRAIT_MATERIALS + ELEMENT_COUNT; i++) {
+        const int nItemID = i < ARMORTRAIT_MATERIALS ? ARMORTRAIT_GetItemID(i) : TRIAL_GetItemID(i - ARMORTRAIT_MATERIALS, TRIALITEM_CORE);
+        ITEM *pItem = ITEMSYSTEM_CreatePerfectItem(nItemID);
+
+        ITEM_SetCount(pItem, atoi(szCount));
+        INVEN_SaveItem(pItem);
+        if (i < ARMORTRAIT_MATERIALS) {
+            MAPITEMSYSTEM_Add(ITEMSYSTEM_CreatePerfectItem(nItemID), PLAYER_pActivePlayer->nX + 20 * (i - 3), PLAYER_pActivePlayer->nY + 40);
+        }
+    }
+    for (int i = 0; szCount != NULL && i < CHAR_EQUIP_COUNT; i++) {
+        ITEM *pItem = CHAR_GetEquipItem(PLAYER_pMainPlayer, i);
+
+        if (ARMORTRAIT_IsArmor(pItem)) {
+            ARMORTRAIT_Put(pItem, i % ARMORTRAIT_COUNT, 1 + i % ARMORTRAIT_LEVELS);
+        }
     }
 }
 
@@ -206,6 +230,7 @@ void DEVOPTIONS_Process(void)
     s_bDone = 1;
     DEVOPTIONS_AddMonster(getenv("INOTIA_START_MONSTER"));
     DEVOPTIONS_AddItems(getenv("INOTIA_START_ITEMS"));
+    DEVOPTIONS_AddArmor(getenv("INOTIA_START_ARMOR"));
     DEVOPTIONS_AddFairies(getenv("INOTIA_START_FAIRY"));
     if (getenv("INOTIA_START_VISITED") != NULL) { /* a bit for each village */
         TELEPORT_SetVisited((unsigned)strtoul(getenv("INOTIA_START_VISITED"), NULL, 0));

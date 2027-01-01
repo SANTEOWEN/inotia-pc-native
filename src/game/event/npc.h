@@ -26,6 +26,7 @@ enum { /* NPCTASK.nType (names invented) */
 enum { /* NPCFUNCBASE rows with code (names invented) */
     NPCFUNC_REST         = 0,
     NPCFUNC_STORE_FIRST  = 1,
+    NPCFUNC_ARMOR        = 2,
     NPCFUNC_GOODS        = 3, /* the merchandise dealers */
     NPCFUNC_STORE_LAST   = 6,
     NPCFUNC_MIX          = 0x23,
@@ -35,7 +36,8 @@ enum { /* NPCFUNCBASE rows with code (names invented) */
     NPCFUNC_LEGEND_SWORD = 0x2c,
     NPCFUNC_MATERIALS    = 51, /* PORT: the row of materialseller.h, behind those of the table */
     NPCFUNC_TRIAL        = 52, /* PORT: the first of those of trial.h */
-    NPCFUNC_TRIAL_LAST   = 53
+    NPCFUNC_TRIAL_LAST   = 53,
+    NPCFUNC_ENHANCE      = 54 /* PORT: armortrait.h, at the armour sellers */
 };
 
 typedef struct NPCTASK { /* 0x10 bytes */

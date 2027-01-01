@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "game/char/element.h"
+#include "game/item/armortrait.h"
 #include "game/core/exceldata.h"
 #include "game/sys/heroname.h"
 
@@ -217,6 +218,8 @@ static const char *memorytext_GetExtra(int nTextID)
         "Health Gem",
     };
 
+    if (nTextID >= MEMORYTEXT_ARMOR)
+        return ARMORTRAIT_GetText(nTextID - MEMORYTEXT_ARMOR);
     if (nTextID >= MEMORYTEXT_ELEMENTS)
         return ELEMENT_GetText(nTextID - MEMORYTEXT_ELEMENTS);
     return nTextID >= MEMORYTEXT_LIGHT_NAME && nTextID < MEMORYTEXT_EXTRA_END ? aszText[nTextID - MEMORYTEXT_LIGHT_NAME]

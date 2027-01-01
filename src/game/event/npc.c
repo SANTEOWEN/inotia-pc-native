@@ -15,6 +15,7 @@
 #include "game/event/storyway.h"
 #include "game/event/quest.h"
 #include "game/event/trial.h"
+#include "game/item/armortrait.h"
 #include "game/sgl/grp.h"
 #include "game/sys/color.h"
 #include "game/sys/memorytext.h"
@@ -195,13 +196,15 @@ void NPCSYSTEM_Create(void)
 {
     MATERIALSELLER_Create(); /* PORT */
     STORYWAY_Create();       /* PORT */
-    TRIAL_CreateKeeper();    /* PORT: the last */
+    TRIAL_CreateKeeper();    /* PORT */
+    ARMORTRAIT_CreateTask(); /* PORT: the last */
 }
 
 /* 0x001d2cac size 4: empty in the original */
 void NPCSYSTEM_Destroy(void)
 {
-    TRIAL_DestroyKeeper();    /* PORT: the first */
+    ARMORTRAIT_DestroyTask(); /* PORT: the first */
+    TRIAL_DestroyKeeper();    /* PORT */
     MATERIALSELLER_Destroy(); /* PORT */
 }
 
@@ -327,6 +330,8 @@ int NPCSYSTEM_MakeFunctionList(int nNPCID)
     nFuncID = NPCSYSTEM_GetFuncID(npc_GetFunctionOwner(nNPCID));
     if (nFuncID >= 0)
         bResult = NPCTASKLIST_Add(NPCTASK_FUNCTION, nFuncID);
+    if (nFuncID == NPCFUNC_ARMOR && NPCFUNCBASE_nRecordCount > NPCFUNC_ENHANCE) /* PORT */
+        NPCTASKLIST_Add(NPCTASK_FUNCTION, NPCFUNC_ENHANCE);
     return bResult;
 }
 

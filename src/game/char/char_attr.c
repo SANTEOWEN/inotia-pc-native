@@ -16,6 +16,7 @@
 #include "game/char/player.h"
 #include "game/core/core_extern.h"
 #include "game/core/util.h"
+#include "game/item/armortrait.h"
 #include "game/sys/achievements.h"
 #include "game/sys/flurry.h"
 #include "game/sys/math.h"
@@ -492,6 +493,7 @@ void CHAR_UpdateAttr(CHAR *pChar, int nAttr)
         }
         CHAR_UpdateAttrFromSkill(pChar, nAttr);
         CHAR_UpdateAttrFromMercenaryGroupSkill(pChar, nAttr);
+        ARMORTRAIT_ChangeAttr(pChar, nAttr); /* PORT */
     }
     CHAR_UpdateAttrFromBuff(pChar, nAttr);
     if (nAttr == CHAR_ATTR_MAGIC_RESIST || nAttr == CHAR_ATTR_EVASION_RATE) {
@@ -640,6 +642,7 @@ void CHAR_InitializeFromEquip(CHAR *pChar, ITEM *pItem, int nSlot)
     if (pItem == NULL) {
         return;
     }
+    ARMORTRAIT_ResetAttr(pChar); /* PORT */
     pClass = ITEM_GetClass(pItem);
     if (pClass->nFlags & ITEMCLASS_WEAPON) {
         if (nSlot == CHAR_EQUIP_OFFHAND) {

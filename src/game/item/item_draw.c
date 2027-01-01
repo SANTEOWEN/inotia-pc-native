@@ -13,6 +13,7 @@
 #include "game/item/weaponicon.h"
 #include "game/event/trialart.h"
 #include "game/event/tutorial.h"
+#include "game/item/armortrait.h"
 #include "game/item/item.h"
 #include "game/item/item_extern.h"
 #include "game/menu/fairyicon.h"
@@ -55,11 +56,18 @@ void ITEMDATA_Draw(const ITEMDATABASE_Record *pData, int x, int y)
         SPR_ResetPalette(pSprite);
 }
 
+SPR *ITEM_GetOwnDropSprite(const ITEM *pItem)
+{
+    const int nIcon = ARMORTRAIT_GetItemIcon(ITEM_GetID(pItem));
+
+    return nIcon >= 0 ? TRIALICON_GetDropSprite(nIcon) : TRIAL_GetDropSprite(ITEM_GetID(pItem));
+}
+
 /* 0x1b8900 size 180 */
 void ITEM_DrawDropped(const ITEM *pItem, int x, int y)
 {
-    if (pItem != NULL && TRIAL_GetDropSprite(ITEM_GetID(pItem)) != NULL) /* PORT: a model of its own */
-        SPR_Draw(TRIAL_GetDropSprite(ITEM_GetID(pItem)), x, y);
+    if (pItem != NULL && ITEM_GetOwnDropSprite(pItem) != NULL) /* PORT: a model of its own */
+        SPR_Draw(ITEM_GetOwnDropSprite(pItem), x, y);
     else if (pItem != NULL)
         SPR_Draw(SNASYS_GetSprite(SNA_ITEM, ITEM_GetData(pItem)->nDropSprite), x, y);
 }
@@ -129,10 +137,11 @@ static void DrawIcon(int nSheet, int nCell, int x, int y, int nAlign, int nAlpha
                     nAlpha);
 }
 
-/* PORT: the portal scroll and the materials of the trial have sheets of their own */
+/* PORT: the portal scroll and the materials of the trial and of armour have sheets of their own */
 static void DrawItemIcon(int nItemID, int nSheet, int nCell, int x, int y, int nAlign, int nAlpha)
 {
-    const int nTrial = TRIAL_GetItemIcon(nItemID);
+    const int nArmor = ARMORTRAIT_GetItemIcon(nItemID);
+    const int nTrial = nArmor >= 0 ? nArmor : TRIAL_GetItemIcon(nItemID);
     SGL_Texture *pSheet = TELEPORT_IsScroll(nItemID) ? TELEPORT_GetIconSheet() : NULL;
 
     if (nTrial >= 0)

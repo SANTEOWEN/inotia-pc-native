@@ -18,6 +18,7 @@
 #include "game/data/tables.h"
 #include "game/event/trial.h"
 #include "game/hud/controllayout.h"
+#include "game/item/armortrait.h"
 #include "game/item/item.h"
 #include "game/item/mixsystem.h"
 #include "game/state/clet.h"
@@ -582,6 +583,7 @@ static int char_UseManaGem(CHAR *pChar)
     } else {
         bShown = PARTY_AddHPMP(0, nValue, pRecover->nEffectID);
     }
+    ARMORTRAIT_OnGem(0, nValue, (pRecover->nType & ITEMRECOVER_MP_RATE) != 0); /* PORT */
     if (pRecover->nEffectID >= 0 && !bShown) { /* nobody needed it */
         CHAR_AddActEffect(pChar, pChar, pRecover->nEffectID);
     }
@@ -595,7 +597,11 @@ static int char_UseHealthGem(void)
 {
     const int nRow = ITEMSYSTEM_FindInRecover(ITEM_ID_HP_POTION);
 
-    return PARTY_AddHPMPAsRate(GEM_LIFE, 0, nRow < 0 ? -1 : ITEMRECOVERBASE_GET(nRow)->nEffectID);
+    if (!PARTY_AddHPMPAsRate(GEM_LIFE, 0, nRow < 0 ? -1 : ITEMRECOVERBASE_GET(nRow)->nEffectID)) {
+        return 0;
+    }
+    ARMORTRAIT_OnGem(GEM_LIFE, 0, 1);
+    return 1;
 }
 
 /* PORT: for autoassist.c. The smallest healing potion that gives nLife, else the biggest. An

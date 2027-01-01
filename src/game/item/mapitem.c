@@ -691,7 +691,7 @@ int64_t MAPITEMDROP_Draw(void *pDrop, void *pUnused)
 {
     const MAPITEMDROP *p = (const MAPITEMDROP *)pDrop;
 
-    SPR *pOwn = TRIAL_GetDropSprite(ITEM_GetID(p->pItem)); /* PORT */
+    SPR *pOwn = ITEM_GetOwnDropSprite(p->pItem); /* PORT */
 
     (void)pUnused;
     if (p->nTime > 0)

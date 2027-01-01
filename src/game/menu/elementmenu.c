@@ -13,6 +13,7 @@
 #include "game/item/item.h"
 #include "game/menu/gamemenu.h"
 #include "game/menu/menu.h"
+#include "game/menu/pill.h"
 #include "game/menu/selectmode.h"
 #include "game/sgl/sgl.h"
 #include "game/sys/key.h"
@@ -36,7 +37,6 @@
 #define PAD         14
 #define NODE_SIZE   (ELEMENTICON_SIZE + 4)
 #define BUTTON_H    58
-#define PILL_H      48 /* what is seen of it */
 #define BUTTON_GAP  10
 #define MATERIALS_H 92
 
@@ -49,7 +49,6 @@
 #define COLOR_TEXT  0xffffff
 #define COLOR_BONUS 0x7ddc6a
 #define COLOR_DIM   0xa39c8e
-#define COLOR_OFF   0x5c564e
 #define COLOR_NONE  0xf08070
 
 /* What is chosen on the wheel: a talent or */
@@ -400,54 +399,21 @@ static void elementmenu_DrawPanelTalent(void)
     }
 }
 
-/* A bar with round ends, in steps as large as the pixels of the signs */
-static void elementmenu_FillPill(int x, int y, int w, int h, unsigned nRGB)
-{
-    const float fRadius = (float)h / 2.0f;
-    int nTop = 0, nLast = -1;
-
-    for (int i = 0; i <= h; i += 2) { /* rows of the same width at once */
-        const float fY = (float)i + 1.0f - fRadius;
-        const int nIn = i >= h ? -2 : (int)lroundf((fRadius - sqrtf(fRadius * fRadius - fY * fY)) / 2.0f) * 2;
-
-        if (nIn != nLast) {
-            if (nLast >= 0) {
-                GRPX_FillRectRGBAlpha(x + nLast, y + nTop, w - 2 * nLast, i - nTop, nRGB >> 16, nRGB >> 8 & 255, nRGB & 255, 100);
-            }
-            nTop = i;
-            nLast = nIn;
-        }
-    }
-}
-
-/* bMain: the one that matters is filled, the other one has only its edge */
-static void elementmenu_DrawButton(ControlObject *pControl, const char *szText, int bEnabled, int bMain)
-{
-    const UIRECT rect = ControlObject_GetAbsoluteRect(pControl);
-    const int x = (int)rect.nX + 6, y = (int)rect.nY, w = (int)rect.nW - 12; /* clear of the corners of the frame */
-    const int bPressed = bEnabled && MENU_IsPressed(pControl);
-
-    elementmenu_FillPill(x, y, w, PILL_H, !bEnabled ? 0x3a342c : bMain ? COLOR_GOLD : 0x7d6a46);
-    elementmenu_FillPill(x + 2, y + 2, w - 4, PILL_H - 4, bPressed ? 0x8a6a3c : bMain && bEnabled ? 0x54401f : 0x15110f);
-    elementmenu_DrawText(szText, x + w / 2, y + PILL_H / 2, GRPX_ALIGN_CENTER, 1,
-                         !bEnabled ? COLOR_OFF : bPressed || bMain ? COLOR_TEXT : COLOR_GOLD);
-}
-
 static void elementmenu_DrawFirst(ControlObject *pControl)
 {
     if (s_nSelected == HUB) {
-        elementmenu_DrawButton(pControl, "Enter trial", 1, 1);
+        PILL_Draw(pControl, "Enter trial", 1, 1);
     } else {
-        elementmenu_DrawButton(pControl, "Learn", ELEMENT_CanLearn(s_nElement, s_nSelected), 1);
+        PILL_Draw(pControl, "Learn", ELEMENT_CanLearn(s_nElement, s_nSelected), 1);
     }
 }
 
 static void elementmenu_DrawSecond(ControlObject *pControl)
 {
     if (s_nSelected == HUB) {
-        elementmenu_DrawButton(pControl, "Reset", ELEMENT_GetSpent(s_nElement, -1) > 0, 0);
+        PILL_Draw(pControl, "Reset", ELEMENT_GetSpent(s_nElement, -1) > 0, 0);
     } else {
-        elementmenu_DrawButton(pControl, "Back", 1, 0);
+        PILL_Draw(pControl, "Back", 1, 0);
     }
 }
 

@@ -30,6 +30,7 @@
 #include "game/event/storyway.h"
 #include "game/event/trial.h"
 #include "game/event/trialmap.h"
+#include "game/item/armortrait.h"
 #include "game/item/item.h"
 #include "game/item/mixsystem.h"
 #include "game/menu/menu.h"
@@ -635,7 +636,8 @@ static void TestMaterials(void)
     CHECK_EQ(DEALSYSTEM_GetSaleCount(), 24);
     CloseStore();
     /* the tables lose the rows again, and get them back */
-    TRIAL_DestroyKeeper(); /* its rows come behind */
+    ARMORTRAIT_DestroyTask(); /* these rows come behind */
+    TRIAL_DestroyKeeper();
     nPlace = NPCINFOBASE_nRecordCount;
     MATERIALSELLER_Destroy();
     CHECK_EQ(NPCINFOBASE_nRecordCount, nPlace - 1);
@@ -646,6 +648,8 @@ static void TestMaterials(void)
     CHECK_EQ(NPCSYSTEM_GetFuncID(nPlace - 1), NPCFUNC_MATERIALS);
     TRIAL_CreateKeeper();
     CHECK_EQ(TRIAL_GetKeeperID(), nPlace);
+    ARMORTRAIT_CreateTask();
+    CHECK_EQ(NPCFUNCBASE_nRecordCount, NPCFUNC_ENHANCE + 1);
 }
 
 static void TestStore(void)
@@ -2072,6 +2076,166 @@ static void TestTrialMaps(void)
     MEM_Free(pFile);
 }
 
+/* Fills the bags with what the next level of nTrait costs */
+static void PayFor(const ITEM *pItem, int nTrait)
+{
+    ARMORTRAITCOST Cost;
+
+    CHECK(ARMORTRAIT_GetCost(pItem, nTrait, &Cost));
+    INVEN_AddMoney(Cost.nGold - INVEN_GetMoney());
+    for (int i = 0; i < Cost.nStuff; i++) {
+        ITEM *pStuff = ITEMSYSTEM_CreatePerfectItem(Cost.aStuff[i].nItemID);
+
+        CHECK(!ARMORTRAIT_CanPay(&Cost));
+        CHECK(pStuff != NULL && ARMORTRAIT_GetItemIcon(Cost.aStuff[i].nItemID) >= -1);
+        ITEM_SetCount(pStuff, Cost.aStuff[i].nCount);
+        CHECK(INVEN_SaveItem(pStuff));
+    }
+    CHECK(ARMORTRAIT_CanPay(&Cost));
+}
+
+static ITEM *MakeArmor(int nClass, int nLevel)
+{
+    for (int i = 0; i < ITEMDATABASE_nRecordCount; i++) {
+        if (ITEMDATABASE_GET(i)->nItemClass == nClass && ITEMSYSTEM_GetEquipLevel(i) >= nLevel &&
+            ITEMSYSTEM_GetEquipLevel(i) < nLevel + 20 && !(ITEMDATABASE_GET(i)->nClassMask & ITEMDATA_NOCHANGE))
+            return ITEMSYSTEM_CreatePerfectItem(i);
+    }
+    return NULL;
+}
+
+/* How much of 1000 damage the hero takes from it */
+static int TakeFrom(int nMonsterID, CHAR *pHero)
+{
+    CHAR *pMonster = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, nMonsterID);
+    const int nDamage = ARMORTRAIT_GetDamage(pMonster, pHero, 1000);
+
+    CHARSYSTEM_Remove(pMonster);
+    return nDamage;
+}
+
+static int CountDrops(int nItemID)
+{
+    int nCount = 0;
+
+    for (int i = 0; i < MAPITEMSYSTEM_POOL_SIZE; i++) {
+        const ITEM *pItem = i < MAPITEMSYSTEM_nCount ? MAPITEMSYSTEM_pPool[i].pItem : NULL;
+
+        nCount += pItem != NULL && ITEM_GetID(pItem) == nItemID;
+    }
+    return nCount;
+}
+
+/* The armour sellers put an attribute onto armour: what it costs, how high it goes and what it does */
+static void TestEnhance(void)
+{
+    CHAR *pHero = PLAYER_pMainPlayer;
+    static const uint8_t s_aStore[][2] = {{63, 0}, {67, 0}, {93, 0}, {185, 0}, {230, 0}}; /* some of the villages */
+    ITEM *pOld = CHAR_GetEquipItem(pHero, CHAR_EQUIP_BODY), *pBody = MakeArmor(11, 80), *pLow = MakeArmor(10, 20);
+    const int nBoss = 340; /* Mutated Abbot, level 92 */
+    ARMORTRAITCOST Cost;
+    CHAR *pMonster;
+    int nLevel, nLife, nMana;
+
+    for (size_t i = 0; i < sizeof s_aStore / sizeof s_aStore[0]; i++) {
+        MAPSYSTEM_ChangeMap(s_aStore[i][0], 10, 10, DIR_UP);
+        Frames(20);
+        CHECK(FindNPCByFunction(NPCFUNC_ARMOR) != NULL);
+    }
+    CHECK(pBody != NULL && pLow != NULL);
+    CHECK(ARMORTRAIT_IsArmor(pBody) && !ARMORTRAIT_IsArmor(CHAR_GetEquipItem(pHero, CHAR_EQUIP_WEAPON)));
+    CHECK(ARMORTRAIT_FromItem(pBody, &nLevel) == -1 && nLevel == 0);
+    CHECK(ARMORTRAIT_GetMaxLevel(pBody) == 5 && ARMORTRAIT_GetMaxLevel(pLow) == 2);
+    for (int i = 0; i < ARMORTRAIT_COUNT; i++)
+        CHECK(strlen(MEMORYTEXT_GetText(MEMORYTEXT_ARMOR + i)) > 3);
+
+    CHECK(!ARMORTRAIT_Enhance(pBody, ARMORTRAIT_STONE)); /* nothing to pay with */
+    for (int i = 1; i <= ARMORTRAIT_LEVELS; i++) {
+        PayFor(pBody, ARMORTRAIT_STONE);
+        CHECK(ARMORTRAIT_GetCost(pBody, ARMORTRAIT_STONE, &Cost) && Cost.nStuff == (i < 4 ? 1 : i - 2));
+        CHECK(ARMORTRAIT_Enhance(pBody, ARMORTRAIT_STONE));
+        CHECK(ARMORTRAIT_FromItem(pBody, &nLevel) == ARMORTRAIT_STONE && nLevel == i);
+        CHECK(INVEN_GetMoney() == 0 && INVEN_GetItemCount(Cost.aStuff[0].nItemID) == 0);
+    }
+    CHECK(!ARMORTRAIT_GetCost(pBody, ARMORTRAIT_STONE, &Cost) && !ARMORTRAIT_Enhance(pBody, ARMORTRAIT_STONE));
+    for (int i = 1; i <= 2; i++) {
+        PayFor(pLow, ARMORTRAIT_THORNS);
+        CHECK(ARMORTRAIT_Enhance(pLow, ARMORTRAIT_THORNS));
+    }
+    CHECK(!ARMORTRAIT_GetCost(pLow, ARMORTRAIT_THORNS, &Cost)); /* too low a piece for more */
+    CHECK_EQ(ITEMSYSTEM_ChangeOption(pBody), 1); /* other options, the same attribute */
+    CHECK(ARMORTRAIT_FromItem(pBody, &nLevel) == ARMORTRAIT_STONE && nLevel == 5);
+
+    /* what each of them does */
+    CHAR_SetEquipItem(pHero, CHAR_EQUIP_BODY, pBody);
+    ARMORTRAIT_Put(pBody, ARMORTRAIT_STONE, 5);
+    pHero->nLife = CHAR_GetAttr(pHero, CHAR_ATTR_MAX_HP);
+    CHECK(TakeFrom(0, pHero) == 950 && TakeFrom(nBoss, pHero) == 950);
+    ARMORTRAIT_Put(pBody, ARMORTRAIT_WARD, 5);
+    CHECK(TakeFrom(0, pHero) == 1000 && TakeFrom(nBoss, pHero) == 900);
+    ARMORTRAIT_Put(pBody, ARMORTRAIT_STAND, 5);
+    CHECK_EQ(TakeFrom(0, pHero), 1000);
+    pHero->nLife = pHero->nLife / 5;
+    CHECK_EQ(TakeFrom(0, pHero), 850);
+    ARMORTRAIT_Put(pBody, ARMORTRAIT_MEND, 5);
+    nLife = pHero->nLife;
+    for (int i = 0; i < 75; i++)
+        ARMORTRAIT_Process();
+    CHECK_EQ(pHero->nLife, nLife + CHAR_GetAttr(pHero, CHAR_ATTR_MAX_HP) / 100);
+    ARMORTRAIT_Put(pBody, ARMORTRAIT_GEM, 5);
+    nLife = pHero->nLife;
+    pHero->nMana = 0;
+    ARMORTRAIT_OnGem(10, 10, 1);
+    CHECK_EQ(pHero->nLife, nLife + CHAR_GetAttr(pHero, CHAR_ATTR_MAX_HP) / 10 / 2);
+    nMana = pHero->nMana;
+    CHECK_EQ(nMana, CHAR_GetAttr(pHero, CHAR_ATTR_MAX_MP) / 10 / 2);
+    ARMORTRAIT_ResetAttr(pHero);
+    nLife = CHAR_GetAttr(pHero, CHAR_ATTR_MAX_HP);
+    CHECK_EQ(CHAR_GetAttr(pHero, CHAR_ATTR_COOLTIME_RATE), 1000);
+    ARMORTRAIT_Put(pBody, ARMORTRAIT_HEART, 5);
+    ARMORTRAIT_ResetAttr(pHero);
+    CHECK_EQ(CHAR_GetAttr(pHero, CHAR_ATTR_MAX_HP), nLife + nLife / 10);
+    ARMORTRAIT_Put(pBody, ARMORTRAIT_FOCUS, 5);
+    ARMORTRAIT_ResetAttr(pHero);
+    CHECK_EQ(CHAR_GetAttr(pHero, CHAR_ATTR_COOLTIME_RATE), 950);
+    CHECK_EQ(CHAR_GetAttr(pHero, CHAR_ATTR_MAX_HP), nLife);
+    ARMORTRAIT_Put(pBody, ARMORTRAIT_THORNS, 5);
+    pMonster = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, nBoss);
+    CHAR_SetSituation(pMonster, CHAR_STATE_NORMAL);
+    nLife = pMonster->nLife;
+    ARMORTRAIT_OnHurt(pHero, pMonster);
+    CHECK(pMonster->nLife < nLife);
+
+    /* a boss leaves a sigil and materials of its level */
+    for (int i = 0; i < ARMORTRAIT_MATERIALS; i++)
+        CHECK_EQ(CountDrops(ARMORTRAIT_GetItemID(i)), 0);
+    CHARSYSTEM_DropItem(pMonster);
+    CHECK_EQ(CountDrops(ARMORTRAIT_GetItemID(ARMORTRAIT_SIGIL)), 1);
+    CHECK_EQ(CountDrops(ARMORTRAIT_GetItemID(4)), 3);
+    CHARSYSTEM_Remove(pMonster);
+
+    /* the window: from the seller, by keys and by touch */
+    MAPSYSTEM_ChangeMap(323, 6, 12, DIR_UP);
+    Frames(40);
+    CHECK(PLAYER_pNearNPC != NULL && PLAYER_pNearNPC == FindNPCByFunction(NPCFUNC_ARMOR));
+    CHECK(UINpc_InitNPC());
+    Open(POPUP_SC_NPC);
+    CHECK_EQ(NPCTASKLIST_nCount, 2);
+    CHECK(NPCTASKLIST_GetSlot(0)->nID == NPCFUNC_ARMOR && NPCTASKLIST_GetSlot(1)->nID == NPCFUNC_ENHANCE);
+    NPCTASKLIST_nIndex = 1;
+    UINpc_ExeCurrentNpcTask();
+    Frames(6);
+    CHECK_EQ(POPUPSTATE_GetCurrentID(), POPUP_SC_ENHANCE);
+    Shot("enhance");
+    Key(AKEY_BACK);
+    Frames(6);
+    CHECK_EQ(POPUPSTATE_GetCurrentID(), -1);
+    CHAR_SetEquipItem(pHero, CHAR_EQUIP_BODY, pOld);
+    ITEMPOOL_Free(pBody);
+    ITEMPOOL_Free(pLow);
+    CHAR_ResetAttrUpdatedAll(pHero);
+}
+
 static void TestTrial(void)
 {
     const int nQuest = TRIAL_GetQuestID();
@@ -2138,6 +2302,7 @@ static const struct {
     { "portal", TestPortal },
     { "storyway", TestStoryWay },
     { "trial", TestTrial },
+    { "enhance", TestEnhance },
     { "mercenary", TestMercenary },
     { "mix", TestMix },
     { "service", TestService },

@@ -22,6 +22,7 @@
 #include "game/data/tables.h"
 #include "game/event/trial.h"
 #include "game/hud/instantmsg.h"
+#include "game/item/armortrait.h"
 #include "game/state/clet.h"
 #include "game/sys/checktime.h"
 #include "game/sys/flurry.h"
@@ -941,6 +942,7 @@ void CHARSYSTEM_DropItem(CHAR *pChar)
             }
         }
     }
+    ARMORTRAIT_OnDrop(pChar); /* PORT */
     /* PORT: offline */
     charsystem_DropPity(pChar, bEpic, charsystem_DropPremium(pChar, bDue && !ITEMSYSTEM_HasFixedEquip(pChar->nID)));
 }

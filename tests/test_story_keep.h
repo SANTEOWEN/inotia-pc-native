@@ -1,6 +1,6 @@
 /* test_story_keep.h - INOTIA_TEST_STORY_KEEP: not a test. Plays the story until the party has met Dominique in Mist
  * Village, dresses it for the trials and keeps two saved games in the save directory:
- * slot 1 before the trial, slot 2 with what a weapon of each element takes and some talent points. */
+ * slot 1 before the trial, slot 2 with what a weapon of each element takes, some talent points and materials for armour. */
 
 #define KEEP_LEVEL 84
 #define KEEP_POTION 8 /* Healing Potion (XL) */
@@ -173,6 +173,9 @@ static void KeepSaves(void)
         ELEMENT_AddPoints(i, 12);
     }
     KeepGive(TRIAL_GetItemID(ELEMENT_FIRE, TRIALITEM_RUNE), ELEMENT_COUNT);
+    KeepGive(ARMORTRAIT_GetItemID(ARMORTRAIT_TIERS - 1), 80); /* and some armour */
+    KeepGive(ARMORTRAIT_GetItemID(ARMORTRAIT_SIGIL), 6);
+    KeepGive(TRIAL_GetItemID(ELEMENT_NATURE, TRIALITEM_CORE), 4);
     for (int i = 0; i < 3; i++)
         CHECK(INVEN_SaveItem(KeepMakeGear(ITEM_GetID(CHAR_GetEquipItem(pHero, CHAR_EQUIP_WEAPON)), 3)));
     KeepSave(1);

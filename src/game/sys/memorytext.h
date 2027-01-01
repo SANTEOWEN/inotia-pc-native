@@ -38,7 +38,8 @@ enum {
     MEMORYTEXT_TRIAL_RUNE_DESC,
     MEMORYTEXT_TRIAL_GEM,
     MEMORYTEXT_EXTRA_END,
-    MEMORYTEXT_ELEMENTS = 61000 /* and on: ELEMENT_GetText */
+    MEMORYTEXT_ELEMENTS = 61000, /* and on: ELEMENT_GetText */
+    MEMORYTEXT_ARMOR = 62000     /* and on: ARMORTRAIT_GetText */
 };
 /* PORT: puts the name from HERONAME_Get into the texts. What GetText gave out before stays
  * valid until the name changes once more, with bKeep until it has changed eight times. */

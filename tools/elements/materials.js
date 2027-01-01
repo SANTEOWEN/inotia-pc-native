@@ -212,8 +212,45 @@ function make(name, k) {
   return [b, d];
 }
 const MADE = Object.keys(NEW).map((n, i) => [n, ...make(n, i)]);
-const L = [["ember-shard", shard()], ["molten-core", core()], ["blank-rune", rune()], ["heart-of-inferno", heart()], ...MADE.map(([n, b]) => [n, b])];
-const DROPS = [["ember-shard", shardDrop()], ["molten-core", coreDrop()], ["blank-rune", runeDrop()], ["heart-of-inferno", heartDrop()], ...MADE.map(([n, , d]) => [n, d]), ["health-gem", lifeGem()]];
+// ---- what armour is strengthened with, by the level of the armour, and the sigil of the bosses
+const HIDE = ["24140c", "472a16", "70451f", "9c6a30", "c8964c", "ecc67e"].map(H), IRON = ["17191f", "30343e", "525867", "7c8494", "aab2be", "dfe5ea"].map(H), SILVER = ["2a3040", "56607a", "8c9ab4", "bcc8da", "e4ecf4", "ffffff"].map(H), OBSID = ["0c0a14", "1e1a30", "382f58", "5b4c8c", "9484c8", "dcd2ff"].map(H), STAR = ["0c1a3c", "1a3c7c", "2c6cc0", "52a8ec", "a0e0ff", "f0fcff"].map(H), LIFE = ["3c0410", "780c1c", "b41c2c", "e44444", "ff8c7c", "ffe0d4"].map(H), HERB = ["0e2c14", "1c5422", "349034", "68c44c", "b0ec7c", "f0ffd0"].map(H), FLAME = ["4a1008", "942410", "dc5418", "fc9828", "ffd858", "fff8cc"].map(H), MANA = ["0a1450", "1830a0", "3068e0", "58a4fc", "a8dcff", "ffffff"].map(H);
+// a scale: pointed below, a ridge in the middle, lit from the top left
+const scale = (r, cx, cy, w, h, a = .84, z = .2) => (x, y) => { const t = (y - cy) / h; if (t < 0 || t > 1) return null; const q = w * (t < .5 ? .84 + .32 * t : Math.sqrt(Math.max(0, 1 - Math.pow((t - .5) / .5, 1.7)))), d = (x - cx) / q; if (Math.abs(d) > 1) return null; if (Math.abs(d) > .8 || t < .07) return [r, d < 0 ? .97 : .36]; return [r, cl((d < 0 ? a : a - .26) + (z - a) * t * .7)]; };
+const star = (r, cx, cy, q, n = 4, k = .34, a = 1, z = .4) => (x, y) => { const d = Math.hypot(x - cx, y - cy), g = ((Math.atan2(y - cy, x - cx) + Math.PI / 2) / (Math.PI / n) % 2 + 2) % 2, s = 1 - Math.abs(1 - g); return d < q * (k + (1 - k) * Math.pow(1 - s, 1.7)) ? [r, cl(a + (z - a) * d / q + (g < 1 ? 0 : -.1))] : null; };
+const shieldP = (cx, cy, s) => [[-8.4, -9], [0, -11], [8.4, -9], [8.6, 0], [5.4, 7], [0, 11.6], [-5.4, 7], [-8.6, 0]].map(([x, y]) => [cx + x * s, cy + y * s]);
+const shield = (rim, r, cx, cy) => ly(pol(rim, shieldP(cx, cy, 1), 1, .3), (x, y) => inPoly(shieldP(cx, cy, .8), x, y) ? [r, cl((x < cx ? .84 : .5) - (y - cy) * .03)] : null);
+const heartP = (r, cx, cy, q) => (x, y) => { const u = (x - cx) / q, v = -(y - cy) / (q * .95), h = Math.pow(u * u + v * v - .74, 3) - u * u * v * v * v * 1.1; return h < 0 ? [r, cl(.62 - u * .4 + v * .36)] : null; };
+const gem = (r, cx, cy, q) => ly(pol(r, [[cx - q, cy - q * .2], [cx - q * .5, cy - q], [cx + q * .5, cy - q], [cx + q, cy - q * .2], [cx, cy + q * 1.2]], .5, .2), pol(r, [[cx - q, cy - q * .2], [cx - q * .5, cy - q], [cx - q * .2, cy - q * .2], [cx, cy + q * 1.2]], .8, .6), pol(r, [[cx - q * .5, cy - q], [cx + q * .5, cy - q], [cx + q * .36, cy - q * .2], [cx - q * .4, cy - q * .2]], .99, .85));
+const ARMOR = {
+  "beast-scale": [ly(...[[21.4, 4, 5.8, 15, .7], [9.6, 4, 5.8, 15, .78], [15.5, 9, 6.6, 17, .96]].flatMap(([x, y, w, h, a]) => [scale(HIDE, x, y - .9, w + 1.1, h + 1.9, .1, .01), scale(HIDE, x, y, w, h, a, .3)])), [9, 21, 26], [[26, 21, 5, 3]], [], HIDE],
+  "iron-plate": [ly(pol(IRON, [[8, 4], [23, 4], [26, 7], [26, 23], [23, 26], [8, 26], [5, 23], [5, 7]], .3, .05), pol(IRON, [[8, 4], [22, 4], [25, 7], [25, 22], [22, 25], [8, 25], [5, 22], [5, 7]], .98, .5), pol(IRON, [[9, 6], [21, 6], [23, 8], [23, 21], [21, 23], [9, 23], [7, 21], [7, 8]], .66, .36), pol(IRON, [[9, 18], [18, 6], [21, 6], [9, 22]], .84, .7), ...[[9.5, 8.5], [20.5, 8.5], [20.5, 20.5], [9.5, 20.5]].map(([x, y]) => orb(HIDE, x, y, 1.5, 1.1, .4))), [7, 24, 26], [[28, 5, 5, 4]], [], IRON],
+  "silver-thread": [ly(pol(WOOD, [[7.4, 5], [23.6, 5], [22.4, 8.4], [8.6, 8.4]], .95, .5), pol(WOOD, [[8.6, 22], [22.4, 22], [24, 25.6], [7, 25.6]], .8, .3), (x, y) => { const k = (y - 15.2) / 7, w = 6.6 - k * k * 1.2, d = (x - 15.5) / w; if (Math.abs(k) > 1 || Math.abs(d) > 1) return null; const s = ((y + d * 1.3) % 1.9 + 1.9) % 1.9; return [SILVER, cl(.78 - d * .4 - (s < .6 ? .34 : 0))]; }, str(SILVER, [[21.6, 19], [25, 20.4], [24.6, 24], [27.6, 26]], .6, .5, .95, .8)), [8, 22, 26], [[25, 8, 5, 4], [6, 12, 5, 3]], [], SILVER],
+  "obsidian-scale": [ly(scale(OBSID, 22, 6, 4.6, 14, .66, .1), scale(OBSID, 9, 7, 4.6, 14, .62, .1), scale(OBSID, 15.5, 3, 7.2, 22, .74, .08), pol(OBSID, [[11.4, 8], [14, 6], [14.4, 15], [12, 17]], .98, .7), str(OBSID, [[15.5, 5], [15.5, 23]], .5, .5, .82, .4)), [9, 21, 26], [[25, 5, 5, 4]], [[12, 8]], OBSID],
+  "star-metal": [ly(pol(STAR, [[9, 10], [24.6, 10], [28, 21], [5, 21]], .5, .3), pol(STAR, [[10.8, 11.6], [22.8, 11.6], [24.6, 18], [8.6, 18]], .82, .55), pol(STAR, [[5, 21], [28, 21], [26, 25.4], [7, 25.4]], .3, .1), star(STAR, 16.6, 12, 9.4, 4, .2, 1.1, .7)), [7, 25, 25], [[25, 6, 5, 4], [6, 9, 5, 3]], [[16, 11], [16, 12]], STAR],
+  "guardian-sigil": [ly(str(LIFE, [[11.6, 18], [9.4, 26.4]], 2.2, 2.2, .7, .4), str(LIFE, [[19.4, 18], [21.6, 26.4]], 2.2, 2.2, .6, .3), orb(GOLD, 15.5, 12.6, 9.6, .96, .2), rings(GOLD, 15.5, 12.6, 8.6, .9, 1, .4), orb(GOLD, 15.5, 12.6, 6.9, .5, .1), pol(GOLD, [[10.6, 15.8], [10, 9.6], [13, 12], [15.5, 7.4], [18, 12], [21, 9.6], [20.4, 15.8]], 1, .7), orb(LIFE, 15.5, 13.8, 1.3, 1.1, .6)), [9, 21, 27], [[26, 6, 5, 4]], [[10, 7]], GOLD],
+};
+// ---- the attributes
+const TRAIT = {
+  "stone-skin": [ly(shield(STONE, STONE, 15.5, 15), str(STONE, [[12, 7], [14, 11], [11.4, 15], [13.6, 19]], .6, .5, .12), str(STONE, [[14, 11], [19, 12.6], [21, 16]], .6, .5, .12), str(STONE, [[19, 12.6], [20, 8]], .5, .4, .12))],
+  "giants-heart": [ly(heartP(LIFE, 15.5, 15.6, 11.4), pol(ICE, [[14, 10.4], [17, 10.4], [17, 20], [14, 20]], .8, .6), pol(ICE, [[10.8, 13.8], [20.2, 13.8], [20.2, 16.8], [10.8, 16.8]], .8, .6)), [[8, 10], [9, 9]]],
+  "mending": [ly(...[0, 1, 2].map(i => rot((x, y) => { const t = (15.5 - y) / 12.4; if (t < 0 || t > 1) return null; const d = (x - 15.5) / (4.9 * Math.pow(Math.sin(Math.PI * Math.pow(t, .8)), .8) + .01); return Math.abs(d) > 1 ? null : Math.abs(d) < .13 ? [HERB, .3] : [HERB, cl((d < 0 ? .86 : .56) - .2 * (1 - t))]; }, (i - 1) * 1.15, 15.5, 17)), str(HERB, [[15.5, 16], [15.5, 21], [13.6, 27.4]], 1.1, .9, .5, .3))],
+  "thorns": [ly(...[0, 1, 2, 3, 4, 5, 6, 7].map(i => rot(pol(IRON, [[15.5, 1.6], [18, 8.4], [13, 8.4]], 1, .55), i * Math.PI / 4, 15.5, 15.5)), orb(IRON, 15.5, 15.5, 8.6, .9, .15), orb(R.POISON, 15.5, 15.5, 4.4, 1, .4))],
+  "boss-ward": [ly(shield(GOLD, MANA, 15.5, 15), (x, y) => inPoly(shieldP(15.5, 15, .8), x, y) ? [MANA, x < 15.5 ? .46 : .24] : null, pol(GOLD, [[10.6, 18.6], [10, 10.8], [13, 14], [15.5, 9], [18, 14], [21, 10.8], [20.4, 18.6]], .99, .7), orb(LIFE, 15.5, 16.4, 1.3, 1.1, .5))],
+  "last-stand": [ly((x, y) => { const t = (27 - y) / 25; if (t < 0 || t > 1) return null; const w = 10.6 * Math.pow(1 - t, .62) * Math.min(1, .6 + t * 2.4), d = (x - 15.5 - Math.sin(t * 5) * 2.4 * t) / w; return Math.abs(d) > 1 ? null : [FLAME, cl(.86 - Math.abs(d) * .55 - t * .26)]; }, pol(SILVER, [[15.5, 6], [17.6, 9], [17.6, 20], [13.4, 20], [13.4, 9]], .99, .7), pol(SILVER, [[15.5, 6], [17.6, 9], [17.6, 20], [15.5, 20]], .7, .4), pol(GOLD, [[10.4, 19.4], [20.6, 19.4], [20.6, 21.6], [10.4, 21.6]], .95, .5), pol(WOOD, [[14.3, 21.6], [16.7, 21.6], [16.7, 26], [14.3, 26]], .8, .4))],
+  "gem-blessing": [ly(gem(MANA, 20.4, 18, 7.4), gem(LIFE, 11.4, 12.6, 8)), [[8, 8], [17, 14]]],
+  "battle-focus": [ly(pol(GOLD, [[7.6, 3], [23.4, 3], [23.4, 6.4], [7.6, 6.4]], 1, .5), pol(GOLD, [[7.6, 24.6], [23.4, 24.6], [23.4, 28], [7.6, 28]], .9, .3), (x, y) => { const k = Math.abs(y - 15.5) / 9.2; if (k > 1) return null; const w = 1.3 + 6 * Math.pow(k, .7), d = (x - 15.5) / w; if (Math.abs(d) > 1) return null; if (Math.abs(d) > .78 || w < 2.2) return [SILVER, d < 0 ? .9 : .5]; return y > 20.4 + Math.abs(x - 15.5) * .3 || (y < 14 && y > 10.4) ? [GOLD, cl(.9 - d * .3)] : [STAR, cl(.34 - d * .12)]; }, str(GOLD, [[15.5, 14], [15.5, 21]], .5, .5, .95))],
+};
+function makeArmor(name, k) {
+  const [f, [x0, x1, y], S, W, r] = ARMOR[name];
+  const b = under(render(f, .05, k + 20), x0, x1, Math.min(y, 27));
+  for (const [cx, cy, m, a] of S) cross(b, cx, cy, r[m], r[a]);
+  for (const [cx, cy] of W) b.pset(cx, cy, [255, 255, 255]);
+  return [b, under(render(f, 0, k + 20, { n: M, s: 1.62, x: 2.9, y: 2.6 }), Math.round((x0 - 2.9) / 1.62), Math.round((x1 - 2.9) / 1.62), 14)];
+}
+const MADE2 = Object.keys(ARMOR).map((n, i) => [n, ...makeArmor(n, i)]);
+const TRAITS = Object.entries(TRAIT).map(([n, [f, W]], i) => { const b = render(f, .05, i + 40); for (const [x, y] of W || []) b.pset(x, y, [255, 255, 255]); return [n, b]; });
+const L = [["ember-shard", shard()], ["molten-core", core()], ["blank-rune", rune()], ["heart-of-inferno", heart()], ...MADE.map(([n, b]) => [n, b]), ...MADE2.map(([n, b]) => [n, b]), ...TRAITS];
+const DROPS = [["ember-shard", shardDrop()], ["molten-core", coreDrop()], ["blank-rune", runeDrop()], ["heart-of-inferno", heartDrop()], ...MADE.map(([n, , d]) => [n, d]), ...MADE2.map(([n, , d]) => [n, d]), ["health-gem", lifeGem()]];
 fs.mkdirSync(OUT, { recursive: true });
 for (const [n, b] of DROPS) P.save(b, `${OUT}/${n}-ground.png`);
 for (const [n, b] of L) P.save(b, `${OUT}/${n}.png`);
@@ -222,6 +259,7 @@ P.save(P.sheet([...L.slice(4).map(([n, b]) => ({ buf: b, label: n.slice(0, 15), 
 // The same pictures for the game: one palette, a digit for each pixel
 const pal = [], key = c => { let k = pal.findIndex(p => p[0] === c[0] && p[1] === c[1] && p[2] === c[2]); if (k < 0) k = pal.push([c[0], c[1], c[2]]) - 1; return k + 1; };
 const table = (W, D) => W.map(([n, b]) => { const r = []; for (let y = 0; y < D; y++) { const q = []; for (let x = 0; x < D; x++) { const g = b.get(x, y); q.push(g >>> 24 ? key([g & 255, (g >>> 8) & 255, (g >>> 16) & 255]) : 0); } r.push("        {" + q.join(", ") + "},"); } return `    { /* ${n} */\n${r.join("\n")}\n    },`; }).join("\n");
+P.save(P.sheet([...MADE2.flatMap(([n, b, d]) => [{ buf: b, label: n, scale: 6 }, { buf: d, label: "ground", scale: 6 }]), ...TRAITS.map(([n, b]) => ({ buf: b, label: n, scale: 6 }))], { cols: 6 }), `${OUT}/armor-sheet.png`);
 const rows = table(L, N), dropRows = table(DROPS, M);
 fs.writeFileSync(`${OUT}/trialart.c`, `/* trialart.c - see trialart.h. Written by materials.js with Codixel (MIT, Copyright (c) 2026 mankidev,
  * github.com/mankidev/codixel); change that and run it again. */

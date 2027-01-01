@@ -26,6 +26,7 @@
 #include "game/event/npc.h"
 #include "game/event/quest.h"
 #include "game/event/questreward.h"
+#include "game/item/armortrait.h"
 #include "game/item/item.h"
 #include "game/menu/menu.h"
 #include "game/menu/selectmode.h"

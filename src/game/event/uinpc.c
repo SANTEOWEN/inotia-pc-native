@@ -272,6 +272,9 @@ static void uinpc_ExeFunction(int nFuncID)
         else
             UINpcRevive_Revive_Confirm();
         break;
+    case NPCFUNC_ENHANCE: /* PORT */
+        uinpc_OpenInstead(POPUP_SC_ENHANCE);
+        break;
     case NPCFUNC_MATERIALS: /* PORT */
         uinpc_OpenInstead(POPUP_SC_STORE);
         break;
