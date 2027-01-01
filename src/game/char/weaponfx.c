@@ -115,62 +115,15 @@ static int fx_Step(float f, int n, int x, int y)
 
 /* ---- where the weapon is ---- */
 
-static int fx_Cut(uint8_t *pShape, int nW, int nH, float hx, float hy, float tx, float ty, float fStart, int bBow)
+int WEAPONFX_Mark(uint8_t *pShape, int nCount, int bBow)
 {
-    const float dx = tx - hx, dy = ty - hy, fLength2 = dx * dx + dy * dy;
-    int n = 0;
+    int nCovered = 0;
 
-    for (int y = 0; y < nH; y++) {
-        for (int x = 0; x < nW; x++) {
-            uint8_t *p = &pShape[y * nW + x];
-            float s = 1;
-
-            if (*p == 0)
-                continue;
-            if (fLength2 > 0) {
-                s = (((float)x - hx) * dx + ((float)y - hy) * dy) / fLength2;
-                if (bBow)
-                    s = fabsf(s - .5f) * 2;
-            }
-            *p = s > fStart && !(bBow && *p == 2);
-            n += *p;
-        }
+    for (int i = 0; i < nCount; i++) {
+        pShape[i] = pShape[i] == 1 || (pShape[i] == 2 && !bBow);
+        nCovered += pShape[i];
     }
-    return n;
-}
-
-int WEAPONFX_Mark(uint8_t *pShape, int nW, int nH, int nMidX, int nMidY, int nKind, int nSprite, int nTurn, int bFlipX, int bFlipY)
-{
-    static const WEAPONFXENDS s_None;
-    const WEAPONFXENDS *e = nSprite < WEAPONFXART_VIEWS ? &WEAPONFXART_aEnds[nKind][nSprite] : &s_None;
-    const float a = (float)nTurn * PI / 18, c = cosf(a), s = sinf(a);
-    float p[4] = {e->nHandX / 2.f, e->nHandY / 2.f, e->nTipX / 2.f, e->nTipY / 2.f};
-
-    for (int i = 0; i < 4; i += 2) {
-        const float x = bFlipX ? -p[i] : p[i], y = bFlipY ? -p[i + 1] : p[i + 1];
-
-        p[i] = (float)nMidX + x * c - y * s;
-        p[i + 1] = (float)nMidY + x * s + y * c;
-    }
-    return fx_Cut(pShape, nW, nH, p[0], p[1], p[2], p[3], WEAPONFXART_aStart[nKind] / 100.f, nKind == WEAPONKIND_BOW);
-}
-
-int WEAPONFX_MarkIcon(uint8_t *pShape, int nW, int nH, int nIconX, int nIconY, int nIconW, int nIconH, int nKind)
-{
-    const float x0 = (float)nIconX, y0 = (float)nIconY, x1 = x0 + (float)nIconW - 1, y1 = y0 + (float)nIconH - 1;
-    const float fStart = WEAPONFXART_aIconStart[nKind] / 100.f;
-
-    switch (nKind) {
-    case WEAPONKIND_ORB:
-    case WEAPONKIND_XBOW:
-        return fx_Cut(pShape, nW, nH, 0, 0, 0, 0, 0, 0);
-    case WEAPONKIND_STAFF:
-        return fx_Cut(pShape, nW, nH, x0, y1, x1, y0, fStart, 0);
-    case WEAPONKIND_BOW:
-        return fx_Cut(pShape, nW, nH, x1, y0, x0, y1, fStart, 1);
-    default:
-        return fx_Cut(pShape, nW, nH, x1, y1, x0, y0, fStart, 0);
-    }
+    return nCovered;
 }
 
 static void fx_Collect(const WEAPONFX_VIEW *v)

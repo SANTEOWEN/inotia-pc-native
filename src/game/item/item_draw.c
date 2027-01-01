@@ -7,7 +7,9 @@
 #include "game/char/teleport.h"
 #include "game/draw/draw_extern.h"
 #include "game/draw/spr_draw.h"
+#include "game/char/weaponfx.h"
 #include "game/event/trial.h"
+#include "game/item/weaponicon.h"
 #include "game/event/trialart.h"
 #include "game/event/tutorial.h"
 #include "game/item/item.h"
@@ -157,7 +159,8 @@ void ITEM_DrawPorting(const ITEM *pItem, int x, int y, int nAlpha, int bCount)
     }
     if (!GetIconCell(nIcon, &nSheet, &nCell))
         return;
-    DrawItemIcon(pItem != NULL ? ITEM_GetID(pItem) : -1, nSheet, nCell, x + 5, y + 5, GRPX_ALIGN_LEFT, nAlpha);
+    if (pItem == NULL || !WEAPONICON_Draw(ITEM_GetData(pItem), WEAPONFX_FromOption(TRIAL_GetElement(pItem)), x + 5, y + 5, nAlpha)) /* PORT */
+        DrawItemIcon(pItem != NULL ? ITEM_GetID(pItem) : -1, nSheet, nCell, x + 5, y + 5, GRPX_ALIGN_LEFT, nAlpha);
     if (pItem != NULL && bCount && ITEMDATABASE_IsStack(ITEM_GetID(pItem)) &&
         ITEM_GetCount(pItem) > 1) {
         GRPX_SetFontColorFromRGB(0xff, 0xff, 0xff);

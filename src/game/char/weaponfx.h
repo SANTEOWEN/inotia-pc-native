@@ -12,6 +12,11 @@
 #define WEAPONFX_MAX     200 /* a larger picture gets none */
 #define WEAPONFX_REACH   12  /* pixels an effect can go beyond the weapon */
 #define WEAPONFX_TICK_MS 70
+#define WEAPONFX_POWER   75  /* percent: the first step of three */
+
+/* ITEMCLASSBASE: up to the last one are weapons */
+#define WEAPONFX_CLASS_BOW  7
+#define WEAPONFX_CLASS_LAST 8
 
 typedef struct WEAPONFX_VIEW { /* a piece of the screen around the weapon */
     uint16_t      *pLine;   /* RGB565 */
@@ -25,11 +30,9 @@ int WEAPONFX_FindItem(int nItemID, int *pPiece);
 /* The effect of an option, ITEMOPTINFOBASE 17..22 */
 int WEAPONFX_FromOption(int nOptionID);
 
-/* pShape: 1 where the weapon is, 2 where it is white (the string of a bow), 0 elsewhere; becomes pCover.
- * nMidX, nMidY: the origin of the sprite. nTurn: 10 degrees each, as in SNAFRAMELAYER. Returns the pixels covered */
-int WEAPONFX_Mark(uint8_t *pShape, int nW, int nH, int nMidX, int nMidY, int nKind, int nSprite, int nTurn, int bFlipX, int bFlipY);
-/* The same for a whole icon of nW * nH */
-int WEAPONFX_MarkIcon(uint8_t *pShape, int nW, int nH, int nIconX, int nIconY, int nIconW, int nIconH, int nKind);
+/* The whole weapon is covered, from the handle to the tip. pShape: 1 where the weapon is, 2 where it is
+ * white, 0 elsewhere; becomes pCover. bBow: the white is its string, which stays free. Returns the pixels covered */
+int WEAPONFX_Mark(uint8_t *pShape, int nCount, int bBow);
 
 /* nPower: percent, 100 is a yellow grade */
 void WEAPONFX_DrawUnder(const WEAPONFX_VIEW *pView, int nEffect, int nTick, int nPower);

@@ -452,6 +452,7 @@ SGL_Device *SGL_GetDevice(void);
 void SGL_InitContext(void *context);
 
 SGL_Texture *SGL_CreateTextureFromMem(unsigned int width, unsigned int height, void *pixels);
+void SGL_UpdateTextureRows(SGL_Texture *texture, int y, int height); /* PORT */
 SGL_Texture *SGL_CreateTexture(const char *name);
 /* PORT: a part of a picture of the game as RGBA; nStride: bytes from row to row. 0: there is none */
 int SGL_CopyPicture(const char *name, int x, int y, int w, int h, unsigned char *out, int nStride);

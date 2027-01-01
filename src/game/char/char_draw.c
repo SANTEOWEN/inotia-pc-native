@@ -502,25 +502,8 @@ static void CHAR_DrawWeaponGlow(CHAR *pChar, const SNAFRAMELAYER *pLayer, const 
 
 /* ---- PORT: fire on a weapon with an element (weaponfx.h), in place of the glow of its grade ---- */
 
-#define FX_POWER 75 /* percent: the first step of three */
-
 static WEAPONFX_VIEW s_FxView;
 static int s_nFxEffect;
-
-static int CHAR_GetWeaponKind(const CHAR *pChar, int nPart, const ITEM *pItem)
-{
-    static const uint8_t s_aKind[] = {WEAPONKIND_DAGGER, WEAPONKIND_SWORD, WEAPONKIND_AXE, WEAPONKIND_MACE, WEAPONKIND_GREAT,
-                                      WEAPONKIND_ORB, WEAPONKIND_STAFF, WEAPONKIND_BOW, WEAPONKIND_XBOW};
-    const int nClass = ITEMDATABASE_GET(ITEM_GetID(pItem))->nItemClass;
-
-    if (nClass >= (int)sizeof s_aKind) {
-        return -1;
-    }
-    if (nClass == 4 && (0x20au >> pChar->aCostumePiece[nPart] & 1)) {
-        return WEAPONKIND_GREATAXE;
-    }
-    return s_aKind[nClass];
-}
 
 /* What burns behind the weapon. 0: this layer has none, else CHAR_EndWeaponFx when the weapon is drawn */
 static int CHAR_BeginWeaponFx(CHAR *pChar, const SNAFRAMELAYER *pLayer, const SPR *pSpr, int x, int y, int bMirror)
@@ -529,17 +512,16 @@ static int CHAR_BeginWeaponFx(CHAR *pChar, const SNAFRAMELAYER *pLayer, const SP
     static uint8_t s_aShape[WEAPONFX_MAX * WEAPONFX_MAX];
     const int nPart = pLayer->nSpriteID >> 8;
     const int nSlot = CHARACTERCOSTUMEGROUPBASE_GET(nPart)->nEquipSlot;
-    const int nTurn = pLayer->nRotate / 10;
     const ITEM *pItem;
-    int nKind, nSize, nX, nY, nW, nH, nMidX, nMidY;
+    int nClass, nSize, nX, nY, nW, nH, nMidX, nMidY;
 
     if (GRP_nFilterCount > 0 || !APPINFO_GetWeather() || pSpr == NULL || GRP_nBPP != 2 ||
         (nSlot != CHAR_EQUIP_WEAPON && nSlot != CHAR_EQUIP_OFFHAND) || (pItem = CHAR_GetEquipItem(pChar, nSlot)) == NULL) {
         return 0;
     }
     s_nFxEffect = WEAPONFX_FromOption(TRIAL_GetElement(pItem));
-    nKind = CHAR_GetWeaponKind(pChar, nPart, pItem);
-    if (s_nFxEffect == WEAPONFX_NONE || nKind < 0) {
+    nClass = ITEMDATABASE_GET(ITEM_GetID(pItem))->nItemClass;
+    if (s_nFxEffect == WEAPONFX_NONE || nClass > WEAPONFX_CLASS_LAST) {
         return 0;
     }
     nSize = pSpr->nWidth + pSpr->nHeight + WEAPONFX_REACH + 1;
@@ -574,20 +556,19 @@ static int CHAR_BeginWeaponFx(CHAR *pChar, const SNAFRAMELAYER *pLayer, const SP
         }
         memcpy(pLine, s_aBack + j * nW, (size_t)nW * 2);
     }
-    WEAPONFX_Mark(s_aShape, nW, nH, nMidX - nX, nMidY - nY, nKind, pLayer->nSpriteID & 0xff, bMirror ? -nTurn : nTurn,
-                  !(pLayer->nFlags & SNAFRAMELAYER_FLIP_X) != !bMirror, (pLayer->nFlags & SNAFRAMELAYER_FLIP_Y) != 0);
+    WEAPONFX_Mark(s_aShape, nW * nH, nClass == WEAPONFX_CLASS_BOW);
     s_FxView.pLine = CHAR_GetGlowLine(nX, nY);
     s_FxView.nStride = GRP_nBPL / 2;
     s_FxView.nW = nW;
     s_FxView.nH = nH;
     s_FxView.pCover = s_aShape;
-    WEAPONFX_DrawUnder(&s_FxView, s_nFxEffect, (int)(plat_time() * 1000 / WEAPONFX_TICK_MS), FX_POWER);
+    WEAPONFX_DrawUnder(&s_FxView, s_nFxEffect, (int)(plat_time() * 1000 / WEAPONFX_TICK_MS), WEAPONFX_POWER);
     return 1;
 }
 
 static void CHAR_EndWeaponFx(void)
 {
-    WEAPONFX_DrawOver(&s_FxView, s_nFxEffect, (int)(plat_time() * 1000 / WEAPONFX_TICK_MS), FX_POWER);
+    WEAPONFX_DrawOver(&s_FxView, s_nFxEffect, (int)(plat_time() * 1000 / WEAPONFX_TICK_MS), WEAPONFX_POWER);
 }
 
 /* A frame whose layers take their sprites from the costume (name invented) */

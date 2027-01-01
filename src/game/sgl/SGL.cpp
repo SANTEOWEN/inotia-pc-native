@@ -657,6 +657,17 @@ SGL_Texture *SGL_CreateTextureFromMem(unsigned int width, unsigned int height, v
     return texture;
 }
 
+/* PORT: shows what has changed in the pixels of a texture from SGL_CreateTextureFromMem; rows y to y + height - 1 */
+void SGL_UpdateTextureRows(SGL_Texture *texture, int y, int height)
+{
+    for (int i = 0; i < s_nCachedTextureCount; i++) {
+        if (s_cachedTexture[i].pTexture == texture && s_cachedTexture[i].pPixels != NULL) {
+            texture->Update(0, (unsigned int)y, (unsigned int)texture->m_nWidth, (unsigned int)height,
+                            (unsigned char *)s_cachedTexture[i].pPixels + (size_t)y * (size_t)texture->m_nWidth * 4);
+        }
+    }
+}
+
 /* 0x00134648 size 156 */
 SGL_Texture *SGL_CreateTexture(const char *name)
 {

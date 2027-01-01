@@ -43,6 +43,8 @@
 #include "game/shop/shopui.h"
 #include "game/shop/uinpcservice.h"
 #include "game/shop/uistore.h"
+#include "game/char/weaponfx.h"
+#include "game/item/weaponicon.h"
 #include "game/sgl/sgl.h"
 #include "game/state/clet.h"
 #include "game/state/state.h"
@@ -1904,6 +1906,20 @@ static void TestTrialFight(void)
     CHECK(INVEN_GetItemCount(nCore) == 3 && INVEN_GetItemCount(TRIAL_GetItemID(TRIALITEM_RUNE)) == 1);
 }
 
+/* The element covers all of the weapon but the string of a bow, and its icon is drawn with it */
+static void TestTrialLook(const ITEM *pWeapon)
+{
+    uint8_t aSword[] = {0, 1, 2, 1}, aBow[] = {0, 1, 2, 1};
+    const int nEffect = WEAPONFX_FromOption(TRIAL_GetElement(pWeapon));
+
+    CHECK(WEAPONFX_Mark(aSword, 4, 0) == 3 && aSword[0] == 0 && aSword[2] == 1);
+    CHECK(WEAPONFX_Mark(aBow, 4, 1) == 2 && aBow[2] == 0);
+    CHECK_EQ(nEffect, WEAPONFX_FIRE);
+    CHECK(!WEAPONICON_Draw(ITEM_GetData(pWeapon), WEAPONFX_NONE, 0, 0, 100));
+    CHECK(WEAPONICON_Draw(ITEM_GetData(pWeapon), nEffect, 0, 0, 100));
+    CHECK(!WEAPONICON_Draw(ITEMDATABASE_GET(TRIAL_GetItemID(TRIALITEM_CORE)), nEffect, 0, 0, 100));
+}
+
 static void TestTrialRecipe(CHAR *pHero)
 {
     ITEM *pWeapon = CHAR_GetEquipItem(pHero, CHAR_EQUIP_WEAPON);
@@ -1925,6 +1941,7 @@ static void TestTrialRecipe(CHAR *pHero)
     CHECK(MIXSYSTEM_GetCost(nRecipe, pWeapon) > 0);
     CHECK_EQ(MIXSYSTEM_MakeItem(nRecipe, &pWeapon), 0);
     CHECK_EQ(MIXSYSTEM_CheckMixture(nRecipe, pWeapon), MIXCHECK_HAS_ELEMENT);
+    TestTrialLook(pWeapon);
     CHAR_ResetAttrUpdatedAll(pHero);
     CHECK_EQ(CHAR_GetAttr(pHero, 0x16), 50);
 }

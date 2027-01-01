@@ -4,6 +4,7 @@
 #ifdef INOTIA_DEV_OPTIONS
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "game/char/char.h"
 #include "game/char/charsystem.h"
@@ -189,6 +190,31 @@ void DEVOPTIONS_Process(void)
     DEVOPTIONS_AddFairies(getenv("INOTIA_START_FAIRY"));
     if (getenv("INOTIA_START_VISITED") != NULL) { /* a bit for each village */
         TELEPORT_SetVisited((unsigned)strtoul(getenv("INOTIA_START_VISITED"), NULL, 0));
+    }
+    if (getenv("INOTIA_START_WEAPONS") != NULL) { /* "id,id,...": into the hands of the party */
+        const char *szIDs = getenv("INOTIA_START_WEAPONS");
+
+        for (int i = 0; i < PARTY_MAX && szIDs != NULL; i++) {
+            if (PARTY_GetMember(i) != NULL) {
+                const int nMask = ITEMCLASSBASE_GET(ITEMDATABASE_GET(atoi(szIDs))->nItemClass)->nClassMask;
+
+                PARTY_GetMember(i)->pEquip[CHAR_EQUIP_WEAPON] = ITEMSYSTEM_CreatePerfectItem(atoi(szIDs));
+                for (int k = 0; k < CHARCLASSBASE_nRecordCount; k++) { /* of a class that can hold it */
+                    if (nMask >> k & 1) {
+                        PARTY_GetMember(i)->nClass = (uint8_t)k;
+                    }
+                }
+                CHAR_UpdateCostumePieceIndex(PARTY_GetMember(i));
+            }
+            szIDs = strchr(szIDs, ',') != NULL ? strchr(szIDs, ',') + 1 : NULL;
+        }
+    }
+    for (int i = 0; getenv("INOTIA_START_FIRE") != NULL && i < INVEN_BAG_COUNT * INVEN_SLOT_COUNT; i++) {
+        ITEM *pItem = INVEN_pItem[i / INVEN_SLOT_COUNT][i % INVEN_SLOT_COUNT];
+
+        if (pItem != NULL && ITEM_GetData(pItem)->nItemClass <= 8 && !TRIAL_HasElement(pItem)) {
+            TRIAL_MakeWeapon(pItem);
+        }
     }
     if (getenv("INOTIA_START_FIRE") != NULL) { /* Fire I for the weapons of the party */
         for (int i = 0; i < PARTY_MAX; i++) {
