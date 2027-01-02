@@ -289,8 +289,8 @@ static void SaveSlot_DrawSlotButton(ControlObject *pControl)
         SAVESLOT_DrawCharacter(SAVESLOT_GetMercenary(pSlot, 0), 0, nMidX, nY + nH - 9);
         SAVESLOT_DrawCharacter(SAVESLOT_GetMercenary(pSlot, 1), 1, nMidX, nY + nH - 9);
         if (pSlot == NULL || SAVESLOT_GetHero(pSlot) == NULL ||
-            !HEROFACE_Draw(SAVESLOT_GetHero(pSlot), pSlot->aHeroStyle, nMidX + HERO_X, nY + nH - 9 - HERO_SIZE,
-                           HERO_SIZE, 0, 0, 0)) /* PORT: the head as the player made it */
+            !HEROFACE_Draw(SAVESLOT_GetHero(pSlot), &pSlot->heroLook, nMidX + HERO_X, nY + nH - 9 - HERO_SIZE,
+                           HERO_SIZE, 0, 0, 0)) /* PORT: the head as it is in the game */
             SAVESLOT_DrawCharacter(SAVESLOT_GetHero(pSlot), 2, nMidX, nY + nH - 9);
         SAVESLOT_DrawSlotText(nSlot, nMidX, nY + nH / 2 + 10, 0xffffffff, 0);
     }

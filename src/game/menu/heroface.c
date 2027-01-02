@@ -27,7 +27,7 @@ static const uint8_t s_aPart[] = {0, 1, 2, 3, 11, 12};
 
 typedef struct FACEKEY { /* what a picture depends on; compared as a whole, so clear it first */
     int16_t aCostume[2 * PART_COUNT]; /* pieces and palettes; all 0 for the hero */
-    uint8_t aStyle[HEROLOOK_STYLE_COUNT]; /* of the hero */
+    HEROLOOK look; /* of the hero; anWear: HEROLOOK_GetShownItem */
     int8_t  nClass;                       /* of the hero, or -1: somebody else */
     uint8_t bRound, bGrey;
 } FACEKEY;
@@ -102,13 +102,7 @@ static HEROFACE *heroface_Get(const struct CHAR *pChar, const FACEKEY *pKey)
         }
     }
     if (pKey->nClass >= 0) {
-        HEROLOOK look;
-
-        memcpy(look.aStyle, pKey->aStyle, sizeof look.aStyle);
-        for (int i = 0; i < HEROLOOK_WEAR_COUNT; i++) {
-            look.anWear[i] = HEROLOOK_HIDDEN;
-        }
-        bDone = HEROLOOK_Snap(pChar, &look, DIR_DOWN, ACT_STAND_TOWN, 0, 0, &snap);
+        bDone = HEROLOOK_Snap(pChar, &pKey->look, DIR_DOWN, ACT_STAND_TOWN, 0, 0, &snap);
     } else {
         bDone = HEROLOOK_SnapAsWorn(pChar, &snap);
     }
@@ -139,16 +133,23 @@ static int heroface_DrawKey(const struct CHAR *pChar, const FACEKEY *pKey, int x
     return 1;
 }
 
-int HEROFACE_Draw(const struct CHAR *pHero, const uint8_t *pStyle, int x, int y, int nSize, int bRound, int bGrey,
+int HEROFACE_Draw(const struct CHAR *pHero, const HEROLOOK *pLook, int x, int y, int nSize, int bRound, int bGrey,
                   int nAlpha)
 {
+    const int bDouble = pHero->nType != CHAR_TYPE_PLAYER; /* of the story, who does not wear the hero's things */
     FACEKEY key;
 
-    if (pHero->nType != CHAR_TYPE_PLAYER && PLAYER_pMainPlayer != NULL) {
+    if (bDouble && PLAYER_pMainPlayer != NULL) {
         pHero = PLAYER_pMainPlayer;
     }
+    if (pLook == NULL) {
+        pLook = HEROLOOK_Get();
+    }
     memset(&key, 0, sizeof key);
-    memcpy(key.aStyle, pStyle != NULL ? pStyle : HEROLOOK_Get()->aStyle, sizeof key.aStyle);
+    memcpy(key.look.aStyle, pLook->aStyle, sizeof key.look.aStyle);
+    for (int i = 0; i < HEROLOOK_WEAR_COUNT; i++) {
+        key.look.anWear[i] = (int16_t)(bDouble ? HEROLOOK_HIDDEN : HEROLOOK_GetShownItem(pHero, pLook, i));
+    }
     key.nClass = pHero->nClass;
     key.bRound = bRound != 0;
     key.bGrey = bGrey != 0;

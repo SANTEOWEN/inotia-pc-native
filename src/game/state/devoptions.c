@@ -193,6 +193,38 @@ static void DEVOPTIONS_AddMercenaries(const char *szCount)
     }
 }
 
+/* A new item nItemID into its place, whatever the level of pChar */
+static void DEVOPTIONS_Wear(CHAR *pChar, int nItemID)
+{
+    ITEM *pItem = ITEMSYSTEM_CreatePerfectItem(nItemID);
+
+    for (int i = 0; pItem != NULL && i < CHARACTERCOSTUMEGROUPBASE_nRecordCount; i++) {
+        if (CHARACTERCOSTUMEGROUPBASE_GET(i)->nItemClassMask >> ITEM_GetData(pItem)->nItemClass & 1) {
+            pChar->pEquip[CHARACTERCOSTUMEGROUPBASE_GET(i)->nEquipSlot] = pItem;
+            break;
+        }
+    }
+}
+
+/* INOTIA_START_WEAR: "item:item...": the hero wears them; the game is saved */
+static void DEVOPTIONS_WearHero(const char *szItems)
+{
+    if (szItems == NULL || PLAYER_pMainPlayer == NULL) {
+        return;
+    }
+    for (char *p = (char *)szItems; *p != '\0'; p += *p == ':') {
+        char *pEnd;
+
+        DEVOPTIONS_Wear(PLAYER_pMainPlayer, (int)strtol(p, &pEnd, 10));
+        if (pEnd == p) {
+            break;
+        }
+        p = pEnd;
+    }
+    CHAR_UpdateCostumePieceIndex(PLAYER_pMainPlayer);
+    SAVE_Save();
+}
+
 /* INOTIA_START_HIRED: "npc:class:item:item...,...": these into the party, wearing the items; the game is saved */
 static void DEVOPTIONS_AddHired(const char *szHired)
 {
@@ -208,14 +240,7 @@ static void DEVOPTIONS_AddHired(const char *szHired)
         pChar->nClass = (uint8_t)(*p == ':' ? strtol(p + 1, &p, 10) : 0);
         CHAR_SetLevel(pChar, PLAYER_pMainPlayer->nLevel);
         while (*p == ':') {
-            ITEM *pItem = ITEMSYSTEM_CreatePerfectItem((int)strtol(p + 1, &p, 10));
-
-            for (int i = 0; pItem != NULL && i < CHARACTERCOSTUMEGROUPBASE_nRecordCount; i++) { /* whatever his level */
-                if (CHARACTERCOSTUMEGROUPBASE_GET(i)->nItemClassMask >> ITEM_GetData(pItem)->nItemClass & 1) {
-                    pChar->pEquip[CHARACTERCOSTUMEGROUPBASE_GET(i)->nEquipSlot] = pItem;
-                    break;
-                }
-            }
+            DEVOPTIONS_Wear(pChar, (int)strtol(p + 1, &p, 10));
         }
         pChar->nLife = CHAR_GetAttr(pChar, CHAR_ATTR_MAX_HP);
         MERCENARYSYSTEM_AddCharacter(pChar);
@@ -336,6 +361,7 @@ void DEVOPTIONS_Process(void)
     }
     DEVOPTIONS_AddMercenaries(getenv("INOTIA_START_PARTY"));
     DEVOPTIONS_AddHired(getenv("INOTIA_START_HIRED"));
+    DEVOPTIONS_WearHero(getenv("INOTIA_START_WEAR"));
     if (szMap != NULL && sscanf(szMap, "%d,%d,%d", &nMap, &nX, &nY) >= 1 && nMap >= 0 &&
         nMap < MAPINFOBASE_nRecordCount) {
         MAPSYSTEM_ChangeMap(nMap, nX, nY, DIR_DOWN);

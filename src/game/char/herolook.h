@@ -58,6 +58,8 @@ int  HEROLOOK_GetWardrobe(int nWear, int16_t *pnItemID, int nMax); /* one item f
 
 /* Drawing: the hero, and the people of the story who are the hero */
 int         HEROLOOK_IsHero(const struct CHAR *pChar);
+/* ITEMDATABASE row of the piece that is seen on the hero with this look, or HEROLOOK_HIDDEN: none */
+int         HEROLOOK_GetShownItem(const struct CHAR *pChar, const HEROLOOK *pLook, int nWear);
 void        HEROLOOK_Dress(struct CHAR *pChar); /* after CHAR_UpdateCostumePieceIndex */
 const void *HEROLOOK_GetPalette(const struct CHAR *pChar, int nPart, const SPR *pSpr, const void *pColors);
 /* Somebody with another look, the hero or one of the class selection */
@@ -83,7 +85,7 @@ int HEROLOOK_SnapAsWorn(const struct CHAR *pChar, HEROSNAP *pSnap);
 #define HEROLOOK_SAVE_SIZE 150
 int  HEROLOOK_Save(uint8_t *p);
 void HEROLOOK_Load(const uint8_t *p, int nSize);
-void HEROLOOK_LoadStyles(const uint8_t *p, int nSize, uint8_t *pStyle); /* only HEROLOOK.aStyle of a file */
+void HEROLOOK_LoadLook(const uint8_t *p, int nSize, HEROLOOK *pLook); /* of a file that is not the running game */
 
 #ifdef __cplusplus
 }

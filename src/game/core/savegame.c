@@ -704,7 +704,7 @@ static void save_ReadExtra(const uint8_t *pData, SAVESLOT *pSlot)
     nBlockSize -= (int)(p - pBegin);
     pSlot->bMaster = (uint8_t)MASTERMODE_IsOnInSave(p, nBlockSize);
     HERONAME_Read(pSlot->szHeroName, save_FindExtra(p, nBlockSize, SAVE_EXTRA_NAME));
-    HEROLOOK_LoadStyles(p, nBlockSize, pSlot->aHeroStyle);
+    HEROLOOK_LoadLook(p, nBlockSize, &pSlot->heroLook);
 }
 
 /* 0x1ddb44 size 28 */
@@ -717,7 +717,7 @@ void SAVESLOT_Initialize(SAVESLOT *pSlot)
     pSlot->nHero = 0;
     pSlot->bMaster = 0;
     pSlot->szHeroName[0] = '\0';
-    memset(pSlot->aHeroStyle, 0, sizeof pSlot->aHeroStyle);
+    memset(&pSlot->heroLook, 0, sizeof pSlot->heroLook);
     pSlot->nState = SAVESLOT_ERROR;
 }
 

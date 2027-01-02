@@ -185,19 +185,25 @@ static int herolook_GetWear(int nItemID)
     return CHARACTERCOSTUMEGROUPBASE_GET(PART_CLOAK)->nItemClassMask >> nClass & 1 ? HEROLOOK_CLOAK : -1;
 }
 
-void HEROLOOK_Set(const HEROLOOK *pLook)
+/* A look from a file may have numbers that do not exist */
+static void herolook_Correct(HEROLOOK *pLook)
 {
-    s_Look = *pLook;
-    for (int i = 0; i < HEROLOOK_STYLE_COUNT; i++) { /* perhaps of a file */
-        if (s_Look.aStyle[i] >= HEROLOOK_GetStyleCount(i)) {
-            s_Look.aStyle[i] = 0;
+    for (int i = 0; i < HEROLOOK_STYLE_COUNT; i++) {
+        if (pLook->aStyle[i] >= HEROLOOK_GetStyleCount(i)) {
+            pLook->aStyle[i] = 0;
         }
     }
     for (int i = 0; i < HEROLOOK_WEAR_COUNT; i++) {
-        if (s_Look.anWear[i] != HEROLOOK_HIDDEN && herolook_GetWear(s_Look.anWear[i]) != i) {
-            s_Look.anWear[i] = HEROLOOK_AS_WORN;
+        if (pLook->anWear[i] != HEROLOOK_HIDDEN && herolook_GetWear(pLook->anWear[i]) != i) {
+            pLook->anWear[i] = HEROLOOK_AS_WORN;
         }
     }
+}
+
+void HEROLOOK_Set(const HEROLOOK *pLook)
+{
+    s_Look = *pLook;
+    herolook_Correct(&s_Look);
 }
 
 void HEROLOOK_SetForNewGame(const HEROLOOK *pLook)
@@ -350,20 +356,25 @@ static const HEROLOOK *herolook_GetFor(const struct CHAR *pChar)
     return pChar == &s_PreviewChar && s_pPreview != NULL ? s_pPreview : &s_Look;
 }
 
-/* What is shown in an equipment slot, or NULL */
-static const ITEMDATABASE_Record *herolook_GetShown(const struct CHAR *pChar, int nWear, int nSlot)
+int HEROLOOK_GetShownItem(const struct CHAR *pChar, const HEROLOOK *pLook, int nWear)
 {
-    const int nShown = herolook_GetFor(pChar)->anWear[nWear];
+    static const uint8_t aSlot[HEROLOOK_WEAR_COUNT] = {SLOT_HEAD, CHAR_EQUIP_BODY, SLOT_CLOAK};
+    const int nShown = pLook->anWear[nWear];
     const ITEM *pItem;
 
-    if (nShown == HEROLOOK_HIDDEN) {
-        return NULL;
-    }
     if (nShown != HEROLOOK_AS_WORN) {
-        return ITEMDATABASE_GET(nShown);
+        return nShown;
     }
-    pItem = CHAR_GetEquipItem((CHAR *)pChar, nSlot);
-    return pItem != NULL ? ITEM_GetData(pItem) : NULL;
+    pItem = CHAR_GetEquipItem((CHAR *)pChar, aSlot[nWear]);
+    return pItem != NULL ? ITEM_GetID(pItem) : HEROLOOK_HIDDEN;
+}
+
+/* What is shown in an equipment slot, or NULL */
+static const ITEMDATABASE_Record *herolook_GetShown(const struct CHAR *pChar, int nWear)
+{
+    const int nItemID = HEROLOOK_GetShownItem(pChar, herolook_GetFor(pChar), nWear);
+
+    return nItemID != HEROLOOK_HIDDEN ? ITEMDATABASE_GET(nItemID) : NULL;
 }
 
 static void herolook_SetPart(struct CHAR *pChar, int nPart, int nPiece, int nPalette)
@@ -385,7 +396,7 @@ void HEROLOOK_Dress(struct CHAR *pChar)
     }
 
     herolook_SetPart(pChar, PART_CROWN, -1, -1);
-    pData = herolook_GetShown(pChar, HEROLOOK_HEAD, SLOT_HEAD);
+    pData = herolook_GetShown(pChar, HEROLOOK_HEAD);
     if (pData != NULL && herolook_IsForPart(pData, PART_HEAD)) {
         herolook_SetPart(pChar, PART_FACE, pHair->nHatFace, -1);
         herolook_SetPart(pChar, PART_HEAD, pData->nCostumePiece, pData->nCostumePalette);
@@ -393,7 +404,7 @@ void HEROLOOK_Dress(struct CHAR *pChar)
         herolook_SetPart(pChar, PART_CROWN, pData->nCostumePiece, pData->nCostumePalette);
     }
 
-    pData = herolook_GetShown(pChar, HEROLOOK_BODY, CHAR_EQUIP_BODY);
+    pData = herolook_GetShown(pChar, HEROLOOK_BODY);
     if (pData != NULL && herolook_IsForPart(pData, PART_BODY)) {
         herolook_SetPart(pChar, PART_BODY, pData->nCostumePiece, pData->nCostumePalette);
         herolook_SetPart(pChar, PART_BODY_FRONT, pData->nCostumePiece2, pData->nCostumePalette);
@@ -404,7 +415,7 @@ void HEROLOOK_Dress(struct CHAR *pChar)
         herolook_SetPart(pChar, PART_BODY_FRONT, s_aClothes[nClothes].nFront, s_aClothes[nClothes].nPalette);
     }
 
-    pData = herolook_GetShown(pChar, HEROLOOK_CLOAK, SLOT_CLOAK);
+    pData = herolook_GetShown(pChar, HEROLOOK_CLOAK);
     if (pData != NULL && herolook_IsForPart(pData, PART_CLOAK)) {
         herolook_SetPart(pChar, PART_CLOAK, pData->nCostumePiece, pData->nCostumePalette);
     } else {
@@ -710,26 +721,27 @@ static const uint8_t *herolook_FindData(const uint8_t *p, int nSize)
 void HEROLOOK_Load(const uint8_t *p, int nSize)
 {
     const uint8_t *q = herolook_FindData(p, nSize);
-    HEROLOOK look;
 
     HEROLOOK_Initialize();
     if (q == NULL) {
         return;
     }
-    MEM_Read_S(look.aStyle, &q, HEROLOOK_STYLE_COUNT);
-    for (int i = 0; i < HEROLOOK_WEAR_COUNT; i++) {
-        look.anWear[i] = (int16_t)MEM_ReadUint16_S(&q);
-    }
-    MEM_Skip_S(&q, 5);
+    HEROLOOK_LoadLook(p, nSize, &s_Look);
+    MEM_Skip_S(&q, HEROLOOK_STYLE_COUNT + 2 * HEROLOOK_WEAR_COUNT + 5);
     MEM_Read_S(s_aCollected, &q, sizeof s_aCollected);
-    HEROLOOK_Set(&look);
 }
 
-void HEROLOOK_LoadStyles(const uint8_t *p, int nSize, uint8_t *pStyle)
+void HEROLOOK_LoadLook(const uint8_t *p, int nSize, HEROLOOK *pLook)
 {
     const uint8_t *q = herolook_FindData(p, nSize);
 
-    for (int i = 0; i < HEROLOOK_STYLE_COUNT; i++) {
-        pStyle[i] = q != NULL && q[i] < HEROLOOK_GetStyleCount(i) ? q[i] : 0;
+    memset(pLook, 0, sizeof *pLook);
+    if (q == NULL) {
+        return;
     }
+    MEM_Read_S(pLook->aStyle, &q, HEROLOOK_STYLE_COUNT);
+    for (int i = 0; i < HEROLOOK_WEAR_COUNT; i++) {
+        pLook->anWear[i] = (int16_t)MEM_ReadUint16_S(&q);
+    }
+    herolook_Correct(pLook);
 }

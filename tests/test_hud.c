@@ -382,9 +382,9 @@ static void CheckMercenaryHeads(void)
     /* drawn: more pictures than there is room for, and the painted one for those without costume parts */
     GRPX_Start();
     for (int i = 0; i < 80; i++) {
-        uint8_t aStyle[HEROLOOK_STYLE_COUNT] = {(uint8_t)(i % 10), (uint8_t)(i / 10)};
+        const HEROLOOK look = {{(uint8_t)(i % 10), (uint8_t)(i / 10)}, {0}};
 
-        CHECK(HEROFACE_Draw(PLAYER_pMainPlayer, aStyle, 0, 0, 58, 0, 0, 0));
+        CHECK(HEROFACE_Draw(PLAYER_pMainPlayer, &look, 0, 0, 58, 0, 0, 0));
         CHECK(HEROFACE_DrawMember(i & 1 ? pHat : pBare, 0, 0, 58, i >> 1 & 1, i >> 2 & 1, 0));
         CHECK(HEROFACE_DrawMember(PLAYER_pMainPlayer, 0, 0, 58, 1, 0, 0));
     }
