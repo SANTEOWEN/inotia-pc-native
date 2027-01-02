@@ -1008,6 +1008,15 @@ static int trial_Interpolate(int nLevel, int nColumn)
 #define SPEED_MONSTER 6 /* pixels in a frame, 4 on a usual map */
 #define SPEED_BOSS    5
 
+/* Percent of the life and the damage in Master Mode, by the place. Twice of both, as elsewhere, is more than a party can
+ * do in TRIAL_TIME */
+static const uint8_t s_aMaster[TRIAL_STOPS][2] = {{100, 110}, {105, 120}, {110, 130}, {115, 140}, {120, 150}};
+
+static uint32_t trial_ForMaster(uint32_t nValue, int nColumn)
+{
+    return MASTERMODE_IsOn() ? nValue * s_aMaster[s_nHome][nColumn] / 200 : nValue; /* mastermode.c doubles it */
+}
+
 /* The row of a monster takes the strength of the wave; all of the wave before are dead by then. They
  * come in packs, and no potion works, so each of them is weaker than on a usual map */
 static void trial_SetStrength(int nMonster)
@@ -1022,6 +1031,8 @@ static void trial_SetStrength(int nMonster)
                      (uint32_t)(100 + LIFE_STEP * s_nHard) / 100;
     pRow->nAttr04 = (uint16_t)MATH_Min(trial_Interpolate(nLevel, 2) * (8 + s_nWave * 3 / 5) / 100 * s_aRate[nMonster][1] / 100 *
                                            (100 + DAMAGE_STEP * s_nHard) / 100, UINT16_MAX);
+    pRow->nAttr1E = trial_ForMaster(pRow->nAttr1E, 0);
+    pRow->nAttr04 = (uint16_t)trial_ForMaster(pRow->nAttr04, 1);
     pRow->nAttr5B = (uint8_t)(nMonster >= TRIALMONSTER_BOSS1 ? MATH_Max(pRow->nAttr5B, SPEED_BOSS) : SPEED_MONSTER);
 }
 

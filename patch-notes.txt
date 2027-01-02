@@ -5,6 +5,7 @@ Elemental trials
 - Each trial is harder than the one before: 6% more HP and 4% more damage a time. A trial that you lose before the first boss does not count, and there is a limit in each place until you move on.
 - The monsters come for you from all sides, and faster. A wave has fewer of them (4 or 5), but each one has more HP than before, and so do the bosses.
 - All attacks of the monsters and bosses there are magic damage now, so armor does not help against them, but magic resistance does.
+- Master Mode is eased in the trials, so that the clock can be beaten: in the first place the monsters have the HP of Normal Mode and do 10% more damage, and each place after that adds 5% HP and 10% damage. Everywhere else Master Mode is as before.
 - The trials give no more XP, neither for kills nor for Nerissa's quest. The quest pays 25 silver instead.
 - If you played the trials in Mist Village before, you go on there, with everything you have.
 Blacksmith

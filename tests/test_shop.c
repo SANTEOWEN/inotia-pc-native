@@ -28,6 +28,7 @@
 #include "game/event/event.h"
 #include "game/event/npc.h"
 #include "game/event/storyway.h"
+#include "game/char/mastermode.h"
 #include "game/event/trial.h"
 #include "game/event/triallook.h"
 #include "game/event/trialmap.h"
@@ -2387,11 +2388,30 @@ static void TestTrialTime(CHAR *pHero)
     CHECK(pHero->nState == CHAR_STATE_NORMAL);
 }
 
+/* The life of its boss */
+static int StartLastWave(void)
+{
+    const int nID = TRIAL_GetMonsterID(ELEMENT_FREEZE, TRIALMONSTER_BOSS2);
+
+    TRIAL_SetWave(TRIAL_WAVES);
+    TRIAL_Start(ELEMENT_FREEZE);
+    Frames(20);
+    WaitForMap(381);
+    for (int i = 0; i < 300 && !TRIAL_IsFighting(); i++)
+        Frames(1);
+    for (int i = 0; i < CHARSYSTEM_POOL_SIZE; i++) {
+        if (CHARSYSTEM_pPool[i].nState != CHAR_STATE_FREE && CHARSYSTEM_pPool[i].nType == CHAR_TYPE_MONSTER && CHARSYSTEM_pPool[i].nID == nID)
+            return CHAR_GetAttr(&CHARSYSTEM_pPool[i], CHAR_ATTR_MAX_HP);
+    }
+    CHECK(!"no boss");
+    return 0;
+}
+
 /* A trial that is won opens the next place, and closes that one; the last one stays */
 static void TestTrialStops(void)
 {
     uint8_t aSave[128];
-    int nSize;
+    int nSize, nNormal;
 
     TRIAL_Initialize();
     CHECK(TRIAL_GetStop() == 0 && TRIAL_GetDifficulty() == 1);
@@ -2419,13 +2439,16 @@ static void TestTrialStops(void)
     TRIAL_Load(aSave); /* and with one in Mist Village that is where it goes on */
     CHECK(TRIAL_GetStop() == TRIAL_STOPS - 1 && TRIAL_GetBestWave(2) == 7);
 
-    TRIAL_SetProgress(1, 3); /* won in the second place */
+    TRIAL_SetProgress(1, 3);
     MAPSYSTEM_ChangeMap(TRIAL_GetStopMap(1), 13, 19, DIR_UP);
-    TRIAL_SetWave(TRIAL_WAVES);
-    TRIAL_Start(ELEMENT_FREEZE);
+    nNormal = StartLastWave();
+    TRIAL_Leave();
     Frames(20);
-    WaitForMap(381);
-    ClearWave();
+    WaitForMap(TRIAL_GetStopMap(1));
+    MASTERMODE_Set(1); /* 5 percent more in the second place, not twice as much */
+    CHECK(MATH_Abs(StartLastWave() - nNormal * 105 / 100) <= 2);
+    MASTERMODE_Set(0);
+    ClearWave(); /* won */
     Frames(3);
     CHAR_OpenTreasureBox(PLAYER_pActivePlayer, FindChar(CHAR_TYPE_NPC, 212));
     CHECK_EQ(TRIAL_GetStop(), 2);

@@ -2,7 +2,7 @@
  * in the original.
  *
  * The mode is chosen with the class of the hero and kept in the save file. In it,
- * monsters have twice the life and do twice the damage, see twice as far, chase longer
+ * monsters have twice the life and do twice the damage (less in the trials: trial.c), see twice as far, chase longer
  * and stick to a target; they give more experience and money and drop half as many
  * things again. Strong monsters come more often, and two at a time. Bosses are a little
  * faster, and their blows may stun, burn or poison.
