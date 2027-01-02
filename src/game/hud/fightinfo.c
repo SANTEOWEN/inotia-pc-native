@@ -52,6 +52,11 @@ void FIGHTINFO_DrawNote(const char *szText, int nCenterX, int y)
     FIGHTINFO_DrawOutlined(szText, nCenterX, y, 0, 0xff, 0xd0, 0x60);
 }
 
+void FIGHTINFO_DrawClock(const char *szText, int nCenterX, int y, int bShort)
+{
+    FIGHTINFO_DrawOutlined(szText, nCenterX, y, 1, 0xff, bShort ? 0x50 : 0xff, bShort ? 0x40 : 0xff);
+}
+
 /* ---- experience ----------------------------------------------------------------------- */
 
 void FIGHTINFO_Reset(void)

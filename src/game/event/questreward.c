@@ -5,6 +5,7 @@
 
 #include "game/char/char.h"
 #include "game/event/extraquest.h"
+#include "game/event/trial.h"
 #include "game/event/quest.h"
 #include "game/item/item.h"
 #include "game/sys/math.h"
@@ -69,6 +70,9 @@ static const QUESTREWARD_EXTRA s_aExtra[] = {
 /* The quest of extraquest.h */
 static const QUESTREWARDBASE_Record s_FairyQuest = {ITEM_MONEY, 100, CLASS_ALL};
 
+/* That of trial.h: no experience for anything there */
+static const QUESTREWARDBASE_Record s_TrialQuest = {ITEM_MONEY, 2500, CLASS_ALL};
+
 /* The last roll, for the message at the end of the quest */
 static int s_nRolledQuest = -1;
 static int s_nRolledRow;
@@ -109,6 +113,8 @@ int QUESTREWARD_GetRows(int nQuestID, const CHAR *pChar, const QUESTREWARDBASE_R
     }
     if (nQuestID == EXTRAQUEST_GetID() && nCount < QUESTREWARD_MAX)
         apRow[nCount++] = &s_FairyQuest;
+    if (nQuestID == TRIAL_GetQuestID() && nCount < QUESTREWARD_MAX)
+        apRow[nCount++] = &s_TrialQuest;
     return nCount;
 }
 

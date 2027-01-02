@@ -1802,7 +1802,7 @@ static int CountMaterial(int nItemID)
     return nCount;
 }
 
-/* They wait out of sight, in different parts of the map, and nobody in a wall */
+/* They begin out of sight, in different parts of the map, and nobody in a wall */
 static void CheckPacks(void)
 {
     const CHAR *pFirst = NULL;
@@ -1820,7 +1820,7 @@ static void CheckPacks(void)
             pFirst = pChar;
         nFar = MATH_Max(nFar, MATH_GetDistance(nX, nY, pFirst->nX >> 4, pFirst->nY >> 4));
     }
-    CHECK(nFar > 12);
+    CHECK(nFar > 5);
 }
 
 /* A potion does nothing there; a red gem heals, and stays where it is while nobody is hurt */
@@ -1904,8 +1904,6 @@ static int ClearWave(void)
             if (pChar->nType != CHAR_TYPE_MONSTER || pChar->nState != CHAR_STATE_NORMAL)
                 continue;
             CHECK(pChar->nID >= TRIAL_GetMonsterID(TRIAL_GetElement(), 0)); /* none of the story */
-            pChar->nX = PLAYER_pMainPlayer->nX; /* those far away stand still */
-            pChar->nY = PLAYER_pMainPlayer->nY;
             pChar->nLife = 1;
             CHAR_AddDamage(PLAYER_pMainPlayer, pChar, 100, CHAR_HIT_NORMAL, 0);
             nKilled++;
@@ -1921,7 +1919,8 @@ static void TestTrialFight(int nElement)
 {
     const int nEmber = TRIAL_GetItemID(nElement, TRIALITEM_SHARD), nCore = TRIAL_GetItemID(nElement, TRIALITEM_CORE);
     const int nPoints = ELEMENT_GetPoints(nElement), nClears = TRIAL_GetClears(nElement);
-    const int nRunes = INVEN_GetItemCount(TRIAL_GetItemID(nElement, TRIALITEM_RUNE));
+    const int nRunes = INVEN_GetItemCount(TRIAL_GetItemID(nElement, TRIALITEM_RUNE)), nDifficulty = TRIAL_GetDifficulty();
+    const int nExperience = (int)PLAYER_pMainPlayer->nExperience;
     CHAR *pBox;
 
     TRIAL_Start(nElement);
@@ -1935,9 +1934,10 @@ static void TestTrialFight(int nElement)
     TestTrialTraps(PLAYER_pActivePlayer);
     for (int nWave = 1; nWave <= TRIAL_WAVES; nWave++) {
         CHECK_EQ(TRIAL_GetWave(), nWave);
-        CHECK_EQ(ClearWave(), nWave % 5 == 0 ? 9 : 11 + nWave);
+        CHECK_EQ(ClearWave(), nWave % 5 == 0 ? 3 : 4 + nWave / 8);
         if (nWave % 5 != 0)
             continue;
+        CHECK(nWave != 5 || TRIAL_GetTimeLeft() == TRIAL_TIME); /* the clock is full again */
         Frames(3);
         pBox = FindChar(CHAR_TYPE_NPC, 212);
         CHECK(pBox != NULL);
@@ -1951,6 +1951,8 @@ static void TestTrialFight(int nElement)
     CHECK_EQ(CountMaterial(TRIAL_GetItemID(nElement, TRIALITEM_RUNE)), nRunes + 1);
     CHECK_EQ(ELEMENT_GetPoints(nElement), nPoints + 3);
     CHECK(TRIAL_GetBestWave(nElement) == TRIAL_WAVES && TRIAL_GetClears(nElement) == nClears + 1);
+    CHECK_EQ(TRIAL_GetDifficulty(), nDifficulty + 1);
+    CHECK_EQ((int)PLAYER_pMainPlayer->nExperience, nExperience); /* none there */
     MAPITEMSYSTEM_CreateItem(nEmber, 2, PLAYER_pActivePlayer->nX + 90, PLAYER_pActivePlayer->nY); /* comes along */
     Frames(160);
     WaitForMap(325);
@@ -2316,6 +2318,89 @@ static void TestEnhance(void)
     CHAR_ResetAttrUpdatedAll(pHero);
 }
 
+/* They come for the party wherever it is; when the time is up, she does */
+static void TestTrialTime(CHAR *pHero)
+{
+    int nBefore = 0, nAfter = 0, nFrames = 0;
+
+    TRIAL_Start(ELEMENT_FIRE);
+    Frames(20);
+    WaitForMap(381);
+    for (int i = 0; i < 300 && !TRIAL_IsFighting(); i++)
+        Frames(1);
+    for (int k = 0; k < 2; k++) {
+        for (int i = 0; i < CHARSYSTEM_POOL_SIZE; i++) {
+            if (TRIAL_IsEnemy(&CHARSYSTEM_pPool[i]) && CHARSYSTEM_pPool[i].nState != CHAR_STATE_FREE)
+                *(k == 0 ? &nBefore : &nAfter) += MATH_GetDistance(CHARSYSTEM_pPool[i].nX, CHARSYSTEM_pPool[i].nY, pHero->nX, pHero->nY);
+        }
+        Frames(k == 0 ? 60 : 0);
+    }
+    CHECK(nAfter < nBefore * 3 / 4);
+    CHECK(TRIAL_GetTimeLeft() < TRIAL_TIME && !TRIAL_IsHunting());
+    TRIAL_SetTimeLeft(1);
+    pHero->nLife = CHAR_GetAttr(pHero, CHAR_ATTR_MAX_HP);
+    while (nFrames < 40 && !TRIAL_IsHunting()) {
+        Frames(1);
+        nFrames++;
+    }
+    CHECK(TRIAL_IsHunting());
+    for (nFrames = 0; nFrames < 300 && TRIAL_IsOn(); nFrames++)
+        Frames(1);
+    CHECK(!TRIAL_IsOn()); /* nobody is left, and the party is back */
+    WaitForMap(325);
+    CHECK(pHero->nState == CHAR_STATE_NORMAL);
+}
+
+/* A trial that is won opens the next place, and closes that one; the last one stays */
+static void TestTrialStops(void)
+{
+    uint8_t aSave[128];
+    int nSize;
+
+    TRIAL_Initialize();
+    CHECK(TRIAL_GetStop() == 0 && TRIAL_GetDifficulty() == 1);
+    for (int i = 0; i < TRIAL_STOPS; i++) {
+        TRIAL_SetProgress(1, 3);
+        MAPSYSTEM_ChangeMap(TRIAL_GetStopMap(i), 25, 20, DIR_UP);
+        CHECK(FindChar(CHAR_TYPE_NPC, TRIAL_GetKeeperID()) != NULL);
+        CHECK_EQ(TRIAL_GetStopState(), i < 1 ? TRIALSTOP_DONE : i == 1 ? TRIALSTOP_OPEN : TRIALSTOP_LATER);
+        CHECK(strlen(TRIAL_GetStopName(i)) > 4 && strlen(TRIAL_GetWayText()) > 20);
+        if (i != 1) {
+            TRIAL_Start(ELEMENT_FIRE);
+            CHECK(!TRIAL_IsTravelling());
+        }
+    }
+    nSize = TRIAL_Save(aSave);
+    CHECK(nSize <= (int)sizeof aSave);
+    TRIAL_Initialize();
+    TRIAL_Load(aSave);
+    CHECK(TRIAL_GetStop() == 1 && TRIAL_GetDifficulty() == 3);
+    aSave[2] = 2; /* a save of 1.33, without the places */
+    aSave[3] -= 2;
+    TRIAL_Load(aSave); /* no trial yet: from the first place */
+    CHECK(TRIAL_GetStop() == 0 && TRIAL_GetDifficulty() == 1);
+    aSave[4 + 3 * 2] = 7;
+    TRIAL_Load(aSave); /* and with one in Mist Village that is where it goes on */
+    CHECK(TRIAL_GetStop() == TRIAL_STOPS - 1 && TRIAL_GetBestWave(2) == 7);
+
+    TRIAL_SetProgress(1, 3); /* won in the second place */
+    MAPSYSTEM_ChangeMap(TRIAL_GetStopMap(1), 13, 19, DIR_UP);
+    TRIAL_SetWave(TRIAL_WAVES);
+    TRIAL_Start(ELEMENT_FREEZE);
+    Frames(20);
+    WaitForMap(381);
+    ClearWave();
+    Frames(3);
+    CHAR_OpenTreasureBox(PLAYER_pActivePlayer, FindChar(CHAR_TYPE_NPC, 212));
+    CHECK_EQ(TRIAL_GetStop(), 2);
+    Frames(160);
+    WaitForMap(TRIAL_GetStopMap(1));
+    CHECK_EQ(TRIAL_GetStopState(), TRIALSTOP_DONE);
+    TRIAL_Initialize();
+    TRIAL_SetProgress(TRIAL_STOPS - 1, 1);
+    MAPSYSTEM_ChangeMap(325, 25, 20, DIR_UP);
+}
+
 static void TestTrial(void)
 {
     const int nQuest = TRIAL_GetQuestID();
@@ -2333,6 +2418,7 @@ static void TestTrial(void)
     QUESTSYSTEM_ChangeQuestState(nQuest, QUESTSTATE_GOING);
     UIPopupMsg_ButtonOKExe(NULL);
     CHECK(!UIPopupMsg_bOn);
+    TestTrialStops();
     TestTrialMaps();
     TestTrialLooks();
     TestTrialFight(ELEMENT_FIRE);
@@ -2362,6 +2448,8 @@ static void TestTrial(void)
     CHECK(!TRIAL_IsOn() && pHero->nState == CHAR_STATE_NORMAL && pMate->nState == CHAR_STATE_DEAD);
     CHECK(pHero->nLife >= CHAR_GetAttr(pHero, CHAR_ATTR_MAX_HP) / 10 && pHero->nLife < CHAR_GetAttr(pHero, CHAR_ATTR_MAX_HP) / 4);
     CHECK_EQ(MERCENARYSYSTEM_pSlotList[pMate->nMercenarySlot].nMapID, 325); /* not in a map that is gone */
+    CHARSYSTEM_Revive(pMate, pHero->nX, pHero->nY, 100, 0);
+    TestTrialTime(pHero);
     CHARSYSTEM_Revive(pMate, pHero->nX, pHero->nY, 100, 0);
 
     TestTrialRecipe(pHero);

@@ -144,6 +144,10 @@ static int64_t elementmenu_ButtonNodeExe(ControlObject *pControl)
 static int64_t elementmenu_ButtonFirstExe(ControlObject *pControl)
 {
     (void)pControl;
+    if (s_nSelected == HUB && TRIAL_GetStopState() != TRIALSTOP_OPEN) {
+        SOUNDSYSTEM_Play(0);
+        return CONTROL_HANDLED;
+    }
     if (s_nSelected == HUB) {
         SOUNDSYSTEM_Play(2);
         UI_SetPopupProcessInfo(UIPOPUPPROCESS_CLEAR, 0);
@@ -357,6 +361,14 @@ static void elementmenu_DrawPanelElement(void)
         snprintf(szText, sizeof szText, "Wave %d: %s", 5 * (i + 1), pInfo->aMonster[TRIALMONSTER_BOSS1 + i].szName);
         elementmenu_DrawText(szText, x + 2, y + (i + 1) * s_nLineH, GRPX_ALIGN_LEFT, 0, COLOR_DIM);
     }
+    y += 3 * s_nLineH;
+    if (TRIAL_GetStopState() == TRIALSTOP_OPEN) {
+        snprintf(szText, sizeof szText, "Difficulty %d, %d min to each boss", TRIAL_GetDifficulty(), TRIAL_TIME / 60);
+    } else {
+        snprintf(szText, sizeof szText, TRIAL_GetStopState() == TRIALSTOP_DONE ? "Done here. Next: %s" : "First clear one in %s",
+                 TRIAL_GetStopName(TRIAL_GetStop()));
+    }
+    elementmenu_DrawText(szText, x + 2, y, GRPX_ALIGN_LEFT, 0, TRIAL_GetStopState() == TRIALSTOP_OPEN ? COLOR_GOLD : COLOR_NONE);
 }
 
 static void elementmenu_DrawPanelTalent(void)
@@ -391,7 +403,7 @@ static void elementmenu_DrawPanelTalent(void)
 static void elementmenu_DrawFirst(ControlObject *pControl)
 {
     if (s_nSelected == HUB) {
-        PILL_Draw(pControl, "Enter trial", 1, 1);
+        PILL_Draw(pControl, "Enter trial", TRIAL_GetStopState() == TRIALSTOP_OPEN, 1);
     } else {
         PILL_Draw(pControl, "Learn", ELEMENT_CanLearn(s_nElement, s_nSelected), 1);
     }

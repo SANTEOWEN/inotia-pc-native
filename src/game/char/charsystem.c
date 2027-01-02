@@ -550,7 +550,7 @@ void CHARSYSTEM_Process(void)
             SHORTCUT_ResetState(pShortcut);
         }
     }
-    if (GAMESTATE_nState == 0) {
+    if (GAMESTATE_nState == 0 && !TRIAL_IsOn()) { /* PORT: that; there they come from far away */
         nBX = MATH_Max(0, MAP_nDisplayBTX - 6) * 16;
         nBY = MATH_Max(0, MAP_nDisplayBTY - 6) * 16;
         nEX = MATH_Min(MAP_nW, MAP_nDisplayETX + 6) * 16;
@@ -666,7 +666,9 @@ void CHARSYSTEM_Die(CHAR *pChar)
         charsystem_DieInParty(pChar);
         return;
     }
-    MERCENARYSYSTEM_AddExperience(pChar);
+    if (!TRIAL_IsOn()) { /* PORT: that */
+        MERCENARYSYSTEM_AddExperience(pChar);
+    }
     AchievementOnKillEnemy(pChar);
     FAIRY_OnKill(pChar); /* PORT */
     TRIAL_OnDie(pChar);  /* PORT */

@@ -9,6 +9,7 @@
 #include "game/char/element.h"
 #include "game/item/armortrait.h"
 #include "game/core/exceldata.h"
+#include "game/event/trial.h"
 #include "game/sys/heroname.h"
 
 static uint8_t *MEMORYTEXT_pData; /* 0x3012e0 */
@@ -197,10 +198,11 @@ static const char *memorytext_GetExtra(int nTextID)
         "Takes the party to a village where you have already been.",
         "Movement speed while hidden:",
         "Nerissa the Elementalist",
-        "You smell of dust and small victories. &NCome back at $Rlevel 80$B. The elements would only laugh at you now.",
+        "You smell of dust and small victories. &NCome back at $Rlevel 55$B. The elements would only laugh at you now.",
         "Each weapon can hold $Sone element$B, and there are $Sthirteen$B of them. &NClear the $Strial$B of an element, "
-        "bring what you find to the $SFusion Machine$B, and spend what you learned on its $Stalents$B. &N$RNo potion "
-        "works in there.$B Look for the red gems that the monsters leave.",
+        "bring what you find to the $SFusion Machine$B, and spend what you learned on its $Stalents$B. &NYou have "
+        "$R3 minutes$B to beat each boss. If they run out, $RI come for you myself$B. &N$RNo potion works in there.$B Look "
+        "for the red gems that the monsters leave.",
         "Is it too much for you? I can take you back. You keep everything that you have found.",
         "Elements and talents",
         "Leave the trial",
@@ -210,15 +212,18 @@ static const char *memorytext_GetExtra(int nTextID)
         "No, I am not the merchant. She wears purple and sells things. I wear black and teach. &NYou have come far "
         "with plain steel, but what waits for you ahead will not fear it. &NChoose a $Strial$B, defeat the $Rboss of "
         "its tenth wave$B, and make your first $Sweapon with an element$B. Which one will it be?",
-        "Look at that blade. It breathes! &NCome back to the trials as often as you like. Each time you clear one you "
-        "learn something new about its element.",
+        "Look at that blade. It breathes! &NEach trial that you clear teaches you something new about its element, and "
+        "each one is harder than the last. In $RMist Village$B you can come to me as often as you like.",
         "Weapon with an element",
         "Blank Rune",
         "It takes any element and holds it in a weapon. Found in the last chest of a trial.",
         "Health Gem",
+        "", /* TRIAL_GetWayText */
         "a20*", /* for each level of the weapon; Chaos takes 700 */
     };
 
+    if (nTextID == MEMORYTEXT_TRIAL_WAY)
+        return TRIAL_GetWayText();
     if (nTextID >= MEMORYTEXT_ARMOR)
         return ARMORTRAIT_GetText(nTextID - MEMORYTEXT_ARMOR);
     if (nTextID >= MEMORYTEXT_ELEMENTS)

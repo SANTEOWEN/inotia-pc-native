@@ -20,6 +20,7 @@
 #include "game/core/util.h"
 #include "game/data/tables.h"
 #include "game/draw/effect.h"
+#include "game/event/trial.h"
 #include "game/item/acttrans.h"
 #include "game/item/armortrait.h"
 #include "game/item/item.h"
@@ -1107,6 +1108,9 @@ int CHAR_ProcessActUnit(CHAR *pChar, CHAR *pTarget, int nActID, int nType, int n
         nValue = nStatValue + nValue2 + CHAR_GetAttr(char_GetActMaster(pChar, nActID), nAttr);
         if ((pChar->nTownFlags & CHAR_TOWNFLAG_LEFT) != 0) {
             nValue = CHAR_GetLeftDamage(pChar, nValue);
+        }
+        if (TRIAL_IsEnemy(pChar)) { /* PORT: all is magic there */
+            return CHAR_Act_M_DD(pChar, pTarget, UTIL_Calculate(nCalcOp, nValue, nValue1), nActID) > 0;
         }
         return CHAR_Act_DD(pChar, pTarget, UTIL_Calculate(nCalcOp, nValue, nValue1), nActID) > 0;
     case ACTUNIT_MAGIC_DAMAGE:

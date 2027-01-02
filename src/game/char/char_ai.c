@@ -16,6 +16,7 @@
 #include "game/core/map.h"
 #include "game/core/util.h"
 #include "game/data/tables.h"
+#include "game/event/trial.h"
 #include "game/sgl/grp.h"
 #include "game/state/clet.h"
 #include "game/sys/key.h"
@@ -620,11 +621,11 @@ void CHAR_ProcessAIOnCombat(CHAR *pChar, int nMoment)
         pAct = pChar->pDefaultAttack;
     }
     if (!CHAR_StartActionEx(pChar, pAct, 1)) {
-        if (EVADE_Process(pChar)) { /* PORT: hit by somebody it has no way to */
+        if (!TRIAL_IsEnemy(pChar) && EVADE_Process(pChar)) { /* PORT: hit by somebody it has no way to */
             return;
         }
         /* PORT: in Master Mode it does not forget somebody it cannot get to at the moment */
-        if (MASTERMODE_IsFoe(pChar) && HATESYSTEM_GetMaxHateSlot(pChar) >= 0) {
+        if (MASTERMODE_IsFoe(pChar) && !TRIAL_IsEnemy(pChar) && HATESYSTEM_GetMaxHateSlot(pChar) >= 0) {
             pChar->nAIWait = RETRY_FRAMES;
             CHAR_SetActionID(pChar, ACT_STAND, NULL);
             return;
@@ -727,6 +728,15 @@ void CHAR_ProcessAI(CHAR *pChar)
             } else {
                 CHAR_StartActionNext(pChar);
             }
+            return;
+        }
+        if (TRIAL_IsEnemy(pChar)) { /* PORT: comes from wherever it is */
+            pEnemy = TRIAL_Chase(pChar);
+            if (pEnemy == NULL) {
+                return;
+            }
+            HATESYSTEM_Add(pChar, pEnemy, pChar->nLevel + 10);
+            CHAR_ProcessAIOnCombat(pChar, 1);
             return;
         }
         if (TRUESIGHT_IsSearching(pChar)) { /* PORT: stays where it has lost somebody */

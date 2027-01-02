@@ -1,3 +1,13 @@
+Version 1.34
+Elemental trials
+- Nerissa now waits in five places, and the trials begin at level 55, not 80. Ronarck Cliffs near Beacon Hill comes first, then Rinoen Village, Deponin Village, Snow Fey Village and Mist Village. Clear all 10 waves of any one element to open the next place. The place you cleared has no more trials, and in Mist Village you can play as often as you like.
+- New: a clock. You have 3 minutes to beat the first boss, and the clock fills up again for the second one. It rests between the waves. When it runs out, Nerissa hunts your party down herself.
+- Each trial is harder than the one before: 6% more HP and 4% more damage a time. A trial that you lose before the first boss does not count, and there is a limit in each place until you move on.
+- The monsters come for you from all sides, and faster. A wave has fewer of them (4 or 5), but each one has more HP than before, and so do the bosses.
+- All attacks of the monsters and bosses there are magic damage now, so armor does not help against them, but magic resistance does.
+- The trials give no more XP, neither for kills nor for Nerissa's quest. The quest pays 25 silver instead.
+- If you played the trials in Mist Village before, you go on there, with everything you have.
+
 Version 1.33.3
 - Fixed: the game crashed in the armor enhancement window when you tapped the bags with fewer than 3 characters in your party.
 

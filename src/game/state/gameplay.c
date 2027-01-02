@@ -78,6 +78,9 @@ static int gameplay_TalkToNPC(CHAR *pChar)
     CHAR *pNPC = PLAYER_pNearNPC;
     unsigned nFunction;
 
+    if (TRIAL_IsHunting()) { /* PORT: too late to talk */
+        return 0;
+    }
     if (pNPC == NULL || pNPC->nState != CHAR_STATE_NORMAL || CHAR_GetDistance(pChar, pNPC) >= 7 ||
         CHAR_GetDirectionForCharacter(pChar, pNPC) != pChar->nDirection) {
         return 0;

@@ -16,6 +16,7 @@ void FIGHTINFO_Draw(void);    /* below the on-screen display */
 /* White with a dark edge, around the middle */
 void FIGHTINFO_DrawNumbers(const char *szText, int nMidX, int nMidY);
 void FIGHTINFO_DrawNote(const char *szText, int nCenterX, int y); /* a line below the bar */
+void FIGHTINFO_DrawClock(const char *szText, int nCenterX, int y, int bShort); /* larger; bShort: red */
 
 #ifdef __cplusplus
 }
