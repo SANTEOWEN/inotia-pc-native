@@ -1,10 +1,34 @@
 {
- "versionCode": 48,
- "versionName": "1.33.2",
- "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- Fixed: the world map could open without its picture, for example from the menu when the small map is turned off.\n- New look for the HP bars: dark red in a silver frame with ornaments. The enemy's bar has an eye at its end, the one of your hero a heart, and the mana bar a star.\n- The small bars beside the portraits and above the heads of your party have the same colors. HP above the heads is now red, not green.",
- "news": "- Fixed: the world map could open without its picture, for example from the menu when the small map is turned off.\n- New look for the HP bars: dark red in a silver frame with ornaments. The enemy's bar has an eye at its end, the one of your hero a heart, and the mana bar a star.\n- The small bars beside the portraits and above the heads of your party have the same colors. HP above the heads is now red, not green.",
- "apkSha256": "e15f48392056cfdfb9925c383ee5aa0bc890d766a83c9b95bb402d39734a916f",
+ "versionCode": 49,
+ "versionName": "1.33.3",
+ "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- Fixed: the game crashed in the armor enhancement window when you tapped the bags with fewer than 3 characters in your party.",
+ "news": "- Fixed: the game crashed in the armor enhancement window when you tapped the bags with fewer than 3 characters in your party.",
+ "apkSha256": "9429c1176f669e729477497db83fbd8c5a263a028b5c4a29471c3fadb3722c85",
  "patches": [
+  {
+   "from": [
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48
+   ],
+   "file": "inotia4-32-to-49.patch",
+   "size": 3970579,
+   "sha256": "9262839c5b38150ee6874289ca551b1cf12170e7d6f862373aaf05bed9007337"
+  },
   {
    "from": [
     7,
@@ -33,32 +57,9 @@
     30,
     31
    ],
-   "file": "inotia4-7-to-48.patch",
-   "size": 4024104,
-   "sha256": "df64b8874dd9eae4781bb4d65d8b65573a215c56cf5bf5010d727a07ff96dae5"
-  },
-  {
-   "from": [
-    32,
-    33,
-    34,
-    35,
-    36,
-    37,
-    38,
-    39,
-    40,
-    41,
-    42,
-    43,
-    44,
-    45,
-    46,
-    47
-   ],
-   "file": "inotia4-32-to-48.patch",
-   "size": 3978706,
-   "sha256": "22284c31d6cd9f44e64f573a23b4ab336a3367868c268184d77155183c9b4a6b"
+   "file": "inotia4-7-to-49.patch",
+   "size": 4015977,
+   "sha256": "4df53ad07a11cdbe2f8a8500198a0d32ac5f4ad6074379cb3170585991cb7b0a"
   }
  ]
 }
