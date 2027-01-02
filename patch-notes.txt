@@ -7,6 +7,14 @@ Elemental trials
 - All attacks of the monsters and bosses there are magic damage now, so armor does not help against them, but magic resistance does.
 - The trials give no more XP, neither for kills nor for Nerissa's quest. The quest pays 25 silver instead.
 - If you played the trials in Mist Village before, you go on there, with everything you have.
+Blacksmith
+- New: each kind of armor now takes a material of its own at the blacksmith: Crest Crystal (helmets), Bronze Knuckle (gloves), Spirit Silk (cloaks), Heartplate (body armor), Winged Heel (shoes) and Bulwark Core (shields).
+- Each one drops in two areas, one early and one for high levels. The blacksmith's window shows where, and a tap on a material there tells you more.
+- The materials from before are still needed, but about a third fewer of them. What you have keeps its use, and armor that is already enhanced stays as it is.
+Your hero
+- Your hero's portrait now shows the helmet, armor and cloak you wear, on the save slots, beside the fight and in the menus. Pieces you hide in the wardrobe stay hidden there too.
+- Fixed: the Black Knight's Demon's Shield now also speeds up mana when he blocks or evades magic, or parries with the button. Before, only weapon attacks counted.
+- A blue cross above his head shows when it starts, and every 3 seconds while it lasts.
 
 Version 1.33.3
 - Fixed: the game crashed in the armor enhancement window when you tapped the bags with fewer than 3 characters in your party.
