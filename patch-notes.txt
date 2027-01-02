@@ -1,3 +1,8 @@
+Version 1.33.2
+- Fixed: the world map could open without its picture, for example from the menu when the small map is turned off.
+- New look for the HP bars: dark red in a silver frame with ornaments. The enemy's bar has an eye at its end, the one of your hero a heart, and the mana bar a star.
+- The small bars beside the portraits and above the heads of your party have the same colors. HP above the heads is now red, not green.
+
 Version 1.33.1
 - The heads of your mercenaries now look like the mercenaries in the game, in the same pixel art as your hero, with the helmet they wear. Before, every mercenary of a class had the same painted face.
 - You see them beside the fight, in the menu, in the list of mercenaries and on the save slots. Story companions have their in-game heads there too. In conversations the painted faces stay.

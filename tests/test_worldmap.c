@@ -263,6 +263,23 @@ static void Run(int nFrames)
     }
 }
 
+/* In the game a map and its monsters leave little of the pool */
+static void CheckFullPool(void)
+{
+    const size_t nLeft = 1 << 20;
+    void        *pMap = MEM_Malloc(MEM_GetFreeMemory() - nLeft);
+
+    CHECK(pMap != NULL);
+    STATE_fpResume = FillBack;
+    MAP_nID = 30;
+    Open();
+    CHECK_EQ(WORLDMAPPICTURE_GetWidth(), PICTURE_W);
+    CHECK(g_psWorldmapBuilder != NULL);
+    POPUPSTATE_Event(CONTROL_INPUT_KEYRELEASE, KEY_BACK, 0);
+    CHECK(!IsOpen());
+    MEM_Free(pMap);
+}
+
 static void CheckScreen(void)
 {
     static const int aKey[] = { KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN };
@@ -350,6 +367,7 @@ static int Scene_Init(void *user)
     CheckMoveType();
     CheckTable();
     CheckPicture();
+    CheckFullPool();
     CheckScreen();
     return s_nFailed != 0 ? -1 : 0;
 }

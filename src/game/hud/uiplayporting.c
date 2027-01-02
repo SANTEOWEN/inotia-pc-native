@@ -145,7 +145,7 @@ static void DrawTarget(const UIRECT *pRect, int x)
     nColor = UIPlay_GetMonNameColor(PLAYER_pMainPlayer, pTarget);
     MENU_DrawLoc(IMGSYS_UI_014, 0, x, (int)(pRect->nY + (pRect->nH >> 1)), CENTER, 1);
     /* PORT: with numbers; the original has UIPorting_DrawMonHP, 225 wide, at the same place */
-    LIFEBAR_DrawEnemy(pTarget->nLife, CHAR_GetAttr(pTarget, CHAR_ATTR_MAX_HP), x, y + 0x24);
+    LIFEBAR_DrawEnemy(pTarget->nLife, CHAR_GetAttr(pTarget, CHAR_ATTR_MAX_HP), x, y + 0x1d);
     if (pTarget->nTownFlags & CHAR_TOWNFLAG_HARD)
         snprintf(szText, sizeof szText, "%s %s (Lv.%d)",
                  MEMORYTEXT_GetText(SYMBOLBASE_GET(SYMBOL_HARD_MONSTER)->nText),
@@ -206,8 +206,8 @@ static void DrawGauges(CHAR *pChar, int x, int y, int bSmall)
     const int nExperience = CHAR_GetExperience(pChar), nNext = CHAR_GetNextExperience(pChar);
 
     x -= nWide;
-    UI_FillSmoothRect(x - 4, y - 4, nLength + 8, 3 * nStep + 6, 6, nLength + 8, 0x9c8660, 0x7d6a46, 100);
-    UI_FillSmoothRect(x - 3, y - 3, nLength + 6, 3 * nStep + 4, 5, nLength + 6, 0x100c08, 0x100c08, 100);
+    UI_FillSmoothRect(x - 4, y - 4, nLength + 8, 3 * nStep + 6, 6, nLength + 8, 0xc3c8de, 0x565b7e, 100);
+    UI_FillSmoothRect(x - 3, y - 3, nLength + 6, 3 * nStep + 4, 5, nLength + 6, 0x0c0a14, 0x0c0a14, 100);
     if (!bSmall) {
         char szText[16];
 

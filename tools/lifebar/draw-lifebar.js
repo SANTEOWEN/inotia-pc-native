@@ -1,151 +1,241 @@
-// Draws the life and mana bars of the hero and the life bar of an enemy, and writes them to src/game/hud/lifebarart.c.
+// Draws the life and mana bars of the hero and the life bar of an enemy, and writes them to src/game/hud/lifebarart.c and .h.
 //
 //   node tools/lifebar/draw-lifebar.js <codixel>/core/pixel.js [preview.png]
 //
 // Codixel (MIT): https://github.com/mankidev/codixel. The game itself does not need it.
+//
+// All three are made alike: two thin silver lines with filigree around a dark hollow, a round setting
+// with a jewel at one end and a spear head at the other, a small crown in the middle.
 const fs = require("fs"), path = require("path");
 const P = require(path.resolve(process.argv[2]));
 
-const W = 82, H = 24;
-const HP = { x: 3, y: 3, w: 64, h: 6 };  // the hollow of the life bar
-const MP = { x: 27, y: 15, w: 40, h: 4 }; // and of the mana bar
-const FOE = { x: 13, y: 4, w: 72, h: 4 }; // the enemy's, in a picture of its own
-const FOE_W = 88, FOE_H = 12;
-const SEG = 8;                           // a notch after so many
+const H = 21, MID = 10;                   // of every frame; the row in its middle
+const rgb = (s) => [1, 3, 5].map((i) => parseInt(s.substr(i, 2), 16));
+const ink = rgb("#0c0a14");
+const silver = ["#2c2f4a", "#565b7e", "#8c92b4", "#c3c8de", "#f4f4fb"].map(rgb);
+const hollow = { red: ["#12080f", "#241019", "#2e141d"].map(rgb), blue: ["#080c16", "#101a2c", "#152238"].map(rgb) };
+const ramps = { // dark to light; the last one is the gleam
+  red: ["#3c0a1c", "#5e0c22", "#86122c", "#a81c32", "#cf3a3c", "#ee7a5e"].map(rgb),
+  blue: ["#101c52", "#152f7e", "#1b49a8", "#2468cc", "#3f93e6", "#8ccdf4"].map(rgb),
+};
+const gems = { heart: P.hueRamp(6, { hue: 356, shift: 30, sat: 0.84, light: [0.2, 0.82] }),
+               star: P.hueRamp(6, { hue: 210, shift: 26, sat: 0.86, light: [0.24, 0.86] }) };
 
-const metal = ["#17100a", "#4a3a24", "#7d6a46", "#ad9468", "#e2cb9e"].map((s) => [1, 3, 5].map((i) => parseInt(s.substr(i, 2), 16)));
-const hollow = [[26, 16, 16], [44, 28, 26]];
-const hollowMp = [[14, 18, 30], [26, 34, 52]];
-const red = P.hueRamp(6, { hue: 358, shift: 34, sat: 0.86, light: [0.2, 0.8] });
-const bone = P.hueRamp(6, { hue: 38, shift: 24, sat: 0.34, light: [0.3, 0.92] });
-const blue = P.hueRamp(6, { hue: 212, shift: 26, sat: 0.88, light: [0.22, 0.84] });
+// bJewelLeft: the end with the jewel. w, h: the hollow
+const BARS = {
+  FOE:  { w: 90, h: 9, color: "red",  ticks: 10, bJewelLeft: true,  jewel: "eye" },
+  LIFE: { w: 80, h: 9, color: "red",  ticks: 8,  bJewelLeft: false, jewel: "heart" },
+  MANA: { w: 54, h: 7, color: "blue", ticks: 6,  bJewelLeft: false, jewel: "star" },
+};
+const SPEAR = 12, JEWEL = 17, UNDER = 2;  // widths of the ends; the jewel covers a little of the bar
 
-// a frame around a hollow: dark edge, light above, shade below, cut corners
-function frame(b, r, floor, bEnd) {   // bEnd: the right end is seen, too
-  const x0 = r.x - 3, y0 = r.y - 3, x1 = r.x + r.w + 2, y1 = r.y + r.h + 2;
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    const dx = bEnd ? Math.min(x - x0, x1 - x) : x - x0, dy = Math.min(y - y0, y1 - y);
-    if (dx + dy < 2) continue;                       // the corner
-    let c = metal[2];
-    if (dx === 0 || dy === 0 || dx + dy === 2) c = metal[0];
-    else if (y === y0 + 1) c = metal[4];
-    else if (y === y1 - 1) c = metal[1];
-    else if (dx === 1) c = metal[x < x0 + 2 ? 3 : 2];
-    if (x >= r.x - 1 && (!bEnd || x <= r.x + r.w) && y >= r.y - 1 && y <= r.y + r.h) c = metal[0];
-    b.pset(x, y, c);
-  }
-  for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++)
-    b.pset(r.x + x, r.y + y, y === 0 || x % SEG === SEG - 1 ? floor[0] : floor[1]);
+// 0..4: silver, #: ink, .: nothing
+const spear = [ // points to the right; its left column joins the hollow
+  "............",
+  "..#.........",
+  ".#3#.##.....",
+  ".#3##33#....",
+  "#2443#23#...",
+  "322432#3#...",
+  "##22343#....",
+  "#4#22#32#...",
+  "#4##432232#.",
+  "#4#44333344#",
+  "#4##432232#.",
+  "#4#22#32#...",
+  "##22343#....",
+  "322432#3#...",
+  "#2443#23#...",
+  ".#3##33#....",
+  ".#3#.##.....",
+  "..#.........",
+  "............",
+];
+const crown = [
+  "......#......",
+  ".....#4#.....",
+  "..#.#343#.#..",
+  ".#3#24#42#3#.",
+  "#3223#4#3223#",
+];
+const foot = [
+  "#22#3#4#3#22#",
+  ".##.#343#.##.",
+  ".....#3#.....",
+  "......#......",
+];
+const heart = [
+  ".43..43.",
+  "4w333332",
+  "4w333332",
+  "43333322",
+  ".333322.",
+  "..3321..",
+  "...21...",
+];
+const star = [
+  "....4....",
+  "...44....".replace("44.", "443"),
+  "44ww33332",
+  ".4w33322.",
+  "..33332..",
+  ".3332322.",
+  ".32...21.",
+];
+const curl = [ // from the setting to the line, above; upside down below
+  "..##...",
+  ".#33#..",
+  "#3##3#.",
+  "#3#.#3#",
+  ".#.#322",
+];
+
+function shape(b, x0, y0, rows, ramp, flip) {
+  const w = rows[0].length, n = rows.length;
+  rows.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (ch === ".") return;
+    b.pset(x0 + (flip && flip.x ? w - 1 - x : x), y0 + (flip && flip.y ? n - 1 - y : y),
+           ch === "#" ? ink : ch === "w" ? [255, 246, 240] : ramp[+ch]);
+  }));
 }
 
-// what fills the hollow: a row of beads with a gleam on each
-function fill(r, ramp) {
-  const b = new P.Buf(r.w, r.h), rows = r.h === 6 ? [4, 5, 3, 3, 2, 1] : [4, 3, 3, 2];
-  for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) {
-    const i = x % SEG;
+function disc(b, cx, cy, r, c) {
+  for (let y = -Math.ceil(r); y <= r; y++) for (let x = -Math.ceil(r); x <= r; x++) if (x * x + y * y <= r * r) b.pset(cx + x, cy + y, c);
+}
+
+// a silver ring, lit from above, with a dark ground for the jewel
+function setting(b, cx, cy) {
+  disc(b, cx, cy, 8.3, ink);
+  for (let y = -8; y <= 8; y++) for (let x = -8; x <= 8; x++) {
+    const d = x * x + y * y;
+    if (d > 7.4 * 7.4 || d <= 5.6 * 5.6) continue;
+    const l = (-x * 0.6 - y) / 8.6;       // 1 on the lit side
+    b.pset(cx + x, cy + y, silver[l > 0.55 ? 4 : l > 0 ? 3 : l > -0.6 ? 2 : 1]);
+  }
+  disc(b, cx, cy, 5.6, rgb("#1c1426"));
+}
+
+function eye(b, cx, cy) { // the white with its veins, a cold iris, a slit
+  for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) {
+    const d = Math.sqrt(x * x + y * y);
+    if (d > 5.4) continue;
+    let c = d > 4.5 ? "#b4243a" : d > 3.3 ? (y > 1 ? "#d9b9bc" : "#f1e6e4") : d > 2.3 ? "#2c3f86" : "#5f86d2";
+    if (d <= 2.3 && y > 0) c = "#8fc0ec";
+    if (x === 0 && Math.abs(y) <= 2) c = "#0c0a14";
+    b.pset(cx + x, cy + y, rgb(c));
+  }
+  b.pset(cx - 1, cy - 2, rgb("#ffffff"));
+}
+
+// the numbers stand in the middle: marks only beside them
+const tickAt = (bar, x) => x > 0 && x % (bar.w / bar.ticks) === 0 && Math.abs(x * 2 / bar.w - 1) > 0.45;
+
+function frame(bar) {
+  const b = new P.Buf(JEWEL - UNDER + bar.w + SPEAR - 1, H);
+  const x0 = bar.bJewelLeft ? JEWEL - UNDER : SPEAR - 1, y0 = MID - (bar.h >> 1), y1 = y0 + bar.h, mid = (bar.w - 1) / 2;
+  for (let x = -UNDER; x < bar.w + UNDER; x++) {
+    const far = Math.abs(x - mid) / mid;  // bright in the middle, fading to the ends
+    const line = silver[P.band(Math.max(0, 1 - far * 0.72), 5, x, 0, 0.3)];
+    [[y0 - 2, ink], [y0 - 1, line], [y1, line], [y1 + 1, ink]].forEach(([y, c]) => b.pset(x0 + x, y, c));
+  }
+  for (let y = 0; y < bar.h; y++) for (let x = -UNDER; x < bar.w + UNDER; x++) {
+    const t = tickAt(bar, x), deep = hollow[bar.color];
+    b.pset(x0 + x, y0 + y, y === 0 ? deep[0] : t && y >= bar.h - 3 ? silver[0] : y > bar.h - 3 ? deep[2] : deep[1]);
+  }
+  if (bar.w > 60) {
+    shape(b, x0 + (bar.w >> 1) - 6, y0 - 5, crown, silver);
+    shape(b, x0 + (bar.w >> 1) - 6, y1, foot, silver);
+  }
+  const rows = [...spear];                // a high bar has a longer joint
+  if (bar.h === 9) { rows.splice(11, 0, spear[11]); rows.splice(7, 0, spear[7]); }
+  const top = MID - (rows.length >> 1);
+  shape(b, bar.bJewelLeft ? x0 + bar.w : x0 - SPEAR, top, rows, silver, { x: !bar.bJewelLeft });
+  const cx = bar.bJewelLeft ? 8 : b.w - 9, cX = bar.bJewelLeft ? cx + 6 : cx - 12;
+  shape(b, cX, y0 - 5, curl, silver, { x: bar.bJewelLeft });
+  shape(b, cX, y1, curl, silver, { x: bar.bJewelLeft, y: true });
+  setting(b, cx, MID);
+  jewel(b, bar, cx, 0);
+  return { b, x: x0, y: y0, cx };
+}
+
+function jewel(b, bar, cx, up) {
+  const lit = (r) => r.map((_, i) => r[Math.min(5, i + up)]);
+  if (bar.jewel === "eye") eye(b, cx, MID);
+  if (bar.jewel === "heart") shape(b, cx - 4, MID - 3, heart, lit(gems.heart));
+  if (bar.jewel === "star") shape(b, cx - 4, MID - 3, star, lit(gems.star));
+}
+
+// what fills the hollow: deep above, a bright band below, darker toward both ends
+function fill(bar) {
+  const b = new P.Buf(bar.w, bar.h), rows = bar.h === 9 ? [2, 3, 2, 2, 2, 3, 3, 4, 3] : [2, 3, 2, 2, 3, 4, 3], r = ramps[bar.color];
+  for (let y = 0; y < bar.h; y++) for (let x = 0; x < bar.w; x++) {
+    const far = Math.abs(x - (bar.w - 1) / 2) / (bar.w / 2), t = tickAt(bar, x);
     let k = rows[y];
-    if (i === SEG - 1) k = Math.max(0, k - 2);
-    else if (y === (r.h === 6 ? 1 : 0)) k = i === 0 ? 3 : i < 4 ? 5 : 4;
-    b.pset(x, y, ramp[k]);
+    if (far > 0.9 || (far > 0.82 && (x + y) % 2)) k -= 1; // a thin strip of dither
+    if (far < 0.3 && y === bar.h - 2 && (far < 0.24 || (x + y) % 2)) k += 1;
+    let c = r[Math.max(0, k)];
+    if (t && y >= bar.h - 3) c = silver[3];
+    b.pset(x, y, c);
   }
   return b;
 }
 
-// a shape of 0..5 = ramp, # = dark edge, w = white
-function shape(b, x0, y0, rows, ramp, up) {
-  rows.forEach((row, y) => [...row].forEach((ch, x) => {
-    if (ch === ".") return;
-    b.pset(x0 + x, y0 + y, ch === "#" ? metal[0] : ch === "w" ? [255, 246, 236] : ramp[Math.min(5, +ch + up)]);
-  }));
+const pics = {}, place = {};
+for (const [name, bar] of Object.entries(BARS)) {
+  const f = frame(bar);
+  pics[name + "_FRAME"] = f.b;
+  pics[name + "_FILL"] = fill(bar);
+  place[name] = f;
 }
-const heart = [
-  "..####...####..",
-  ".#4443#.#3332#.",
-  "#44ww33#33333#.",
-  "#4ww333333332##",
-  "#4w3333333332##",
-  "#433333333322##",
-  "#333333333221##",
-  ".#3333333221##.",
-  "..#33333221##..",
-  "...#333221##...",
-  "....#3221##....",
-  ".....#21##.....",
-  "......###......",
-];
-const star = [
-  "......#......",
-  ".....#4#.....",
-  "....#443#....",
-  "#####433#####",
-  "#44ww3333332#",
-  ".#4w3333332#.",
-  "..#4333332#..",
-  "..#3333322#..",
-  ".#333323221#.",
-  ".#33#####21#.",
-  ".###.....###.",
-];
+const lit = new P.Buf(H, H);
+setting(lit, MID, MID);
+jewel(lit, BARS.LIFE, MID, 1);
+pics.HEART = P.crop(lit, MID - 5, MID - 5, 11, 11);
 
-const skull = [
-  "...#######...",
-  "..#4444433#..",
-  ".#4w4444433#.",
-  "#4ww44444332#",
-  "#44##444##32#",
-  "#44##444##32#",
-  "#44444#44332#",
-  ".#3344444 2#.".replace(" ", "3"),
-  "..##44433##..",
-  "...#4#4#3#...",
-  "...#3#3#2#...",
-  "....#####....",
-];
-
-const foe = new P.Buf(FOE_W, FOE_H);
-frame(foe, FOE, hollow, true);
-shape(foe, 0, 0, skull, bone, 0);
-const bars = new P.Buf(W, H);
-frame(bars, HP, hollow);
-frame(bars, MP, hollowMp);
-const lit = new P.Buf(15, 13);
-shape(bars, 67, 0, heart, red, 0);
-shape(lit, 0, 0, heart, red, 1);
-shape(bars, 68, 13, star, blue, 0);
-const pics = { BARS: bars, LIFE: fill(HP, red), MANA: fill(MP, blue), HEART: lit, FOE: foe, WOUND: fill({ ...FOE, w: 64 }, red) };
-
-// ---- the C file
-const pal = [], key = "0123456789abcdefghijklmnopqrstuvwxyz";
+// ---- the C files
+const pal = [], key = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const code = (c) => { if (!(c >>> 24)) return "."; let i = pal.indexOf(c); if (i < 0) i = pal.push(c) - 1; return key[i]; };
+const camel = (n) => n.split("_").map((s) => s[0] + s.slice(1).toLowerCase()).join("");
 const text = Object.entries(pics).map(([n, b]) => {
-  let s = `const char *const LIFEBARART_ap${n[0] + n.slice(1).toLowerCase()}[LIFEBARART_${n}_H] = {\n`;
+  let s = `const char *const LIFEBARART_ap${camel(n)}[LIFEBARART_${n}_H] = {\n`;
   for (let y = 0; y < b.h; y++) { let r = ""; for (let x = 0; x < b.w; x++) r += code(b.get(x, y)); s += `    "${r}",\n`; }
   return s + "};\n";
 }).join("\n");
-const known = +/LIFEBARART_COLORS (\d+)/.exec(fs.readFileSync(path.join(__dirname, "../../src/game/hud/lifebarart.h"), "utf8"))[1];
-if (pal.length !== known) throw new Error(`${pal.length} colors: set LIFEBARART_COLORS in lifebarart.h`);
+if (pal.length > key.length) throw new Error(`${pal.length} colors: at most ${key.length}`);
 const hex = pal.map((c) => "0x" + P.unpack(c).slice(0, 3).map((v) => v.toString(16).padStart(2, "0")).join(""));
 let colors = ""; for (let i = 0; i < hex.length; i += 8) colors += "    " + hex.slice(i, i + 8).join(", ") + ",\n";
-fs.writeFileSync(path.join(__dirname, "../../src/game/hud/lifebarart.c"),
+const out = path.join(__dirname, "../../src/game/hud/lifebarart");
+fs.writeFileSync(out + ".c",
   `/* lifebarart.c - PORT: made by tools/lifebar/draw-lifebar.js; change that and run it again.\n` +
-  ` * A character is a color of LIFEBARART_aColor (0-9, a-z) or clear ('.'). */\n#include "game/hud/lifebarart.h"\n\n` +
+  ` * A character is a color of LIFEBARART_aColor (0-9, a-z, A-Z) or clear ('.'). */\n#include "game/hud/lifebarart.h"\n\n` +
   `const unsigned LIFEBARART_aColor[LIFEBARART_COLORS] = {\n${colors}};\n\n${text}`);
+let defs = "", decl = "";
+for (const [n, b] of Object.entries(pics)) {
+  defs += `#define LIFEBARART_${n}_W ${b.w}\n#define LIFEBARART_${n}_H ${b.h}\n`;
+  decl += `extern const char *const LIFEBARART_ap${camel(n)}[LIFEBARART_${n}_H];\n`;
+}
+for (const [n, f] of Object.entries(place)) defs += `#define LIFEBARART_${n}_X ${f.x}\n#define LIFEBARART_${n}_Y ${f.y}\n`;
+defs += `#define LIFEBARART_HEART_X ${place.LIFE.cx - 5}\n#define LIFEBARART_HEART_Y ${MID - 5}\n`;
+fs.writeFileSync(out + ".h",
+  `/* lifebarart.h - PORT: the pictures of the life and mana bars, drawn with Codixel; made by\n` +
+  ` * tools/lifebar/draw-lifebar.js. _FRAME: the empty bar with its ends; _FILL: what fills it, at _X and _Y of\n` +
+  ` * the frame; HEART: the jewel of the life bar, lit, at its place in that frame. */\n` +
+  `#ifndef INOTIA_GAME_HUD_LIFEBARART_H\n#define INOTIA_GAME_HUD_LIFEBARART_H\n\n#ifdef __cplusplus\nextern "C" {\n#endif\n\n` +
+  `#define LIFEBARART_COLORS ${pal.length}\n\n${defs}\nextern const unsigned    LIFEBARART_aColor[LIFEBARART_COLORS]; /* 0xRRGGBB */\n${decl}\n` +
+  `#ifdef __cplusplus\n}\n#endif\n#endif\n`);
 console.log("colors", pal.length, Object.entries(pics).map(([n, b]) => `${n} ${b.w}x${b.h}`).join(", "));
 
 // ---- a look at it, without the game
 if (process.argv[3]) {
-  const shot = (hp, mp, up) => {
-    const b = new P.Buf(W + 6, H + 6); b.clear([52, 60, 50]);
+  const shot = (name, part, up, ground) => {
+    const f = pics[name + "_FRAME"], b = new P.Buf(f.w + 6, H + 4); b.clear(ground || [16, 24, 24]);
     const put = (s, x0, y0, w) => { for (let y = 0; y < s.h; y++) for (let x = 0; x < w; x++) if (s.get(x, y) >>> 24) b.pset(x0 + x, y0 + y, s.get(x, y)); };
-    put(bars, 3, 3, W); put(pics.LIFE, 3 + HP.x, 3 + HP.y, Math.round(HP.w * hp)); put(pics.MANA, 3 + MP.x, 3 + MP.y, Math.round(MP.w * mp));
-    if (up) put(lit, 3 + 67, 3, 15);
+    const n = Math.round(BARS[name].w * part), s = place[name];
+    put(f, 3, 2, f.w); put(pics[name + "_FILL"], 3 + s.x, 2 + s.y, n);
+    if (up) put(pics.HEART, 3 + s.cx - 5, 2 + MID - 5, 11);
     return b;
   };
-  const enemy = (hp) => {
-    const b = new P.Buf(FOE_W + 6, FOE_H + 6); b.clear([52, 60, 50]);
-    for (let y = 0; y < FOE_H; y++) for (let x = 0; x < FOE_W; x++) if (foe.get(x, y) >>> 24) b.pset(3 + x, 3 + y, foe.get(x, y));
-    for (let y = 0; y < FOE.h; y++) for (let x = 0; x < Math.round(FOE.w * hp); x++) b.pset(3 + FOE.x + x, 3 + FOE.y + y, pics.WOUND.get(x % 64, y));
-    return b;
-  };
-  P.save(P.sheet([{ buf: enemy(1), label: "ENEMY" }, { buf: enemy(0.4), label: "ENEMY 40" }, { buf: shot(1, 1), label: "FULL" }, { buf: shot(0.6, 0.35), label: "60 / 35" }, { buf: shot(0.15, 0.8, 1), label: "LOW" }, { buf: shot(0, 0), label: "EMPTY" }], { cols: 2, scale: 8 }), process.argv[3]);
+  P.save(P.sheet([{ buf: shot("FOE", 1), label: "ENEMY" }, { buf: shot("FOE", 0.43, 0, [132, 128, 130]), label: "ENEMY 43" },
+    { buf: shot("LIFE", 1), label: "LIFE" }, { buf: shot("LIFE", 0.2, 1, [132, 128, 130]), label: "LIFE LOW" },
+    { buf: shot("MANA", 1), label: "MANA" }, { buf: shot("MANA", 0.35, 0, [132, 128, 130]), label: "MANA 35" }], { cols: 2, scale: 8 }), process.argv[3]);
 }

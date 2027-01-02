@@ -26,6 +26,7 @@
 #include "game/char/weaponfx.h"
 #include "game/char/element.h"
 #include "game/event/trial.h"
+#include "game/hud/lifebar.h"
 #include "game/sgl/grp.h"
 #include "game/state/clet.h"
 #include "game/sys/color.h"
@@ -912,24 +913,44 @@ static void CHAR_DrawEffect(CHAR *pChar, int x, int y, int nFaceY)
     }
 }
 
-/* The two bars above a member of the party (name invented) */
+/* PORT: one of them: two pixels high, light above */
+static void CHAR_DrawSmallGauge(int x, int y, int nValue, int nMax, const unsigned *pRGB)
+{
+    const int nWidth = LIFEBAR_GetFill(nValue, nMax, 3 * 16) / 3; /* at least one pixel */
+
+    for (int i = 0; i < 2; i++) {
+        GRP_nColor = GRP_procGetPixelFromRGB((int)(pRGB[2] >> 16), (int)(pRGB[2] >> 8 & 0xff), (int)(pRGB[2] & 0xff));
+        GRP_FillRect(x, y + i, 16, 1);
+        GRP_nColor = GRP_procGetPixelFromRGB((int)(pRGB[i] >> 16), (int)(pRGB[i] >> 8 & 0xff), (int)(pRGB[i] & 0xff));
+        GRP_FillRect(x, y + i, nWidth, 1);
+    }
+}
+
+/* The two bars above a member of the party (name invented). PORT: red and blue in a silver frame, as in
+ * hud/lifebar.h; the original has a green and a blue one in a black frame, of the same size. */
 static void CHAR_DrawPartyGauge(CHAR *pChar, int nHeadX, int nHeadY)
 {
+    static const unsigned aLife[3] = { 0xee4a44, 0xa81c32, 0x38141e }, aMana[3] = { 0x58aef0, 0x2468cc, 0x142038 },
+                          aStay[3] = { 0xffc04a, 0xd07a20, 0x33200f };
     const CHARSTATE *pSummoned = NULL;
+    const int        x = nHeadX - 8, y = nHeadY - 19;
 
-    SPR_Draw(SNASYS_GetSprite(8, 0xb6), nHeadX - 9, nHeadY - 20);
-    UI_DrawLeftGauge(nHeadX - 8, nHeadY - 19, 16, 2, pChar->nLife, CHAR_GetAttr(pChar, CHAR_ATTR_MAX_HP),
-                     COLOR_nValue[15]);
+    GRP_nColor = GRP_procGetPixelFromRGB(0x0c, 0x0a, 0x14);
+    GRP_FillRect(x - 1, y - 1, 18, 7);
+    GRP_nColor = GRP_procGetPixelFromRGB(0x8c, 0x92, 0xb4);
+    GRP_FillRect(x - 1, y, 1, 5);
+    GRP_FillRect(x + 16, y, 1, 5);
+    GRP_nColor = GRP_procGetPixelFromRGB(0xf4, 0xf4, 0xfb); /* the points of the ends */
+    GRP_FillRect(x - 2, y + 2, 1, 1);
+    GRP_FillRect(x + 17, y + 2, 1, 1);
+    CHAR_DrawSmallGauge(x, y, pChar->nLife, CHAR_GetAttr(pChar, CHAR_ATTR_MAX_HP), aLife);
     if (pChar->nStateMask >> CHARSTATE_SUMMONED & 1) {
         pSummoned = CHAR_FindCharState(pChar, CHARSTATE_SUMMONED);
     }
     if (pSummoned != NULL) { /* how long it stays */
-        UI_DrawLeftGauge(nHeadX - 8, nHeadY - 16, 16, 2, pSummoned->nDuration - pSummoned->nFrame,
-                         pSummoned->nDuration, COLOR_nValue[17]);
+        CHAR_DrawSmallGauge(x, y + 3, pSummoned->nDuration - pSummoned->nFrame, pSummoned->nDuration, aStay);
     } else {
-        int nMaxMana = CHAR_GetAttr(pChar, CHAR_ATTR_MAX_MP);
-
-        UI_DrawLeftGauge(nHeadX - 8, nHeadY - 16, 16, 2, pChar->nMana, nMaxMana, COLOR_nValue[16]);
+        CHAR_DrawSmallGauge(x, y + 3, pChar->nMana, CHAR_GetAttr(pChar, CHAR_ATTR_MAX_MP), aMana);
     }
     if (PLAYER_pMainPlayer == pChar) {
         SPR_Draw(SNASYS_GetSprite(8, 0xb5), nHeadX - 16, nHeadY - 20);

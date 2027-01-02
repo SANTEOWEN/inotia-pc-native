@@ -4,7 +4,6 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "game/core/mem.h"
 #include "game/sgl/grpx.h"
 #include "game/sgl/image_decode.h"
 #include "platform/cs/cs.h"
@@ -58,17 +57,18 @@ static void DestroyImage(WORLDMAPIMAGE *pImage)
         SGL_DeleteTexture(pImage->pTexture);
     }
     if (pImage->pPixels != NULL) {
-        MEM_Free(pImage->pPixels);
+        CS_knlFree(pImage->pPixels);
     }
     memset(pImage, 0, sizeof *pImage);
 }
 
-/* Empty pixels; the texture follows when they are painted */
+/* Empty pixels; the texture follows when they are painted. Not from the pool of MEM_Malloc: it has
+ * 8 MB, and a map with its monsters leaves less than the 3.2 MB this picture takes. */
 static int CreateImage(WORLDMAPIMAGE *pImage, int nWidth, int nHeight)
 {
     const size_t nSize = (size_t)nWidth * (size_t)nHeight * TEXELS * TEXELS * PIXEL_BYTES;
 
-    pImage->pPixels = MEM_Malloc(nSize);
+    pImage->pPixels = CS_knlAlloc(nSize);
     if (pImage->pPixels == NULL) {
         return 0;
     }
