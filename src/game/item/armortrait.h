@@ -1,7 +1,7 @@
 /* armortrait.h - PORT: the attributes that the armour sellers put onto armour. A piece holds one, of level 1 to 5;
  * how high it can go depends on the level of the piece. It costs gold and materials that monsters of about that level
- * drop, from level 4 on also the sigils of bosses, and for the last one the cores of the elemental trials. What
- * several pieces have adds up. Nothing here is in the original. */
+ * drop, a material of its own for each kind of piece, which comes from two parts of the world, from level 4 on also
+ * the sigils of bosses, and for the last one the cores of the elemental trials. What several pieces have adds up. Nothing here is in the original. */
 #ifndef INOTIA_GAME_ITEM_ARMORTRAIT_H
 #define INOTIA_GAME_ITEM_ARMORTRAIT_H
 
@@ -30,7 +30,19 @@ enum { /* saves hold these numbers */
 #define ARMORTRAIT_TIERS      5 /* kinds of material, for each 20 levels of the armour */
 #define ARMORTRAIT_TIER_STEP  20
 #define ARMORTRAIT_SIGIL      ARMORTRAIT_TIERS /* the material of the bosses */
-#define ARMORTRAIT_MATERIALS  (ARMORTRAIT_TIERS + 1)
+#define ARMORTRAIT_PIECE      (ARMORTRAIT_SIGIL + 1) /* and on: those of ARMORPIECE_* */
+#define ARMORTRAIT_MATERIALS  (ARMORTRAIT_PIECE + ARMORPIECE_COUNT)
+#define ARMORTRAIT_STUFF      4 /* kinds of material for one level */
+
+enum { /* saves hold items in this order: new ones only at the end */
+    ARMORPIECE_HELM,
+    ARMORPIECE_GLOVES,
+    ARMORPIECE_CLOAK,
+    ARMORPIECE_BODY,
+    ARMORPIECE_SHOES,
+    ARMORPIECE_SHIELD,
+    ARMORPIECE_COUNT
+};
 
 typedef struct ARMORTRAIT {
     const char *szName;
@@ -45,7 +57,7 @@ typedef struct ARMORTRAITCOST {
     int nStuff; /* so many of these: */
     struct {
         int nItemID, nCount;
-    } aStuff[3];
+    } aStuff[ARMORTRAIT_STUFF];
 } ARMORTRAITCOST;
 
 const ARMORTRAIT *ARMORTRAIT_GetInfo(int nTrait);
@@ -64,6 +76,9 @@ int  ARMORTRAIT_GetItemIcon(int nItemID); /* TRIALICON_*, -1: not one of these *
 int  ARMORTRAIT_IsArmor(const ITEM *pItem);          /* it can have one */
 int  ARMORTRAIT_FromItem(const ITEM *pItem, int *pnLevel); /* -1 none; pnLevel may be NULL */
 int  ARMORTRAIT_GetMaxLevel(const ITEM *pItem);
+int  ARMORTRAIT_GetPiece(const ITEM *pItem); /* ARMORPIECE_*, -1: no armour */
+int  ARMORTRAIT_GetPieceOfMap(int nMapID);   /* whose material the monsters there have, -1 none */
+const char *ARMORTRAIT_GetPlaces(int nPiece); /* in a few words */
 int  ARMORTRAIT_GetTier(int nLevel); /* 0..ARMORTRAIT_TIERS - 1, for armour and for monsters */
 /* The level that pItem would get next; the first one when it has another attribute */
 int  ARMORTRAIT_GetNextLevel(const ITEM *pItem, int nTrait);

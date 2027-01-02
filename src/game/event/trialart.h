@@ -17,7 +17,7 @@ enum {
     TRIALICON_HEART,     /* for the higher levels, not given yet */
     TRIALICON_MATERIALS, /* of the monsters, from ELEMENT_FREEZE on, and then as many of the bosses */
     TRIALICON_ARMOR = TRIALICON_MATERIALS + 24, /* the materials of item/armortrait.h */
-    TRIALICON_TRAITS = TRIALICON_ARMOR + 6,     /* and its attributes; these have no model on the ground */
+    TRIALICON_TRAITS = TRIALICON_ARMOR + 12,    /* and its attributes; these have no model on the ground */
     TRIALICON_COUNT = TRIALICON_TRAITS + 8
 };
 
@@ -27,7 +27,7 @@ enum {
 
 #define TRIALART_SIZE   32
 #define TRIALART_DROP   16 /* the models on the ground */
-#define TRIALART_COLORS 209
+#define TRIALART_COLORS 239
 
 extern const uint8_t TRIALART_aColor[TRIALART_COLORS][3]; /* 0 is clear */
 extern const uint8_t TRIALART_aIcon[TRIALICON_COUNT][TRIALART_SIZE][TRIALART_SIZE];

@@ -18,6 +18,7 @@
 #include "game/state/state_extern.h"
 #include "game/sys/key.h"
 #include "game/sys/math.h"
+#include "game/sys/memorytext.h"
 #include "game/sys/soundsystem.h"
 #include "game/ui/popup.h"
 #include "game/ui/textctrl.h"
@@ -42,6 +43,8 @@
 #define ICON          64 /* of an attribute */
 #define FRAME         8 /* of a panel, to its inner side */
 #define FORGE_PANEL_H (FORGE_H + 2 * FRAME)
+#define TEXT_H        100 /* in the panel */
+#define COST_Y        (PAD + SLOT + 10 + BAND_H + 10 + TEXT_H + 58) /* the materials, from the top of the panel */
 #define TRAIT_COLUMNS 4
 #define TRAIT_ROWS    (ARMORTRAIT_COUNT / TRAIT_COLUMNS)
 #define DONE_FRAMES   32 /* so long the finished piece is shown */
@@ -81,7 +84,7 @@
 enum { FOCUS_TABS, FOCUS_PIECES, FOCUS_TRAITS }; /* where the keys move */
 
 static ControlObject *s_pScene, *s_pBack, *s_pEnhance, *s_apPage[2];
-static ControlObject *s_apTab[TABS], *s_apPiece[PAGE_MAX], *s_apTrait[ARMORTRAIT_COUNT];
+static ControlObject *s_apTab[TABS], *s_apPiece[PAGE_MAX], *s_apTrait[ARMORTRAIT_COUNT], *s_apStuff[ARMORTRAIT_STUFF];
 static int64_t s_nScreenW, s_nScreenH;
 static UIRECT s_Pieces, s_Forge, s_Traits, s_Panel;
 static int s_nColumns, s_nRows;
@@ -89,6 +92,7 @@ static int s_nFont; /* of the texts in there, with more room a larger one */
 static ITEM *s_apItem[PIECES_MAX]; /* of this owner */
 static int s_nItems;
 static int s_nTab, s_nPage, s_nItem, s_nTrait, s_nFocus;
+static int s_nStuff; /* the material that the panel tells about, -1: it tells about the attribute */
 static int s_nDone; /* frames since a piece was finished, -1 none */
 static X_TEXTCTRL s_Text;
 
@@ -132,6 +136,7 @@ static void enhancemenu_SelectItem(int nItem)
     int nTrait;
 
     s_nDone = -1;
+    s_nStuff = -1;
     s_nItem = MATH_Max(MATH_Min(nItem, s_nItems - 1), 0);
     s_nPage = s_nItem / enhancemenu_GetPageSize();
     nTrait = ARMORTRAIT_FromItem(enhancemenu_GetItem(), NULL);
@@ -211,16 +216,51 @@ static int64_t enhancemenu_ButtonTraitExe(ControlObject *pControl)
     SOUNDSYSTEM_Play(1);
     s_nFocus = FOCUS_TRAITS;
     s_nDone = -1;
+    s_nStuff = -1;
     s_nTrait = (int)ControlObject_GetID(pControl);
     return CONTROL_HANDLED;
 }
 
-static int enhancemenu_CanEnhance(void)
+/* What it is for and where it is; once more: the attribute again */
+static int64_t enhancemenu_ButtonStuffExe(ControlObject *pControl)
+{
+    const int nStuff = (int)ControlObject_GetID(pControl);
+
+    SOUNDSYSTEM_Play(1);
+    s_nStuff = nStuff == s_nStuff ? -1 : nStuff;
+    return CONTROL_HANDLED;
+}
+
+/* Of the chosen attribute, 0: there is no next level. The touch areas are where DrawCost puts the materials */
+static int enhancemenu_GetCost(ARMORTRAITCOST *pCost)
 {
     const ITEM *pItem = enhancemenu_GetItem();
+
+    return pItem != NULL && ARMORTRAIT_GetCost(pItem, s_nTrait, pCost);
+}
+
+static void enhancemenu_PlaceStuff(void)
+{
+    const int x = (int)s_Panel.nX + PAD, w = (int)s_Panel.nW - 2 * PAD;
+    ARMORTRAITCOST Cost;
+    const int nStuff = enhancemenu_GetCost(&Cost) ? Cost.nStuff : 0;
+
+    for (int i = 0; i < ARMORTRAIT_STUFF; i++) {
+        enhancemenu_SetVisible(s_apStuff[i], i < nStuff);
+        if (i < nStuff) {
+            ControlObject_SetRect(s_apStuff[i], x + w * i / nStuff, s_Panel.nY + COST_Y, w / nStuff, SLOT + 28);
+        }
+    }
+    if (s_nStuff >= nStuff) {
+        s_nStuff = -1;
+    }
+}
+
+static int enhancemenu_CanEnhance(void)
+{
     ARMORTRAITCOST Cost;
 
-    return pItem != NULL && !FORGE_IsWorking() && ARMORTRAIT_GetCost(pItem, s_nTrait, &Cost) && ARMORTRAIT_CanPay(&Cost);
+    return !FORGE_IsWorking() && enhancemenu_GetCost(&Cost) && ARMORTRAIT_CanPay(&Cost);
 }
 
 /* The smith gets to work; with his last blow it is paid and done */
@@ -491,10 +531,26 @@ static void enhancemenu_DrawCost(const ARMORTRAITCOST *pCost, int x, int y, int 
 
         MENU_DrawLoc(IMGSYS_UI_003, LOC_SLOT, nMidX - SLOT / 2, y, GRPX_ALIGN_LEFT, 1);
         ITEM_DrawByIDPorting(nItemID, nMidX, y + 35, 0, 0, 0);
+        if (i == s_nStuff) {
+            GAMEMENU_DrawPicture(IMGSYS_UI_003, LOC_SLOT_ON, nMidX, y + SLOT / 2, 100, 2, 0);
+        }
         snprintf(szText, sizeof szText, "%d / %d", nHave, nNeed);
         enhancemenu_DrawText(szText, nMidX, y + SLOT + 16, GRPX_ALIGN_CENTER, s_nFont, nHave < nNeed ? COLOR_NONE : COLOR_TEXT);
     }
     enhancemenu_DrawPrice(pCost->nGold, x + w / 2, y + SLOT + 46);
+}
+
+/* Where the material of its own is that this piece takes */
+static void enhancemenu_DrawPlaces(const ITEM *pItem, int nMidX, int y)
+{
+    const int nPiece = ARMORTRAIT_GetPiece(pItem);
+    char szText[48];
+
+    if (nPiece >= 0) {
+        snprintf(szText, sizeof szText, "%s: dropped in", ARMORTRAIT_GetText(ARMORTRAIT_COUNT + ARMORTRAIT_PIECE + nPiece));
+        enhancemenu_DrawText(szText, nMidX, y, GRPX_ALIGN_CENTER, 0, COLOR_DIM);
+        enhancemenu_DrawText(ARMORTRAIT_GetPlaces(nPiece), nMidX, y + 22, GRPX_ALIGN_CENTER, 0, COLOR_GOLD);
+    }
 }
 
 static void enhancemenu_DrawPanel(void)
@@ -504,6 +560,7 @@ static void enhancemenu_DrawPanel(void)
     const ARMORTRAIT *pTrait = ARMORTRAIT_GetInfo(s_nTrait);
     ARMORTRAITCOST Cost;
     char szText[256], szValue[16], szAll[32] = "";
+    const char *szName = pTrait->szName, *szAbout = pTrait->szText;
     int y = (int)s_Panel.nY + PAD, nLevel, nHas;
 
     enhancemenu_DrawFrame(&s_Panel, 1);
@@ -525,14 +582,24 @@ static void enhancemenu_DrawPanel(void)
         snprintf(szAll, sizeof szAll, "All: %s",
                  enhancemenu_Percent(ARMORTRAIT_GetValue(PARTY_GetMember(s_nTab), s_nTrait), szValue, sizeof szValue));
     }
-    enhancemenu_DrawBand(x, y, w, pTrait->szName, szAll, COLOR_GOLD);
+    if (s_nStuff >= 0 && enhancemenu_GetCost(&Cost) && s_nStuff < Cost.nStuff) {
+        const int nItemID = Cost.aStuff[s_nStuff].nItemID, nDesc = ITEMSYSTEM_FindDescID(nItemID);
+
+        szName = MEMORYTEXT_GetText(ITEMDATABASE_GET(nItemID)->nNameText);
+        szAbout = nDesc >= 0 ? MEMORYTEXT_GetText(ITEMDESCBASE_GET(nDesc)->nDescText) : "";
+        enhancemenu_DrawBand(x, y, w, szName, NULL, COLOR_GOLD);
+    } else {
+        enhancemenu_DrawBand(x, y, w, szName, szAll, COLOR_GOLD);
+    }
     y += BAND_H + 10;
     X_TEXTCTRL_DestroyTextControl(&s_Text);
     X_TEXTCTRL_InitTextControl(&s_Text);
-    X_TEXTCTRL_SetTextControl(&s_Text, pTrait->szText, w - 4, 0, s_nFont, 0xffffffff);
+    X_TEXTCTRL_SetTextControl(&s_Text, szAbout, w - 4, 0, szAbout == pTrait->szText ? s_nFont : 0, 0xffffffff);
     X_TEXTCTRL_DrawTextControl(&s_Text, x + 2, y);
-    y += 100;
-    enhancemenu_DrawValues(pItem, x, y + 14, w);
+    y += TEXT_H;
+    if (szAbout == pTrait->szText) { /* what is said about a material needs the room */
+        enhancemenu_DrawValues(pItem, x, y + 14, w);
+    }
     y += 58;
     nHas = ARMORTRAIT_FromItem(pItem, &nLevel);
     if (!ARMORTRAIT_GetCost(pItem, s_nTrait, &Cost)) {
@@ -543,9 +610,10 @@ static void enhancemenu_DrawPanel(void)
         return;
     }
     enhancemenu_DrawCost(&Cost, x, y, w);
+    enhancemenu_DrawPlaces(pItem, x + w / 2, y + SLOT + 78);
     if (nHas >= 0 && nHas != s_nTrait) {
         snprintf(szText, sizeof szText, "Replaces %s %d", ARMORTRAIT_GetInfo(nHas)->szName, nLevel);
-        enhancemenu_DrawText(szText, x + w / 2, y + SLOT + 82, GRPX_ALIGN_CENTER, 0, COLOR_NONE);
+        enhancemenu_DrawText(szText, x + w / 2, y + SLOT + 124, GRPX_ALIGN_CENTER, 0, COLOR_NONE);
     }
 }
 
@@ -653,6 +721,9 @@ void Scene_Init_POPUP_SC_ENHANCE(void)
     for (int i = 0; i < ARMORTRAIT_COUNT; i++) {
         s_apTrait[i] = enhancemenu_CreateButton(enhancemenu_ButtonTraitExe, enhancemenu_DrawTrait, i);
     }
+    for (int i = 0; i < ARMORTRAIT_STUFF; i++) { /* DrawCost draws them */
+        s_apStuff[i] = enhancemenu_CreateButton(enhancemenu_ButtonStuffExe, NULL, i);
+    }
     s_pEnhance = enhancemenu_CreateButton(enhancemenu_ButtonEnhanceExe, enhancemenu_DrawEnhance, 0);
     X_TEXTCTRL_InitTextControl(&s_Text);
     s_nTrait = 0;
@@ -669,6 +740,7 @@ void Scene_Process_POPUP_SC_ENHANCE(void)
         enhancemenu_SelectItem(s_nItem);
     }
     enhancemenu_ProcessForge();
+    enhancemenu_PlaceStuff();
     GAMEMENU_DrawBackground();
     GRPX_Start();
     enhancemenu_Draw();
@@ -726,6 +798,7 @@ static void enhancemenu_MoveOnTraits(int nDX, int nDY)
         s_nFocus = FOCUS_PIECES;
     } else if (nNext >= 0 && nNext < ARMORTRAIT_COUNT && (nDX == 0 || nNext / TRAIT_COLUMNS == s_nTrait / TRAIT_COLUMNS)) {
         s_nDone = -1;
+        s_nStuff = -1;
         s_nTrait = nNext;
     }
 }

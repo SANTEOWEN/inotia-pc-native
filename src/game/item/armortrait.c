@@ -4,6 +4,7 @@
 #include "game/char/element.h"
 #include "game/char/mastermode.h"
 #include "game/char/player.h"
+#include "game/core/map.h"
 #include "game/data/extratable.h"
 #include "game/data/tables.h"
 #include "game/event/npc.h"
@@ -22,6 +23,8 @@
 #define LOW_LIFE       30 /* percent */
 #define DROP_CHANCE    180 /* per mille */
 #define DROP_BOSS      3
+#define DROP_PIECE     150 /* per mille, in the two parts of the world that have it */
+#define DROP_PIECE_BOSS 3
 #define GOLD_RATE       4 /* copper, for each level of the armour and of the attribute */
 
 static const ARMORTRAIT s_aTrait[ARMORTRAIT_COUNT] = {
@@ -39,13 +42,43 @@ enum { TEXT_TRAIT, TEXT_MATERIAL = TEXT_TRAIT + ARMORTRAIT_COUNT, TEXT_DESC = TE
        TEXT_TASK = TEXT_DESC + ARMORTRAIT_MATERIALS, TEXT_COUNT };
 
 static const char *const s_aaszMaterial[2][ARMORTRAIT_MATERIALS] = {
-    {"Beast Scale", "Iron Plate", "Silver Thread", "Obsidian Scale", "Star Metal", "Guardian Sigil"},
+    {"Beast Scale", "Iron Plate", "Silver Thread", "Obsidian Scale", "Star Metal", "Guardian Sigil",
+     "Crest Crystal", "Bronze Knuckle", "Spirit Silk", "Heartplate", "Winged Heel", "Bulwark Core"},
     {"Strengthens armor below level 20. Dropped by monsters below level 20.",
      "Strengthens armor of level 20 to 39. Dropped by monsters of these levels.",
      "Strengthens armor of level 40 to 59. Dropped by monsters of these levels.",
      "Strengthens armor of level 60 to 79. Dropped by monsters of these levels.",
      "Strengthens armor of level 80 and more. Dropped by monsters of level 80 and more.",
-     "For the highest attributes of armor. Every boss outside of the trials has one."},
+     "For the highest attributes of armor. Every boss outside of the trials has one.",
+     "Strengthens helmets, hats and crowns. Dropped by monsters in the Mines of Dwarf Village (level 16 to 19) and in "
+     "the Purification Cave near Snow Fey Village (level 80).",
+     "Strengthens gloves. Dropped by monsters in the Goblin's Lair (level 9 to 14) and by the Blackhoods in their "
+     "hideout near Rinoen Village (level 66).",
+     "Strengthens cloaks. Dropped by monsters in Hwagan Canyon and its caves (level 24 to 27) and in the Mist Forest "
+     "around Mist Village (level 84 to 89).",
+     "Strengthens body armor. Dropped by monsters in the Fort of Screams (level 26 to 29) and in the Ice Fortress near "
+     "Snow Fey Village (level 78).",
+     "Strengthens shoes. Dropped by monsters in the Hakan Desert (level 8 to 14) and in the White Valley near Snow Fey "
+     "Village (level 77).",
+     "Strengthens shields. Dropped by monsters in the Steel Swamp and Shadow Swamp (level 22 to 24) and in the Sealed "
+     "Dungeons near Mist Village (level 84 to 89)."},
+};
+
+#define PLACE_MAPS 16
+
+/* Where the material of a piece is: a part of the world that the story passes early, and one for high levels */
+static const struct {
+    int8_t   nEquipSlot; /* ITEMCLASSBASE */
+    const char *szPlaces;
+    uint16_t aMap[PLACE_MAPS]; /* 0: no more */
+} s_aPiece[ARMORPIECE_COUNT] = {
+    [ARMORPIECE_HELM]   = {0, "Dwarf Mines or Purification Cave", {68, 69, 70, 71, 75, 76, 82, 240, 241, 242}},
+    [ARMORPIECE_GLOVES] = {1, "Goblin's Lair or Blackhoods Hideout",
+                           {46, 47, 48, 49, 50, 53, 54, 55, 57, 58, 179, 180, 181, 182, 183, 184}},
+    [ARMORPIECE_CLOAK]  = {SLOT_CLOAK, "Hwagan Canyon or Mist Forest", {129, 134, 151, 155, 131, 132, 149, 150, 326, 327, 328, 346}},
+    [ARMORPIECE_BODY]   = {3, "Fort of Screams or Ice Fortress", {135, 137, 138, 139, 236}},
+    [ARMORPIECE_SHOES]  = {4, "Hakan Desert or White Valley", {42, 43, 44, 45, 61, 231, 232}},
+    [ARMORPIECE_SHIELD] = {6, "Steel Swamp or Sealed Dungeons", {153, 154, 128, 319, 320, 321, 335, 336, 337, 338, 339, 340}},
 };
 
 const ARMORTRAIT *ARMORTRAIT_GetInfo(int nTrait)
@@ -186,6 +219,33 @@ int ARMORTRAIT_IsArmor(const ITEM *pItem)
     return (pClass->nFlags & ITEMCLASS_ARMOUR) != 0 || (!(pClass->nFlags & ITEMCLASS_WEAPON) && pClass->nEquipSlot == SLOT_CLOAK);
 }
 
+int ARMORTRAIT_GetPiece(const ITEM *pItem)
+{
+    for (int i = 0; i < ARMORPIECE_COUNT && ARMORTRAIT_IsArmor(pItem); i++) {
+        if (s_aPiece[i].nEquipSlot == ITEM_GetClass(pItem)->nEquipSlot) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+int ARMORTRAIT_GetPieceOfMap(int nMapID)
+{
+    for (int i = 0; i < ARMORPIECE_COUNT; i++) {
+        for (int k = 0; k < PLACE_MAPS && s_aPiece[i].aMap[k] != 0; k++) {
+            if (s_aPiece[i].aMap[k] == nMapID) {
+                return i;
+            }
+        }
+    }
+    return -1;
+}
+
+const char *ARMORTRAIT_GetPlaces(int nPiece)
+{
+    return s_aPiece[nPiece].szPlaces;
+}
+
 static ITEMOPT *armortrait_FindOption(const ITEM *pItem)
 {
     for (ITEMOPT *pOption = s_bOptions && pItem != NULL ? pItem->pOption : NULL; pOption != NULL; pOption = pOption->pNext) {
@@ -226,9 +286,18 @@ int ARMORTRAIT_GetNextLevel(const ITEM *pItem, int nTrait)
     return ARMORTRAIT_FromItem(pItem, &nLevel) == nTrait ? nLevel + 1 : 1;
 }
 
+static void armortrait_AddCost(ARMORTRAITCOST *pCost, int nItemID, int nCount)
+{
+    if (nCount > 0) {
+        pCost->aStuff[pCost->nStuff].nItemID = nItemID;
+        pCost->aStuff[pCost->nStuff++].nCount = nCount;
+    }
+}
+
 int ARMORTRAIT_GetCost(const ITEM *pItem, int nTrait, ARMORTRAITCOST *pCost)
 {
-    static const uint8_t s_aCount[ARMORTRAIT_LEVELS] = {3, 5, 7, 9, 12};
+    static const uint8_t s_aCount[ARMORTRAIT_LEVELS] = {2, 3, 5, 6, 8};
+    static const uint8_t s_aPieces[ARMORTRAIT_LEVELS] = {1, 2, 3, 4, 6};
     static const uint8_t s_aSigils[ARMORTRAIT_LEVELS] = {0, 0, 0, 1, 2};
     static const uint8_t s_aCores[ARMORTRAIT_LEVELS] = {0, 0, 0, 0, 2};
     const int nLevel = ARMORTRAIT_GetNextLevel(pItem, nTrait);
@@ -238,16 +307,12 @@ int ARMORTRAIT_GetCost(const ITEM *pItem, int nTrait, ARMORTRAITCOST *pCost)
         return 0;
     }
     pCost->nGold = MATH_Max(ITEM_GetAbilityLevel(pItem), 1) * nLevel * GOLD_RATE;
-    pCost->aStuff[pCost->nStuff].nItemID = ARMORTRAIT_GetItemID(ARMORTRAIT_GetTier(ITEM_GetAbilityLevel(pItem)));
-    pCost->aStuff[pCost->nStuff++].nCount = s_aCount[nLevel - 1];
-    if (s_aSigils[nLevel - 1] > 0) {
-        pCost->aStuff[pCost->nStuff].nItemID = ARMORTRAIT_GetItemID(ARMORTRAIT_SIGIL);
-        pCost->aStuff[pCost->nStuff++].nCount = s_aSigils[nLevel - 1];
+    if (ARMORTRAIT_GetPiece(pItem) >= 0) {
+        armortrait_AddCost(pCost, ARMORTRAIT_GetItemID(ARMORTRAIT_PIECE + ARMORTRAIT_GetPiece(pItem)), s_aPieces[nLevel - 1]);
     }
-    if (s_aCores[nLevel - 1] > 0) {
-        pCost->aStuff[pCost->nStuff].nItemID = TRIAL_GetItemID(s_aTrait[nTrait].nElement, TRIALITEM_CORE);
-        pCost->aStuff[pCost->nStuff++].nCount = s_aCores[nLevel - 1];
-    }
+    armortrait_AddCost(pCost, ARMORTRAIT_GetItemID(ARMORTRAIT_GetTier(ITEM_GetAbilityLevel(pItem))), s_aCount[nLevel - 1]);
+    armortrait_AddCost(pCost, ARMORTRAIT_GetItemID(ARMORTRAIT_SIGIL), s_aSigils[nLevel - 1]);
+    armortrait_AddCost(pCost, TRIAL_GetItemID(s_aTrait[nTrait].nElement, TRIALITEM_CORE), s_aCores[nLevel - 1]);
     return 1;
 }
 
@@ -394,17 +459,22 @@ static void armortrait_Drop(const CHAR *pMonster, int nMaterial, int nCount)
 
 void ARMORTRAIT_OnDrop(const CHAR *pMonster)
 {
-    const int nTier = ARMORTRAIT_GetTier(pMonster->nLevel);
+    const int nTier = ARMORTRAIT_GetTier(pMonster->nLevel), nPiece = ARMORTRAIT_GetPieceOfMap(MAP_nID);
+    const int bBoss = pMonster->nType == CHAR_TYPE_MONSTER && MONDATABASE_GET(pMonster->nID)->nFlags != 0;
+    const int nRate = PARTY_GetItemChance() + 1000;
 
     if (s_nFirstItem < 0 || pMonster->nType != CHAR_TYPE_MONSTER || TRIAL_IsOn()) { /* a trial has materials of its own */
         return;
     }
     for (int nTimes = MASTERMODE_GetDropTimes(pMonster); nTimes > 0; nTimes--) {
-        if (MONDATABASE_GET(pMonster->nID)->nFlags != 0) {
+        if (bBoss) {
             armortrait_Drop(pMonster, nTier, DROP_BOSS);
             armortrait_Drop(pMonster, ARMORTRAIT_SIGIL, 1);
-        } else if (MATH_GetRandom(1, 1000) <= DROP_CHANCE * (PARTY_GetItemChance() + 1000) / 1000) {
+        } else if (MATH_GetRandom(1, 1000) <= DROP_CHANCE * nRate / 1000) {
             armortrait_Drop(pMonster, nTier, 1);
+        }
+        if (nPiece >= 0 && (bBoss || MATH_GetRandom(1, 1000) <= DROP_PIECE * nRate / 1000)) {
+            armortrait_Drop(pMonster, ARMORTRAIT_PIECE + nPiece, bBoss ? DROP_PIECE_BOSS : 1);
         }
     }
 }

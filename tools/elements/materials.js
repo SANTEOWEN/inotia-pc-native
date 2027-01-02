@@ -248,9 +248,10 @@ function makeArmor(name, k) {
   return [b, under(render(f, 0, k + 20, { n: M, s: 1.62, x: 2.9, y: 2.6 }), Math.round((x0 - 2.9) / 1.62), Math.round((x1 - 2.9) / 1.62), 14)];
 }
 const MADE2 = Object.keys(ARMOR).map((n, i) => [n, ...makeArmor(n, i)]);
+const PIECES = require('./armorpieces.js')(P); // what each piece of armour takes
 const TRAITS = Object.entries(TRAIT).map(([n, [f, W]], i) => { const b = render(f, .05, i + 40); for (const [x, y] of W || []) b.pset(x, y, [255, 255, 255]); return [n, b]; });
-const L = [["ember-shard", shard()], ["molten-core", core()], ["blank-rune", rune()], ["heart-of-inferno", heart()], ...MADE.map(([n, b]) => [n, b]), ...MADE2.map(([n, b]) => [n, b]), ...TRAITS];
-const DROPS = [["ember-shard", shardDrop()], ["molten-core", coreDrop()], ["blank-rune", runeDrop()], ["heart-of-inferno", heartDrop()], ...MADE.map(([n, , d]) => [n, d]), ...MADE2.map(([n, , d]) => [n, d]), ["health-gem", lifeGem()]];
+const L = [["ember-shard", shard()], ["molten-core", core()], ["blank-rune", rune()], ["heart-of-inferno", heart()], ...MADE.map(([n, b]) => [n, b]), ...MADE2.map(([n, b]) => [n, b]), ...PIECES.map(([n, b]) => [n, b]), ...TRAITS];
+const DROPS = [["ember-shard", shardDrop()], ["molten-core", coreDrop()], ["blank-rune", runeDrop()], ["heart-of-inferno", heartDrop()], ...MADE.map(([n, , d]) => [n, d]), ...MADE2.map(([n, , d]) => [n, d]), ...PIECES.map(([n, , d]) => [n, d]), ["health-gem", lifeGem()]];
 fs.mkdirSync(OUT, { recursive: true });
 for (const [n, b] of DROPS) P.save(b, `${OUT}/${n}-ground.png`);
 for (const [n, b] of L) P.save(b, `${OUT}/${n}.png`);
@@ -259,7 +260,7 @@ P.save(P.sheet([...L.slice(4).map(([n, b]) => ({ buf: b, label: n.slice(0, 15), 
 // The same pictures for the game: one palette, a digit for each pixel
 const pal = [], key = c => { let k = pal.findIndex(p => p[0] === c[0] && p[1] === c[1] && p[2] === c[2]); if (k < 0) k = pal.push([c[0], c[1], c[2]]) - 1; return k + 1; };
 const table = (W, D) => W.map(([n, b]) => { const r = []; for (let y = 0; y < D; y++) { const q = []; for (let x = 0; x < D; x++) { const g = b.get(x, y); q.push(g >>> 24 ? key([g & 255, (g >>> 8) & 255, (g >>> 16) & 255]) : 0); } r.push("        {" + q.join(", ") + "},"); } return `    { /* ${n} */\n${r.join("\n")}\n    },`; }).join("\n");
-P.save(P.sheet([...MADE2.flatMap(([n, b, d]) => [{ buf: b, label: n, scale: 6 }, { buf: d, label: "ground", scale: 6 }]), ...TRAITS.map(([n, b]) => ({ buf: b, label: n, scale: 6 }))], { cols: 6 }), `${OUT}/armor-sheet.png`);
+P.save(P.sheet([...[...MADE2, ...PIECES].flatMap(([n, b, d]) => [{ buf: b, label: n, scale: 6 }, { buf: d, label: "ground", scale: 6 }]), ...TRAITS.map(([n, b]) => ({ buf: b, label: n, scale: 6 }))], { cols: 6 }), `${OUT}/armor-sheet.png`);
 const rows = table(L, N), dropRows = table(DROPS, M);
 fs.writeFileSync(`${OUT}/trialart.c`, `/* trialart.c - see trialart.h. Written by materials.js with Codixel (MIT, Copyright (c) 2026 mankidev,
  * github.com/mankidev/codixel); change that and run it again. */

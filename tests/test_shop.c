@@ -2201,6 +2201,40 @@ static void TapEnhanceBags(const char *szShot)
     Shot(szShot);
 }
 
+/* Each kind of piece takes a material of its own, and that comes from two parts of the world and nowhere else */
+static void TestArmorPieces(int nBoss)
+{
+    static const uint8_t s_aClass[ARMORPIECE_COUNT] = {13, 14, 17, 11, 15, 16};
+    static const uint16_t s_aMap[ARMORPIECE_COUNT][2] = {{71, 240}, {46, 182}, {155, 326}, {139, 236}, {42, 231}, {154, 319}};
+
+    for (int i = 0; i < ARMORPIECE_COUNT; i++) {
+        ITEM *pItem = MakeArmor(s_aClass[i], 20);
+        ARMORTRAITCOST Cost;
+
+        CHECK(pItem != NULL && ARMORTRAIT_GetPiece(pItem) == i);
+        CHECK(ARMORTRAIT_GetCost(pItem, ARMORTRAIT_HEART, &Cost) && Cost.nStuff == 2);
+        CHECK(Cost.aStuff[0].nItemID == ARMORTRAIT_GetItemID(ARMORTRAIT_PIECE + i) && Cost.aStuff[0].nCount == 1);
+        ITEMPOOL_Free(pItem);
+        for (int k = 0; k < 2; k++) {
+            CHAR *pMonster;
+
+            MAPSYSTEM_ChangeMap(s_aMap[i][k], 10, 10, DIR_UP);
+            Frames(20);
+            pMonster = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, nBoss);
+            while (MAPITEMSYSTEM_nCount > 0)
+                MAPITEMSYSTEM_DestroySlot(0);
+            CHARSYSTEM_DropItem(pMonster);
+            for (int n = 0; n < ARMORPIECE_COUNT; n++)
+                CHECK_EQ(CountDrops(ARMORTRAIT_GetItemID(ARMORTRAIT_PIECE + n)), n == i ? 3 : 0);
+            CHARSYSTEM_Remove(pMonster);
+        }
+    }
+    CHECK(ARMORTRAIT_GetPieceOfMap(63) < 0 && ARMORTRAIT_GetPieceOfMap(0) < 0);
+    /* saves hold these numbers: the materials from before have theirs still */
+    CHECK_EQ(ARMORTRAIT_GetItemID(ARMORTRAIT_SIGIL) + 1, ARMORTRAIT_GetItemID(ARMORTRAIT_PIECE));
+    CHECK_EQ(strcmp(MEMORYTEXT_GetText(ITEMDATABASE_GET(ARMORTRAIT_GetItemID(ARMORTRAIT_SIGIL))->nNameText), "Guardian Sigil"), 0);
+}
+
 static void TestEnhance(void)
 {
     CHAR *pHero = PLAYER_pMainPlayer;
@@ -2226,7 +2260,8 @@ static void TestEnhance(void)
     CHECK(!ARMORTRAIT_Enhance(pBody, ARMORTRAIT_STONE)); /* nothing to pay with */
     for (int i = 1; i <= ARMORTRAIT_LEVELS; i++) {
         PayFor(pBody, ARMORTRAIT_STONE);
-        CHECK(ARMORTRAIT_GetCost(pBody, ARMORTRAIT_STONE, &Cost) && Cost.nStuff == (i < 4 ? 1 : i - 2));
+        CHECK(ARMORTRAIT_GetCost(pBody, ARMORTRAIT_STONE, &Cost) && Cost.nStuff == (i < 4 ? 2 : i - 1));
+        CHECK_EQ(Cost.aStuff[0].nItemID, ARMORTRAIT_GetItemID(ARMORTRAIT_PIECE + ARMORPIECE_BODY));
         CHECK(ARMORTRAIT_Enhance(pBody, ARMORTRAIT_STONE));
         CHECK(ARMORTRAIT_FromItem(pBody, &nLevel) == ARMORTRAIT_STONE && nLevel == i);
         CHECK(INVEN_GetMoney() == 0 && INVEN_GetItemCount(Cost.aStuff[0].nItemID) == 0);
@@ -2287,6 +2322,7 @@ static void TestEnhance(void)
     CHECK_EQ(CountDrops(ARMORTRAIT_GetItemID(ARMORTRAIT_SIGIL)), 1);
     CHECK_EQ(CountDrops(ARMORTRAIT_GetItemID(4)), 3);
     CHARSYSTEM_Remove(pMonster);
+    TestArmorPieces(nBoss);
 
     /* the window: from the seller, by keys and by touch */
     MAPSYSTEM_ChangeMap(323, 6, 12, DIR_UP);

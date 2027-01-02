@@ -119,7 +119,8 @@ static void DEVOPTIONS_AddArmor(const char *szCount)
         ITEM_SetCount(pItem, atoi(szCount));
         INVEN_SaveItem(pItem);
         if (i < ARMORTRAIT_MATERIALS) {
-            MAPITEMSYSTEM_Add(ITEMSYSTEM_CreatePerfectItem(nItemID), PLAYER_pActivePlayer->nX + 20 * (i - 3), PLAYER_pActivePlayer->nY + 40);
+            MAPITEMSYSTEM_Add(ITEMSYSTEM_CreatePerfectItem(nItemID), PLAYER_pActivePlayer->nX + 24 * (i % ARMORTRAIT_PIECE - 3),
+                              PLAYER_pActivePlayer->nY + (i < ARMORTRAIT_PIECE ? 30 : 54));
         }
     }
     for (int i = 0; szCount != NULL && i < CHAR_EQUIP_COUNT; i++) {
