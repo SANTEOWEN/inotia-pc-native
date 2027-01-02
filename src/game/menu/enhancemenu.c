@@ -107,16 +107,23 @@ static int enhancemenu_GetPages(void)
     return MATH_Max((s_nItems + enhancemenu_GetPageSize() - 1) / enhancemenu_GetPageSize(), 1);
 }
 
+/* What is only hidden still takes touches: the tabs of nobody lie under that of the bags */
+static void enhancemenu_SetVisible(ControlObject *pControl, int bVisible)
+{
+    ControlObject_SetActive(pControl, bVisible);
+    ControlObject_SetShow(pControl, bVisible);
+}
+
 static void enhancemenu_ShowControls(void)
 {
     for (int i = 0; i < PAGE_MAX; i++) {
-        ControlObject_SetShow(s_apPiece[i], i < enhancemenu_GetPageSize() && s_nPage * enhancemenu_GetPageSize() + i < s_nItems);
+        enhancemenu_SetVisible(s_apPiece[i], i < enhancemenu_GetPageSize() && s_nPage * enhancemenu_GetPageSize() + i < s_nItems);
     }
     for (int i = 0; i < 2; i++) {
-        ControlObject_SetShow(s_apPage[i], enhancemenu_GetPages() > 1);
+        enhancemenu_SetVisible(s_apPage[i], enhancemenu_GetPages() > 1);
     }
     for (int i = 0; i < PARTY_MAX; i++) {
-        ControlObject_SetShow(s_apTab[i], PARTY_GetMember(i) != NULL);
+        enhancemenu_SetVisible(s_apTab[i], PARTY_GetMember(i) != NULL);
     }
 }
 

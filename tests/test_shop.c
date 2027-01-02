@@ -2186,6 +2186,19 @@ static int CountDrops(int nItemID)
 }
 
 /* The armour sellers put an attribute onto armour: what it costs, how high it goes and what it does */
+/* Taps the tab of the bags in the window ENHANCE, which comes after those of the party */
+static void TapEnhanceBags(const char *szShot)
+{
+    const int nPlace = PARTY_GetSize();
+    int w, h;
+
+    plat_get_logical_size(&w, &h);
+    Tap(52 * w / (int)SGL_GetScreenWidth(), (92 + nPlace * 113 + 56) * h / (int)SGL_GetScreenHeight());
+    Frames(3);
+    CHECK_EQ(POPUPSTATE_GetCurrentID(), POPUP_SC_ENHANCE);
+    Shot(szShot);
+}
+
 static void TestEnhance(void)
 {
     CHAR *pHero = PLAYER_pMainPlayer;
@@ -2286,6 +2299,14 @@ static void TestEnhance(void)
     Frames(6);
     CHECK_EQ(POPUPSTATE_GetCurrentID(), POPUP_SC_ENHANCE);
     Shot("enhance");
+    CHECK_EQ(PARTY_GetSize(), 1); /* the tabs of the places without anybody are under that of the bags */
+    TapEnhanceBags("enhance_bags");
+    Key(AKEY_BACK);
+    Frames(6);
+    CHECK_EQ(POPUPSTATE_GetCurrentID(), -1);
+    AddMercenary(1);
+    Open(POPUP_SC_ENHANCE);
+    TapEnhanceBags("enhance_bags2");
     Key(AKEY_BACK);
     Frames(6);
     CHECK_EQ(POPUPSTATE_GetCurrentID(), -1);

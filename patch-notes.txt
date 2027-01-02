@@ -1,3 +1,6 @@
+Version 1.33.3
+- Fixed: the game crashed in the armor enhancement window when you tapped the bags with fewer than 3 characters in your party.
+
 Version 1.33.2
 - Fixed: the world map could open without its picture, for example from the menu when the small map is turned off.
 - New look for the HP bars: dark red in a silver frame with ornaments. The enemy's bar has an eye at its end, the one of your hero a heart, and the mana bar a star.
