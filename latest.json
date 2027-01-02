@@ -1,9 +1,9 @@
 {
- "versionCode": 47,
- "versionName": "1.33.1",
- "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- The heads of your mercenaries now look like the mercenaries in the game, in the same pixel art as your hero, with the helmet they wear. Before, every mercenary of a class had the same painted face.\n- You see them beside the fight, in the menu, in the list of mercenaries and on the save slots. Story companions have their in-game heads there too. In conversations the painted faces stay.",
- "news": "- The heads of your mercenaries now look like the mercenaries in the game, in the same pixel art as your hero, with the helmet they wear. Before, every mercenary of a class had the same painted face.\n- You see them beside the fight, in the menu, in the list of mercenaries and on the save slots. Story companions have their in-game heads there too. In conversations the painted faces stay.",
- "apkSha256": "2905b1e2428179afd133881dbbcb1e57786ee741a8ea2a65b9ac6e0a00489bea",
+ "versionCode": 48,
+ "versionName": "1.33.2",
+ "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- Fixed: the world map could open without its picture, for example from the menu when the small map is turned off.\n- New look for the HP bars: dark red in a silver frame with ornaments. The enemy's bar has an eye at its end, the one of your hero a heart, and the mana bar a star.\n- The small bars beside the portraits and above the heads of your party have the same colors. HP above the heads is now red, not green.",
+ "news": "- Fixed: the world map could open without its picture, for example from the menu when the small map is turned off.\n- New look for the HP bars: dark red in a silver frame with ornaments. The enemy's bar has an eye at its end, the one of your hero a heart, and the mana bar a star.\n- The small bars beside the portraits and above the heads of your party have the same colors. HP above the heads is now red, not green.",
+ "apkSha256": "e15f48392056cfdfb9925c383ee5aa0bc890d766a83c9b95bb402d39734a916f",
  "patches": [
   {
    "from": [
@@ -33,9 +33,9 @@
     30,
     31
    ],
-   "file": "inotia4-7-to-47.patch",
-   "size": 4020008,
-   "sha256": "7f2600519272e4a31f5ed0a14fbe8e1675c49b97e9e4bb64fe0a941b9a2bc380"
+   "file": "inotia4-7-to-48.patch",
+   "size": 4024104,
+   "sha256": "df64b8874dd9eae4781bb4d65d8b65573a215c56cf5bf5010d727a07ff96dae5"
   },
   {
    "from": [
@@ -53,11 +53,12 @@
     43,
     44,
     45,
-    46
+    46,
+    47
    ],
-   "file": "inotia4-32-to-47.patch",
-   "size": 3974610,
-   "sha256": "92f4b6325f6c357f7458775d5a53e2f8ba9b5a88259cded513fcd83e01b32b9a"
+   "file": "inotia4-32-to-48.patch",
+   "size": 3978706,
+   "sha256": "22284c31d6cd9f44e64f573a23b4ab336a3367868c268184d77155183c9b4a6b"
   }
  ]
 }
