@@ -1,9 +1,9 @@
 {
- "versionCode": 49,
- "versionName": "1.33.3",
- "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\n- Fixed: the game crashed in the armor enhancement window when you tapped the bags with fewer than 3 characters in your party.",
- "news": "- Fixed: the game crashed in the armor enhancement window when you tapped the bags with fewer than 3 characters in your party.",
- "apkSha256": "9429c1176f669e729477497db83fbd8c5a263a028b5c4a29471c3fadb3722c85",
+ "versionCode": 50,
+ "versionName": "1.34",
+ "notes": "If your phone stays at \"Android will now ask you to confirm the update\" and nothing comes up, tap Cancel and install the new APK by hand over this game. Do not uninstall it: your saves are kept.\n\nElemental trials\n- Nerissa now waits in five places, and the trials begin at level 55, not 80. Ronarck Cliffs near Beacon Hill comes first, then Rinoen Village, Deponin Village, Snow Fey Village and Mist Village. Clear all 10 waves of any one element to open the next place. The place you cleared has no more trials, and in Mist Village you can play as often as you like.\n- New: a clock. You have 3 minutes to beat the first boss, and the clock fills up again for the second one. It rests between the waves. When it runs out, Nerissa hunts your party down herself.\n- Each trial is harder than the one before: 6% more HP and 4% more damage a time. A trial that you lose before the first boss does not count, and there is a limit in each place until you move on.\n- The monsters come for you from all sides, and faster. A wave has fewer of them (4 or 5), but each one has more HP than before, and so do the bosses.\n- All attacks of the monsters and bosses there are magic damage now, so armor does not help against them, but magic resistance does.\n- Master Mode is eased in the trials, so that the clock can be beaten: in the first place the monsters have the HP of Normal Mode and do 10% more damage, and each place after that adds 5% HP and 10% damage. Everywhere else Master Mode is as before.\n- The trials give no more XP, neither for kills nor for Nerissa's quest. The quest pays 25 silver instead.\n- If you played the trials in Mist Village before, you go on there, with everything you have.\nBlacksmith\n- New: each kind of armor now takes a material of its own at the blacksmith: Crest Crystal (helmets), Bronze Knuckle (gloves), Spirit Silk (cloaks), Heartplate (body armor), Winged Heel (shoes) and Bulwark Core (shields).\n- Each one drops in two areas, one early and one for high levels. The blacksmith's window shows where, and a tap on a material there tells you more.\n- The materials from before are still needed, but about a third fewer of them. What you have keeps its use, and armor that is already enhanced stays as it is.\nYour hero\n- Your hero's portrait now shows the helmet, armor and cloak you wear, on the save slots, beside the fight and in the menus. Pieces you hide in the wardrobe stay hidden there too.\n- Fixed: the Black Knight's Demon's Shield now also speeds up mana when he blocks or evades magic, or parries with the button. Before, only weapon attacks counted.\n- A blue cross above his head shows when it starts, and every 3 seconds while it lasts.",
+ "news": "Elemental trials\n- Nerissa now waits in five places, and the trials begin at level 55, not 80. Ronarck Cliffs near Beacon Hill comes first, then Rinoen Village, Deponin Village, Snow Fey Village and Mist Village. Clear all 10 waves of any one element to open the next place. The place you cleared has no more trials, and in Mist Village you can play as often as you like.\n- New: a clock. You have 3 minutes to beat the first boss, and the clock fills up again for the second one. It rests between the waves. When it runs out, Nerissa hunts your party down herself.\n- Each trial is harder than the one before: 6% more HP and 4% more damage a time. A trial that you lose before the first boss does not count, and there is a limit in each place until you move on.\n- The monsters come for you from all sides, and faster. A wave has fewer of them (4 or 5), but each one has more HP than before, and so do the bosses.\n- All attacks of the monsters and bosses there are magic damage now, so armor does not help against them, but magic resistance does.\n- Master Mode is eased in the trials, so that the clock can be beaten: in the first place the monsters have the HP of Normal Mode and do 10% more damage, and each place after that adds 5% HP and 10% damage. Everywhere else Master Mode is as before.\n- The trials give no more XP, neither for kills nor for Nerissa's quest. The quest pays 25 silver instead.\n- If you played the trials in Mist Village before, you go on there, with everything you have.\nBlacksmith\n- New: each kind of armor now takes a material of its own at the blacksmith: Crest Crystal (helmets), Bronze Knuckle (gloves), Spirit Silk (cloaks), Heartplate (body armor), Winged Heel (shoes) and Bulwark Core (shields).\n- Each one drops in two areas, one early and one for high levels. The blacksmith's window shows where, and a tap on a material there tells you more.\n- The materials from before are still needed, but about a third fewer of them. What you have keeps its use, and armor that is already enhanced stays as it is.\nYour hero\n- Your hero's portrait now shows the helmet, armor and cloak you wear, on the save slots, beside the fight and in the menus. Pieces you hide in the wardrobe stay hidden there too.\n- Fixed: the Black Knight's Demon's Shield now also speeds up mana when he blocks or evades magic, or parries with the button. Before, only weapon attacks counted.\n- A blue cross above his head shows when it starts, and every 3 seconds while it lasts.",
+ "apkSha256": "9b0a80ac13aedb0b8a699fd1c94f10e195652838923f511946727cb757682e7c",
  "patches": [
   {
    "from": [
@@ -23,11 +23,12 @@
     45,
     46,
     47,
-    48
+    48,
+    49
    ],
-   "file": "inotia4-32-to-49.patch",
-   "size": 3970579,
-   "sha256": "9262839c5b38150ee6874289ca551b1cf12170e7d6f862373aaf05bed9007337"
+   "file": "inotia4-32-to-50.patch",
+   "size": 4003282,
+   "sha256": "b42bc5335cad4a502969728fe5d43610f1e4efab9fd9e8614278093f9d6b024c"
   },
   {
    "from": [
@@ -57,9 +58,9 @@
     30,
     31
    ],
-   "file": "inotia4-7-to-49.patch",
-   "size": 4015977,
-   "sha256": "4df53ad07a11cdbe2f8a8500198a0d32ac5f4ad6074379cb3170585991cb7b0a"
+   "file": "inotia4-7-to-50.patch",
+   "size": 4048680,
+   "sha256": "5837c0eb21e3ecdfdbdd96e8981d98b07cf6e9ce12582aa42dbfbd1161068af1"
   }
  ]
 }
