@@ -605,6 +605,88 @@ static void CheckSkillDamage(void)
     CHECK(nBlow > 80 && nOther > 300);
 }
 
+/* How often in 1000 blows pMonster makes the mana of p rise; each finds him without the buff */
+static int CountManaBuffs(CHAR *p, CHAR *pMonster, int (*fpStrike)(CHAR *, CHAR *, int, int), int nActID)
+{
+    int nCount = 0;
+
+    for (int i = 0; i < 1000; i++) {
+        p->nLife = CHAR_GetAttr(p, CHAR_ATTR_MAX_HP);
+        fpStrike(pMonster, p, 1, nActID);
+        nCount += CHAR_FindBuff(p, BUFF_DEMON_MANA) != NULL;
+        CHAR_RemoveBuffbyID(p, BUFF_DEMON_MANA);
+    }
+    return nCount;
+}
+
+static int CountEffects(const CHAR *p, int nEffectID)
+{
+    int nCount = 0;
+
+    for (const EFFECT *pEffect = p->pEffectList; pEffect != NULL; pEffect = pEffect->pNext)
+        nCount += pEffect->nEffectID == nEffectID;
+    return nCount;
+}
+
+/* Demon's Shield: while it is up, every blow the Black Knight blocks, parries or evades, of a weapon or of magic,
+ * makes his mana come back faster, and it is seen. */
+static void CheckDemonShield(void)
+{
+    CHAR *p = s_apHero[CHAR_CLASS_BLACKKNIGHT];
+    CHAR *pMonster = CHARSYSTEM_Produce(CHAR_TYPE_MONSTER, 3);
+    int nPlain, anGain[2];
+
+    CHECK(pMonster != NULL);
+    if (pMonster == NULL)
+        return;
+    Place(p, s_nX, s_nY);
+    Place(pMonster, s_nX + 32, s_nY);
+    pMonster->nLevel = p->nLevel; /* much higher ones get through */
+    CHAR_ResetAttrUpdatedAll(pMonster);
+    CHAR_RemoveBuffAll(p);
+    nPlain = CHAR_GetAttr(p, CHAR_ATTR_MP_REGEN);
+    CHECK_EQ(CountManaBuffs(p, pMonster, CHAR_Act_DD, 5), 0);
+    CHECK_EQ(CountManaBuffs(p, pMonster, CHAR_Act_M_DD, 10), 0);
+    CHECK(CHAR_CreateBuff(p, p, BUFF_DEMON_SHIELD, 101));
+    CHAR_RemoveEffectAll(p);
+    for (int i = 0; i < 2; i++)
+        CHAR_StartDemonMana(p);
+    CHECK_EQ(CountEffects(p, EFFECT_MANA_CROSS), 1); /* not one on the other */
+    {
+        const int nBlow = CountManaBuffs(p, pMonster, CHAR_Act_DD, 5);
+        const int nMagic = CountManaBuffs(p, pMonster, CHAR_Act_M_DD, 10);
+
+        printf("Demon's Shield: %d of 1000 blows give mana, %d of 1000 of magic\n", nBlow, nMagic);
+        CHECK(nBlow > 120);
+        CHECK(nMagic > 120);
+    }
+    CHARSYSTEM_Free(pMonster);
+    for (int bBuff = 0; bBuff < 2; bBuff++) { /* three seconds each */
+        int nSeen = 0, nCross = 0;
+
+        CHAR_RemoveBuffAll(p);
+        CHAR_RemoveEffectAll(p);
+        if (bBuff)
+            CHECK(CHAR_CreateBuff(p, p, BUFF_DEMON_MANA, 101));
+        for (int i = 0; i < 45; i++) {
+            CHAR_RemoveEffectAll(p);
+            CHAR_Process(p);
+            nSeen += CountEffects(p, EFFECT_MANA);
+            nCross += CountEffects(p, EFFECT_MANA_CROSS);
+        }
+        CHECK_EQ(nSeen, bBuff ? 3 : 0);
+        CHECK_EQ(nCross, bBuff);
+        p->nMana = 0;
+        CHARSYSTEM_ProcessAttributeRegen();
+        anGain[bBuff] = p->nMana;
+    }
+    printf("mana at a time: %d, with the shield %d\n", anGain[0], anGain[1]);
+    CHECK_EQ(anGain[0], nPlain);
+    CHECK(anGain[1] >= nPlain * 2);
+    CHAR_RemoveEffectAll(p);
+    CHAR_RemoveBuffAll(p);
+}
+
 static int GetBuffFrames(CHAR *p, int nBuffID, int nActID, int nLevel)
 {
     int anParam[4], nFrames = -1;
@@ -1580,6 +1662,7 @@ static int Scene_Init(void *user)
     CheckSkillCap();
     CheckSkillDamage();
     CheckSkillGrowth();
+    CheckDemonShield();
     CheckMercenaries();
     CheckLook(s_apHero[0]);
     CheckPartyWalk();

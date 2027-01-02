@@ -67,11 +67,17 @@ enum {
 };
 
 enum { /* BUFFDATABASE rows with a meaning in the code (names invented) */
+    BUFF_DEMON_SHIELD = 0x03, /* Demon's Shield: who blocks, parries or evades with it gets the next one */
+    BUFF_DEMON_MANA   = 0x04, /* his mana comes back faster */
     BUFF_WHIST  = 0x11,
     BUFF_FROZEN = 0x4e, /* CHAR_Process does nothing else; heals three times the level per tick */
     BUFF_DOOM   = 0x50, /* kills when it ends */
     BUFF_BOMB   = 0x55
 };
+
+/* EFFECTINFOBASE rows */
+#define EFFECT_MANA       0xc1  /* rises from who gets mana */
+#define EFFECT_MANA_CROSS 0x10d /* the cross of Prayer of Recovery, in blue */
 
 /* ACTUNITBASE nType (CHAR_ProcessActUnit); nAttr is its nBuffID */
 enum {

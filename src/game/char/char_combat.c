@@ -41,7 +41,6 @@ enum {
 enum {
     EFFECT_MISS       = 0x33,
     EFFECT_LIFE       = 0xbf,
-    EFFECT_MANA       = 0xc1,
     EFFECT_LIFE_DRAIN = 0xc4
 };
 
@@ -365,6 +364,28 @@ static int char_CreateBuffFromAttr(CHAR *pChar, CHAR *pTarget, int nAttr, int nB
     int nLevel = CHAR_GetAttr(pChar, nAttr);
 
     return nLevel > 0 && CHAR_CreateBuff(pChar, pTarget, nBuffID, nLevel);
+}
+
+/* Demon's Shield (name invented): a block, a parry or a miss makes the mana of pTarget come back faster.
+ * PORT: it is seen at once, and then as long as it lasts (char_ProcessBuffs) */
+void CHAR_StartDemonMana(CHAR *pTarget)
+{
+    if (char_CreateBuffFromAttr(pTarget, pTarget, 0x4d, BUFF_DEMON_MANA)) {
+        CHAR_ShowDemonMana(pTarget);
+    }
+}
+
+/* PORT: the cross, unless the last one is still there */
+void CHAR_ShowDemonMana(CHAR *pChar)
+{
+    const EFFECT *pEffect = pChar->pEffectList;
+
+    while (pEffect != NULL && pEffect->nEffectID != EFFECT_MANA_CROSS) {
+        pEffect = pEffect->pNext;
+    }
+    if (pEffect == NULL) {
+        CHAR_AddActEffect(pChar, pChar, EFFECT_MANA_CROSS);
+    }
 }
 
 /* name invented */
@@ -796,7 +817,7 @@ static int char_RollHit(CHAR *pChar, CHAR *pTarget, int nActID)
                    ? CHAR_HIT_CRITICAL
                    : CHAR_HIT_NORMAL;
     }
-    char_CreateBuffFromAttr(pTarget, pTarget, 0x4d, 4);
+    CHAR_StartDemonMana(pTarget);
     if (nHit != CHAR_HIT_SHIELD && CHAR_RollAttr(pTarget, 0x36)) {
         CHAR_InitCoolTime(pTarget);
     }
@@ -871,6 +892,7 @@ int CHAR_Act_M_DD(CHAR *pChar, CHAR *pTarget, int nDamage, int nActID)
     nLevels = nLevels / (nLevels + 100) * 10; /* (sic) always 0 */
     bCounter = BOSSPARRY_TakeCounter(pChar, pTarget); /* PORT */
     if (!bCounter && char_IsInSlice(nRandom, char_GetMissRate(pChar, pTarget), &nEnd)) {
+        CHAR_StartDemonMana(pTarget); /* PORT: the original has it for blows of weapons only */
         CHAR_SuccessOnMiss(pChar, pTarget);
         return 0;
     }
@@ -879,6 +901,7 @@ int CHAR_Act_M_DD(CHAR *pChar, CHAR *pTarget, int nDamage, int nActID)
         nHit = CHAR_HIT_CRITICAL;
     } else if (nRate > 0 && char_IsInSlice(nRandom, nRate - nLevels, &nEnd)) {
         nHit = CHAR_HIT_SHIELD;
+        CHAR_StartDemonMana(pTarget); /* PORT: as above */
     } else if (char_IsInSlice(nRandom,
                               CHAR_GetAttr(pChar, CHAR_ATTR_CRITICAL_RATE) + nLevels -
                                   CHAR_GetAttr(pTarget, CHAR_ATTR_CRITICAL_RESIST),

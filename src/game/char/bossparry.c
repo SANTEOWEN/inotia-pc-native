@@ -335,6 +335,7 @@ int BOSSPARRY_Press(void)
 
         CHAR_AddDefaultAttackSound(pHero, pBoss, CHAR_HIT_PARRY); /* only of the player's own blows */
         CHAR_AddActEffect(pHero, pBoss, 0x52);
+        CHAR_StartDemonMana(pHero);
         MAP_SetShake(1);
         bossparry_RemoveShots(pBoss);
         CHAR_RemovePath(pBoss);

@@ -905,7 +905,12 @@ static void CheckBossParry(void)
         CHECK(WaitForWarning(pBoss, BOSSBLOW_STUN));
         CHECK_EQ(BOSSPARRY_GetDamage(pBoss, 1000), 1000);
         CHECK_EQ(BOSSPARRY_TakeCounter(s_pHero, pBoss), 0);
+        CHECK(CHAR_CreateBuff(s_pHero, s_pHero, BUFF_DEMON_SHIELD, 101));
+        CHAR_RemoveBuffbyID(s_pHero, BUFF_DEMON_MANA);
         CHECK_EQ(BOSSPARRY_Press(), 1);
+        CHECK(CHAR_FindBuff(s_pHero, BUFF_DEMON_MANA) != NULL); /* Demon's Shield takes it for a parry too */
+        CHAR_RemoveBuffbyID(s_pHero, BUFF_DEMON_SHIELD);
+        CHAR_RemoveBuffbyID(s_pHero, BUFF_DEMON_MANA);
         CHECK_EQ(BOSSPARRY_GetCoolTime(), 0);
         CHECK_EQ(BOSSPARRY_GetDamage(pBoss, 1000), 1500);
         /* the first blow is critical, once, and only that of the hero */

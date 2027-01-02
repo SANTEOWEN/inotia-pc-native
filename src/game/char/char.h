@@ -755,6 +755,8 @@ void     CHAR_AddDefaultAttackSound(CHAR *pChar, CHAR *pTarget, int nHit);
 /* ---- buffs and states ---------------------------------------------------- */
 BUFF    *CHAR_FindBuff(CHAR *pChar, int nBuffID);
 void     CHAR_AddBuff(CHAR *pChar, BUFF *pBuff);
+void     CHAR_StartDemonMana(CHAR *pTarget);
+void     CHAR_ShowDemonMana(CHAR *pChar);
 int      CHAR_CreateBuff(CHAR *pCaster, CHAR *pChar, int nBuffID, int nLevel);
 BUFF    *CHAR_RemoveBuff(CHAR *pChar, BUFF *pBuff); /* the one after it */
 void     CHAR_RemoveBuffbyID(CHAR *pChar, int nBuffID);

@@ -465,6 +465,13 @@ static int char_ProcessBuffs(CHAR *pChar)
             if ((uint16_t)pBuff->nFrame % 15 == 0) {
                 CHAR_AddActEffect(pChar, pChar, 0xc1);
             }
+        } else if (pBuff->nID == BUFF_DEMON_MANA) { /* PORT: as with 0x22, and a cross */
+            if ((uint16_t)pBuff->nFrame % 15 == 0) {
+                CHAR_AddActEffect(pChar, pChar, EFFECT_MANA);
+            }
+            if ((uint16_t)pBuff->nFrame % 45 == 0) {
+                CHAR_ShowDemonMana(pChar);
+            }
         } else if (pBuff->nID == BUFF_FROZEN) {
             bFrozen = 1;
         }
